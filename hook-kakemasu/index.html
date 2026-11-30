@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>そのフック、掛けます。｜N.K. Works</title>
-<meta name="description" content="輪っかを持って、天井のフックに掛けながら進むブラウザゲーム。押している間ぶら下がり、離すと飛び、空中でまた押すと次のフックに掛かる。下はプール、落ちたら終わり。どこまで行けるか。">
+<meta name="description" content="輪っかを持って、天井のフックに掛けながら進むブラウザゲーム。押している間こいで揺れ、離すと飛び、L字のフックの腕より上を通れば輪っかが引っかかる。下はプール、落ちたら終わり。どこまで行けるか。">
 <meta property="og:title" content="そのフック、掛けます。">
 <meta property="og:description" content="輪っか1つで、天井のフックからフックへ。下はプール。どこまで進める？">
 <meta property="og:type" content="website">
@@ -123,9 +123,9 @@ button.sub{font:inherit;font-size:16px;font-weight:800;color:#fff;background:rgb
   <h1 class="ttl" id="tTitle"></h1>
   <p class="lead" data-i18n="lead">輪っかを天井のフックに掛けて、どこまで進める？</p>
   <div class="how">
-    <div><b>👇</b><span data-i18n="how1">押しっぱなしでぶら下がる</span></div>
+    <div><b>👇</b><span data-i18n="how1">押している間、こいで揺らす</span></div>
     <div><b>☝️</b><span data-i18n="how2">離すと飛ぶ</span></div>
-    <div><b>🪝</b><span data-i18n="how3">空中でまた押すと、近くのフックに掛かる</span></div>
+    <div><b>🪝</b><span data-i18n="how3">L字の腕より上を通れば、輪っかが引っかかる</span></div>
   </div>
   <button id="startBtn" class="main" type="button" data-i18n="loading" disabled>読み込み中…</button>
   <div class="best" id="bestT"></div>
@@ -171,16 +171,17 @@ const CONFIG = {
   // --- 物理（m・秒） ---
   STEP: 1 / 120,          // 物理の1コマ
   G: 9.8,                 // 重力
-  L: 1.25,                // フック〜体の重心の長さ
-  ARM: 1.2,               // 空中での重心〜輪っか（手）の長さ
+  L: 1.5,                 // 輪っかの上（フックに掛かる所）〜体の重心の長さ
   PUMP: 2.6,              // ぶら下がり中に自分でこぐ強さ
   AMP_MAX: 82,            // こいで届く揺れの最大角度（度）
   AMP_HARD: 98,           // 揺れの上限（度）。これを超える勢いは切り捨てる
   DAMP: 0.03,             // 揺れの空気抵抗
   BOOST: 1.3,             // 離した瞬間の勢いの倍率（体を投げ出す）
   UP: 1.5,                // 離した瞬間の上向きの勢い
-  CATCH_R: 0.6,           // 輪っかがフックに掛かる距離
-  REGRAB_T: 0.25,         // 離したフックにすぐ掛け直せない時間
+  HOOK_ARM: 0.34,         // L字フックの腕の長さ（手前に突き出る）
+  HOOK_SEAT: 0.07,        // ぶら下がる時、輪っかが止まる位置（棒からの距離）
+  CATCH_LOW: 0.03,        // 輪っかの上がこれより腕の下を通ると、引っかからない
+  CATCH_TOP: 1.6,         // 腕より上はここまで（棒に当たって角に落ちる）
   SPLASH_Y: 0.85,         // 重心がこの高さより下＝足が水に着く
   // --- コース ---
   CEIL_Y: 6.4,            // 天井のレール
@@ -212,9 +213,9 @@ const I18N = {
         home: 'ホーム', restart: 'やり直す', yes: 'はい', no: 'いいえ',
         confirmHome: 'ゲームをやめて、ホームに戻りますか？', confirmRestart: '最初からやり直しますか？', confirmLeave: 'ゲームをやめて、前のページに戻りますか？',
         lead: '輪っかを天井のフックに掛けて、どこまで進める？',
-        how1: '押しっぱなしでぶら下がる', how2: '離すと飛ぶ', how3: '空中でまた押すと、近くのフックに掛かる',
+        how1: '押している間、こいで揺らす', how2: '離すと飛ぶ', how3: 'L字の腕より上を通れば、輪っかが引っかかる',
         loading: '読み込み中…', start: 'スタート', pcHint: 'スペースキーでも遊べます',
-        hintReady: '押して、つかまる', hintSwing: '大きく揺れたら、離す！', hintAir: '押して、フックに掛けろ！',
+        hintReady: '押しっぱなしで、こぐ', hintSwing: '大きく揺れたら、離す！', hintAir: '腕より上を通せ！',
         distFmt: '{m} m', bestFmt: 'ベスト {m} m', milestone: '{m} m 突破！',
         resTitle: '落ちた！', resHooks: '掛けたフック {n} 本', newRecord: '自己ベスト更新！',
         rank0: '見習いぶら下がり', rank1: '鉄棒キッズ', rank2: '空中散歩', rank3: 'フックの達人', rank4: '天井の住人', rank5: '伝説のぶら下がり',
@@ -227,9 +228,9 @@ const I18N = {
         home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
         confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?', confirmLeave: 'Quit the game and go back?',
         lead: 'Hang your ring on the ceiling hooks. How far can you go?',
-        how1: 'Hold to hang on', how2: 'Let go to fly', how3: 'Hold again midair to hook the nearest one',
+        how1: 'Hold to swing', how2: 'Let go to fly', how3: 'Pass above the L-hook\'s arm to catch it',
         loading: 'Loading…', start: 'Start', pcHint: 'Space bar works too',
-        hintReady: 'Hold to grab on', hintSwing: 'Big swing? Let go!', hintAir: 'Hold to hook on!',
+        hintReady: 'Hold to swing', hintSwing: 'Big swing? Let go!', hintAir: 'Go over the hook arm!',
         distFmt: '{m} m', bestFmt: 'Best {m} m', milestone: '{m} m!',
         resTitle: 'Splash!', resHooks: 'Hooks: {n}', newRecord: 'New best!',
         rank0: 'Rookie Dangler', rank1: 'Monkey-Bar Kid', rank2: 'Sky Stroller', rank3: 'Hook Master', rank4: 'Ceiling Dweller', rank5: 'Legendary Swinger',
@@ -242,9 +243,9 @@ const I18N = {
         home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
         confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?', confirmLeave: '게임을 그만두고 이전 페이지로 돌아갈까요?',
         lead: '링을 천장의 훅에 걸면서, 어디까지 갈 수 있을까요?',
-        how1: '누르고 있으면 매달려요', how2: '손을 떼면 날아가요', how3: '공중에서 다시 누르면 가까운 훅에 걸려요',
+        how1: '누르고 있는 동안 흔들어요', how2: '손을 떼면 날아가요', how3: 'L자 팔보다 위로 지나가면 링이 걸려요',
         loading: '불러오는 중…', start: '시작', pcHint: '스페이스바로도 할 수 있어요',
-        hintReady: '눌러서 잡으세요', hintSwing: '크게 흔들리면 떼세요!', hintAir: '눌러서 훅에 거세요!',
+        hintReady: '누르고 있으면 흔들려요', hintSwing: '크게 흔들리면 떼세요!', hintAir: '팔보다 위로 지나가세요!',
         distFmt: '{m} m', bestFmt: '최고 {m} m', milestone: '{m} m 돌파!',
         resTitle: '풍덩!', resHooks: '건 훅 {n}개', newRecord: '최고 기록 갱신!',
         rank0: '견습 매달리기', rank1: '철봉 꿈나무', rank2: '공중 산책가', rank3: '훅의 달인', rank4: '천장의 주민', rank5: '전설의 매달리기',
@@ -257,9 +258,9 @@ const I18N = {
         home: '主页', restart: '重新开始', yes: '是', no: '否',
         confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？', confirmLeave: '要退出游戏并返回上一页吗？',
         lead: '把圆环挂上天花板的钩子，你能荡多远？',
-        how1: '按住＝吊着', how2: '松开＝飞出去', how3: '空中再按住，就能挂上附近的钩子',
+        how1: '按住＝荡起来', how2: '松开＝飞出去', how3: '从L形钩臂上方经过，圆环就能挂上',
         loading: '加载中…', start: '开始', pcHint: '也可以用空格键',
-        hintReady: '按住，抓紧', hintSwing: '荡高了就松开！', hintAir: '按住，挂上钩子！',
+        hintReady: '按住荡起来', hintSwing: '荡高了就松开！', hintAir: '从钩臂上方过去！',
         distFmt: '{m} 米', bestFmt: '最佳 {m} 米', milestone: '突破 {m} 米！',
         resTitle: '扑通！', resHooks: '挂上钩子 {n} 个', newRecord: '刷新最佳纪录！',
         rank0: '见习吊环手', rank1: '单杠小将', rank2: '空中漫步者', rank3: '挂钩大师', rank4: '天花板居民', rank5: '传奇摆荡王',
@@ -369,15 +370,21 @@ function canReach(dx, dy) {
   const C = CONFIG, amp = C.AMP_MAX * DEG, dt = 1 / 120;
   for (let rel = -amp + 0.05; rel < amp - 0.02; rel += 0.03) {
     const w = Math.sqrt(Math.max(0, 2 * C.G / C.L * (Math.cos(rel) - Math.cos(amp))));
-    let x = C.L * Math.sin(rel), y = -C.L * Math.cos(rel);
+    let x = -C.HOOK_SEAT + C.L * Math.sin(rel), y = -C.L * Math.cos(rel);
     let vx = C.L * w * Math.cos(rel) * C.BOOST, vy = C.L * w * Math.sin(rel) * C.BOOST + C.UP;
     for (let tt = 0; tt < 3; tt += dt) {
       vy -= C.G * dt; x += vx * dt; y += vy * dt;
-      if (tt > 0.12 && Math.hypot(x - dx, y + C.ARM - dy) < C.CATCH_R) return true;
+      if (tt > 0.12 && inCatch(x, y + C.L, dx, dy)) return true;
       if (y < dy - 7) break;
     }
   }
   return false;
+}
+// 輪っかの上(tx,ty)が、L字フック（棒の位置hx・腕の高さhy）に引っかかるか。
+// 腕の先〜棒の間で、輪っかの上が腕より上なら掛かる（腕より上を通っても棒に当たって角に落ちる）。
+function inCatch(tx, ty, hx, hy) {
+  const C = CONFIG;
+  return tx >= hx - C.HOOK_ARM - 0.03 && tx <= hx - 0.01 && ty >= hy - C.CATCH_LOW && ty <= hy + C.CATCH_TOP;
 }
 const REACH = [];
 function buildReachTable() {
@@ -581,26 +588,30 @@ function updateFollowers(cx) {
 // ===== [SEC:HOOKS] =====
 let HOOKS = [];
 const G_HOOK = {};
-const HOOK_BOWL_X = 0.065;   // フックの軸から、曲がった底（輪っかが掛かる所）までの横のずれ
 function hookGeo() {
-  if (G_HOOK.j) return;
-  const pts = [[0, 0.32], [0, 0.1], [-0.01, 0.0], [0.03, -0.07], [0.1, -0.08], [0.15, -0.03], [0.16, 0.06], [0.13, 0.12]].map(([x, y]) => new THREE.Vector3(x, y, 0));
-  G_HOOK.j = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.022, 8, false);
-  G_HOOK.rod = new THREE.CylinderGeometry(0.02, 0.02, 1, 8);
+  if (G_HOOK.rod) return;
+  const A = CONFIG.HOOK_ARM;
+  G_HOOK.rod = new THREE.CylinderGeometry(0.022, 0.022, 1, 10);
+  G_HOOK.arm = new THREE.CylinderGeometry(0.022, 0.022, A, 10); G_HOOK.arm.rotateZ(Math.PI / 2); G_HOOK.arm.translate(-A / 2, 0, 0);
+  G_HOOK.tip = new THREE.CylinderGeometry(0.022, 0.022, 0.09, 10); G_HOOK.tip.translate(-A, 0.045, 0);
+  G_HOOK.knot = new THREE.SphereGeometry(0.03, 10, 8);
   G_HOOK.cap = new THREE.BoxGeometry(0.22, 0.12, 0.26);
   G_HOOK.trolley = new THREE.BoxGeometry(0.5, 0.18, 0.4);
-  G_HOOK.glow = new THREE.TorusGeometry(0.26, 0.03, 8, 32);
+  G_HOOK.glow = new THREE.TorusGeometry(0.24, 0.025, 8, 32);
   G_HOOK.rail = new THREE.BoxGeometry(1, 0.06, 0.12);
 }
 function makeHookMesh(h) {
   hookGeo();
   const g = new THREE.Group();
-  const len = CONFIG.CEIL_Y - h.y - 0.32;   // 棒の上は天井のレールの中まで入れる
-  const rod = new THREE.Mesh(G_HOOK.rod, MAT.metal); rod.scale.y = len; rod.position.y = 0.32 + len / 2; rod.castShadow = true;
-  const j = new THREE.Mesh(G_HOOK.j, MAT.metal); j.position.x = 0; j.position.y = 0.07;   // フックの軸を棒の真下につなぐ j.castShadow = true;
+  // L字フック：天井から下りる棒＋角から手前（-x）に突き出る腕＋腕の先の小さな立ち上がり
+  const len = CONFIG.CEIL_Y - h.y;   // 棒の上は天井のレールの中まで入れる
+  const rod = new THREE.Mesh(G_HOOK.rod, MAT.metal); rod.scale.y = len; rod.position.y = len / 2; rod.castShadow = true;
+  const arm = new THREE.Mesh(G_HOOK.arm, MAT.metal); arm.castShadow = true;
+  const tip = new THREE.Mesh(G_HOOK.tip, MAT.metal);
+  const knot = new THREE.Mesh(G_HOOK.knot, MAT.metal);
   const cap = new THREE.Mesh(h.amp ? G_HOOK.trolley : G_HOOK.cap, h.amp ? MAT.trolley : MAT.truss); cap.position.y = CONFIG.CEIL_Y - h.y - 0.08;
-  const glow = new THREE.Mesh(G_HOOK.glow, MAT.glow); glow.visible = false; glow.position.x = HOOK_BOWL_X;
-  g.add(rod, j, cap, glow);
+  const glow = new THREE.Mesh(G_HOOK.glow, MAT.glow); glow.visible = false; glow.position.x = -CONFIG.HOOK_ARM / 2;
+  g.add(rod, arm, tip, knot, cap, glow);
   g.userData.glow = glow;
   if (h.amp) { // 動くレールの目印（黄色い線）
     const rail = new THREE.Mesh(G_HOOK.rail, MAT.trolley); rail.scale.x = h.amp * 2 + 0.5; rail.position.set(h.bx, CONFIG.CEIL_Y - 0.14, 0.18);
@@ -641,8 +652,9 @@ function clearHooks() {
 }
 
 // ===== [SEC:PLAYER-MODEL] =====
-// 原点＝輪っかを握る手。体は下にぶら下がり、+x の方を向く。
+// 原点＝輪っかの上（フックに掛かる所）。その下を手で握り、体は下にぶら下がって +x の方を向く。
 const PM = {};
+const RING_D = 0.28;   // 輪っかの上〜握っている手
 function buildPlayer() {
   const skin = new THREE.MeshStandardMaterial({ color: 0xe9b58f, roughness: 0.6 });
   const shirt = new THREE.MeshStandardMaterial({ color: 0xe8333f, roughness: 0.55 });
@@ -652,15 +664,16 @@ function buildPlayer() {
   const ringM = new THREE.MeshStandardMaterial({ color: 0xffd23f, metalness: 0.6, roughness: 0.3, emissive: 0x332200 });
   const cap = (r, l, m) => { const o = new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 6, 12), m); o.castShadow = true; return o; };
   const root = new THREE.Group();
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.028, 10, 28), ringM); ring.rotation.y = 1.2; ring.castShadow = true;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.026, 10, 28), ringM); ring.rotation.y = 1.0; ring.castShadow = true;
   root.add(ring); PM.ring = ring;
+  const body = new THREE.Group(); body.position.y = -RING_D; root.add(body);   // 手（輪っかの下）から下が体
   // 腕（肩を支点に回す）
   const armL = new THREE.Group(), armR = new THREE.Group();
   for (const [a, z] of [[armL, 0.19], [armR, -0.19]]) {
     a.position.set(0, -0.6, z);
     const up = cap(0.055, 0.5, skin); up.position.y = 0.3; a.add(up);
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), skin); hand.position.y = 0.6; a.add(hand);
-    root.add(a);
+    body.add(a);
   }
   armL.rotation.z = armR.rotation.z = 0;
   PM.armL = armL; PM.armR = armR;
@@ -669,7 +682,7 @@ function buildPlayer() {
   const torso = cap(0.17, 0.36, shirt); torso.position.y = -0.88; torso.scale.z = 1.25;
   const num = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.16), new THREE.MeshBasicMaterial({ color: 0xffffff })); num.position.set(0, -0.86, 0.215);
   const hips = cap(0.16, 0.1, pants); hips.position.y = -1.16; hips.scale.z = 1.3;
-  root.add(head, hr, torso, num, hips);
+  body.add(head, hr, torso, num, hips);
   const legs = [];
   for (const z of [0.1, -0.1]) {
     const hip = new THREE.Group(); hip.position.set(0, -1.2, z);
@@ -677,7 +690,7 @@ function buildPlayer() {
     const knee = new THREE.Group(); knee.position.y = -0.46; hip.add(knee);
     const sh = cap(0.06, 0.36, skin); sh.position.y = -0.22; knee.add(sh);
     const ft = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.1), shoe); ft.position.set(0.06, -0.46, 0); ft.castShadow = true; knee.add(ft);
-    root.add(hip); legs.push({ hip, knee });
+    body.add(hip); legs.push({ hip, knee });
   }
   PM.legs = legs;
   scene.add(root); PM.root = root;
@@ -687,15 +700,15 @@ function poseModel(dt) {
   const hanging = PL.mode === 'hang';
   let la = 0, ka = 0, aa = 0;
   if (hanging) { la = PL.phase === 'ready' ? 0.05 * Math.sin(REAL_T * 2) : clamp(PL.w * 0.25, -0.6, 0.6); ka = la < 0 ? 0.6 * -la * 2 : 0.15; }
-  else if (PL.mode === 'air') { la = 0.55; ka = -1.0; aa = HOLD ? 0 : -0.9; }
+  else if (PL.mode === 'air') { la = 0.55; ka = -1.0; aa = 0; }
   else { la = 0.9; ka = -0.4; aa = -1.6; }
   const k = Math.min(1, dt * 10);
   legA = lerp(legA, la, k); kneeA = lerp(kneeA, ka, k); armA = lerp(armA, aa, Math.min(1, dt * 14));
   for (const L of PM.legs) { L.hip.rotation.z = legA; L.knee.rotation.z = kneeA; }
   PM.armL.rotation.z = PM.armR.rotation.z = armA;
-  // 腕を下げた時は、輪っかも手と一緒に下げる
+  // 輪っかは手の上。腕を下げた時（落ちた時）は手と一緒に下げる
   const hx = -Math.sin(armA) * 0.6, hy = -0.6 + Math.cos(armA) * 0.6;
-  PM.ring.position.set(hx, hy, 0);
+  PM.ring.position.set(hx, -RING_D + hy + 0.14, 0);
 }
 
 // ===== [SEC:AUDIO] =====
@@ -778,11 +791,12 @@ let HOLD = false, SIM_T = 0, REAL_T = 0;
 const VIS = { x: 0, y: 0, r: 0 };   // 掛かった瞬間に絵が飛ばないように、少しずつ寄せるずれ
 function resetPlayer() {
   const h = HOOKS[0];
-  Object.assign(PL, { mode: 'hang', phase: 'ready', hook: h, th: 0, w: 0, Lc: CONFIG.L, vx: 0, vy: 0, phi: 0, wphi: 0, regrab: null, regrabT: 0, maxX: 0, hooks: 0, maxHook: 0, waterT: 0 });
-  PL.x = h.x; PL.y = h.y - CONFIG.L;
+  Object.assign(PL, { mode: 'hang', phase: 'ready', armed: false, hook: h, th: 0, w: 0, Lc: CONFIG.L, vx: 0, vy: 0, phi: 0, wphi: 0, regrab: null, maxX: 0, hooks: 0, maxHook: 0, waterT: 0 });
+  PL.x = seatX(h); PL.y = h.y - CONFIG.L;
   VIS.x = VIS.y = VIS.r = 0;
 }
-function gripPos() { return { x: PL.x - CONFIG.ARM * Math.sin(PL.phi), y: PL.y + CONFIG.ARM * Math.cos(PL.phi) }; }
+function seatX(h) { return h.x - CONFIG.HOOK_SEAT; }   // ぶら下がり中に輪っかが止まる所
+function gripPos() { return { x: PL.x - CONFIG.L * Math.sin(PL.phi), y: PL.y + CONFIG.L * Math.cos(PL.phi) }; }   // 輪っかの上
 function physStep(dt) {
   const C = CONFIG;
   SIM_T += dt;
@@ -791,26 +805,24 @@ function physStep(dt) {
     const h = PL.hook;
     PL.Lc += (C.L - PL.Lc) * Math.min(1, dt * 8);
     let acc = -(C.G / PL.Lc) * Math.sin(PL.th) - C.DAMP * PL.w;
-    if (PL.phase === 'go') {
+    if (PL.phase === 'go' && HOLD) {   // 押している間だけ、自分でこぐ
       const E = 0.5 * PL.Lc * PL.Lc * PL.w * PL.w + C.G * PL.Lc * (1 - Math.cos(PL.th));
       const amp = Math.acos(clamp(1 - E / (C.G * PL.Lc), -1, 1));
       if (amp < C.AMP_MAX * DEG) acc += C.PUMP * (PL.w >= 0 ? 1 : -1);
       if (amp > (C.AMP_MAX + 4) * DEG) acc -= 0.8 * PL.w;   // こぎすぎ・勢いのつきすぎは少しずつ弱める
     }
     PL.w += acc * dt; PL.th += PL.w * dt;
-    PL.x = h.x + PL.Lc * Math.sin(PL.th); PL.y = h.y - PL.Lc * Math.cos(PL.th);
+    PL.x = seatX(h) + PL.Lc * Math.sin(PL.th); PL.y = h.y - PL.Lc * Math.cos(PL.th);
     PL.phi = PL.th; PL.wphi = PL.w;
-    if (PL.phase === 'go' && !HOLD) release();
+    if (PL.phase === 'go' && PL.armed && !HOLD) release();   // このフックで押してから離すと飛ぶ
   } else if (PL.mode === 'air') {
     PL.vy -= C.G * dt; PL.x += PL.vx * dt; PL.y += PL.vy * dt;
     PL.wphi += (-40 * PL.phi - 11 * PL.wphi) * dt; PL.phi += PL.wphi * dt;
-    PL.regrabT -= dt;
-    if (HOLD) {
-      const g = { x: PL.x, y: PL.y + C.ARM };   // 掛かる判定は「まっすぐ上に伸ばした手」で行う（毎回同じ感覚にするため）
-      for (const h of HOOKS) {
-        if (!h.mesh || (h === PL.regrab && PL.regrabT > 0)) continue;
-        if (Math.abs(h.x - g.x) < C.CATCH_R && Math.hypot(h.x - g.x, h.y - g.y) < C.CATCH_R) { attach(h); break; }
-      }
+    // 空中はボタン不要。輪っかの上（まっすぐ上に構えた位置）がL字の腕より上を通れば引っかかる
+    const tx = PL.x, ty = PL.y + C.L;
+    for (const h of HOOKS) {
+      if (!h.mesh || h === PL.regrab) continue;
+      if (inCatch(tx, ty, h.x, h.y)) { attach(h); break; }
     }
     if (PL.mode === 'air' && PL.y < C.SPLASH_Y) toWater();
   } else if (PL.mode === 'water') {
@@ -825,20 +837,20 @@ function release() {
   const C = CONFIG, h = PL.hook;
   PL.vx = PL.Lc * PL.w * Math.cos(PL.th) * C.BOOST + h.vx;
   PL.vy = PL.Lc * PL.w * Math.sin(PL.th) * C.BOOST + C.UP;
-  PL.mode = 'air'; PL.regrab = h; PL.regrabT = C.REGRAB_T; PL.hook = null; PL.wphi *= 0.3;
+  PL.mode = 'air'; PL.regrab = h; PL.hook = null; PL.wphi *= 0.3; PL.armed = false;
   SFX.whoosh();
 }
 function attach(h) {
   const g0 = gripPos(), p0 = PL.phi;
-  const dx = PL.x - h.x, dy = PL.y - h.y;
+  const dx = PL.x - seatX(h), dy = PL.y - h.y;
   PL.Lc = Math.max(0.6, Math.hypot(dx, dy));
   PL.th = Math.atan2(dx, -dy);
   PL.w = ((PL.vx - h.vx) * Math.cos(PL.th) + PL.vy * Math.sin(PL.th)) / PL.Lc;
   const C = CONFIG, cm = Math.cos(C.AMP_HARD * DEG);   // 揺れが上限を超えないように（一回転しないように）
   const wmax = Math.sqrt(Math.max(0, 2 * C.G / CONFIG.L * (Math.cos(PL.th) - cm)));
   PL.w = clamp(PL.w, -wmax, wmax);
-  PL.mode = 'hang'; PL.hook = h;
-  VIS.x = g0.x - h.x; VIS.y = g0.y - h.y; VIS.r = p0 - PL.th;
+  PL.mode = 'hang'; PL.hook = h; PL.armed = false; PL.regrab = null;   // 掛かった後は、押し直してから離すと飛ぶ
+  VIS.x = g0.x - seatX(h); VIS.y = g0.y - h.y; VIS.r = p0 - PL.th;
   if (h.i > PL.maxHook) { PL.maxHook = h.i; }
   PL.hooks++;
   SFX.clank();
@@ -854,6 +866,7 @@ function inputDown() {
   audioInit();
   HOLD = true;
   if (PL.phase === 'ready') { PL.phase = 'go'; if (Math.abs(PL.w) < 0.05) PL.w = 0.6; }
+  if (PL.mode === 'hang') PL.armed = true;
 }
 function inputUp() { HOLD = false; }
 const gameEl = $('game');
@@ -882,16 +895,17 @@ function setHint(k) {
   if (k === hintKey) return; hintKey = k;
   const el = $('hint');
   if (!k) { el.classList.add('hidden'); return; }
-  el.textContent = t(k); el.classList.remove('hidden'); el.classList.toggle('pulse', k !== 'hintSwing');
+  el.textContent = t(k); el.classList.remove('hidden'); el.classList.toggle('pulse', k === 'hintReady');
 }
 function updateHud() {
   $('dist').textContent = t('distFmt', { m: fmtM(PL.maxX) });
   let k = '';
   if (PL.phase === 'ready') k = 'hintReady';
+  else if (PL.hooks < 3 && PL.mode === 'hang' && !HOLD) k = 'hintReady';
   else if (PL.hooks < 3 && PL.mode === 'hang') {
     const E = 0.5 * PL.Lc * PL.Lc * PL.w * PL.w + CONFIG.G * PL.Lc * (1 - Math.cos(PL.th));
     if (Math.acos(clamp(1 - E / (CONFIG.G * PL.Lc), -1, 1)) > (CONFIG.AMP_MAX - 14) * DEG) k = 'hintSwing';
-  } else if (PL.hooks < 3 && PL.mode === 'air' && !HOLD && PL.vy < 1.5) k = 'hintAir';
+  } else if (PL.hooks < 3 && PL.mode === 'air') k = 'hintAir';
   setHint(k);
   const mi = Math.floor(PL.maxX / CONFIG.MILESTONE);
   if (mi > lastMile && PL.mode !== 'water') { lastMile = mi; toast(t('milestone', { m: mi * CONFIG.MILESTONE })); SFX.cheer(); }
@@ -995,22 +1009,22 @@ function syncVisuals(dt) {
   for (const h of HOOKS) {
     if (!h.mesh) continue;
     if (h.x < PL.x - 30) { scene.remove(h.mesh); if (h.rail) scene.remove(h.rail); h.mesh = null; continue; }
-    h.mesh.position.set(h.x - HOOK_BOWL_X, h.y, 0);   // フックの曲がった底が、輪っかの掛かる位置に来るように
+    h.mesh.position.set(h.x, h.y, 0);   // 原点＝L字の角
     h.mesh.userData.glow.visible = false;
   }
-  // 空中で押している時、届きそうなフックを光らせる
+  // 空中では、次に向かうフックの腕を光らせる（輪っかが腕より上なら明るく）
   if (GAME_STATE === 'play' && PL.mode === 'air') {
-    const g = { x: PL.x, y: PL.y + CONFIG.ARM }; let best = null, bd = 1e9;
-    for (const h of HOOKS) { if (!h.mesh || h === PL.regrab) continue; const d = Math.hypot(h.x - g.x, h.y - g.y); if (d < bd) { bd = d; best = h; } }
-    if (best && bd < CONFIG.CATCH_R * 2.6) {
+    const tx = PL.x, ty = PL.y + CONFIG.L; let best = null;
+    for (const h of HOOKS) { if (!h.mesh || h === PL.regrab) continue; if (h.x - 0.01 >= tx) { best = h; break; } }
+    if (best && best.x - tx < 2.5) {
       const gl = best.mesh.userData.glow; gl.visible = true;
-      gl.scale.setScalar(1 + 0.15 * Math.sin(REAL_T * 18)); MAT.glow.opacity = HOLD ? 0.95 : 0.45;
+      gl.scale.setScalar(1 + 0.12 * Math.sin(REAL_T * 18)); MAT.glow.opacity = ty >= best.y - CONFIG.CATCH_LOW ? 0.95 : 0.3;
     }
   }
   let gx, gy;
-  if (PL.mode === 'hang') { gx = PL.hook.x; gy = PL.hook.y; PL.phi = PL.th; }
+  if (PL.mode === 'hang') { gx = seatX(PL.hook); gy = PL.hook.y; PL.phi = PL.th; }
   else { const g = gripPos(); gx = g.x; gy = g.y; }
-  if (GAME_STATE === 'title') { PL.phi = 0.22 * Math.sin(REAL_T * 1.6); gx = HOOKS[0].x; gy = HOOKS[0].y; }
+  if (GAME_STATE === 'title') { PL.phi = 0.22 * Math.sin(REAL_T * 1.6); gx = seatX(HOOKS[0]); gy = HOOKS[0].y; }
   const dk = Math.exp(-dt * 18); VIS.x *= dk; VIS.y *= dk; VIS.r *= dk;
   PM.root.position.set(gx + VIS.x, gy + VIS.y, 0);
   PM.root.rotation.z = PL.phi + VIS.r;
