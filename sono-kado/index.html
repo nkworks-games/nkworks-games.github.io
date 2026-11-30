@@ -179,6 +179,7 @@ html:lang(ko) .maru,html:lang(zh-CN) .maru{font-family:inherit}
 #imgSave{background:#f4c542;color:#222}
 #imgClose{background:#ddd;color:#222}
 #pedal{position:fixed;right:max(var(--edge),env(safe-area-inset-right));bottom:calc(16px + var(--sb));z-index:46;width:68px;height:150px;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer;perspective:300px}
+#pedal::before{content:"";position:absolute;inset:-14px}
 #pedalPad{position:absolute;inset:0 0 18px 0;border-radius:12px 12px 8px 8px;background:repeating-linear-gradient(0deg,#2b2b2b 0 7px,#1a1a1a 7px 11px);border:2px solid #4a4a4a;box-shadow:0 6px 12px rgba(0,0,0,.55);transform-origin:50% 100%;transition:transform .05s;overflow:hidden}
 #pedalFill{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,rgba(60,220,120,.55),rgba(255,190,40,.6));mix-blend-mode:screen}
 #pedalPct{position:absolute;left:0;right:0;top:6px;text-align:center;font-size:13px}
@@ -365,8 +366,9 @@ const CONFIG = {
   FIXED: 1 / 120, MAX_FRAME: 0.1,
   // バス（中型〜大型の路線バス。m・秒）
   BUS: { L: 10.0, W: 2.45, H: 3.05, WB: 5.0, FO: 2.2, RO: 2.8, DOOR_F: 6.3, DOOR_M: 2.2, DMAX_DEG: 45,
-         ACC: 1.9, BRAKE: 5.0, BRAKE_MIN: 1.6, BRAKE_RAMP: 6.0, REV_MAX: 2.2, REV_ACC: 1.6, VMAX: 8.0, STEER_SLOW: 0.45 },
+         ACC: 1.9, BRAKE: 5.0, BRAKE_MIN: 1.6, BRAKE_RAMP: 3.0, REV_MAX: 2.2, REV_ACC: 1.6, VMAX: 8.0, STEER_SLOW: 0.45 },
   WHEEL_LOCK_DEG: 300,     // ハンドルを片側に回しきる角度（1回転より少し手前）
+  WHEEL_GRAB: 1.7,         // ハンドルの半径の何倍までの所を触るとハンドルをつかめるか
   KEY_WHEEL_SPEED: 320,    // キーボードで回す速さ（度/秒）
   WHEEL_RETURN: { MIN: 200, K: 3, DELAY: 0.18 },   // ハンドルを離すと真ん中へ戻る：速さ（度/秒）＝MIN＋今の角度×K、指を離してから戻り始めるまでの秒数
   ACCIDENT_V_PED: 0.6, ACCIDENT_V_CAR: 1.0, MAX_ACCIDENTS: 3,
@@ -375,7 +377,7 @@ const CONFIG = {
   SCORE: { stop: 100, pitta: 300, good: 150, gapGood: 150, gapOk: 80, onTime: 150, latePerSec: 15, lateMax: 300,
            near: 60, scratch: 50, grind: 60, accident: 400, missStop: 300, finish: 500, comfort: 3 },
   SCHEDULE_V: 4.0, SCHEDULE_PAD: 5,
-  COMFORT: { brake: 4.2, brakeV: 3, brakeRate: 9, lat: 2.4, latRate: 7, scratch: 3, accident: 15 },
+  COMFORT: { brake: 4.5, brakeV: 3, brakeRate: 7, lat: 2.9, latRate: 6, scratch: 3, accident: 15 },
   TAPER: 6, WALL_T: 2.0,
   CAM: { H: 27, BACK: 10.5, AHEAD: 2.6, FOV: 55, YAW_T: 0.45, H_LAND: 22, BACK_LAND: 8, AHEAD_LAND: 4, FOV_LAND: 46 },
   PEDAL: { MIN: 0.08, COAST: 1.2, KEY_RATE: 1.3, CURVE: 1.7 },   // CURVE：1より大きいほど、浅く踏んだ所でゆっくりを細かく調整できる   // アクセル：触れた時の最小の深さ・浅く踏んだ時の減速・キーで踏み込む速さ
@@ -1090,6 +1092,16 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// 一部のスマホ（古いGPU）で絵の部品（シェーダー）が作れず、空の色だけの真っ白な画面になる対策：失敗したら軽い画質に切り替える
+let LOW_GFX = false;
+renderer.debug.onShaderError = () => { console.warn('shader error -> low graphics'); if (LOW_GFX !== true) LOW_GFX = 'pending'; };
+function lowGfx() {
+  LOW_GFX = true; lowGfx.world = WORLD;
+  renderer.shadowMap.enabled = false; sun.castShadow = false; scene.environment = null;
+  scene.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) { for (const k of ['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'envMap']) if (m[k]) m[k] = null; m.needsUpdate = true; } });
+}
+canvasEl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); });
+canvasEl.addEventListener('webglcontextrestored', () => { LOW_GFX = 'pending'; });
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(CONFIG.CAM.FOV, 1, 0.5, 260);
 camera.layers.enable(1);
@@ -2718,7 +2730,9 @@ function updateHUD(dt) {
   if (GAME_STATE !== 'play') return;
   const R = WORLD.R, st = R.stops[Math.min(G.stopIdx, R.stops.length - 1)], bus = G.bus;
   $('bStop').textContent = t(st.key) + (st.last ? ' (' + t('terminal') + ')' : '');
-  $('bDist').textContent = Math.max(0, Math.round(st.s - (bus.s + CONFIG.BUS.DOOR_F))) + 'm';
+  const toGo = Math.max(0, st.s - (bus.s + CONFIG.BUS.DOOR_F));
+  if (toGo < 10 && G.phase === 'drive') { const u = -vdot(vsub(doorWorld(bus), st.p), st.d); $('bDist').textContent = (Math.abs(u) < 0.05 ? 0 : u).toFixed(1) + 'm'; }   // 近くではドアと停留所のずれを0.1m単位で（行き過ぎはマイナス）
+  else $('bDist').textContent = Math.round(toGo) + 'm';
   const left = G.legTarget - G.legT, sc = $('bSched');
   sc.textContent = G.phase === 'dwell' || G.phase === 'finish' ? t('tipDoor') : left >= 0 ? t('schedLeft', { n: Math.ceil(left) }) : t('schedLate', { n: Math.floor(-left) });
   sc.classList.toggle('late', left < 0 && G.phase === 'drive');
@@ -2748,6 +2762,10 @@ function initInput() {
   const ctl = $('ctl');
   ctl.addEventListener('pointerdown', (e) => {
     if (GAME_STATE !== 'play' || PAUSED) return;
+    if (WH.id !== null && INPUT.grab) return;   // もうハンドルを持っている指がある時、別の指でハンドルが飛ばないように
+    const c0 = wheelCenter(), pr = $('pedal').getBoundingClientRect(), M = 18;
+    if (Math.hypot(e.clientX - c0.x, e.clientY - c0.y) > c0.r * CONFIG.WHEEL_GRAB) return;   // ハンドルから遠い所は反応しない
+    if (e.clientX > pr.left - M && e.clientX < pr.right + M && e.clientY > pr.top - M && e.clientY < pr.bottom + M) return;   // アクセルの近くはハンドルにしない
     SFX.init();
     WH.id = e.pointerId; try { ctl.setPointerCapture(e.pointerId); } catch (er) {}
     const c = wheelCenter(); WH.last = Math.atan2(e.clientY - c.y, e.clientX - c.x);
@@ -2791,6 +2809,11 @@ function initInput() {
   pd.addEventListener('pointerup', pUp); pd.addEventListener('pointercancel', pUp); pd.addEventListener('lostpointercapture', pUp);
   pd.addEventListener('contextmenu', (e) => e.preventDefault());
 }
+
+// 画面の拡大（ピンチ・ダブルタップ）を止める
+['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || GAME_STATE === 'play') e.preventDefault(); }, { passive: false });
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 
 // ===== [SEC:SAVE] =====
 function loadSave() { try { return Object.assign({ unlocked: 1, best: {} }, JSON.parse(localStorage.getItem(CONFIG.SAVE_KEY) || '{}')); } catch (e) { return { unlocked: 1, best: {} }; } }
@@ -3063,6 +3086,7 @@ function render(fdt) {
   }
   const mir = renderMirrors();
   renderer.render(scene, camera);
+  if (LOW_GFX === 'pending' || (LOW_GFX === true && lowGfx.world !== WORLD)) lowGfx();
   if (mir) drawMirrorOverlay();
   if (Object.keys(SHOT.want).length) shotTake();
   // 重い端末は画質を下げる
@@ -3132,6 +3156,7 @@ window.__TEST__ = {
   pedal(d) { INPUT.pedal = d; },
   shareInfo() { return { img: !!SHARE_IMG, bytes: SHARE_IMG ? SHARE_IMG.blob.size : 0, shot: LAST_RESULT && LAST_RESULT.shot ? LAST_RESULT.shot.i.kind : null, text: LAST_RESULT ? shareText() : '' }; },
   shareUrl() { return SHARE_IMG ? SHARE_IMG.url : null; },
+  low() { lowGfx(); render(0.016); return { low: LOW_GFX, shadow: renderer.shadowMap.enabled, env: !!scene.environment }; },
   crash() { accident({ kind: 'test' }, { x: G.bus.x, z: G.bus.z }); },
   info() { renderer.render(scene, camera); return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }; },
   dbg() { return { pedal: +INPUT.pedal.toFixed(2), view: VIEW, cab: Math.round(cabRatio() * 100), wheel: G.bus ? Math.round(G.bus.wheel) : 0, v: G.bus ? +G.bus.v.toFixed(2) : 0, back: INPUT.back, grab: INPUT.grab, state: GAME_STATE, ag: WORLD.agentGroup.children.length, sc: scene.children.length, pops: document.querySelectorAll('.pop').length }; },
