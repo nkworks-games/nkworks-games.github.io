@@ -581,6 +581,7 @@ function updateFollowers(cx) {
 // ===== [SEC:HOOKS] =====
 let HOOKS = [];
 const G_HOOK = {};
+const HOOK_BOWL_X = 0.065;   // フックの軸から、曲がった底（輪っかが掛かる所）までの横のずれ
 function hookGeo() {
   if (G_HOOK.j) return;
   const pts = [[0, 0.32], [0, 0.1], [-0.01, 0.0], [0.03, -0.07], [0.1, -0.08], [0.15, -0.03], [0.16, 0.06], [0.13, 0.12]].map(([x, y]) => new THREE.Vector3(x, y, 0));
@@ -594,11 +595,11 @@ function hookGeo() {
 function makeHookMesh(h) {
   hookGeo();
   const g = new THREE.Group();
-  const len = CONFIG.CEIL_Y - h.y - 0.32 - 0.06;
+  const len = CONFIG.CEIL_Y - h.y - 0.32;   // 棒の上は天井のレールの中まで入れる
   const rod = new THREE.Mesh(G_HOOK.rod, MAT.metal); rod.scale.y = len; rod.position.y = 0.32 + len / 2; rod.castShadow = true;
-  const j = new THREE.Mesh(G_HOOK.j, MAT.metal); j.position.x = -0.065; j.position.y = 0.07; j.castShadow = true;
+  const j = new THREE.Mesh(G_HOOK.j, MAT.metal); j.position.x = 0; j.position.y = 0.07;   // フックの軸を棒の真下につなぐ j.castShadow = true;
   const cap = new THREE.Mesh(h.amp ? G_HOOK.trolley : G_HOOK.cap, h.amp ? MAT.trolley : MAT.truss); cap.position.y = CONFIG.CEIL_Y - h.y - 0.08;
-  const glow = new THREE.Mesh(G_HOOK.glow, MAT.glow); glow.visible = false;
+  const glow = new THREE.Mesh(G_HOOK.glow, MAT.glow); glow.visible = false; glow.position.x = HOOK_BOWL_X;
   g.add(rod, j, cap, glow);
   g.userData.glow = glow;
   if (h.amp) { // 動くレールの目印（黄色い線）
@@ -994,7 +995,7 @@ function syncVisuals(dt) {
   for (const h of HOOKS) {
     if (!h.mesh) continue;
     if (h.x < PL.x - 30) { scene.remove(h.mesh); if (h.rail) scene.remove(h.rail); h.mesh = null; continue; }
-    h.mesh.position.set(h.x, h.y, 0);
+    h.mesh.position.set(h.x - HOOK_BOWL_X, h.y, 0);   // フックの曲がった底が、輪っかの掛かる位置に来るように
     h.mesh.userData.glow.visible = false;
   }
   // 空中で押している時、届きそうなフックを光らせる
