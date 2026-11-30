@@ -206,6 +206,34 @@ html:lang(ko) .maru,html:lang(zh-CN) .maru{font-family:inherit}
   #topHud{width:min(60vw,460px)}
   #titleSpacer{min-height:4vh}
 }
+/* 左右入れ替え（body.swap）：アクセル・速度計・視点ボタンを左、バックを右へ */
+body.swap #pedal{right:auto;left:max(12px,env(safe-area-inset-left))}
+body.swap #backBtn{left:auto;right:max(14px,env(safe-area-inset-right))}
+body.swap #speed{right:auto;left:max(12px,env(safe-area-inset-left));text-align:left}
+body.swap #viewBtn{right:auto;left:max(12px,env(safe-area-inset-left))}
+@media (orientation:landscape){
+  body.swap #wheelWrap,body.swap #hand{left:auto;right:max(18px,env(safe-area-inset-right))}
+  body.swap #backBtn{left:auto;right:calc(max(18px,env(safe-area-inset-right)) + var(--wheel) + 14px)}
+  body.swap #pedal{right:auto;left:max(18px,env(safe-area-inset-left))}
+  body.swap #speed{right:auto;left:calc(max(18px,env(safe-area-inset-left)) + 84px)}
+  body.swap #viewBtn{right:auto;left:calc(max(18px,env(safe-area-inset-left)) + 84px)}
+}
+#swapBtn{margin-top:8px;font:inherit;font-weight:800;font-size:13px;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 14px;cursor:pointer}
+/* はじめての操作説明 */
+#guide{position:fixed;inset:0;z-index:8500;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+#guide .box{width:min(100%,420px);max-height:100%;overflow-y:auto;background:var(--paper);color:var(--ink);border-radius:14px;padding:16px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+#guide h3{margin:0 0 12px;font-size:20px;font-weight:900}
+#gRow{display:flex;gap:10px}
+body.swap #gRow{flex-direction:row-reverse}
+.gCard{flex:1;min-width:0;background:#fff;border:1px solid rgba(0,0,0,.15);border-radius:10px;padding:10px 6px}
+.gCard small{display:block;font-size:12px;font-weight:800;color:var(--bus)}
+.gCard b{display:block;font-size:17px;margin:2px 0 4px}
+.gCard span{display:block;font-size:12px;line-height:1.5;white-space:pre-line}
+.gIco{width:54px;height:54px;margin:4px auto 6px}
+#gWheel .gIco{border-radius:50%;border:9px solid #222;box-shadow:inset 0 0 0 9px #fff,inset 0 0 0 15px #333}
+#gPedal .gIco{width:30px;border-radius:7px 7px 4px 4px;background:repeating-linear-gradient(0deg,#2b2b2b 0 6px,#1a1a1a 6px 9px);border:2px solid #3dd17a}
+#guideSwap{margin-top:12px;font:inherit;font-weight:800;font-size:13px;background:#efe6cf;color:#222;border:0;border-radius:999px;padding:8px 14px;cursor:pointer}
+#guideOk{display:block;width:100%;margin-top:12px;font:inherit;font-weight:900;font-size:19px;color:#fff;background:linear-gradient(#26935f,#1b6a44);border:0;border-radius:12px;padding:13px;box-shadow:0 4px 0 #0f3f28;cursor:pointer}
 </style>
 <script type="importmap">
 { "imports": {
@@ -285,6 +313,7 @@ html:lang(ko) .maru,html:lang(zh-CN) .maru{font-family:inherit}
   <button id="startBtn" class="maru" type="button" data-i18n="start" disabled>運行開始</button>
   <div id="loadMsg"></div>
   <div id="howto"></div>
+  <button id="swapBtn" type="button"></button>
   <div id="credit">© N.K. Works</div>
 </div>
 <div id="result" class="screen hide">
@@ -306,6 +335,15 @@ html:lang(ko) .maru,html:lang(zh-CN) .maru{font-family:inherit}
     <button id="shareBtn" type="button" data-i18n="share">Xでシェア</button>
   </div>
 </div>
+<div id="guide" class="hide"><div class="box maru">
+  <h3 data-i18n="guideTitle">両手の親指で運転します</h3>
+  <div id="gRow">
+    <div class="gCard" id="gWheel"><small id="gWheelHand"></small><div class="gIco"></div><b data-i18n="guideWheelH">ハンドル</b><span data-i18n="guideWheel"></span></div>
+    <div class="gCard" id="gPedal"><small id="gPedalHand"></small><div class="gIco"></div><b data-i18n="guidePedalH">アクセル</b><span data-i18n="guidePedal"></span></div>
+  </div>
+  <button id="guideSwap" type="button"></button>
+  <button id="guideOk" type="button" data-i18n="guideOk">OK、出発！</button>
+</div></div>
 <div id="imgModal" class="hide"><div class="box"><img id="imgBig" alt=""><p data-i18n="imgSaveHint">画像を長押しで保存できます</p><div class="row"><a id="imgSave" download="sono-kado.jpg" href="#" data-i18n="imgSave">保存</a><button id="imgClose" type="button" data-i18n="close">閉じる</button></div></div></div>
 <script type="module">
 import * as THREE from 'three';
@@ -357,7 +395,7 @@ const I18N = {
         destFmt: '{name} 行', schedLeft: '定刻まで {n}秒', schedLate: '{n}秒 遅れ', scratchLbl: '傷', accidentLbl: '事故', points: '{n}点',
         paxN: '乗客{n}人', stopReq: '次、止まります', back: 'バック', gasOn: 'アクセル', gasOff: '握ると進む',
         tipWheel: 'ハンドルを指でぐるっと回して曲がろう', tipGo: '右下のアクセルを押して、指を上にずらすほど速く走ります', tipStop: '緑の枠にバスを重ねて、指を離して止まろう',
-        tipCorner: '曲がる時は、うしろのタイヤが内側を通ります', tipBack: '詰まったら左下の「バック」を長押し', tipDoor: 'ドアが開いています',
+        tipCorner: '曲がる時は、うしろのタイヤが内側を通ります', tipBack: '詰まったら左下の「バック」を長押し', tipGoS: '左下のアクセルを押して、指を上にずらすほど速く走ります', tipBackS: '詰まったら右下の「バック」を長押し', swapToL: '⇄ アクセルを左にする', swapToR: '⇄ アクセルを右に戻す', guideTitle: '両手の親指で運転します', handL: '左手', handR: '右手', guideWheelH: 'ハンドル', guideWheel: 'ぐるっと回して曲がる\n離すと真ん中に戻る', guidePedalH: 'アクセル', guidePedal: '押すと進む\n上にずらすほど速い\n離すとブレーキ', guideOk: 'OK、出発！', tipDoor: 'ドアが開いています',
         tipKid: 'ボールが飛び出した！', tipCross: '歩行者が渡っています',
         popNear: 'スレスレ！', popScratch: 'ガリッ', popAccident: '事故！', popPitta: 'ピタッ！', popGood: 'いい位置', popStop: '停車',
         popGapGood: '寄せ ◎', popGapOk: '寄せ ○', popOnTime: '定刻どおり', popLate: '{n}秒 遅れ', popMiss: '通過してしまった…',
@@ -386,7 +424,7 @@ const I18N = {
         destFmt: 'To {name}', schedLeft: '{n}s to go', schedLate: '{n}s late', scratchLbl: 'Scratches', accidentLbl: 'Crashes', points: '{n} pts',
         paxN: '{n} riders', stopReq: 'Stop requested', back: 'Reverse', gasOn: 'Gas', gasOff: 'Hold to drive',
         tipWheel: 'Spin the wheel with your finger to steer', tipGo: 'Press the pedal (bottom right) and slide up to push it deeper', tipStop: 'Line the bus up with the green box, then let go',
-        tipCorner: 'When turning, the rear wheels cut inside', tipBack: 'Stuck? Hold "Reverse" at the bottom left', tipDoor: 'Doors are open',
+        tipCorner: 'When turning, the rear wheels cut inside', tipBack: 'Stuck? Hold "Reverse" at the bottom left', tipGoS: 'Press the pedal (bottom left) and slide up to push it deeper', tipBackS: 'Stuck? Hold "Reverse" at the bottom right', swapToL: '⇄ Move pedal to the left', swapToR: '⇄ Move pedal back to the right', guideTitle: 'Drive with both thumbs', handL: 'Left thumb', handR: 'Right thumb', guideWheelH: 'Wheel', guideWheel: 'Spin it to steer\nLet go to re-center', guidePedalH: 'Pedal', guidePedal: 'Hold to go\nSlide up to go faster\nLet go to brake', guideOk: "OK, let's go!", tipDoor: 'Doors are open',
         tipKid: 'A ball just rolled out!', tipCross: 'Someone is crossing',
         popNear: 'Close one!', popScratch: 'Scrape!', popAccident: 'Crash!', popPitta: 'Perfect stop!', popGood: 'Nice spot', popStop: 'Stopped',
         popGapGood: 'Curbside ◎', popGapOk: 'Curbside ○', popOnTime: 'On time', popLate: '{n}s late', popMiss: 'Missed the stop…',
@@ -415,7 +453,7 @@ const I18N = {
         destFmt: '{name} 행', schedLeft: '정시까지 {n}초', schedLate: '{n}초 지연', scratchLbl: '흠집', accidentLbl: '사고', points: '{n}점',
         paxN: '승객 {n}명', stopReq: '다음 정류장 정차', back: '후진', gasOn: '가속', gasOff: '누르면 전진',
         tipWheel: '핸들을 손가락으로 빙글 돌려서 회전해요', tipGo: '오른쪽 아래 페달을 누르고, 위로 밀수록 빨라져요', tipStop: '초록 칸에 버스를 맞추고 손을 떼서 정차해요',
-        tipCorner: '회전할 때 뒷바퀴가 안쪽으로 지나가요', tipBack: '막히면 왼쪽 아래 「후진」을 길게 누르세요', tipDoor: '문이 열려 있어요',
+        tipCorner: '회전할 때 뒷바퀴가 안쪽으로 지나가요', tipBack: '막히면 왼쪽 아래 「후진」을 길게 누르세요', tipGoS: '왼쪽 아래 페달을 누르고, 위로 밀수록 빨라져요', tipBackS: '막히면 오른쪽 아래 「후진」을 길게 누르세요', swapToL: '⇄ 페달을 왼쪽으로', swapToR: '⇄ 페달을 오른쪽으로', guideTitle: '두 엄지로 운전해요', handL: '왼손', handR: '오른손', guideWheelH: '핸들', guideWheel: '빙글 돌려서 회전\n떼면 가운데로 돌아와요', guidePedalH: '페달', guidePedal: '누르면 출발\n위로 밀수록 빨라요\n떼면 브레이크', guideOk: '좋아, 출발!', tipDoor: '문이 열려 있어요',
         tipKid: '공이 튀어나왔어요!', tipCross: '보행자가 건너고 있어요',
         popNear: '아슬아슬!', popScratch: '드드득', popAccident: '사고!', popPitta: '딱 맞춤!', popGood: '좋은 위치', popStop: '정차',
         popGapGood: '밀착 ◎', popGapOk: '밀착 ○', popOnTime: '정시 도착', popLate: '{n}초 지연', popMiss: '정류장을 지나쳤어요…',
@@ -444,7 +482,7 @@ const I18N = {
         destFmt: '开往 {name}', schedLeft: '距准点 {n}秒', schedLate: '晚点 {n}秒', scratchLbl: '划痕', accidentLbl: '事故', points: '{n}分',
         paxN: '乘客{n}人', stopReq: '下一站停车', back: '倒车', gasOn: '油门', gasOff: '按住前进',
         tipWheel: '用手指把方向盘转一圈来转弯', tipGo: '按住右下角的油门，手指越往上滑越快', tipStop: '把巴士对准绿框，松开手指停车',
-        tipCorner: '转弯时，后轮会走在内侧', tipBack: '卡住了就长按左下角的「倒车」', tipDoor: '车门开着',
+        tipCorner: '转弯时，后轮会走在内侧', tipBack: '卡住了就长按左下角的「倒车」', tipGoS: '按住左下角的油门，手指越往上滑越快', tipBackS: '卡住了就长按右下角的「倒车」', swapToL: '⇄ 把油门换到左边', swapToR: '⇄ 把油门换回右边', guideTitle: '用两只拇指驾驶', handL: '左手', handR: '右手', guideWheelH: '方向盘', guideWheel: '转动来转弯\n松开会自动回正', guidePedalH: '油门', guidePedal: '按住前进\n往上滑越快\n松开就刹车', guideOk: '好，出发！', tipDoor: '车门开着',
         tipKid: '有球滚出来了！', tipCross: '有行人在过马路',
         popNear: '好险！', popScratch: '刮到了', popAccident: '事故！', popPitta: '完美停车！', popGood: '位置不错', popStop: '停车',
         popGapGood: '贴边 ◎', popGapOk: '贴边 ○', popOnTime: '准点', popLate: '晚点 {n}秒', popMiss: '开过站了…',
@@ -2688,7 +2726,7 @@ function updateHUD(dt) {
   $('paxN').textContent = t('paxN', { n: G.pax });
   const cb = $('comfortBar').firstElementChild; cb.style.width = G.comfort + '%'; cb.style.background = G.comfort > 70 ? '#58d68d' : G.comfort > 40 ? '#f4c542' : '#ff5a3c';
   $('stopLamp').classList.toggle('on', G.bell && G.phase === 'drive');
-  const tip = $('tip'); if (G.tip) { tip.textContent = t(G.tip); tip.classList.add('on'); } else tip.classList.remove('on');
+  const tip = $('tip'); if (G.tip) { tip.textContent = t(SWAP && (G.tip === 'tipGo' || G.tip === 'tipBack') ? G.tip + 'S' : G.tip); tip.classList.add('on'); } else tip.classList.remove('on');
   $('hand').classList.toggle('on', G.tip === 'tipWheel');
   const dep = busInput(0).throttle; $('pedalPct').textContent = Math.round(dep * 100) + '%'; $('pedalFill').style.height = (dep * 100) + '%';
   $('pedalPad').style.transform = `rotateX(${dep * 28}deg)`; $('pedal').classList.toggle('on', dep > 0); $('pedal').classList.toggle('hint', G.tip === 'tipGo');
@@ -2756,6 +2794,22 @@ function writeSave(s) { try { localStorage.setItem(CONFIG.SAVE_KEY, JSON.stringi
 let SAVE = loadSave();
 
 // ===== [SEC:SCREENS] =====
+// 左右入れ替え（アクセルを左・ハンドルを右へ）。端末に保存
+let SWAP = false; try { SWAP = localStorage.getItem('nkw_sono_kado_swap') === '1'; } catch (e) {}
+function applySwap() {
+  document.body.classList.toggle('swap', SWAP);
+  const lbl = t(SWAP ? 'swapToR' : 'swapToL');
+  $('swapBtn').textContent = lbl; $('guideSwap').textContent = lbl;
+  $('gWheelHand').textContent = t(SWAP ? 'handR' : 'handL'); $('gPedalHand').textContent = t(SWAP ? 'handL' : 'handR');
+}
+function toggleSwap() { SWAP = !SWAP; try { localStorage.setItem('nkw_sono_kado_swap', SWAP ? '1' : '0'); } catch (e) {} SFX.init(); SFX.ui(); applySwap(); }
+// はじめて出発する時だけ、両手の親指で操作することを見せる
+function guideSeen() { try { return localStorage.getItem('nkw_sono_kado_guide') === '1'; } catch (e) { return false; } }
+function startWithGuide(i) {
+  if (guideSeen()) { startRoute(i); return; }
+  applySwap(); show('guide', true);
+  $('guideOk').onclick = () => { try { localStorage.setItem('nkw_sono_kado_guide', '1'); } catch (e) {} show('guide', false); SFX.ui(); startRoute(i); };
+}
 let SEL = 0, READY = false;
 function show(id, on) { $(id).classList.toggle('hide', !on); }
 function setPlayUI(on) { INPUT.pedal = 0; INPUT.pedalId = null; ['hud', 'ctl', 'wheelWrap', 'backBtn', 'viewBtn', 'pedal'].forEach((id) => show(id, on)); applyView(); }
@@ -2763,6 +2817,7 @@ function renderTitle() {
   $('logoTxt').innerHTML = '';
   for (const k of ['logo1', 'logo2']) { const d = document.createElement('div'); d.textContent = t(k); $('logoTxt').appendChild(d); }
   $('howto').textContent = t('howto');
+  applySwap();
   const box = $('routes'); box.innerHTML = '';
   ROUTES.forEach((r, i) => {
     const lock = i + 1 > SAVE.unlocked, b = document.createElement('button');
@@ -2966,7 +3021,8 @@ function onLangChange() {
   if (GAME_STATE === 'result') fillResult();
 }
 function initScreens() {
-  $('startBtn').addEventListener('click', () => { SFX.init(); SFX.ui(); startRoute(SEL); });
+  $('startBtn').addEventListener('click', () => { SFX.init(); SFX.ui(); startWithGuide(SEL); });
+  $('swapBtn').addEventListener('click', toggleSwap); $('guideSwap').addEventListener('click', toggleSwap);
   $('againBtn').addEventListener('click', () => { SFX.ui(); restartGame(); });
   $('nextBtn').addEventListener('click', () => { SFX.ui(); startRoute(Math.min(ROUTES.length - 1, WORLD.idx + 1)); });
   $('menuBtn').addEventListener('click', () => { SFX.ui(); SEL = WORLD.idx; goTitle(); });
