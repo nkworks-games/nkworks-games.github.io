@@ -509,7 +509,8 @@ html:not([lang="ja"]) .seg button{flex:1 1 auto}
 .fnum{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--sub)}
 .fnum input{width:74px;font:inherit;font-size:15px;font-weight:600;color:var(--ink);text-align:right;border:1px solid var(--line);border-radius:7px;padding:4px 6px;background:#fff}
 .fnum input:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
-@media (pointer:coarse){input[type=range]{pointer-events:none}*:has(> input[type=range]){touch-action:pan-y}} /* スマホは指の動きを JS で見分ける（区切り TOUCH-SLIDER） */
+@media (pointer:coarse){input[type=range]{pointer-events:none;touch-action:pan-y}.srow,*:has(> input[type=range]){touch-action:pan-y}} /* スマホは指の動きを JS で見分ける（区切り TOUCH-SLIDER） */
+html,body{overscroll-behavior:none}.pane,.phOpts{overscroll-behavior:contain} /* iPhone：設定の欄を端までスクロールしても、ページ全体が引っぱられて上下に動かないように */
 .srow{display:flex;align-items:center;gap:10px;margin-top:8px}
 input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:4px;border-radius:4px;background:linear-gradient(to right,var(--accent) var(--p,50%),#e7e3dc var(--p,50%));outline:none;cursor:pointer}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.15)}
@@ -8998,11 +8999,21 @@ document.addEventListener('pointermove', e => {
     if (Math.abs(dx) <= TS.slop) return; tsSt.mode = 'drag';
   }
   const min = +r.min, max = +r.max, old = r.value; r.value = String(Math.min(max, Math.max(min, tsSt.v0 + dx / tsSt.w * (max - min))));
-  if (r.value !== old) { tsSt.moved = true; r.dispatchEvent(new Event('input', { bubbles: true })); }
+  if (r.value !== old) { tsSt.moved = true; tsHold.v.set(r, r.value); r.dispatchEvent(new Event('input', { bubbles: true })); }
 }, true);
 document.addEventListener('touchmove', e => { if (tsSt.mode === 'drag') e.preventDefault(); }, { passive: false }); // 横に動かしている間は画面を動かさない
 document.addEventListener('pointerup', e => { if (e.pointerId === tsSt.id) tsEnd(true); }, true);
 document.addEventListener('pointercancel', e => { if (e.pointerId === tsSt.id) tsEnd(true); }, true);
+// 安全網：指が画面にふれている間に、ブラウザ自身がスライダーの値を変えたら（isTrusted）元にもどして止める。値を変えてよいのは上の JS（isTrusted でない）だけ
+const tsHold = { n: 0, until: 0, v: new Map() };
+const tsGuardOn = () => tsCoarse() && (tsHold.n > 0 || performance.now() < tsHold.until);
+document.addEventListener('touchstart', e => { tsHold.n = e.touches.length; tsHold.v.clear(); for (const r of document.querySelectorAll('input[type=range]')) tsHold.v.set(r, r.value); }, { capture: true, passive: true });
+const tsUp = e => { tsHold.n = e.touches.length; if (!tsHold.n) tsHold.until = performance.now() + 400; }; // 指を離した直後に来る change も止める
+document.addEventListener('touchend', tsUp, { capture: true, passive: true }); document.addEventListener('touchcancel', tsUp, { capture: true, passive: true });
+for (const ev of ['input', 'change']) document.addEventListener(ev, e => {
+  const r = e.target; if (!e.isTrusted || !r || r.type !== 'range' || !tsGuardOn()) return;
+  if (tsHold.v.has(r)) r.value = tsHold.v.get(r); e.stopImmediatePropagation();
+}, true);
 
 // ===== [SEC:UI-VIEW] =====
 const viewbar = document.getElementById('viewbar');
