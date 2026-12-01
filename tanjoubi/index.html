@@ -258,6 +258,7 @@ const CONFIG = {
   KIME_POW: 0.7,           // ふわっと質問の答えを、どのくらい強く信じるか（1＝試算どおり。小さくすると、ゆるく読む）
   SHARP_LEFT: 3.5,       // ふわっと質問で仕留めきれず、残りがこれ以下（2〜3日）の時だけ、最後に言い当てを1問出す
   // --- 「本当に、誕生日を当てに来てますか？」を出す基準 ---
+  WARN_ON: false,        // 「本当に当てに来てますか？」を出すか。まちがって出る人が多かったので、今は出さない（true に戻せば、下の基準でまた出る）
   ODD_SLACK: 0.3,        // 答えの食いちがいを数える時の「ゆるみ」（大きいほど出にくい）
   ODD_SUM: 5,            // 食いちがいがここまでたまったら出す（試算：まじめに答えた人に出るのは100人に1〜4人、でたらめな人には7割）
   ODD_MIN_N: 4,          // 何問か答えるまでは出さない
@@ -2113,6 +2114,7 @@ function resKind(e) { return e === 0 ? 'Hit' : e <= CONFIG.NEAR_ERR ? 'Near' : '
 function betLine(e) { return BET ? t('bet' + (BET === 'no' ? 'No' : 'Yes') + resKind(e), { e }) : ''; }   // 宣言と結果を合わせた一言
 // --- 質問 ---
 function warnWhy() {                                 // 「本当に当てに来てますか？」を出す理由（出さない時は ''）
+  if (!CONFIG.WARN_ON) return '';
   if (!WARN.fast && S.sus.q.reduce((x, y) => x + y, 0) >= CONFIG.FAST_NEED) { WARN.fast = true; return 'fast'; }
   if (!WARN.unk && S.sus.unk >= CONFIG.UNK_STREAK) { WARN.unk = true; return 'unk'; }
   if (!WARN.odd && S.sus.n >= CONFIG.ODD_MIN_N && S.sus.ex >= CONFIG.ODD_SUM) { WARN.odd = true; return 'odd'; }
