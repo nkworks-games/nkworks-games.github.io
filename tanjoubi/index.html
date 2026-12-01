@@ -24,6 +24,12 @@
 html{font-family:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
 html:lang(ko){font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all}
 html:lang(ko) .warn-t span+span{margin-left:.28em}
+html:lang(zh-Hans){font-family:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+html:lang(zh-Hant){font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+#img-ovl{position:fixed;inset:0;z-index:9400;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+#img-ovl img{max-width:94vw;max-height:66vh;border-radius:12px;-webkit-touch-callout:default;user-select:auto}
+#img-ovl p{margin:0;color:#fff;font-weight:800;font-size:16px}
+#img-ovl .btn{width:auto;padding:10px 28px}
 /* ===== [SEC:NKW-UI-CSS] ===== */
 .nkw-bar{position:fixed;z-index:9000;display:flex;gap:6px;top:max(8px,env(safe-area-inset-top))}
 #nkw-left{left:max(8px,env(safe-area-inset-left))}
@@ -74,6 +80,9 @@ label.f{display:block;margin-top:12px;font-size:14px;font-weight:700}
 label.f small{font-weight:400;color:#a07a6a;margin-left:6px}
 .inp{font:inherit;font-size:17px;width:100%;margin-top:5px;padding:11px 12px;border-radius:12px;border:2px solid #f0d6cc;background:#fff;color:var(--ink)}
 .inp:focus{outline:none;border-color:var(--pink)}
+.follow{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 12px;border-radius:14px;background:#fff;border:1.5px solid #f0d6cc;color:var(--choco);text-decoration:none;line-height:1.3;-webkit-tap-highlight-color:transparent}
+.follow i{flex:none;font-style:normal;width:30px;height:30px;border-radius:50%;background:#14110f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px}
+.follow b{display:block;font-size:14.5px}.follow small{display:block;font-size:11.5px;color:#a68b80}.follow span{flex:1;min-width:0}.follow em{flex:none;font-style:normal;font-weight:800;font-size:13px;color:#fff;background:var(--pink);border-radius:999px;padding:6px 12px}
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:14px;margin-top:6px}
 .warn{color:#d0394f;font-size:13px;margin-top:8px}
 #hud{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 48px);left:50%;transform:translateX(-50%);z-index:60;font-weight:800;color:var(--choco);background:rgba(255,255,255,.75);padding:6px 14px;border-radius:999px;font-size:15px;pointer-events:none}
@@ -139,6 +148,8 @@ label.f small{font-weight:400;color:#a07a6a;margin-left:6px}
   <select id="nkw-lang" class="nkw-btn" aria-label="Language">
     <option value="ja">🌐 日本語</option>
     <option value="ko">🌐 한국어</option>
+    <option value="zh">🌐 简体中文</option>
+    <option value="tw">🌐 繁體中文</option>
   </select>
 </div>
 <button id="nkw-sound" class="nkw-btn" type="button" aria-label="Sound">🔊</button>
@@ -156,7 +167,7 @@ label.f small{font-weight:400;color:#a07a6a;margin-left:6px}
   <button id="warn-back" class="btn sub mt" type="button" data-i18n="warnBack">1つ戻って答え直す</button>
 </div></div>
 <div id="loading">ケーキを準備中…</div>
-<script>try{var nkwL=(new URLSearchParams(location.search).get("lang")||localStorage.getItem("nkw_lang")||navigator.language||"").slice(0,2).toLowerCase();if(nkwL==="ko")document.getElementById("loading").textContent="케이크 준비 중…";}catch(e){}</script>
+<script>try{var nkwL=(new URLSearchParams(location.search).get("lang")||localStorage.getItem("nkw_lang")||navigator.language||"").toLowerCase();var nkwT=/^(tw|zh-(tw|hk|mo|hant))/.test(nkwL);nkwL=nkwL.slice(0,2);if(nkwL==="ko")document.getElementById("loading").textContent="케이크 준비 중…";else if(nkwT)document.getElementById("loading").textContent="蛋糕準備中…";else if(nkwL==="zh")document.getElementById("loading").textContent="蛋糕准备中…";}catch(e){}</script>
 <canvas id="c3d"></canvas>
 <div id="hud" hidden></div>
 
@@ -202,7 +213,7 @@ import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 const CONFIG = {
   VERSION: '',         // タイトル画面の右下に小さく出る（どの版を開いているかの確認用）
   HOME_URL: 'https://nkworks-games.com/',
-  LANGS: ['ja', 'ko'],   // このゲームは質問を国ごとに作るので、今は日本語と韓国語だけ
+  LANGS: ['ja', 'ko', 'zh', 'tw'],   // このゲームは質問を地域ごとに作る。zh＝簡体字（中国本土の暮らし）、tw＝繁体字（台湾の暮らし）
   FALLBACK_LANG: 'ja',
   PORTAL: false,
   GAME_URL: 'https://nkworks-games.com/tanjoubi/',
@@ -279,7 +290,7 @@ const CONFIG = {
 };
 
 // ===== [SEC:I18N] =====
-// 画面の文（日本語・韓国語）。質問と種明かしの文は、国ごとの「質問パック」（SEC:FUWARI-Q／SEC:KIME-Q／SEC:PACK-KO）にある
+// 画面の文（日本語・韓国語・中国語の簡体字 zh と繁体字 tw）。質問と種明かしの文は、国ごとの「質問パック」（SEC:FUWARI-Q／SEC:KIME-Q／SEC:PACK-KO／SEC:PACK-ZH）にある
 const I18N = {
   ja: {
     title: '誕生日、当てます。', docTitle: '誕生日、当てます。｜N.K. Works', home: 'ホーム', restart: 'やり直す', yes: 'はい', no: 'いいえ',
@@ -315,6 +326,7 @@ const I18N = {
     shBy: '作者→@{x}', shBdef: '日付は一度も聞かれていないのに、', shBno: '「絶対ムリ」と言ったのに、', shByes: '「当てられそう」と思ったら、本当に', sh3n: '「絶対ムリ」と宣言して、誕生日を守りきった（誤差{e}日）。あなたは守りきれる？\n{by}\n{tag}\n{u}', imgBno: '宣言は「絶対ムリ」', imgByes: '宣言は「当てられそう」',
     cardHead: '{md}生まれのあなた', cardWd: '生まれた日は{w}曜日', cardDays: '今日で、生まれてから{n}日。{k}日になるのは{date}', ymd: '{y}年{m}月{d}日', cardKinen: 'この日は「{k}」', cardCeleb: '誕生日が同じ：{names}', san: '{n}さん',
     cardPop: '同じ誕生日の人は、日本に約34万人', cardPopLeap: '同じ誕生日の人は、日本に約8万人（4年に1度の日）', cardNote: '人数は、人口を365日で割ったざっくりの数です。', cardSrc: '記念日：雑学ネタ帳／有名人：みんなのランキング（2026年11月に調べたもの）',
+    followT: '作者をフォローする', followS: '新作ゲームのお知らせが届きます', followB: 'フォロー',
     imgP: 'たまたま当たる確率は 366分の1', imgQ0: 'こんな質問で、当てられました', imgQ1: 'こんな質問をされました', imgNever: '誕生日の日付は、一度も聞かれていません。',
   },
   ko: {
@@ -351,10 +363,88 @@ const I18N = {
     shBy: '제작자→@{x}', shBdef: '날짜는 한 번도 안 물어봤는데, ', shBno: '"절대 못 맞혀"라고 했는데, ', shByes: '"맞힐 것 같아"라고 생각했는데, 정말로 ', sh3n: '"절대 못 맞혀"라고 선언하고 생일을 지켜 냈어요({e}일 차이). 당신은 지킬 수 있을까요?\n{by}\n{tag}\n{u}', imgBno: '선언은 "절대 못 맞혀"', imgByes: '선언은 "맞힐 것 같아"',
     cardHead: '{md}에 태어난 당신', cardWd: '태어난 날은 {w}요일', cardDays: '오늘로 태어난 지 {n}일. {k}일이 되는 날은 {date}', ymd: '{y}년 {m}월 {d}일', cardKinen: '이날은 "{k}"', cardCeleb: '생일이 같은 사람: {names}', san: '{n} 님',
     cardPop: '생일이 같은 사람은 한국에 약 14만 명', cardPopLeap: '생일이 같은 사람은 한국에 약 3만 5천 명 (4년에 한 번 오는 날)', cardNote: '인원수는 인구를 365일로 나눈 대략적인 수예요.', cardSrc: '출처: 기념일·유명인 자료',
+    followT: '제작자 팔로우하기', followS: '새 게임 소식을 받아 볼 수 있어요', followB: '팔로우',
     imgP: '우연히 맞을 확률은 366분의 1', imgQ0: '이런 질문으로 들켰어요', imgQ1: '이런 질문을 받았어요', imgNever: '생일 날짜는 한 번도 묻지 않았어요.',
   },
+  zh: {
+    title: '你的生日，我来猜。', docTitle: '你的生日，我来猜。｜N.K. Works', home: '首页', restart: '重新开始', yes: '是', no: '否',
+    confirmHome: '要退出游戏，回到首页吗？', confirmRestart: '要从头再来吗？', confirmLang: '切换语言后会从头开始。要切换吗？',
+    lead: '全程不问你的生日是哪一天。', start: '开始', titleNote: '每答一题，蛋糕就多一样装饰。最后，我会把你的生日写在巧克力牌上。请按公历（阳历）生日作答；问到年龄时，请填周岁。',
+    candleHead: '插上蜡烛', candleText: '出生年份和现在的年龄是？', candleSub: '年龄的数字会变成蜡烛，出生年份会变成生肖装饰。年龄请选周岁（实岁，不是虚岁）', candleYear: '出生年份', candleAge: '现在的年龄（周岁）', candleBtn: '插上蜡烛',
+    candleNote: '出生年份和名字只在这个页面里使用，不会保存，也不会上传。', nameHead: '最后', nameText: '巧克力牌上写什么名字？', nameSub: '不填也可以，写昵称就行', namePh: '例：小雨', nameBtn: '来猜我的生日吧',
+    bdToday: '就是今天啊。生日快乐！', bdSoon: '马上就到了。提前祝你生日快乐！', bdPast: '刚过不久呢。迟到的祝福：生日快乐！', soundOn: '打开声音', soundOff: '关闭声音',
+    choose: '请选择', yearOpt: '{y}年', ageOpt: '{a}周岁',
+    warnPick: '请选择出生年份和现在的年龄', warnAge: '出生年份和年龄好像对不上。年龄请填周岁；如果没填错，请再按一次按钮',
+    qExt: '再多问几题（最多5题）', back: '← 返回上一题', warnT1: '你真的是', warnT2: '来猜生日的吗？', warnYes: '是的（继续）', warnBack: '返回上一题重答',
+    warnFast: '答得太快了，看起来没有读题。', warnUnk: '一直在选“不知道”。', warnOdd: '到目前为止的回答，互相矛盾得有点多。',
+    nokori: '剩余候选 <b id="nk"></b> 天', finishing: '收尾中…', nameSan: '{name}', you: '你', md: '{m}月{d}日', mdHide: '{m}月●日', mdQ: '？月？日', plateTop: '你的生日是',
+    kimeHead: '{n}题，辛苦了', kimeText: '接下来，确认重叠的地方。', kimeSub: '再叠上几个模糊的问题，把范围缩小到1天。', kimeBtn: '开始确认',
+    qKime: '　关键题', qSharp: '　最后一问', unk: '不知道', none: '没有', wdWe: '是周末', wdWk: '是工作日', ansWe: '周末', ansWk: '工作日', ansWd: '星期{w}',
+    resOf: '{name}的生日是', resRight: '……对吧？', resCheck: '对答案', selM: '月', selD: '日', optM: '{m}月', optD: '{d}日', btnCheck: '对答案', btnSkip: '不回答，直接看解说',
+    t0: '被看穿了…？', c0: '碰巧猜中的概率是366分之1。', t1: '几乎就是本人', c1: '只差一点就完全猜中了。', t2: '同一周的人', c2: '误差在1周以内。', t3: '差两周的人', c3: '误差在半个月以内。',
+    t4: '差一个月的人', c4: '大致的时期是对的。', t5: '隔壁季节的人', c5: '偏了一个季节。', t6: '不同季节的人', c6: '完全是另一个季节。', t7: '“反面生日”的人', c7: '正好在一年的另一头。反而很厉害。',
+    hit: '完全猜中！', errN: '误差 {e} 天', truth: '（其实是{md}）', share: '分享到 𝕏', save: '保存图片', hideDate: '隐藏分享图片上的日期（{md}）',
+    ovHead: '把“带”和“梳子”叠起来，就剩1天', ovNote: '连成一片的“带”，和零零散散的“梳子”。一道题只能排除一半左右的日子，但全部叠在一起，颜色深的日子就只剩一点点了。',
+    whyHead: '为什么猜得到？（关键线索）', src: '出处：', whyNone: '这次是把许多小线索一点点拼起来决定的。', missHead: '被带偏的回答', missNote: '→ 这条线索，让结果离真正的{md}远了',
+    nextHead: '其他候选', never: '生日是哪一天，一次也没有问过。', again: '再玩一次', ofuseT: '支持作者', ofuseS: '100日元起（OFUSE）',
+    ovAge: '出生年份和年龄', ovFav: '喜欢的数字', ovKime: '关键题', ovQ: '问题', ovSum: '重叠处', ovGuess: '预测', ovTrue: '实际', ovHit: '猜中', ovMonth: '{m}月',
+    evWd: '{y}年的{md}是星期{w}。工作日出生的宝宝，比休息日多一些', evWdSrc: '根据出生统计的推算',
+    evAgeQ: '一开始填的“出生年份”和“年龄”', evAgeT: '{y}年出生，现在{a}周岁 → 今年的生日{p}（今天是{md}）', evPassed: '已经过了', evNotYet: '还没到',
+    evFavQ: '一开始填的喜欢的数字', evFav0: '喜欢的数字“{f}”', evFav1: '喜欢的数字“{f}”。选喜欢的数字时，最常见的理由就是生日的“日”', evFav2: '喜欢的数字“{f}”。生日的“月”的数字，也容易成为喜欢的数字',
+    evFav3: '喜欢的数字“{f}”，正好就是生日的月和日', evFavSrc: 'Alex Bellos 3万人的喜欢的数字调查／北山忍・唐泽真弓（1997）', evQA: '“{q}” → “{a}”',
+    sh0: '一次也没问我生日是哪天，却说我的生日是“{d}”。\n{by}\n{tag}\n{u}', sh1: '{b}我的生日被一天不差地猜中了……它怎么知道的？\n{by}\n{tag}\n{u}',
+    sh2: '{b}我的生日被猜到只差{e}天。\n{by}\n{tag}\n{u}', sh3: '猜生日的游戏，我的结果是误差{e}天（{t}）。你的生日会被猜中吗？\n{by}\n{tag}\n{u}', hashtag: '猜生日',
+    betHead: '开猜之前', betText: '{name}的生日，猜得中吗？', betSub: '到现在，还一次都没问过是哪一天', betNo: '绝对猜不中', betYes: '应该能猜中', finNo: '“绝对猜不中”……那我就猜给你看。', finYes: '不辜负你的期待。',
+    betNoHit: '说了“绝对猜不中”，结果被猜中了。', betNoNear: '说好的“绝对猜不中”，只差{e}天。勉强守住了。', betNoWin: '如你所说，生日守住了。你赢了。',
+    betYesHit: '和你预想的“应该能猜中”一样。你很有眼光。', betYesNear: '离“应该能猜中”，只差{e}天。', betYesWin: '你都说“应该能猜中”了，我却猜错了……',
+    shBy: '作者→@{x}', shBdef: '明明一次也没问我是哪天，', shBno: '我说了“绝对猜不中”，结果', shByes: '我猜“应该能猜中”，果然，', sh3n: '我宣布“绝对猜不中”，并且守住了生日（误差{e}天）。你守得住吗？\n{by}\n{tag}\n{u}', imgBno: '赛前宣言：“绝对猜不中”', imgByes: '赛前宣言：“应该能猜中”',
+    cardHead: '{md}出生的你', cardWd: '出生那天是星期{w}', cardDays: '到今天，你已经出生{n}天。满{k}天是在{date}', ymd: '{y}年{m}月{d}日', cardKinen: '这一天是“{k}”', cardCeleb: '同一天生日：{names}', san: '{n}',
+    cardPop: '和你同一天生日的人，在中国大陆大约有380万', cardPopLeap: '和你同一天生日的人，在中国大陆大约有96万（4年才有一次的日子）', cardNote: '人数是用人口除以365天得出的粗略数字。', cardSrc: '',
+    followT: '关注作者', followS: '第一时间收到新游戏的消息', followB: '关注',
+    imgP: '碰巧猜中的概率是 366分之1', imgQ0: '就是被这样的问题猜中的', imgQ1: '被问了这样的问题', imgNever: '生日是哪一天，一次也没有被问过。',
+    regHead: '开始之前', regText: '你主要生活在北方，还是南方？', regSub: '大致以秦岭—淮河为界。只用来理解气温、暖气这类问题', regN: '北方（冬天有集中供暖）', regS: '南方（冬天没有集中供暖）', regNote: '请全程按公历（阳历）生日作答，不是农历生日。年龄请按周岁。',
+    shareWb: '分享到微博', shareTh: '分享到 Threads', copy: '复制文字和链接', copied: '已复制', copyNg: '复制失败', imgHold: '长按图片即可保存', close: '关闭',
+  },
+  tw: {
+    title: '你的生日，我來猜。', docTitle: '你的生日，我來猜。｜N.K. Works', home: '首頁', restart: '重新開始', yes: '是', no: '否',
+    confirmHome: '要結束遊戲，回到首頁嗎？', confirmRestart: '要從頭再來嗎？', confirmLang: '切換語言後會從頭開始。要切換嗎？',
+    lead: '全程不問你的生日是哪一天。', start: '開始', titleNote: '每答一題，蛋糕就多一樣裝飾。最後，我會把你的生日寫在巧克力牌上。請以陽曆（新曆）生日作答，不是農曆生日；問到年齡時，請填足歲。',
+    candleHead: '插上蠟燭', candleText: '出生年份和現在的年齡是？', candleSub: '年齡的數字會變成蠟燭，出生年份會變成生肖裝飾。年齡請選足歲（實歲，不是虛歲）', candleYear: '出生年份（西元）', candleAge: '現在的年齡（足歲）', candleBtn: '插上蠟燭',
+    candleNote: '出生年份和名字只在這個頁面裡使用，不會儲存，也不會傳送。', nameHead: '最後', nameText: '巧克力牌上要寫什麼名字？', nameSub: '不填也可以，寫暱稱就好', namePh: '例：小雨', nameBtn: '來猜我的生日吧',
+    bdToday: '就是今天耶。生日快樂！', bdSoon: '快到了呢。先祝你生日快樂！', bdPast: '才剛過不久呢。遲來的祝福：生日快樂！', soundOn: '開啟聲音', soundOff: '關閉聲音',
+    choose: '請選擇', yearOpt: '{y}年', ageOpt: '{a}歲',
+    warnPick: '請選擇出生年份和現在的年齡', warnAge: '出生年份和年齡好像對不上。年齡請填足歲；如果沒填錯，請再按一次按鈕',
+    qExt: '再多問幾題（最多5題）', back: '← 回上一題', warnT1: '你真的是', warnT2: '來猜生日的嗎？', warnYes: '是的（繼續）', warnBack: '回上一題重新作答',
+    warnFast: '答得太快了，看起來沒有讀題目。', warnUnk: '一直在選「不知道」。', warnOdd: '到目前為止的回答，彼此矛盾得有點多。',
+    nokori: '剩餘候選 <b id="nk"></b> 天', finishing: '收尾中…', nameSan: '{name}', you: '你', md: '{m}月{d}日', mdHide: '{m}月●日', mdQ: '？月？日', plateTop: '你的生日是',
+    kimeHead: '{n}題，辛苦了', kimeText: '接下來，確認重疊的地方。', kimeSub: '再疊上幾個模糊的問題，把範圍縮小到1天。', kimeBtn: '開始確認',
+    qKime: '　關鍵題', qSharp: '　最後一問', unk: '不知道', none: '沒有', wdWe: '是週末', wdWk: '是平日', ansWe: '週末', ansWk: '平日', ansWd: '星期{w}',
+    resOf: '{name}的生日是', resRight: '……對吧？', resCheck: '對答案', selM: '月', selD: '日', optM: '{m}月', optD: '{d}日', btnCheck: '對答案', btnSkip: '不回答，直接看解說',
+    t0: '被看穿了…？', c0: '碰巧猜中的機率是366分之1。', t1: '幾乎就是本人', c1: '只差一點就完全猜中了。', t2: '同一週的人', c2: '誤差在1週以內。', t3: '差兩週的人', c3: '誤差在半個月以內。',
+    t4: '差一個月的人', c4: '大致的時期是對的。', t5: '隔壁季節的人', c5: '偏了一個季節。', t6: '不同季節的人', c6: '完全是另一個季節。', t7: '「反面生日」的人', c7: '剛好在一年的另一頭。反而很厲害。',
+    hit: '完全猜中！', errN: '誤差 {e} 天', truth: '（其實是{md}）', share: '分享到 𝕏', save: '儲存圖片', hideDate: '隱藏分享圖片上的日期（{md}）',
+    ovHead: '把「帶」和「梳子」疊起來，就剩1天', ovNote: '連成一片的「帶」，和零零散散的「梳子」。一題只能排除一半左右的日子，但全部疊在一起，顏色深的日子就只剩一點點了。',
+    whyHead: '為什麼猜得到？（關鍵線索）', src: '出處：', whyNone: '這次是把許多小線索一點一點拼起來決定的。', missHead: '被帶偏的回答', missNote: '→ 這條線索，讓結果離真正的{md}遠了',
+    nextHead: '其他候選', never: '生日是哪一天，一次也沒有問過。', again: '再玩一次', ofuseT: '支持作者', ofuseS: '100日圓起（OFUSE）',
+    ovAge: '出生年份和年齡', ovFav: '喜歡的數字', ovKime: '關鍵題', ovQ: '問題', ovSum: '重疊處', ovGuess: '預測', ovTrue: '實際', ovHit: '猜中', ovMonth: '{m}月',
+    evWd: '{y}年的{md}是星期{w}。平日出生的寶寶，比假日多一些', evWdSrc: '根據出生統計的推算',
+    evAgeQ: '一開始填的「出生年份」和「年齡」', evAgeT: '{y}年出生，現在{a}歲 → 今年的生日{p}（今天是{md}）', evPassed: '已經過了', evNotYet: '還沒到',
+    evFavQ: '一開始填的喜歡的數字', evFav0: '喜歡的數字「{f}」', evFav1: '喜歡的數字「{f}」。選喜歡的數字時，最常見的理由就是生日的「日」', evFav2: '喜歡的數字「{f}」。生日的「月」的數字，也容易變成喜歡的數字',
+    evFav3: '喜歡的數字「{f}」，剛好就是生日的月和日', evFavSrc: 'Alex Bellos 3萬人的喜歡的數字調查／北山忍・唐澤真弓（1997）', evQA: '「{q}」→「{a}」',
+    sh0: '一次也沒問我生日是哪天，卻說我的生日是「{d}」。\n{by}\n{tag}\n{u}', sh1: '{b}我的生日被一天不差地猜中了……到底怎麼知道的？\n{by}\n{tag}\n{u}',
+    sh2: '{b}我的生日被猜到只差{e}天。\n{by}\n{tag}\n{u}', sh3: '猜生日的遊戲，我的結果是誤差{e}天（{t}）。你的生日會被猜中嗎？\n{by}\n{tag}\n{u}', hashtag: '猜生日',
+    betHead: '開猜之前', betText: '{name}的生日，猜得中嗎？', betSub: '到現在，還一次都沒問過是哪一天', betNo: '絕對猜不中', betYes: '應該猜得中', finNo: '「絕對猜不中」……那我就猜給你看。', finYes: '不辜負你的期待。',
+    betNoHit: '說了「絕對猜不中」，結果被猜中了。', betNoNear: '說好的「絕對猜不中」，只差{e}天。勉強守住了。', betNoWin: '如你所說，生日守住了。你贏了。',
+    betYesHit: '和你預想的「應該猜得中」一樣。你很有眼光。', betYesNear: '離「應該猜得中」，只差{e}天。', betYesWin: '你都說「應該猜得中」了，我卻猜錯了……',
+    shBy: '作者→@{x}', shBdef: '明明一次也沒問我是哪天，', shBno: '我說了「絕對猜不中」，結果', shByes: '我猜「應該猜得中」，果然，', sh3n: '我宣布「絕對猜不中」，而且守住了生日（誤差{e}天）。你守得住嗎？\n{by}\n{tag}\n{u}', imgBno: '賽前宣言：「絕對猜不中」', imgByes: '賽前宣言：「應該猜得中」',
+    cardHead: '{md}出生的你', cardWd: '出生那天是星期{w}', cardDays: '到今天，你已經出生{n}天。滿{k}天是在{date}', ymd: '{y}年{m}月{d}日', cardKinen: '這一天是「{k}」', cardCeleb: '同一天生日：{names}', san: '{n}',
+    cardPop: '和你同一天生日的人，在台灣大約有6萬4千人', cardPopLeap: '和你同一天生日的人，在台灣大約有1萬6千人（4年才有一次的日子）', cardNote: '人數是用人口除以365天得出的粗略數字。', cardSrc: '',
+    followT: '追蹤作者', followS: '第一時間收到新遊戲的消息', followB: '追蹤',
+    imgP: '碰巧猜中的機率是 366分之1', imgQ0: '就是被這樣的問題猜中的', imgQ1: '被問了這樣的問題', imgNever: '生日是哪一天，一次也沒有被問過。',
+    shareWb: '分享到微博', shareTh: '分享到 Threads', copy: '複製文字與連結', copied: '已複製', copyNg: '複製失敗', imgHold: '長按圖片即可儲存', close: '關閉',
+  },
 };
-function nkwNormLang(s) { s = String(s || '').toLowerCase(); return s.startsWith('zh') ? 'zh' : s.slice(0, 2); }
+function nkwNormLang(s) { s = String(s || '').toLowerCase(); if (/^(tw|zh-(tw|hk|mo|hant))/.test(s)) return 'tw'; return s.startsWith('zh') ? 'zh' : s.slice(0, 2); }   // 繁体字（台湾・香港・マカオ）は tw、ほかの中国語は zh
 function nkwDetectLang() {                         // ?lang= → 前に選んだ言語（nkworks-games.com の全ゲームで共通）→ Playgama → スマホ・ブラウザの言語 → 日本語
   const ok = (l) => (CONFIG.LANGS.includes(l) ? l : null);
   try { const f = ok(globalThis.__NKW_LANG); if (f) return f; } catch (e) {}   // 試算・テスト用
@@ -366,6 +456,8 @@ function nkwDetectLang() {                         // ?lang= → 前に選んだ
 }
 const LANG = nkwDetectLang();                      // 言語は読みこみ時に決める（質問パックごと切り替わるので、変える時は読みこみ直す）
 const KO = LANG === 'ko';
+const ZH = LANG === 'zh', TW = LANG === 'tw', CN = ZH || TW, JA = LANG === 'ja';   // zh＝簡体字（中国本土）／tw＝繁体字（台湾）／CN＝中国語のどちらか
+let REG = null;   // 中国本土版だけ：最初に選んだ地域（'n'＝北方／'s'＝南方）
 function t(key, vars) {
   let s = (I18N[LANG] && I18N[LANG][key]) ?? I18N.ja[key] ?? key;
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
@@ -379,7 +471,7 @@ const DAYS = []; const IDX = {};
 (() => { const s = Date.UTC(2000, 0, 1); for (let i = 0; i < N; i++) { const d = new Date(s + i * 864e5); DAYS.push({ m: d.getUTCMonth() + 1, d: d.getUTCDate() }); IDX[(d.getUTCMonth() + 1) + '-' + d.getUTCDate()] = i; } })();
 const idxOf = (m, d) => IDX[m + '-' + d];
 const isLeap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
-const WD = KO ? ['일', '월', '화', '수', '목', '금', '토'] : ['日', '月', '火', '水', '木', '金', '土'];
+const WD = KO ? ['일', '월', '화', '수', '목', '금', '토'] : CN ? ['日', '一', '二', '三', '四', '五', '六'] : ['日', '月', '火', '水', '木', '金', '土'];
 function weekdayOf(y, m, d) { return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); }
 function nthMonday(y, m, n) { const f = weekdayOf(y, m, 1); return 1 + ((8 - f) % 7) + (n - 1) * 7; }
 function nthSunday(y, m, n) { const f = weekdayOf(y, m, 1); return 1 + ((7 - f) % 7) + (n - 1) * 7; }
@@ -392,8 +484,12 @@ function holidaysKO(y) {                         // 韓国の祝日（日付の�
   if (y <= 1990 || y >= 2013) H.add('10-9'); if (y <= 2007 || y >= 2026) H.add('7-17'); if (y <= 2005) H.add('4-5'); if (y >= 2026) H.add('5-1');
   return H;
 }
+function holidaysCN(y) {                         // 中国語版の休みの日（日付の決まったものだけ。春節・端午・中秋などの旧暦の日は入れていない）
+  return new Set(TW ? (y >= 1997 ? ['1-1', '2-28', '10-10'] : ['1-1', '10-10']) : ['1-1', '5-1', '10-1', '10-2', '10-3']);
+}
 function holidaysOf(y) {                         // 日本の祝日（おおよそ。振替休日つき）
   if (KO) return holidaysKO(y);
+  if (CN) return holidaysCN(y);
   const H = new Set(); const add = (m, d) => H.add(m + '-' + d);
   add(1, 1); add(2, 11); add(4, 29); add(5, 3); add(5, 5); add(11, 3); add(11, 23);
   if (y >= 1988) add(5, 4);
@@ -422,8 +518,9 @@ const circDist = (a, b) => { const k = Math.abs(a - b) % N; return Math.min(k, N
 // ===== [SEC:PRIOR] =====
 // 出典：厚生労働省「人口動態統計」2015〜2024年の日別出生数の集計（月の指数・4/1・年末年始・曜日の差）
 // 韓国：1月がいちばん多く12月がいちばん少ない（2001〜16年の1日平均 1月1,439人・12月1,155人。趙賢國 2019『勞動經濟論集』）。1・2・11・12月はその数字から、ほかの月は推定
-const MONTH_INDEX = KO ? [0, 1.10, 1.06, 1.03, 1.01, 1.00, 0.97, 0.99, 0.99, 1.00, 0.99, 0.98, 0.89] : [0, 0.981, 0.971, 0.954, 0.999, 0.991, 1.007, 1.036, 1.039, 1.055, 1.012, 0.984, 0.969];
-const DAY_SPECIAL = KO ? {} : { '4-1': 0.75, '4-2': 1.09, '3-31': 0.84, '3-11': 0.9 };
+// 中国語版：秋〜冬（10〜12月）生まれがやや多く、春生まれがやや少ない、という傾向だけを弱く入れた推定
+const MONTH_INDEX = KO ? [0, 1.10, 1.06, 1.03, 1.01, 1.00, 0.97, 0.99, 0.99, 1.00, 0.99, 0.98, 0.89] : ZH ? [0, 1.03, 0.97, 0.96, 0.94, 0.95, 0.96, 0.98, 1.02, 1.03, 1.07, 1.06, 1.03] : TW ? [0, 1.01, 0.95, 0.96, 0.94, 0.96, 0.96, 0.99, 1.01, 1.02, 1.08, 1.08, 1.04] : [0, 0.981, 0.971, 0.954, 0.999, 0.991, 1.007, 1.036, 1.039, 1.055, 1.012, 0.984, 0.969];
+const DAY_SPECIAL = KO || CN ? {} : { '4-1': 0.75, '4-2': 1.09, '3-31': 0.84, '3-11': 0.9 };
 const AVG_FIX = { '1-1': .63, '1-2': .64, '12-31': .64, '1-3': .68, '11-23': .70, '12-30': .71, '2-11': .71, '4-29': .73, '11-3': .73, '5-5': .74, '5-3': .75, '5-4': .75, '2-29': .25 };
 function weekdayRatio(y) {                       // 平日÷休日（2015年1.44倍→2024年1.68倍。昔はもっと小さいと推定）
   if (y >= 2024) return 1.68; if (y >= 2015) return 1.44 + (y - 2015) * (0.24 / 9);
@@ -546,6 +643,7 @@ const EVENTS = [
 for (let m = 1; m <= 12; m++) { EVENTS.push([`${m}月のはじまり`, () => [m, 1], true]); EVENTS.push([`${m}月のまんなか`, () => [m, 15], true]); }
 for (let m = 1; m <= 12; m++) [5, 10, 20, 25].forEach((d) => EVENTS.push([`${m}月${d}日`, () => [m, d], true, true]));   // 最後の言い当て用（同じ月の中の2〜3日を分ける）
 if (KO) { EVENTS.length = 0; for (let m = 1; m <= 12; m++) [1, 5, 10, 15, 20, 25].forEach((d) => EVENTS.push([`${m}월 ${d}일`, () => [m, d], true, true])); }   // 韓国版は日付だけ
+if (CN) { EVENTS.length = 0; for (let m = 1; m <= 12; m++) [1, 5, 10, 15, 20, 25].forEach((d) => EVENTS.push([`${m}月${d}日`, () => [m, d], true, true])); }   // 中国語版も日付だけ
 function buildEventQs(S) {                       // 今日より前で一番近い、その日を選ぶ
   const T = S.today, tk = T.m * 100 + T.d, used = new Set(), out = [];
   for (const [label, f, plain, bare] of EVENTS) {
@@ -557,8 +655,9 @@ function buildEventQs(S) {                       // 今日より前で一番近�
       text: `${when}${label}、あなたは何歳だった？`, date: `${y}年${m}月${d}日（${WD[weekdayOf(y, m, d)]}）`, sub: 'その日に年をとった人は、とった後の年齢で',
       lik: (a, S2) => { const Ti = idxOf(S2.today.m, S2.today.d), kt = (Ti - ei + N) % N, ok = CONFIG.E_OK;
         return arr((i) => { const k = (i - ei + N) % N; const inside = k > 0 && k <= kt; const pSame = inside ? 1 - ok : ok; return a === 'yes' ? pSame : 1 - pSame; }); },
-      why: (a, S2) => { if (KO) return a === 'yes' ? `${m}월 ${d}일에는 이미 만 ${S2.age}세 → ${m}월 ${d}일 다음 날부터 오늘까지는 생일이 없었어요` : `${m}월 ${d}일에는 아직 만 ${S2.age - 1}세 → ${m}월 ${d}일 다음 날부터 오늘 사이에 생일이 지났어요`; const lab = bare ? label : `${label}（${m}月${d}日）`; return a === 'yes' ? `${lab}には、もう${S2.age}歳 → ${m}月${d}日の次の日から今日までの間に、年をとっていない` : `${lab}には、まだ${S2.age - 1}歳 → ${m}月${d}日の次の日から今日までの間に、年をとった`; },
-      src: KO ? '처음에 넣은 "지금 나이"와 그날의 나이' : '最初に入れた「今の年齢」と、その日の年齢' });
+      why: (a, S2) => { if (CN) { const ag = (n) => (TW ? `${n}歲` : `${n}周岁`); return a === 'yes' ? (TW ? `${m}月${d}日那天已經滿${ag(S2.age)} → 從${m}月${d}日的隔天到今天，沒有過生日` : `${m}月${d}日那天已经满${ag(S2.age)} → 从${m}月${d}日的第二天到今天，没有过生日`) : (TW ? `${m}月${d}日那天還是${ag(S2.age - 1)} → 從${m}月${d}日的隔天到今天之間，過了生日` : `${m}月${d}日那天还是${ag(S2.age - 1)} → 从${m}月${d}日的第二天到今天之间，过了生日`); }
+        if (KO) return a === 'yes' ? `${m}월 ${d}일에는 이미 만 ${S2.age}세 → ${m}월 ${d}일 다음 날부터 오늘까지는 생일이 없었어요` : `${m}월 ${d}일에는 아직 만 ${S2.age - 1}세 → ${m}월 ${d}일 다음 날부터 오늘 사이에 생일이 지났어요`; const lab = bare ? label : `${label}（${m}月${d}日）`; return a === 'yes' ? `${lab}には、もう${S2.age}歳 → ${m}月${d}日の次の日から今日までの間に、年をとっていない` : `${lab}には、まだ${S2.age - 1}歳 → ${m}月${d}日の次の日から今日までの間に、年をとった`; },
+      src: KO ? '처음에 넣은 "지금 나이"와 그날의 나이' : ZH ? '一开始填的“现在的年龄”和那一天的年龄' : TW ? '一開始填的「現在的年齡」和那一天的年齡' : '最初に入れた「今の年齢」と、その日の年齢' });
   }
   return out;
 }
@@ -930,6 +1029,7 @@ function distOut(w) {                             // 期間の外なら、期間
   return d;
 }
 const FIXED_HOL = KO ? winMask([[1, 1, 1, 1], [3, 1, 3, 1], [5, 5, 5, 5], [6, 6, 6, 6], [8, 15, 8, 15], [10, 3, 10, 3], [10, 9, 10, 9], [12, 25, 12, 25]])
+  : ZH ? winMask([[1, 1, 1, 1], [4, 4, 4, 5], [5, 1, 5, 1], [10, 1, 10, 3]]) : TW ? winMask([[1, 1, 1, 1], [2, 28, 2, 28], [4, 4, 4, 5], [10, 10, 10, 10]])
   : winMask([[1, 1, 1, 1], [2, 11, 2, 11], [2, 23, 2, 23], [4, 29, 4, 29], [5, 3, 5, 5], [8, 11, 8, 11], [11, 3, 11, 3], [11, 23, 11, 23]]);
 const ZORO = winMask([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((m) => [m, m, m, m]));
 const SNOW_W = [[[[12, 25, 2, 28]], 0.2], [[[12, 15, 3, 5]], 0.45], [[[12, 1, 3, 20]], 0.85], [[], 0]];
@@ -1255,8 +1355,8 @@ const SIGN_NAME = ['みずがめ座', 'うお座', 'おひつじ座', 'おうし
 const SIGN_OF = DAYS.map(({ m, d }) => { let s = 11; SIGN_START.forEach(([sm, sd], k) => { if (m * 100 + d >= sm * 100 + sd) s = k; }); return s; });
 const signRange = (k) => { const [m, d] = SIGN_START[k], [m2, d2] = SIGN_START[(k + 1) % 12]; const e = new Date(Date.UTC(2000, m2 - 1, d2) - 864e5); return `${m}/${d}〜${e.getUTCMonth() + 1}/${e.getUTCDate()}`; };
 const memo = (f) => { let c = null; return () => c || (c = f()); };
-const LV_ARU = KO ? ['자주 있어요', '가끔 있어요', '별로 없어요', '전혀 없어요'] : ['よくある', 'たまにある', 'あまりない', 'ぜんぜんない'];
-const UNK_L = KO ? '모르겠어요' : 'わからない';
+const LV_ARU = KO ? ['자주 있어요', '가끔 있어요', '별로 없어요', '전혀 없어요'] : ZH ? ['经常有', '偶尔有', '不太有', '完全没有'] : TW ? ['常常有', '偶爾有', '不太有', '完全沒有'] : ['よくある', 'たまにある', 'あまりない', 'ぜんぜんない'];
+const UNK_L = KO ? '모르겠어요' : CN ? '不知道' : 'わからない';
 function lk4(id, grp, short, text, sub, pYes, whyY, whyN, src, extra) {   // 4段階で答える質問。pYes＝その日の人が「はい」寄りに答える割合
   const P = memo(pYes);
   return Object.assign({ id, grp, short, kind: 'lk4', text, sub, unk: 0.08, unkLabel: UNK_L, lik: (a) => (a === 'yes' ? P() : arr((i) => 1 - P()[i])), why: (a) => (a === 'yes' ? whyY : whyN), src }, extra || {});
@@ -1277,8 +1377,12 @@ const KIKI_P = [0, .55, .06, .06, .30, .06, .06, .65, .12, .06, .06, .06, .06]; 
 const YOMI_KA = [2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 20, 24];   // 「〜か」と読む日（1日は「ついたち」）
 const NOHI_P = (d) => ([5, 10, 15, 20, 25, 30].includes(d) ? 0.7 : d === 1 ? 0.5 : d === 29 ? 0.45 : [8, 18, 28].includes(d) ? 0.3 : d === 22 ? 0.25 : 0.1);   // 毎月の「なにかの日」
 const KINEN_STRONG = KO ? winMask([[1, 1, 1, 1], [2, 14, 2, 14], [3, 1, 3, 1], [3, 3, 3, 3], [3, 14, 3, 14], [4, 1, 4, 1], [4, 5, 4, 5], [4, 14, 4, 14], [5, 5, 5, 5], [5, 8, 5, 8], [5, 15, 5, 15], [6, 6, 6, 6], [6, 25, 6, 25], [7, 17, 7, 17], [8, 15, 8, 15], [10, 3, 10, 3], [10, 9, 10, 9], [10, 31, 10, 31], [11, 11, 11, 11], [12, 24, 12, 25], [12, 31, 12, 31]])   // 삼겹살데이・빼빼로데이・어버이날・스승의 날 など
+  : ZH ? winMask([[1, 1, 1, 1], [2, 14, 2, 14], [3, 8, 3, 8], [3, 12, 3, 12], [3, 15, 3, 15], [4, 1, 4, 1], [5, 1, 5, 1], [5, 4, 5, 4], [5, 20, 5, 21], [6, 1, 6, 1], [6, 18, 6, 18], [7, 1, 7, 1], [8, 1, 8, 1], [9, 10, 9, 10], [10, 1, 10, 1], [10, 31, 10, 31], [11, 11, 11, 11], [12, 12, 12, 12], [12, 24, 12, 25], [12, 31, 12, 31]])   // 情人节・妇女节・520・儿童节・618・教师节・双十一 など
+  : TW ? winMask([[1, 1, 1, 1], [2, 14, 2, 14], [2, 28, 2, 28], [3, 8, 3, 8], [3, 14, 3, 14], [4, 1, 4, 1], [4, 4, 4, 4], [5, 1, 5, 1], [5, 20, 5, 20], [8, 8, 8, 8], [9, 28, 9, 28], [10, 10, 10, 10], [10, 31, 10, 31], [11, 11, 11, 11], [12, 24, 12, 25], [12, 31, 12, 31]])   // 情人節・兒童節・520・父親節（8月8日）・教師節・雙11 など
   : winMask([[1, 1, 1, 3], [2, 3, 2, 3], [2, 14, 2, 14], [2, 22, 2, 22], [2, 29, 2, 29], [3, 14, 3, 14], [4, 1, 4, 1], [8, 15, 8, 15], [10, 31, 10, 31], [11, 22, 11, 22], [12, 24, 12, 25], [12, 31, 12, 31]]);
 const KINEN_MID = KO ? winMask([[1, 14, 1, 14], [2, 2, 2, 2], [2, 22, 2, 22], [5, 1, 5, 1], [5, 14, 5, 14], [6, 14, 6, 14], [7, 14, 7, 14], [8, 14, 8, 14], [9, 9, 9, 9], [9, 14, 9, 14], [10, 1, 10, 1], [10, 14, 10, 14], [10, 25, 10, 25], [11, 14, 11, 14], [12, 12, 12, 12], [12, 14, 12, 14]])   // 毎月14日の「○○데이」など
+  : ZH ? winMask([[1, 10, 1, 10], [2, 2, 2, 2], [2, 22, 2, 22], [3, 14, 3, 14], [4, 23, 4, 23], [5, 12, 5, 12], [8, 18, 8, 18], [9, 1, 9, 1], [10, 24, 10, 24], [11, 1, 11, 1], [12, 1, 12, 1]])
+  : TW ? winMask([[1, 11, 1, 11], [2, 2, 2, 2], [3, 29, 3, 29], [6, 18, 6, 18], [9, 1, 9, 1], [9, 3, 9, 3], [10, 25, 10, 25], [11, 1, 11, 1], [11, 12, 11, 12], [12, 1, 12, 1]])
   : winMask([[1, 11, 1, 11], [1, 23, 1, 23], [2, 9, 2, 9], [3, 9, 3, 9], [6, 9, 6, 9], [8, 29, 8, 29], [8, 31, 8, 31], [9, 1, 9, 1], [10, 1, 10, 1], [11, 1, 11, 1], [11, 29, 11, 29], [12, 1, 12, 1], [12, 3, 12, 3], [12, 23, 12, 23]]);
 const STONE_COL = ['赤', '青・水色', '緑', '白・とうめい', '紫', '黄・オレンジ', '虹色・ピンク'];
 const STONE_P = [null, [.9, 0, 0, 0, .04, 0, 0], [0, 0, 0, 0, .9, 0, .03], [0, .88, 0, .05, 0, 0, 0], [0, 0, 0, .9, 0, 0, .03], [0, 0, .9, 0, 0, 0, 0], [0, 0, 0, .85, 0, 0, .07],
@@ -1346,7 +1450,7 @@ const FW_JA = [
 // ふんわり仕留め（2026-12-01 練り直し）：仕上げに入る時、残っているのは「同じ月の、1週間ちがいの日」がいちばん多い。
 // そこで「月の中のどのあたりか」を、ちがう角度からゆるく聞く質問を中心にした。答えの濃さ（とても／まあ／あまり／ぜんぜん）も読む。
 // A＝暮らしの空気（ふつうはここから）／B＝日付の見た目（A ではもう分けられない時だけ1問）
-const LV4 = KO ? ['매우 그래요', '그런 편이에요', '별로 아니에요', '전혀 아니에요'] : ['とても', 'まあ', 'あまり', 'ぜんぜん'];
+const LV4 = KO ? ['매우 그래요', '그런 편이에요', '별로 아니에요', '전혀 아니에요'] : ZH ? ['非常符合', '比较符合', '不太符合', '完全不符合'] : TW ? ['非常符合', '還算符合', '不太符合', '完全不符合'] : ['とても', 'まあ', 'あまり', 'ぜんぜん'];
 const bump = (d, mu, sd) => Math.exp(-((d - mu) ** 2) / (2 * sd * sd));
 function lvRows(c, sd) {                            // c＝その日の人にとっての「当てはまり度」0〜1。sd＝人による感じ方のばらつき（大きいほど、ゆるく読む）
   const s = sd * 0.55, F = (x) => sig(x / s), rows = [0, 1, 2, 3].map(() => new Float64Array(N));
@@ -1527,11 +1631,237 @@ function pickSharpKO(S) {                           // 韓国版の最後の言�
   S.qmap[id] = q; return q;
 }
 
+// ===== [SEC:PACK-ZH] =====
+// 中国語版の質問パック（2026-12-02）。zh＝中国本土（簡体字。最初に北方／南方を選ぶ）／tw＝台湾（繁体字。地域は選ばない）。
+// 暦・学校・気候はそれぞれの暮らしに合わせた。割合はどれも推定（答えまちがいの分も入れてある）。国や政治にふれる言葉は、質問にも種明かしにも入れない
+const L = (zh, tw) => (TW ? tw : zh);
+const regKey = (S) => (TW ? 't' : S && S.reg === 'n' ? 'n' : 's');   // n＝北方／s＝南方／t＝台湾
+const byReg = (f) => { const c = {}; return (S) => { const r = regKey(S); return c[r] || (c[r] = f(r)); }; };   // 地域ごとに1回だけ計算する
+const isN = (S) => regKey(S) === 'n', isS = (S) => regKey(S) === 's';
+const monthsCN = (ok) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter(ok).map((m) => m + '月').join('・');
+// --- 春節（旧正月）の日：端末の旧暦カレンダーで調べる。調べられない端末では null（その時は、ゆるい幅で読む） ---
+const CNY_CACHE = {};
+function cnyOf(y) {
+  if (y in CNY_CACHE) return CNY_CACHE[y];
+  let r = null;
+  try {
+    const f = new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric', timeZone: 'UTC' });
+    if (f.resolvedOptions().calendar === 'chinese') for (let k = 20; k <= 51 && !r; k++) {
+      const dt = new Date(Date.UTC(y, 0, k)), p = f.formatToParts(dt), mo = p.find((x) => x.type === 'month'), da = p.find((x) => x.type === 'day');
+      if (mo && da && mo.value === '1' && da.value === '1') r = [dt.getUTCMonth() + 1, dt.getUTCDate()];
+    }
+  } catch (e) {}
+  return (CNY_CACHE[y] = r);
+}
+// --- 気温（月別の平年値。どれもおおよそ）：[その地域に住む人の割合, 1〜12月の気温] ---
+const T_CN = {
+  n: [[0.75, [-1.5, 1.8, 8.3, 15.6, 21.5, 25.6, 27.4, 26.2, 21.5, 14.8, 6.6, 0.4]], [0.25, [-11.5, -6.8, 1.6, 10.6, 17.8, 22.5, 25.0, 23.8, 17.6, 9.6, 0.2, -8.5]]],   // 華北（北京・済南・鄭州・西安のあたり）／東北（瀋陽のあたり）
+  s: [[0.65, [4.9, 7.0, 11.2, 17.0, 22.0, 25.4, 29.0, 28.4, 24.3, 19.0, 13.2, 7.2]], [0.35, [13.5, 15.0, 18.0, 22.2, 25.8, 27.8, 28.9, 28.7, 27.3, 24.3, 19.8, 15.2]]],   // 長江のあたり（上海・武漢・長沙・成都）／華南（広州・深圳）
+  t: [[0.6, [16.6, 17.2, 18.9, 22.3, 25.7, 28.2, 30.1, 29.7, 27.9, 24.8, 21.9, 18.2]], [0.4, [19.7, 20.7, 23.0, 25.8, 28.0, 29.0, 29.7, 29.2, 28.6, 26.8, 24.2, 21.0]]],   // 台北／高雄
+};
+const tOfCN = (T, i) => { const mm = (i / N) * 12 - 0.5, a = Math.floor(mm), f = mm - a; return T[(a + 12) % 12] * (1 - f) + T[(a + 13) % 12] * f; };
+const FUKU_TH = { n: [23, 16, 7, 1.8], s: [23.5, 17, 9.5, 1.8], t: [25, 21.8, 17.8, 1.3] };   // [半そでになる気温, 上着をはおる気温, 厚い上着になる気温, 人によるばらつき]。台湾は18℃を下回ると厚着になる
+const fukuCN = byReg((r) => { const th = FUKU_TH[r], rows = [0, 1, 2, 3].map(() => new Float64Array(N));
+  for (let i = 0; i < N; i++) T_CN[r].forEach(([w, T]) => { const t = tOfCN(T, i), p0 = sig((t - th[0]) / th[3]), p3 = sig((th[2] - t) / th[3]), p2 = sig((th[1] - t) / (th[3] * 1.1)) * (1 - p3) * (1 - p0), p1 = Math.max(0.03, 1 - p0 - p2 - p3), s = p0 + p1 + p2 + p3;
+    [p0, p1, p2, p3].forEach((p, k) => { rows[k][i] += w * (0.8 * p / s + 0.05); }); });
+  return rows; });
+const OPT_FUKU_CN = L(['短袖', '一件长袖', '加一件外套', '羽绒服・大衣'], ['短袖', '一件薄長袖', '加一件外套', '厚外套・羽絨衣']);
+// --- 北方の暖房（集中供暖）：華北は11月15日〜3月15日、東北・西北はもう少し長い ---
+const OPT_HEAT = ['暖气正开着', '刚来暖气／快停暖', '不是供暖的季节'];
+const heatRows = memo(() => { const rows = [0, 1, 2].map(() => new Float64Array(N));
+  [[0.75, [11, 15, 3, 15]], [0.25, [10, 20, 4, 10]]].forEach(([w, [m1, d1, m2, d2]]) => { const a = idxOf(m1, d1), b = idxOf(m2, d2), on = winMask([[m1, d1, m2, d2]]);
+    for (let i = 0; i < N; i++) { const e = Math.min(circDist(i, a), circDist(i, b)), P = e <= 7 ? [on[i] ? 0.4 : 0.05, 0.5, on[i] ? 0.1 : 0.45] : on[i] ? [0.9, 0.07, 0.03] : [0.03, 0.05, 0.92]; for (let k = 0; k < 3; k++) rows[k][i] += w * P[k]; } });
+  return rows; });
+// --- 昼の長さ（冬至から夏至までは長くなっていく。夏至・冬至の近くは「わかりにくい」） ---
+const OPT_HIRU = L(['越来越长', '越来越短', '分不太清'], ['越來越長', '越來越短', '分不太清楚']);
+const hiruRows = memo(() => { const rows = [0, 1, 2].map(() => new Float64Array(N)), s = idxOf(12, 22);
+  for (let i = 0; i < N; i++) { const k = (i - s + N) % N, up = sig((k - 20) / 10) * sig((168 - k) / 10), dn = sig((k - 203) / 10) * sig((351 - k) / 10), mid = Math.max(0.1, 1 - up - dn), t = up + dn + mid; [up, dn, mid].forEach((p, j) => { rows[j][i] = 0.8 * p / t + 0.2 / 3; }); }
+  return rows; });
+// --- 夕方6時の明るさ（台湾だけ。台北の日の入り。本土は東西で日の入りが1時間以上ちがうので使わない） ---
+const OPT_YUGATA_TW = ['還很亮', '有點暗了', '已經全黑'];
+const yugataTW = memo(() => { const rows = [0, 1, 2].map(() => new Float64Array(N));
+  for (let i = 0; i < N; i++) { const df = sunsetMin(i, 25.03, 121.56) - 60 - 1080, pB = sig((df - 10) / 7), pD = sig((-25 - df) / 7), pM = Math.max(0.05, 1 - pB - pD), s = pB + pM + pD; [pB, pM, pD].forEach((p, k) => { rows[k][i] = 0.7 * p / s + 0.1; }); }   // sunsetMin は日本時間で返すので、1時間ひく
+  return rows; });
+// --- 学校の長い休みと連休（その日が休みだった人の割合） ---
+const VAC_CN = {
+  n: [[7, 5, 7, 10, 0.5], [7, 11, 8, 31, 1], [9, 1, 9, 1, 0.3], [1, 8, 1, 14, 0.5], [1, 15, 2, 20, 0.95], [2, 21, 2, 28, 0.5], [10, 1, 10, 7, 0.9], [5, 1, 5, 3, 0.8], [1, 1, 1, 1, 0.85], [4, 4, 4, 5, 0.5]],
+  s: [[6, 30, 7, 4, 0.5], [7, 5, 8, 31, 1], [9, 1, 9, 1, 0.3], [1, 15, 1, 21, 0.5], [1, 22, 2, 14, 0.95], [2, 15, 2, 22, 0.5], [10, 1, 10, 7, 0.9], [5, 1, 5, 3, 0.8], [1, 1, 1, 1, 0.85], [4, 4, 4, 5, 0.5]],
+  t: [[6, 30, 6, 30, 0.5], [7, 1, 8, 29, 1], [8, 30, 8, 31, 0.5], [1, 19, 1, 21, 0.5], [1, 22, 2, 9, 0.95], [2, 10, 2, 15, 0.5], [1, 1, 1, 1, 0.85], [2, 28, 2, 28, 0.8], [4, 4, 4, 5, 0.8], [10, 10, 10, 10, 0.85]],
+};
+const iwaiCN = byReg((r) => { const w = new Float64Array(N); VAC_CN[r].forEach(([m1, d1, m2, d2, v]) => { const mk = winMask([[m1, d1, m2, d2]]); for (let i = 0; i < N; i++) if (mk[i]) w[i] = Math.max(w[i], v); }); return arr((i) => 0.7 + (0.15 - 0.7) * w[i]); });
+// --- 学年の中の位置（9月に入学。本土は9月1日、台湾は9月2日が学年のはじまり） ---
+const POS_CN = memo(() => { const s = idxOf(9, TW ? 2 : 1); return DAYS.map((_, i) => (((i - s) % N) + N) % N / (N - 1)); });
+const firstCN = memo(() => arr((i) => (TW ? 0.06 + 0.86 * sig((0.45 - POS_CN()[i]) / 0.1) : 0.1 + 0.76 * sig((0.45 - POS_CN()[i]) / 0.12))));   // 本土は入学の区切りが地域や年でゆるいので、少しゆるく読む
+// --- 属相（十二支）：春節より前に生まれた人は、前の年の属相になる。立春（2月4日ごろ）で数える人もいる ---
+function shuxiangP(S) {
+  const c = S && S.year ? cnyOf(S.year) : null, li = idxOf(2, 4);
+  if (c) { const ci = idxOf(c[0], c[1]); return arr((i) => (i < ci ? (i < li ? 0.88 : 0.7) : i < li ? 0.2 : 0.03)); }
+  const a = idxOf(1, 21), b = idxOf(2, 20); return arr((i) => (i < a ? 0.85 : i <= b ? 0.85 - 0.8 * (i - a) / (b - a) : 0.03));   // 生まれた年がまだの時：春節は1月21日〜2月20日のどこか
+}
+// --- 星座（中国語の星座の名前はどれも2文字なので、文字数ではなく「四象」で聞く） ---
+const SIGN_NAME_CN = L(['水瓶座', '双鱼座', '白羊座', '金牛座', '双子座', '巨蟹座', '狮子座', '处女座', '天秤座', '天蝎座', '射手座', '摩羯座'], ['水瓶座', '雙魚座', '牡羊座', '金牛座', '雙子座', '巨蟹座', '獅子座', '處女座', '天秤座', '天蠍座', '射手座', '摩羯座']);
+const SIGN_ELEM = [2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1];   // みずがめ座から順に、0＝火 1＝土 2＝風 3＝水
+const OPT_ELEM = L(['火象', '土象', '风象', '水象'], ['火象', '土象', '風象', '水象']);
+const SIGN_DOBUTSU_CN = [0.04, 0.93, 0.95, 0.95, 0.04, 0.93, 0.95, 0.04, 0.04, 0.92, 0.3, 0.8];   // 「動物」と答える割合（射手座は半分が人。摩羯座は名前から動物とわかりにくいので少し低め）
+const signListCN = (ok) => SIGN_NAME_CN.filter((_, k) => ok(k)).join('・');
+// --- 祝日・月・日の表 ---
+const HOL_OPT_CN = L(['没有', '1个', '2个以上'], ['沒有', '1個', '2個以上']);
+const HOL_P_CN = TW
+  ? [null, [.04, .55, .41], [.03, .42, .55], [.9, .08, .02], [.04, .56, .40], [.25, .55, .20], [.22, .72, .06], [.9, .08, .02], [.9, .08, .02], [.15, .55, .30], [.02, .50, .48], [.9, .08, .02], [.55, .40, .05]]   // 春節・端午・中秋は年で月が変わる。2025年から休みが増えたので、9・10・12月はゆるめ
+  : [null, [.04, .55, .41], [.35, .60, .05], [.9, .08, .02], [.05, .88, .07], [.03, .72, .25], [.22, .72, .06], [.9, .08, .02], [.9, .08, .02], [.25, .68, .07], [.02, .62, .36], [.9, .08, .02], [.88, .10, .02]];   // 3・7・8・11・12月は休みの節日がない
+const KIKI_P_CN = [0, .5, .06, .06, .5, .06, .06, .5, .06, .06, .5, .2, .1];   // 「一月」と「七月」、「四月」と「十月」は聞きまちがえやすい
+const KIKIHI_P = (d) => ([1, 4, 7, 10].includes(d) ? 0.45 : [11, 17, 21, 27].includes(d) ? 0.3 : [14, 24].includes(d) ? 0.2 : 0.06);   // 日にちも同じ（一号と七号、四号と十号）
+const jiliP = (m, d) => { const s = String(d), good = /[689]/.test(s), bad = s.includes('4'); let g = good ? 0.5 : [6, 8, 9].includes(m) ? 0.2 : 0.05, b = bad ? 0.5 : m === 4 ? 0.2 : 0.04; if (good && bad) { g = 0.3; b = 0.3; } return [g, b, 1 - g - b]; };   // 6・8・9は縁起がいい数字、4は縁起がよくない数字
+const OPT_JILI = L(['常被说吉利', '被说过不太吉利', '都没有'], ['常被說吉利', '被說過不太吉利', '都沒有']);
+const NOHI_P_CN = TW ? (d) => (d === 5 ? 0.65 : d === 10 ? 0.55 : [1, 15].includes(d) ? 0.4 : d === 25 ? 0.35 : d === 20 || d >= 30 ? 0.3 : 0.1)   // 台湾は5日・10日が給料日の会社が多い
+  : (d) => ([10, 15].includes(d) ? 0.6 : [5, 25].includes(d) ? 0.45 : [1, 20].includes(d) ? 0.4 : [8, 9, 18, 28].includes(d) || d >= 30 ? 0.3 : 0.1);   // 本土は10日・15日が給料日、9〜10日が支払い日のことが多い
+const STONE_COL_CN = L(['红色', '蓝色・浅蓝', '绿色', '白色・透明', '紫色', '黄色・橙色', '彩虹色・粉色'], ['紅色', '藍色・淺藍', '綠色', '白色・透明', '紫色', '黃色・橘色', '彩虹色・粉紅色']);
+const matomeCN = memo(() => { const a = distOut(winMask([[12, 22, 1, 2]])), b = distOut(winMask([[1, 24, 2, 16]])), c = distOut(winMask(TW ? [[4, 2, 4, 6]] : [[5, 30, 6, 2]]));
+  return arr((i) => (a[i] === 0 ? 0.55 : b[i] === 0 ? 0.45 : c[i] === 0 ? 0.4 : a[i] <= 3 || b[i] <= 4 ? 0.2 : 0.05)); });
+const FW_CN = [
+  // ===== 帯 =====
+  { id: 'f_fuku', obi: true, grp: 'kisetsu', short: L('出门的穿着', '出門的穿著'), kind: 'c4', opts: OPT_FUKU_CN, text: L('生日前后，出门时穿什么？', '生日前後，出門時穿什麼？'), sub: '', unk: 0.05, unkLabel: UNK_L,
+    lik: (a, S) => fukuCN(S)[a], why: (a) => L(`生日前后穿“${OPT_FUKU_CN[a]}” → 从气温可以看出大概在一年里的哪一段`, `生日前後穿「${OPT_FUKU_CN[a]}」 → 從氣溫可以看出大概在一年裡的哪一段`), src: L('各地的常年平均气温', '各地的常年平均氣溫') },
+  { id: 'f_nuanqi', obi: true, grp: 'kurashi', short: '暖气', kind: 'c4', opts: OPT_HEAT, text: '生日那天，家里的暖气是什么状态？', sub: '', unk: 0.05, unkLabel: UNK_L, cond: isN,
+    lik: (a) => heatRows()[a], why: (a) => ['生日那天暖气正开着 → 在供暖期里（11月中旬～3月中旬）', '刚来暖气或快停暖 → 供暖期的开头或结尾（11月中旬或3月中旬前后）', '不是供暖的季节 → 3月下旬～11月上旬'][a], src: '各地的集中供暖时间（多数地方是11月15日～3月15日）' },
+  { id: 'f_yugata', obi: true, grp: 'kisetsu', short: '傍晚的天色', kind: 'c4', opts: OPT_YUGATA_TW, text: '生日那天傍晚6點，外面天色如何？', sub: '憑印象回答就好', unk: 0.1, unkLabel: UNK_L, cond: () => TW,
+    lik: (a) => yugataTW()[a], why: (a) => `傍晚6點「${OPT_YUGATA_TW[a]}」 → 日落的時間一年裡會差1個半小時以上，可以看出大概的季節`, src: '日落時間的計算' },
+  { id: 'f_bairi', obi: true, grp: 'hiru', short: L('白天的长短', '白天的長短'), kind: 'c4', opts: OPT_HIRU, text: L('生日前后，白天是在变长，还是在变短？', '生日前後，白天是在變長，還是在變短？'), sub: L('比如“天黑得越来越晚”，就是在变长', '例如「天黑得越來越晚」，就是在變長'), unk: 0.1, unkLabel: UNK_L, cond: () => !TW,
+    lik: (a) => hiruRows()[a], why: (a) => ['白天越来越长 → 冬至之后到夏至之前（1月中旬～6月上旬）', '白天越来越短 → 夏至之后到冬至之前（7月中旬～12月上旬）', '分不太清 → 离夏至（6月下旬）或冬至（12月下旬）很近'][a], src: '冬至和夏至' },
+  { id: 'f_shuxiang', obi: true, grp: 'gakko', short: L('属相', '生肖'), kind: 'yn2', labels: L(['是的', '不是'], ['是的', '不是']), text: L('你的属相，是按出生那年的“前一年”算的吗？', '你的生肖，是算出生那年的「前一年」嗎？'), sub: L('比如：1月出生，属相却和上一年出生的人一样', '例如：1月出生，生肖卻和前一年出生的人一樣'), unk: 0.08, unkLabel: UNK_L,
+    lik: (a, S) => { const P = shuxiangP(S); return a === 'yes' ? P : arr((i) => 1 - P[i]); },
+    why: (a) => (a === 'yes' ? L('属相按前一年算 → 生日在那一年的春节之前（1月～2月中旬）。春节前出生的人，属相跟着上一年', '生肖算前一年 → 生日在那一年的春節之前（1月～2月中旬）。春節前出生的人，生肖跟著前一年') : L('属相和出生年份一致 → 生日在那一年的春节之后', '生肖和出生年份一致 → 生日在那一年的春節之後')), src: L('农历新年（春节）的日期', '農曆新年（春節）的日期') },
+  { id: 'f_iwai', obi: true, grp: 'gakko2', short: L('在学校被祝福', '在學校被祝福'), kind: 'lk4', lv: LV_ARU, text: L('小时候，生日当天在学校里，有同学对你说过“生日快乐”吗？', '小時候，生日當天在學校裡，有同學對你說過「生日快樂」嗎？'), sub: '', unk: 0.08, unkLabel: UNK_L,
+    lik: (a, S) => { const P = iwaiCN(S); return a === 'yes' ? P : arr((i) => 1 - P[i]); },
+    why: (a) => (a === 'yes' ? L('在学校被祝福过 → 生日不在寒暑假和长假里', '在學校被祝福過 → 生日不在寒暑假和連假裡') : L('在学校没被祝福过 → 暑假（7～8月）、寒假（1月中旬～2月）或长假期间', '在學校沒被祝福過 → 暑假（7～8月）、寒假（1月下旬～2月上旬）或連假期間')), src: L('学校的寒暑假时间', '學校的寒暑假時間') },
+  lk4('f_first', 'gakko', L('年级里的大小', '年級裡的大小'), L('在同年级的同学里，你算年龄偏大的吗？', '在同年級的同學裡，你算年紀偏大的嗎？'), '', firstCN,
+    L('在同年级里偏大 → 学年的前半段（9月～次年2月前后出生）', '在同年級裡偏大 → 學年的前半段（9月～隔年2月前後出生）'), L('在同年级里偏小 → 学年的后半段（3～8月前后出生）', '在同年級裡偏小 → 學年的後半段（3～8月前後出生）'), L('入学年龄以9月1日前后为界', '入學年齡以9月1日前後為界'), { obi: true }),
+  // ===== くし =====
+  { id: 'f_youbi', must: true, grp: 'youbi', short: '星期', kind: 'wd', text: L('最近一次生日，是星期几？', '最近一次生日，是星期幾？'), sub: L('忘了的话，可以翻日历看', '忘了的話，可以翻行事曆看'), unk: 0.3, unkLabel: L('不记得了', '不記得了'),
+    lik: (a, S) => FW_JA.find((q) => q.id === 'f_youbi').lik(a, S),
+    why: (a) => (a === 'we' || a === 'wk' ? L(`最近一次生日是${a === 'we' ? '周末' : '工作日'} → 日历上只留下${a === 'we' ? '周末' : '工作日'}的那些日子，零零散散`, `最近一次生日是${a === 'we' ? '週末' : '平日'} → 行事曆上只留下${a === 'we' ? '週末' : '平日'}的那些日子，零零散散`)
+      : L(`最近一次生日是星期${WD[a]} → 日历上只留下星期${WD[a]}的日子，每隔7天一个`, `最近一次生日是星期${WD[a]} → 行事曆上只留下星期${WD[a]}的日子，每隔7天一個`)), src: '' },
+  { id: 'f_xiang', grp: 'seiza', short: L('星座的类型', '星座的類型'), kind: 'c4', opts: OPT_ELEM, text: L('你的星座，属于哪一类？', '你的星座，屬於哪一類？'), sub: L('火象：白羊・狮子・射手／土象：金牛・处女・摩羯／风象：双子・天秤・水瓶／水象：巨蟹・天蝎・双鱼', '火象：牡羊・獅子・射手／土象：金牛・處女・摩羯／風象：雙子・天秤・水瓶／水象：巨蟹・天蠍・雙魚'), unk: 0.1, unkLabel: L('不知道星座', '不知道星座'),
+    lik: (a) => arr((i) => signMix(i, (k) => (SIGN_ELEM[k] === a ? 0.94 : 0.02))),
+    why: (a) => L(`星座是${OPT_ELEM[a]} → ${signListCN((k) => SIGN_ELEM[k] === a)}中的一个。每隔4个月出现一次，在一年里零零散散`, `星座是${OPT_ELEM[a]} → ${signListCN((k) => SIGN_ELEM[k] === a)}其中一個。每隔4個月出現一次，在一年裡零零散散`), src: L('十二星座的分类', '十二星座的分類') },
+  { id: 'f_ikimono', grp: 'seiza', short: L('星座是动物？', '星座是動物？'), kind: 'c4', opts: L(['动物', '人・物品'], ['動物', '人・物品']), text: L('你的星座，是动物吗？', '你的星座，是動物嗎？'), sub: L('鱼、蟹、蝎子也算动物', '魚、蟹、蠍子也算動物'), unk: 0.1, unkLabel: L('不知道星座', '不知道星座'),
+    lik: (a) => arr((i) => { const p = signMix(i, (k) => SIGN_DOBUTSU_CN[k]); return a === 0 ? p : 1 - p; }),
+    why: (a) => (a === 0 ? L(`星座是动物 → ${signListCN((k) => SIGN_DOBUTSU_CN[k] > 0.5)}中的一个`, `星座是動物 → ${signListCN((k) => SIGN_DOBUTSU_CN[k] > 0.5)}其中一個`) : L(`星座是人或物品 → ${signListCN((k) => SIGN_DOBUTSU_CN[k] < 0.5)}中的一个`, `星座是人或物品 → ${signListCN((k) => SIGN_DOBUTSU_CN[k] < 0.5)}其中一個`)), src: L('十二星座的名字', '十二星座的名稱') },
+  lk4('f_sakai', 'seiza', L('星座的交界', '星座的交界'), L('看星座运势时，你有时会被算成旁边的星座吗？', '看星座運勢時，你有時會被算成隔壁的星座嗎？'), L('不同的杂志、网站，星座的日期会差一两天', '不同的雜誌、網站，星座的日期會差一兩天'), () => arr((i) => EDGE_P[SIGN_EDGE[i]] || 0.04),
+    L('有时会被算成旁边的星座 → 出生在星座交界的日子（每个月的19～24日前后）', '有時會被算成隔壁的星座 → 出生在星座交界的日子（每個月的19～24日前後）'), L('星座不会变 → 离星座的交界比较远', '星座不會變 → 離星座的交界比較遠'), L('十二星座的日期（交界每年会差1天）', '十二星座的日期（交界每年會差1天）'), { lv: LV_ARU }),
+  { id: 'f_hol', grp: 'tsuki', short: L('放假的节日', '放假的節日'), kind: 'c4', opts: HOL_OPT_CN, text: L('生日所在的那个月，有几个放假的节日？', '生日那個月，有幾個放假的節日？'), sub: L('就是日历上标红的节日（不算周末和调休）。春节、中秋这类每年日期不同的，凭印象回答就行', '就是行事曆上的紅字（不算週末和補假）。春節、中秋這類每年日期不同的，憑印象回答就好'), unk: 0.1, unkLabel: UNK_L,
+    lik: (a) => arr((i, x) => HOL_P_CN[x.m][a]), why: (a) => L(`生日那个月放假的节日“${HOL_OPT_CN[a]}” → 很可能是${monthsCN((m) => topOf(HOL_P_CN[m]) === a)}中的一个`, `生日那個月放假的節日「${HOL_OPT_CN[a]}」 → 很可能是${monthsCN((m) => topOf(HOL_P_CN[m]) === a)}其中一個`), src: L('每年的放假安排', '每年的放假安排') },
+  lk4('f_kiki', 'tsuki', L('被听错的月份', '被聽錯的月份'), L('别人问“你几月生的”，你开口回答后，会被听错或者再问一遍吗？', '別人問「你幾月生的」，你開口回答後，會被聽錯或再問一次嗎？'), '', () => arr((i, x) => KIKI_P_CN[x.m]),
+    L('月份会被听错 → “一月”和“七月”、“四月”和“十月”发音很像，很可能是1・4・7・10月', '月份會被聽錯 →「一月」和「七月」、「四月」和「十月」發音很像，很可能是1・4・7・10月'), L('月份不会被听错 → 不太像1・4・7・10月', '月份不會被聽錯 → 不太像1・4・7・10月'), '', { lv: LV_ARU }),
+  { id: 'f_stone', grp: 'tsuki', short: L('诞生石的颜色', '誕生石的顏色'), kind: 'c4', opts: STONE_COL_CN, text: L('你的诞生石，接近什么颜色？', '你的誕生石，接近什麼顏色？'), sub: '', unk: 0.6, unkLabel: L('不知道诞生石', '不知道誕生石'),
+    lik: (a) => arr((i, x) => STONE_P[x.m][a]), why: (a) => L(`诞生石是“${STONE_COL_CN[a]}” → ${monthsCN((m) => topOf(STONE_P[m]) === a)}的诞生石颜色`, `誕生石是「${STONE_COL_CN[a]}」 → ${monthsCN((m) => topOf(STONE_P[m]) === a)}的誕生石顏色`), src: L('诞生石一览', '誕生石一覽') },
+  { id: 'f_jili', grp: 'suji', short: L('数字吉不吉利', '數字吉不吉利'), kind: 'c4', opts: OPT_JILI, text: L('说出生日后，有人说过“这数字真吉利”或“有点不吉利”吗？', '說出生日後，有人說過「這數字真吉利」或「有點不吉利」嗎？'), sub: L('比如带6、8、9，或者带4', '例如有6、8、9，或是有4'), unk: 0.08, unkLabel: UNK_L,
+    lik: (a) => arr((i, x) => 0.9 * jiliP(x.m, x.d)[a] + 0.1 / 3),
+    why: (a) => L(['数字被说吉利 → 日期里很可能带6、8、9（6・8・9・16・18・19・26・28・29日等）', '数字被说不太吉利 → 日期里很可能带4（4・14・24日，或者4月）', '都没有 → 日期里不太像带4、6、8、9'], ['數字被說吉利 → 日期裡很可能有6、8、9（6・8・9・16・18・19・26・28・29日等）', '數字被說不太吉利 → 日期裡很可能有4（4・14・24日，或是4月）', '都沒有 → 日期裡不太像有4、6、8、9'])[a], src: '' },
+  lk4('f_kikihi', 'hi', L('被听错的几号', '被聽錯的幾號'), L('说生日是“几号”的时候，会被听错吗？', '說生日是「幾號」的時候，會被聽錯嗎？'), '', () => arr((i, x) => KIKIHI_P(x.d)),
+    L('“几号”会被听错 →“一号”和“七号”、“四号”和“十号”发音很像，很可能是带1・4・7・10的日子', '「幾號」會被聽錯 →「一號」和「七號」、「四號」和「十號」發音很像，很可能是有1・4・7・10的日子'), L('“几号”不会被听错 → 不太像1・4・7・10号', '「幾號」不會被聽錯 → 不太像1・4・7・10號'), '', { lv: LV_ARU }),
+  { id: 'f_nohi', grp: 'hi', short: L('每月的固定日子', '每月的固定日子'), kind: 'yn2', labels: L(['是固定的日子', '没什么特别'], ['是固定的日子', '沒什麼特別']), text: L('和生日同一个“几号”，是不是每个月都固定是什么日子？', '和生日同一個「幾號」，是不是每個月都固定是什麼日子？'), sub: L('发工资、还信用卡・花呗、会员日等', '發薪日、信用卡結帳日、會員日等'), unk: 0.1, unkLabel: UNK_L,
+    lik: (a) => arr((i, x) => (a === 'yes' ? NOHI_P_CN(x.d) : 1 - NOHI_P_CN(x.d))),
+    why: (a) => (a === 'yes' ? L('同一个“几号”每个月都是固定的日子 → 5・10・15・20・25号这类整齐的日子', '同一個「幾號」每個月都是固定的日子 → 5・10・15・20・25號這類整齊的日子') : L('不是每个月固定的日子 → 不太像整齐的日子', '不是每個月固定的日子 → 不太像整齊的日子')), src: '' },
+  { id: 'f_nai', grp: 'hi', short: L('有的月没有', '有的月沒有'), kind: 'yn2', labels: L(['有的月没有', '每个月都有'], ['有的月沒有', '每個月都有']), text: L('和生日同一个“几号”，有没有哪个月的日历上没有？', '和生日同一個「幾號」，有沒有哪個月的行事曆上沒有？'), sub: L('想想2月，还有只有30天的月份', '想想2月，還有只有30天的月份'), unk: 0.05, unkLabel: UNK_L,
+    lik: (a) => arr((i, x) => { const p = x.d === 31 ? 0.95 : x.d === 30 ? 0.9 : x.d === 29 ? 0.7 : 0.03; return a === 'yes' ? p : 1 - p; }),
+    why: (a) => (a === 'yes' ? L('同一个“几号”有的月没有 → 29・30・31日中的一个', '同一個「幾號」有的月沒有 → 29・30・31日其中一個') : L('同一个“几号”每个月都有 → 1～28日', '同一個「幾號」每個月都有 → 1～28日')), src: '' },
+  lk4('f_getsu', 'hi', L('月底的感觉', '月底的感覺'), L('生日一到，会不会觉得“这个月又快过完了”？', '生日一到，會不會覺得「這個月又快過完了」？'), '', () => arr((i, x) => 0.05 + 0.8 * sig((x.d - 22.5) / 2.2)),
+    L('“这个月又快过完了” → 月底前后（23日以后）', '「這個月又快過完了」 → 月底前後（23日以後）'), L('没有月底的感觉 → 月初到月中', '沒有月底的感覺 → 月初到月中'), ''),
+  lk4('f_kinen', 'hi', L('××节', '××節'), L('说出生日后，别人会说“是××节啊”“真好记”吗？', '說出生日後，別人會說「是××節耶」「好好記」嗎？'), '', () => arr((i) => (ZORO[i] || FIXED_HOL[i] || KINEN_STRONG[i] ? 0.8 : KINEN_MID[i] ? 0.4 : 0.08)),
+    L('会被说“是××节啊” → 数字重叠的日子、放假的节日、纪念日这类有名字的日子', '會被說「是××節耶」 → 數字重疊的日子、放假的節日、紀念日這類有名字的日子'), L('不太会被这么说 → 不太像有名字的日子', '不太會被這麼說 → 不太像有名字的日子'), '', { lv: LV_ARU }),
+  lk4('f_matome', 'gyoji', L('合并庆祝', '合併慶祝'), L('生日的庆祝或礼物，有没有和别的节日“合并”过？', '生日的慶祝或禮物，有沒有和別的節日「合併」過？'), L('春节、元旦、圣诞节、儿童节等', '過年、跨年、聖誕節、兒童節等'), matomeCN,
+    L('和别的节日合并过 → 紧挨着春节、元旦、圣诞节这类大日子', '和別的節日合併過 → 緊鄰過年、跨年、聖誕節這類大日子'), L('没有合并过 → 离这些大日子比较远', '沒有合併過 → 離這些大日子比較遠'), '', { lv: LV_ARU }),
+  lk4('f_test', 'gyoji', L('考试周', '考試週'), L('上学的时候，生日和考试撞上过吗？', '念書的時候，生日和段考撞期過嗎？'), '', TW ? zone([[10, 8, 10, 18], [11, 25, 12, 5], [1, 10, 1, 20], [3, 22, 4, 1], [5, 8, 5, 18], [6, 22, 6, 30]], 0.5, 0.3, 0.12) : zone([[4, 18, 4, 30], [6, 22, 7, 6], [11, 5, 11, 20], [1, 5, 1, 20]], 0.5, 0.3, 0.12),
+    L('和考试撞上过 → 期中、期末考试的时候（4月下旬・7月初・11月中旬・1月前后，零零散散）', '和段考撞期過 → 段考的時候（10月中・12月初・1月中・3月底・5月中・6月底前後，零零散散）'), L('没和考试撞上过 → 离考试的时间比较远', '沒和段考撞期過 → 離段考的時間比較遠'), L('学校的考试时间（各校不同，所以留了余地）', '學校的段考時間（各校不同，所以留了餘地）'), { lv: LV_ARU }),
+];
+// ===== 決め手（ふわっと質問） =====
+function GQR(id, kb, short, text, sub, closeR, sd, whyY, whyN, extra) {   // 地域で時期が変わる、ふわっと質問
+  const R = byReg((r) => lvRows(closeR(r), sd));
+  return Object.assign({ id, grp: 'kime', kime: kb, read: true, short, kind: 'c4', opts: LV4, text, sub, unk: 0.08, unkLabel: UNK_L, lik: (a, S) => R(S)[a], why: (a) => (a <= 1 ? whyY : whyN), src: '' }, extra || {});
+}
+const chunjieC = (alone) => () => { const a = idxOf(1, 21), b = idxOf(2, 20), g = winMask([[10, 1, 10, 7]]); return arr((i) => (!alone && g[i] ? 0.9 : i >= a && i <= b ? 0.3 + 0.35 * (1 - Math.abs((i - (a + b) / 2) / ((b - a) / 2))) : 0.05)); };   // 春節は年で日が変わるので、まんなかほど高く
+const KIME_CN = [
+  // ----- A：月の中のどのあたりか -----
+  GQ('k_hajime', 'A', L('月初的感觉', '月初的感覺'), L('生日前后，是不是刚翻过日历、对新的一个月还没适应的时候？', '生日前後，是不是剛翻過月曆、對新的一個月還沒適應的時候？'), '', () => arr((i, x) => sig((5.5 - x.d) / 1.3)), 0.2,
+    L('对新的一个月还没适应 → 月初（1～5日前后）', '對新的一個月還沒適應 → 月初（1～5日前後）'), L('已经适应新的一个月了 → 不是月初', '已經適應新的一個月了 → 不是月初')),
+  GQ('k_ochitsuki', 'A', L('恢复平常', '恢復平常'), L('生日前后，是不是月初的忙乱刚过去、日子回到平常的时候？', '生日前後，是不是月初的忙亂剛過去、日子回到平常的時候？'), '', () => arr((i, x) => 0.85 * bump(x.d, 10, 2.6)), 0.28,
+    L('月初刚过、恢复平常 → 上旬的末尾（7～13日前后）', '月初剛過、恢復平常 → 上旬的尾巴（7～13日前後）'), L('不是那个时候 → 不是7～13日前后', '不是那個時候 → 不是7～13日前後')),
+  GQ('k_mannaka', 'A', L('这个月过半', '這個月過半'), L('生日一到，会不会觉得“这个月正好过了一半”？', '生日一到，會不會覺得「這個月剛好過了一半」？'), '', () => arr((i, x) => bump(x.d, 15.5, 3)), 0.22,
+    L('“这个月正好过了一半” → 月中（12～19日前后）', '「這個月剛好過了一半」 → 月中（12～19日前後）'), L('没有过半的感觉 → 不是月中', '沒有過半的感覺 → 不是月中')),
+  GQ('k_machi', 'A', L('快到月底', '快到月底'), L('生日前后，是不是觉得“月底快到了”，但又还没到月底的时候？', '生日前後，是不是覺得「月底快到了」，但又還沒到月底的時候？'), '', () => arr((i, x) => 0.85 * sig((x.d - 17.5) / 1.3) * sig((24.5 - x.d) / 1.1)), 0.28,
+    L('月底快到了 → 下旬的开头（18～24日前后）', '月底快到了 → 下旬的開頭（18～24日前後）'), L('不是那个时候 → 不是18～24日前后', '不是那個時候 → 不是18～24日前後')),
+  GQ('k_shimekiri', 'A', L('月底的忙乱', '月底的忙亂'), L('生日前后，身边是不是常为月底的截止、结算而忙乱？', '生日前後，身邊是不是常為了月底的截止、結帳而忙亂？'), '', () => arr((i, x) => sig((x.d - 25.5) / 1.3)), 0.22,
+    L('月底的忙乱 → 月末（26日～月底）', '月底的忙亂 → 月底（26日～月底）'), L('不是月底的忙乱 → 不是月末', '不是月底的忙亂 → 不是月底')),
+  // ----- A：1年の中のどのあたりか（それぞれの暮らし） -----
+  GQ('k_hongshu', 'A', L('烤红薯', '薑母鴨'), L('生日前后，街上有卖烤红薯、糖炒栗子的吗？', '生日前後，大家是不是在吃薑母鴨、羊肉爐、燒仙草？'), '', TW ? kwin([[11, 5, 2, 25]], [[10, 15, 11, 4], [2, 26, 3, 15]], 0.88, 0.5, 0.06) : kwin([[10, 15, 2, 20]], [[9, 20, 10, 14], [2, 21, 3, 15]], 0.88, 0.5, 0.06), 0.25,
+    L('有烤红薯、糖炒栗子 → 深秋到冬天（10月中旬～2月前后）', '在吃薑母鴨、羊肉爐 → 天冷的時候（11月～2月前後）'), L('看不到烤红薯、糖炒栗子 → 春天到初秋', '不是吃薑母鴨的時候 → 春天到秋天')),
+  GQR('k_wenzi', 'A', '蚊子', '生日前后，会被蚊子咬吗？', '', (r) => (r === 'n' ? kwin([[6, 15, 9, 15]], [[5, 25, 6, 14], [9, 16, 10, 5]], 0.85, 0.45, 0.05) : kwin([[5, 10, 10, 20]], [[4, 15, 5, 9], [10, 21, 11, 15]], 0.85, 0.45, 0.06))(), 0.25,
+    '会被蚊子咬 → 天热的时候（北方6月中旬～9月中旬，南方5月～10月）', '不会被蚊子咬 → 天凉以后到开春', { cond: () => !TW }),
+  GQR('k_jingdian', 'A', '静电', '生日前后，摸门把手会被静电“啪”地电一下吗？', '', (r) => (r === 'n' ? kwin([[11, 5, 3, 25]], [[10, 15, 11, 4], [3, 26, 4, 15]], 0.85, 0.45, 0.05) : kwin([[12, 10, 2, 10]], [[11, 20, 12, 9], [2, 11, 3, 1]], 0.55, 0.3, 0.05))(), 0.28,
+    '有静电 → 空气干燥的时候（冬天。北方11月～3月）', '没有静电 → 不是干燥的季节', { cond: () => !TW }),
+  GQ('k_ame_n', 'A', '大雨', '生日常常碰上下大雨吗？', '', zc([[7, 10, 8, 20]], 0.65, 0.4, 0.12), 0.3,
+    '常碰上大雨 → 雨季（7月中旬～8月中旬）', '不太碰上大雨 → 不是雨季', { opts: LV_ARU, cond: isN }),
+  GQ('k_ame_s', 'A', '梅雨・台风', '生日常常碰上梅雨或台风吗？', '', zc([[6, 8, 7, 10], [7, 20, 9, 25]], 0.7, 0.45, 0.15), 0.3,
+    '常碰上梅雨或台风 → 梅雨（6月中旬～7月上旬）或台风多的时候（7月下旬～9月）', '不太碰上梅雨和台风 → 不是那两个时期', { opts: LV_ARU, cond: (S) => !TW && isS(S) }),
+  GQ('k_ame_t', 'A', '梅雨・颱風', '生日常常遇到梅雨或颱風嗎？', '', zc([[5, 12, 6, 20], [7, 15, 9, 30]], 0.7, 0.45, 0.15), 0.3,
+    '常遇到梅雨或颱風 → 梅雨（5月中～6月中）或颱風季（7月中～9月）', '不太遇到梅雨和颱風 → 不是那兩個時期', { opts: LV_ARU, cond: () => TW }),
+  GQ('k_xu', 'A', '杨絮柳絮', '生日前后，是不是满街飘着杨絮、柳絮？', '', zc([[4, 5, 5, 15]], 0.8, 0.45, 0.05), 0.25,
+    '满街飘杨絮、柳絮 → 春天（4月上旬～5月中旬）', '没有杨絮柳絮 → 不是4月～5月中旬', { cond: isN }),
+  GQ('k_chao', 'A', '晾不干', '生日前后，是不是衣服总也晾不干、到处潮乎乎的？', '回南天、梅雨的时候', zc([[2, 20, 4, 15], [6, 10, 7, 10]], 0.65, 0.4, 0.1), 0.3,
+    '衣服总晾不干 → 回南天（2月下旬～4月中旬）或梅雨（6月中旬～7月上旬）', '不是潮湿的时候 → 不是回南天和梅雨', { cond: (S) => !TW && isS(S) }),
+  GQ('k_sanfu', 'A', '三伏天', '生日是不是在三伏天，一年里最热的时候？', '', zc([[7, 12, 8, 22]], 0.85, 0.5, 0.05), 0.25,
+    '在三伏天 → 7月中旬～8月下旬', '不在三伏天 → 不是7月中旬～8月下旬', { cond: () => !TW }),
+  GQ('k_kaoshi', 'A', L('高考', '大考'), L('生日前后，是不是全社会都在聊高考？', '生日前後，新聞是不是都在報學測、會考或分科測驗（指考）？'), '', TW ? zc([[1, 15, 1, 28], [5, 12, 5, 22], [7, 1, 7, 14]], 0.7, 0.4, 0.06) : zc([[6, 3, 6, 12], [6, 22, 6, 28]], 0.8, 0.45, 0.06), 0.25,
+    L('都在聊高考 → 6月上旬（考试）或6月下旬（出分）', '都在報大考 → 學測（1月下旬）、會考（5月中）或分科測驗（7月上旬）前後'), L('不是高考的时候 → 不是6月上旬和下旬', '不是大考的時候 → 不是那幾個時期')),
+  GQ('k_gouwu', 'A', L('大促', '週年慶'), L('生日前后，是不是到处都在搞大促（618・双十一・双十二）？', '生日前後，百貨公司是不是在週年慶，或大家在搶雙11？'), '', TW ? zc([[10, 1, 11, 25]], 0.8, 0.45, 0.06) : zc([[6, 1, 6, 20], [10, 25, 11, 12], [12, 8, 12, 13]], 0.8, 0.45, 0.06), 0.25,
+    L('到处在搞大促 → 618（6月上中旬）、双十一（10月底～11月中旬）或双十二前后', '週年慶或雙11 → 10月～11月下旬'), L('不是大促的时候 → 不是那几个时期', '不是週年慶的時候 → 不是10月～11月下旬')),
+  GQ('k_changjia', 'A', L('长假', '春節連假'), L('生日赶上过长假吗？', '生日遇過春節連假嗎？'), L('春节假期，或者10月初的7天长假', ''), chunjieC(TW), 0.3,
+    L('赶上过长假 → 春节前后（1月下旬～2月中旬）或10月1日～7日', '遇過春節連假 → 春節前後（1月下旬～2月中旬）'), L('没赶上过长假 → 不是春节前后和10月初', '沒遇過春節連假 → 不是春節前後'), ARU),
+  GQ('k_yuebing', 'A', L('月饼', '中秋烤肉'), L('生日前后，是不是在吃月饼？', '生日前後，大家是不是在約中秋烤肉、吃月餅？'), '', kwin([[9, 5, 10, 3]], [[8, 25, 9, 4], [10, 4, 10, 8]], 0.7, 0.4, 0.05), 0.28,
+    L('在吃月饼 → 中秋前后（9月～10月初）', '中秋烤肉、吃月餅 → 中秋前後（9月～10月初）'), L('不是吃月饼的时候 → 不是9月～10月初', '不是中秋的時候 → 不是9月～10月初')),
+  GQ('k_zongzi', 'A', '粽子', L('生日前后，是不是在吃粽子？', '生日前後，是不是在吃粽子？'), '', kwin([[5, 28, 6, 22]], [[5, 20, 5, 27], [6, 23, 6, 27]], 0.7, 0.4, 0.05), 0.28,
+    L('在吃粽子 → 端午前后（5月底～6月下旬）', '在吃粽子 → 端午前後（5月底～6月下旬）'), L('不是吃粽子的时候 → 不是5月底～6月下旬', '不是吃粽子的時候 → 不是5月底～6月下旬')),
+  GQ('k_kaixue', 'A', L('开学', '開學'), L('生日前后，是不是正赶上开学？', '生日前後，是不是剛好遇到開學？'), '', TW ? zc([[8, 28, 9, 5], [2, 10, 2, 20]], 0.75, 0.45, 0.07) : zc([[8, 28, 9, 7], [2, 14, 3, 2]], 0.75, 0.45, 0.07), 0.25,
+    L('正赶上开学 → 9月1日前后，或2月中下旬', '剛好遇到開學 → 9月1日前後，或2月中旬'), L('不是开学的时候 → 不是9月初和2月中下旬', '不是開學的時候 → 不是9月初和2月中旬')),
+  GQ('k_biye', 'A', L('毕业季', '畢業季'), L('生日前后，是不是毕业季？', '生日前後，是不是畢業季？'), '', TW ? zc([[6, 1, 6, 30]], 0.8, 0.45, 0.06) : zc([[6, 10, 7, 5]], 0.8, 0.45, 0.06), 0.25,
+    L('毕业季 → 6月中旬～7月初', '畢業季 → 6月'), L('不是毕业季 → 不是6月中旬～7月初', '不是畢業季 → 不是6月')),
+  GQ('k_kuanian', 'A', '跨年', L('生日前后，大家是不是在聊“去哪儿跨年”？', '生日前後，大家是不是在聊「要去哪裡跨年」？'), '', zc([[12, 18, 1, 2]], 0.85, 0.45, 0.05), 0.25,
+    L('在聊跨年 → 12月下旬～1月初', '在聊跨年 → 12月下旬～1月初'), L('不是跨年的时候 → 不是12月下旬～1月初', '不是跨年的時候 → 不是12月下旬～1月初')),
+  GQ('k_nianhuo', 'A', L('办年货', '辦年貨'), L('生日前后，家里是不是在大扫除、办年货？', '生日前後，家裡是不是在大掃除、辦年貨？'), '', zc([[1, 10, 2, 8]], 0.65, 0.4, 0.06), 0.3,
+    L('在大扫除、办年货 → 春节之前（1月中旬～2月上旬）', '在大掃除、辦年貨 → 春節之前（1月中旬～2月上旬）'), L('不是办年货的时候 → 不是1月中旬～2月上旬', '不是辦年貨的時候 → 不是1月中旬～2月上旬')),
+  GQ('k_dongzhi', 'A', '冬至', L('生日前后，是不是在过冬至（吃饺子、汤圆）？', '生日前後，是不是在吃冬至湯圓？'), '', zc([[12, 19, 12, 24]], 0.85, 0.45, 0.05), 0.25,
+    L('在过冬至 → 12月21日前后', '在吃冬至湯圓 → 12月21日前後'), L('不是冬至 → 不是12月21日前后', '不是冬至 → 不是12月21日前後')),
+  GQ('k_baoshui', 'A', '報稅', '生日前後，大人們是不是在忙著報稅？', '', zc([[5, 1, 5, 31]], 0.7, 0.4, 0.06), 0.28,
+    '在忙報稅 → 5月', '不是報稅的時候 → 不是5月', { cond: () => TW }),
+  // ----- A：祝日とのならび -----
+  GQ('k_tonari', 'A', L('挨着放假', '緊鄰放假'), L('生日的前一天或后一天，常常是放假的节日吗？', '生日的前一天或後一天，常常是放假的節日嗎？'), '', () => arr((i) => nearHol(i)), 0.25,
+    L('前后一天是放假的节日 → 紧挨着日期固定的节日', '前後一天是放假的節日 → 緊鄰日期固定的節日'), L('前后不是放假的节日 → 不挨着节日', '前後不是放假的節日 → 沒有緊鄰節日'), ARU),
+  // ----- B：日付の見た目（A ではもう分けられない時だけ、1問） -----
+  { id: 'k_dan', grp: 'kime', kime: 'B', read: true, short: L('日历上的位置', '月曆上的位置'), kind: 'c4', opts: L(['上面', '中间', '下面'], ['上面', '中間', '下面']), text: L('想象一下挂历，生日在那一页的哪个位置？', '想像一下月曆，生日在那一頁的哪個位置？'), sub: L('凭印象回答就行', '憑印象回答就好'), unk: 0.05, unkLabel: UNK_L,
+    lik: (a) => KIME_JA.find((q) => q.id === 'k_dan').lik(a),
+    why: (a) => L(['在日历的上面 → 月初～10日前后', '在日历的中间 → 10～20日前后', '在日历的下面 → 20日前后～月底'], ['在月曆的上面 → 月初～10日前後', '在月曆的中間 → 10～20日前後', '在月曆的下面 → 20日前後～月底'])[a], src: '' },
+  GQ('k_oboe', 'B', L('好记的日子', '好記的日子'), L('说出生日后，别人会说“真好记”吗？', '說出生日後，別人會說「好好記」嗎？'), '', () => arr((i, x) => (x.d === 1 || x.m === x.d || x.d % 10 === 0 ? 0.8 : FIXED_HOL[i] || KINEN_STRONG[i] ? 0.5 : 0.08)), 0.28,
+    L('会被说“真好记” → 数字重叠的日子，或1・10・20・30日这类整齐的日子', '會被說「好好記」 → 數字重疊的日子，或1・10・20・30日這類整齊的日子'), L('不会被说“真好记” → 不是整齐的日期', '不會被說「好好記」 → 不是整齊的日期'), { opts: LV_ARU, skipIf: ['f_kinen'] }),
+  GQ('k_maru', 'B', L('数字圆不圆', '數字圓不圓'), L('把生日的数字写出来，圆滚滚的数字多吗？', '把生日的數字寫出來，圓滾滾的數字多嗎？'), L('比如 0・3・6・8・9 圆滚滚，1・4・7 有棱有角', '例如 0・3・6・8・9 圓滾滾，1・4・7 有稜有角'), () => arr((i, x) => roundRatio(x.m, x.d)), 0.2,
+    L('圆滚滚的数字多 → 0・3・6・8・9 比较多的日期', '圓滾滾的數字多 → 0・3・6・8・9 比較多的日期'), L('有棱有角的数字多 → 1・4・7 比较多的日期', '有稜有角的數字多 → 1・4・7 比較多的日期')),
+];
+function pickSharpCN(S) {                           // 中国語版の最後の言い当て：「〇月〇日には、もう満〇歳でしたね？」だけ
+  const p = posterior(S); let best = null, bg = 0.02;
+  for (const e of S.events) { const g = binGain(p, e.lik('yes', S)); if (g > bg) { bg = g; best = e; } }
+  if (!best) return null;
+  const ev = best.ev, id = 'rd' + S.asked.length + '_' + best.id, yr = ev.y === S.today.y ? '今年' : '去年';
+  const q = { id, k2: 'ev', kind: 'yn2', read: true, labels: L(['对', '不对'], ['對', '不對']), unkLabel: UNK_L, unk: 0.08, sub: L('如果那天正好是生日，请按长了一岁之后的年龄回答', '如果那天剛好是生日，請用長一歲之後的年齡回答'),
+    text: L(`${yr}${ev.m}月${ev.d}日那天，你已经满${S.age}周岁了吧？`, `${yr}${ev.m}月${ev.d}日那天，你已經滿${S.age}歲了吧？`), lik: (a) => best.lik(a, S), why: (a) => best.why(a, S), src: best.src };
+  S.qmap[id] = q; return q;
+}
+
 // ===== [SEC:PACK-SELECT] =====
 // 言語に合わせて、質問パックを選ぶ
-const FW = KO ? FW_KO : FW_JA, KIME = KO ? KIME_KO : KIME_JA;
+const FW = KO ? FW_KO : CN ? FW_CN : FW_JA, KIME = KO ? KIME_KO : CN ? KIME_CN : KIME_JA;
 const FWMAP = Object.fromEntries(FW.map((q) => [q.id, q]));
 (KO ? ['f_batchim', 'f_kana', 'f_kiki', 'f_ikimono', 'f_hol', 'f_nohi', 'f_sakai', 'f_getsu', 'f_nai', 'f_kinen', 'f_stone']
+  : CN ? ['f_jili', 'f_kikihi', 'f_shuxiang', 'f_kiki', 'f_xiang', 'f_ikimono', 'f_hol', 'f_nohi', 'f_sakai', 'f_getsu', 'f_nai', 'f_kinen', 'f_stone']
   : ['f_kana', 'f_yomi', 'f_kiki', 'f_ikimono', 'f_hol', 'f_nohi', 'f_sakai', 'f_getsu', 'f_nai', 'f_kinen', 'f_stone']).forEach((id, k) => (FWMAP[id].hook = k + 1));   // シェア画像で見せたい「意外な質問」。前にあるものほど優先
 const KMAP = Object.fromEntries(KIME.map((q) => [q.id, q]));
 function kimeLeft(S) { return Math.exp(entropy(posterior(S))); }   // 残りの候補が何日ぶんか
@@ -1539,7 +1869,7 @@ function pickKime(S) {                              // 残りを一番きれい�
   const left = kimeLeft(S); if (left <= CONFIG.KIME_DONE && S.asked.length >= CONFIG.KIME_JUMP_FROM) return null;
   if (left <= CONFIG.KIME_JUMP && S.asked.length >= CONFIG.KIME_JUMP_FROM) { if (S.tightAt === undefined) S.tightAt = S.asked.length; if (S.asked.length - S.tightAt >= CONFIG.KIME_TIGHT) return null; }
   const p = posterior(S), nB = S.asked.filter((id) => KMAP[id] && KMAP[id].kime === 'B').length;
-  const sc = KIME.filter((q) => !S.asked.includes(q.id) && !(q.skipIf || []).some((id) => S.asked.includes(id)))
+  const sc = KIME.filter((q) => !S.asked.includes(q.id) && !(q.cond && !q.cond(S)) && !(q.skipIf || []).some((id) => S.asked.includes(id)))   // cond：その地域の人にだけ出す質問（中国語版）
     .map((q) => ({ q, g: multiGain(p, fwRows(q, S)) * (1 - q.unk) })).sort((a, b) => b.g - a.g);
   const A = sc.filter((x) => x.q.kime === 'A'), B = sc.filter((x) => x.q.kime === 'B');
   const a0 = A[0] ? A[0].g : 0;
@@ -1557,13 +1887,13 @@ function kimeTurn(S) {                              // 仕留めに進むか。�
   if (rest.some((q) => q.must)) return false;       // 曜日の質問がまだなら、先にそれを聞く
   if (kimeLeft(S) <= CONFIG.KIME_JUMP) return true;
   const p = posterior(S), best = (list) => Math.max(0, ...list.map((q) => multiGain(p, fwRows(q, S)) * (1 - q.unk)));
-  return best(KIME.filter((q) => q.kime === 'A')) >= best(rest) * CONFIG.KIME_SWITCH;   // 残りのふつうの質問では、もう分けられない時
+  return best(KIME.filter((q) => q.kime === 'A' && !(q.cond && !q.cond(S)))) >= best(rest) * CONFIG.KIME_SWITCH;   // 残りのふつうの質問では、もう分けられない時
 }
 function pickSharp(S) {                             // ふわっと質問で仕留めきれず、候補が2〜3日残った時だけ、最後に言い当てを1問
   if (S.asked.some((id) => id.startsWith('rd'))) return null;
   const left = kimeLeft(S); if (left <= CONFIG.KIME_DONE || left > CONFIG.SHARP_LEFT) return null;
   const second = [...posterior(S)].sort((x, y) => y - x)[1]; if (second < CONFIG.SHARP_SECOND) return null;   // 2番目の候補がうすい時は、聞かずに当てる
-  const q = KO ? pickSharpKO(S) : pickReading(S); if (q) q.sharp = true; return q;
+  const q = KO ? pickSharpKO(S) : CN ? pickSharpCN(S) : pickReading(S); if (q) q.sharp = true; return q;
 }
 function fwRows(q, S) {                            // 答えごとの「その答えになる確率」（答えの数だけ）
   if (q.kind === 'lk4' || q.kind === 'yn2') return [q.lik('yes', S, q), q.lik('no', S, q)];
@@ -1639,6 +1969,7 @@ function setPlace(S, pref) {                      // 住んでいる所（天気
   S.pref = pref >= 0 ? pref : -1; const P = PREFS[S.pref >= 0 ? S.pref : 12];
   S.lat = P[1]; S.lon = P[2]; S.snow = S.pref >= 0 ? P[3] : 1;
   if (KO) { S.lat = 37.57; S.lon = 126.98; S.snow = 1; }   // 韓国版はソウル
+  if (CN) { S.lat = TW ? 25.03 : 34; S.lon = TW ? 121.56 : 114; S.snow = 1; if (ZH) S.reg = REG === 'n' ? 'n' : 's'; }   // 中国語版：気温や暖房は質問パックの中で地域ごとに読む（本土は最初に選んだ 北方 n／南方 s）
 }
 function v3Start(S) {
   S.v3 = { plan: V4_MAIN.slice(), i: 0, ext: false }; S.qmap = Object.assign(S.qmap || {}, V3MAP, FWMAP, KMAP); S.tightAt = undefined;
@@ -1734,7 +2065,7 @@ function nkwInitUI() {
   applyLang(); sndBtn(); nkwUpdateUI();
 }
 function applyLang() {                              // 画面の文を、今の言語にする
-  document.documentElement.lang = LANG; document.title = t('docTitle');
+  document.documentElement.lang = ZH ? 'zh-Hans' : TW ? 'zh-Hant' : LANG; document.title = t('docTitle');
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
   $('nkw-home').setAttribute('aria-label', t('home')); $('nkw-restart').setAttribute('aria-label', t('restart')); $('nkw-lang').value = LANG;
@@ -1889,10 +2220,11 @@ function makeCandles(I) {
 }
 const ETO = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 const ETO_KO = ['쥐', '소', '호랑이', '토끼', '용', '뱀', '말', '양', '원숭이', '닭', '개', '돼지'];   // 띠
+const ETO_CN = TW ? ['鼠', '牛', '虎', '兔', '龍', '蛇', '馬', '羊', '猴', '雞', '狗', '豬'] : ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'];   // 生肖
 const ETO_YOMI = ['ね', 'うし', 'とら', 'う', 'たつ', 'み', 'うま', 'ひつじ', 'さる', 'とり', 'いぬ', 'い'];
 function makeEto(I) {
   const k = PROFILE ? ((PROFILE.year - 4) % 12 + 12) % 12 : 6;
-  const t = tex(256, 256, (g) => { g.fillStyle = '#fff1d8'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#e2b77c'; g.lineWidth = 10; g.beginPath(); g.arc(128, 128, 116, 0, 7); g.stroke(); g.fillStyle = '#5a3a2a'; const et = (KO ? ETO_KO : ETO)[k]; g.font = KO ? `bold ${[150, 104, 72][et.length - 1]}px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif` : 'bold 150px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(et, 128, 136); });
+  const t = tex(256, 256, (g) => { g.fillStyle = '#fff1d8'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#e2b77c'; g.lineWidth = 10; g.beginPath(); g.arc(128, 128, 116, 0, 7); g.stroke(); g.fillStyle = '#5a3a2a'; const et = (KO ? ETO_KO : CN ? ETO_CN : ETO)[k]; g.font = KO ? `bold ${[150, 104, 72][et.length - 1]}px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif` : ZH ? 'bold 150px "Songti SC","Noto Serif SC","SimSun",serif' : TW ? 'bold 150px "Songti TC","Noto Serif TC","PMingLiU",serif' : 'bold 150px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(et, 128, 136); });
   const m = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.03, 40), [MAT.white, new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 }), MAT.white]);
   m.castShadow = true; m.rotation.set(Math.PI / 2 - 0.35, 0, 0); m.rotation.order = 'YXZ'; m.rotation.y = 0.35; m.position.set(-0.5, TOP + 0.15, -0.1); put(m, 0, I);
 }
@@ -1911,7 +2243,7 @@ function plateTexDraw(c, prog, lines) {
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#5b3726'); gr.addColorStop(1, '#3d2318'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   g.strokeStyle = 'rgba(255,230,200,.25)'; g.lineWidth = 10; g.strokeRect(14, 14, W - 28, H - 28);
   const seg = (a, b) => Math.max(0, Math.min(1, (prog - a) / (b - a)));   // その部分をどこまで書いたか
-  const FF = `${KO ? '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic"' : '"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP"'},system-ui,sans-serif`;
+  const FF = `${KO ? '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic"' : ZH ? '"PingFang SC","Noto Sans SC","Microsoft YaHei"' : TW ? '"PingFang TC","Noto Sans TC","Microsoft JhengHei"' : '"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP"'},system-ui,sans-serif`;
   const pen = (txt, x, y, px, s, k) => {             // x から書く。k＝どこまで書いたか（左から少しずつ見せる）
     if (k <= 0 || !txt) return; const w = g.measureText(txt).width;
     g.save(); g.beginPath(); g.rect(x - px * 0.12, y - px, (w * s + px * 0.24) * k, px * 2); g.clip();
@@ -2077,10 +2409,19 @@ function showTitle() {
 }
 // --- プロフィール ---
 function era(y) { if (y >= 2019) return '令和' + (y === 2019 ? '元' : y - 2018); if (y >= 1989) return '平成' + (y === 1989 ? '元' : y - 1988); return '昭和' + (y - 1925); }
+function askRegion() {                               // 中国本土版だけ：最初に北方／南方を選ぶ（気温・暖房・休みの時期の読み方を切り替える）。新暦・満年齢で答えることも、ここで伝える
+  ON_INTRO = true; CUR = null; hud(''); $('q-ext').hidden = true; $('q-no').textContent = t('regHead'); $('q-text').textContent = t('regText'); $('q-sub').textContent = t('regSub');
+  const B = $('q-btns'); $('q-smalls').innerHTML = '';
+  B.innerHTML = `<div class="grid1"><button id="b-reg-n" class="btn ans long" type="button">${t('regN')}</button><button id="b-reg-s" class="btn ans long" type="button">${t('regS')}</button></div><p class="note">${t('regNote')}</p>`;
+  const go = (r) => { if (BUSY) return; REG = r; showScreen(''); startGame(); };
+  $('b-reg-n').addEventListener('click', () => go('n')); $('b-reg-s').addEventListener('click', () => go('s'));
+  updBack(); showScreen('scr-q'); $('scr-q').querySelector('.card').scrollTop = 0;
+}
 function startGame() {                               // 入力なしで、すぐ1問目へ。年と年齢は途中の「ろうそく」で、名前は当てる直前に聞く
+  if (ZH && REG === null) return askRegion();        // 中国本土版は、先に地域を選ぶ（やり直すたびに聞く）
   CANDLE_Q.last = null; PROFILE = { name: '', year: null, age: null, fav: null, pref: -1 };   // 住んでいる所は聞かない（東京の気候で読み、少しゆるめに数える）
   S = newSession(PROFILE, TODAY); setPlace(S, PROFILE.pref); v3Start(S); EXT_SHOWN = false; HIST = []; ON_INTRO = false; BET = null; NOKORI = N; WARN = { fast: false, odd: false, unk: false };
-  addStage(); later(askNext, 450);
+  REG = null; addStage(); later(askNext, 450);
 }
 const CANDLE_Q = { id: 'p_candle', kind: 'candle', text: '', sub: '' };
 function renderCandle() {                            // ろうそくを立てる：生まれた年と今の年齢を聞く
@@ -2229,8 +2570,9 @@ function renderResultB() {
   if (R.e !== null && BET) h += `<div class="bet">${esc(betLine(R.e))}</div>`;
   const bd = R.t === null ? '' : bdKind(R.t);       // 誕生日が今日・もうすぐ・ついこの間なら、お祝いする
   if (bd) h += `<div class="bday">${bd === 'today' ? '🎆' : '🎂'} ${t({ today: 'bdToday', soon: 'bdSoon', past: 'bdPast' }[bd])}</div>`;
-  h += `<div class="row mt"><button id="b-share" class="btn x" type="button">${t('share')}</button><button id="b-save" class="btn sub" type="button">${t('save')}</button></div>
+  h += `${shareRow()}
     <label class="chk"><input id="sh-hide" type="checkbox"${R.e === null || R.e <= CONFIG.HIDE_ERR ? ' checked' : ''}> ${t('hideDate', { md: t('mdHide', { m: R.m }) })}</label>`;
+  h += `<a class="follow" href="https://x.com/intent/follow?screen_name=${CONFIG.FOLLOW_X}" target="_blank" rel="noopener"><i>𝕏</i><span><b>${t('followT')}</b><small>${t('followS')}</small></span><em>${t('followB')}</em></a>`;   // 作者をフォロー（シェアのすぐ下。じゃまにならない細い1行）
   if (R.t !== null) h += birthCard(R.t);
   h += `<div class="sec">${t('ovHead')}</div><canvas id="ovl" width="720" height="300"></canvas><p class="note" style="margin-top:4px">${t('ovNote')}</p>`;
   h += `<div class="sec">${t('whyHead')}</div>`;
@@ -2244,7 +2586,7 @@ function renderResultB() {
   card.innerHTML = h; card.scrollTop = 0; animOverlap($('ovl'));
   if (R.e === 0 || (R.e !== null && BET === 'no' && R.e > CONFIG.NEAR_ERR)) sndCheer(0.1); else if (R.e !== null) (R.e <= 3 ? sndNear : sndMiss)(0.1);
   if (bd === 'today') startFireworks();
-  $('b-share').addEventListener('click', shareX); $('b-save').addEventListener('click', saveImage); $('b-again').addEventListener('click', restartGame);
+  [['b-share', shareX], ['b-share-th', shareThreads], ['b-share-wb', shareWeibo], ['b-copy', copyShare], ['b-save', saveImage]].forEach(([id, f]) => { if ($(id)) $(id).addEventListener('click', f); }); $('b-again').addEventListener('click', restartGame);
   requestAnimationFrame(updateShift);
 }
 function birthCard(i) {                              // 誕生日カード：答え合わせで入れた本当の誕生日の「ネタ」（画面の中だけで使う）
@@ -2255,10 +2597,10 @@ function birthCard(i) {                              // 誕生日カード：答
     rows.push(['🗓', esc(t('cardWd', { w: WD[weekdayOf(y, x.m, x.d)] }))]);
     if (n > 0) rows.push(['⏳', esc(t('cardDays', { n: n.toLocaleString('en-US'), k: k.toLocaleString('en-US'), date: t('ymd', { y: kd.getUTCFullYear(), m: kd.getUTCMonth() + 1, d: kd.getUTCDate() }) }))]);
   }
-  if (!KO && KINEN[key]) rows.push(['🎌', esc(t('cardKinen', { k: KINEN[key] }))]);
-  if (!KO && CONFIG.CARD_CELEB && CELEB[key]) rows.push(['⭐', esc(t('cardCeleb', { names: '\u0001' })).replace('\u0001', CELEB[key].map((n) => `<span class="nw">${esc(t('san', { n }))}</span>`).join('・'))]);
+  if (JA && KINEN[key]) rows.push(['🎌', esc(t('cardKinen', { k: KINEN[key] }))]);
+  if (JA && CONFIG.CARD_CELEB && CELEB[key]) rows.push(['⭐', esc(t('cardCeleb', { names: '\u0001' })).replace('\u0001', CELEB[key].map((n) => `<span class="nw">${esc(t('san', { n }))}</span>`).join('・'))]);
   rows.push(['👥', esc(t(x.m === 2 && x.d === 29 ? 'cardPopLeap' : 'cardPop'))]);
-  return `<div class="sec">${t('cardHead', { md: fmtMD(x.m, x.d) })}</div><div class="bcard">${rows.map((r) => `<div><i>${r[0]}</i><span>${r[1]}</span></div>`).join('')}<small>${t('cardNote')}${!KO && rows.length > 3 ? '<br>' + t('cardSrc') : ''}</small></div>`;
+  return `<div class="sec">${t('cardHead', { md: fmtMD(x.m, x.d) })}</div><div class="bcard">${rows.map((r) => `<div><i>${r[0]}</i><span>${r[1]}</span></div>`).join('')}<small>${t('cardNote')}${JA && rows.length > 3 ? '<br>' + t('cardSrc') : ''}</small></div>`;
 }
 function overlapRows() {                          // 答えた質問ごとの「ゆるい帯」（その答えになりやすい日ほど濃い）
   const rows = []; let k = 0; const NUMS = '①②③④⑤⑥⑦⑧⑨⑩';
@@ -2442,12 +2784,13 @@ function hookQ() {                                   // 保存する画像で見
   return pick ? FWMAP[pick.e.id].text : '';
 }
 function shareUrl() {                                // リンク先：結果ごとのページ（リンクの画像が結果で変わる）。答え合わせをしていない時はゲームのページ
-  const e = RESULT.e; return !CONFIG.RESULT_PAGES || e === null ? CONFIG.GAME_URL : CONFIG.GAME_URL + 'r/' + resKind(e).toLowerCase() + (KO ? '-ko' : '') + '/';
+  const e = RESULT.e; return !CONFIG.RESULT_PAGES || e === null ? CONFIG.GAME_URL : CONFIG.GAME_URL + 'r/' + resKind(e).toLowerCase() + (KO ? '-ko' : ZH ? '-zh' : TW ? '-tw' : '') + '/';
 }
-function shareText() {                               // 1文＋作者＋タグ＋リンク（短く。「こんな質問」は文には入れず、保存する画像にだけ入れる）
-  const R = RESULT, near = R.e !== null && R.e <= CONFIG.NEAR_ERR;
-  const v = { u: shareUrl(), tag: '#' + t('hashtag'), by: t('shBy', { x: CONFIG.FOLLOW_X }), b: near ? t(BET === 'no' ? 'shBno' : BET === 'yes' ? 'shByes' : 'shBdef') : '', d: shownDate(), e: R.e, t: R.e === null ? '' : titleOf(R.e)[0] };
-  return t(R.e === null ? 'sh0' : R.e === 0 ? 'sh1' : near ? 'sh2' : BET === 'no' ? 'sh3n' : 'sh3', v);
+function shareText(to) {                             // 1文＋作者＋タグ＋リンク（短く。「こんな質問」は文には入れず、保存する画像にだけ入れる）。to＝'th'（Threads）'wb'（微博）'copy'（コピー）。なし＝𝕏
+  const R = RESULT, near = R.e !== null && R.e <= CONFIG.NEAR_ERR, noBy = ZH || to === 'th' || to === 'wb';   // 「作者→@」は𝕏のアカウントなので、𝕏に出す時だけ入れる
+  const v = { u: to === 'th' || to === 'wb' ? '' : shareUrl(), tag: '#' + t('hashtag') + (to === 'wb' ? '#' : ''), by: noBy ? '' : t('shBy', { x: CONFIG.FOLLOW_X }), b: near ? t(BET === 'no' ? 'shBno' : BET === 'yes' ? 'shByes' : 'shBdef') : '', d: shownDate(), e: R.e, t: R.e === null ? '' : titleOf(R.e)[0] };
+  const s = t(R.e === null ? 'sh0' : R.e === 0 ? 'sh1' : near ? 'sh2' : BET === 'no' ? 'sh3n' : 'sh3', v);
+  return noBy || !v.u ? s.replace(/\n{2,}/g, '\n').trim() : s;   // 入れなかった行のぶんの空行をつめる
 }
 function makeImage() {
   const R = RESULT, hide = shareHide(), date = shownDate();
@@ -2460,7 +2803,7 @@ function makeImage() {
   const side = Math.min(r * 2.3, src.width, src.height); const sx = THREE.MathUtils.clamp(cx - side / 2, 0, src.width - side), sy = THREE.MathUtils.clamp(cy - side * 0.55, 0, src.height - side);
   g.save(); g.beginPath(); if (g.roundRect) g.roundRect(30, 30, 615, 615, 36); else g.rect(30, 30, 615, 615); g.clip(); g.fillStyle = '#ffe9dc'; g.fillRect(30, 30, 615, 615); g.drawImage(src, sx, sy, side, side, 30, 30, 615, 615); g.restore();
   if (hide && PLATE) { plateTexDraw(PLATE.c, 1, PLATE.lines); PLATE.t.needsUpdate = true; }   // 画面のプレートは元に戻す
-  const F = KO ? '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif' : '"Hiragino Sans","Noto Sans JP",system-ui,sans-serif', X = 690, MW = 480; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  const F = KO ? '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif' : ZH ? '"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif' : TW ? '"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif' : '"Hiragino Sans","Noto Sans JP",system-ui,sans-serif', X = 690, MW = 480; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   const txt = (t, y, px, wt, col, x = X) => { g.fillStyle = col; let k = px; do { g.font = `${wt} ${k}px ${F}`; k -= 2; } while (g.measureText(t).width > MW && k > 12); g.fillText(t, x, y); };   // はみ出す時は字を小さく
   txt(t('title'), 88, 32, 800, '#5a3a2a'); txt(t('resOf', { name: nameSan() }), 150, 28, 700, '#5a3a2a'); txt(date, 250, 96, 900, '#5a3a2a', X - 6);
   if (R.e !== null) { txt(R.e === 0 ? t('hit') : t('errN', { e: R.e }), 322, 50, 900, '#ff6f91'); txt(R.e === 0 ? t('imgP') : titleOf(R.e)[0], 366, 26, 800, '#5a3a2a'); }
@@ -2468,7 +2811,7 @@ function makeImage() {
   const hq = hookQ();
   if (hq) {                                          // 「こんな質問」の箱（3行まで）
     g.font = `800 25px ${F}`; let lines = [], cur = '';
-    for (const ch of (KO ? hq.split(/(?<= )/) : hq)) { if (g.measureText(cur + ch).width > 464 && (KO || !'、。？！」』）'.includes(ch))) { lines.push(cur); cur = ch; } else cur += ch; }   // 韓国語は単語の切れ目で折り返す
+    for (const ch of (KO ? hq.split(/(?<= )/) : hq)) { if (g.measureText(cur + ch).width > 464 && (KO || !'、。？！」』），”’'.includes(ch))) { lines.push(cur); cur = ch; } else cur += ch; }   // 韓国語は単語の切れ目で折り返す
     lines.push(cur); lines = lines.slice(0, 3); const bh = 68 + lines.length * 36;   // 箱の高さは行数に合わせる
     g.fillStyle = 'rgba(255,255,255,.78)'; g.beginPath(); if (g.roundRect) g.roundRect(672, 394 + dy, 504, bh, 22); else g.rect(672, 394 + dy, 504, bh); g.fill();
     txt(R.e === 0 ? t('imgQ0') : t('imgQ1'), 430 + dy, 20, 700, '#a07a6a', 692);
@@ -2476,6 +2819,25 @@ function makeImage() {
   }
   txt(t('imgNever'), 614, 21, 700, '#8a5a48'); txt('nkworks-games.com/tanjoubi', 648, 20, 600, '#8a5a48');
   return c;
+}
+function shareRow() {                               // 結果のすぐ下のシェアボタン。中国本土は「画像を保存」と「コピー」が主役（𝕏 が使えないため）、台湾は Threads と 𝕏
+  const b = (id, cls, key) => `<button id="${id}" class="btn ${cls}" type="button">${t(key)}</button>`;
+  if (ZH) return `<div class="row mt">${b('b-save', 'main', 'save')}${b('b-copy', 'sub', 'copy')}</div><div class="row" style="margin-top:10px">${b('b-share-wb', 'sub', 'shareWb')}</div>`;
+  if (TW) return `<div class="row mt">${b('b-share-th', 'x', 'shareTh')}${b('b-share', 'x', 'share')}</div><div class="row" style="margin-top:10px">${b('b-save', 'sub', 'save')}${b('b-copy', 'sub', 'copy')}</div>`;
+  return `<div class="row mt">${b('b-share', 'x', 'share')}${b('b-save', 'sub', 'save')}</div>`;
+}
+function openShare(url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+function shareThreads() { openShare('https://www.threads.com/intent/post?text=' + encodeURIComponent(shareText('th')) + '&url=' + encodeURIComponent(shareUrl())); }
+function shareWeibo() { openShare('https://service.weibo.com/share/share.php?title=' + encodeURIComponent(shareText('wb')) + '&url=' + encodeURIComponent(shareUrl())); }
+async function copyShare() {                        // 文とリンクをコピーする（微信・小紅書など、ボタンから直接は投稿できないアプリに貼る用）
+  const s = shareText('copy'); let ok = false;
+  try { await navigator.clipboard.writeText(s); ok = true; } catch (e) { try { const ta = document.createElement('textarea'); ta.value = s; ta.style.cssText = 'position:fixed;left:0;top:0;opacity:0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (e2) {} }
+  const b = $('b-copy'); if (b) { b.textContent = t(ok ? 'copied' : 'copyNg'); later(() => { if ($('b-copy')) $('b-copy').textContent = t('copy'); }, 1600); }
+}
+function showImageOvl(c) {                          // 画像を画面に大きく出す：アプリの中のブラウザ（微信・LINE など）は保存ボタンが効かないので、長押しで保存してもらう
+  let o = $('img-ovl'); if (o) o.remove(); o = document.createElement('div'); o.id = 'img-ovl';
+  o.innerHTML = `<p>${t('imgHold')}</p><img alt="" src="${c.toDataURL('image/png')}"><button class="btn sub" type="button">${t('close')}</button>`;
+  o.addEventListener('click', (e) => { if (e.target.tagName !== 'IMG') o.remove(); }); document.body.appendChild(o);
 }
 function shareX() {                                 // 𝕏 の投稿画面を開く（文とリンクが入った状態。リンクを貼ると og.png が出る）
   const a = document.createElement('a'); a.href = 'https://x.com/intent/post?text=' + encodeURIComponent(shareText()); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
@@ -2487,6 +2849,7 @@ async function saveImage() {                        // 結果の画像を保存�
       const blob = await new Promise((res) => c.toBlob(res, 'image/png')); const file = new File([blob], 'tanjoubi.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
     } catch (e) { if (e && e.name === 'AbortError') return; }
+    if (CN) return showImageOvl(c);                  // 中国語版：共有メニューが出せない時は、長押しで保存できる形で出す
   }
   const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'tanjoubi.png'; document.body.appendChild(a); a.click(); a.remove();
 }
@@ -2508,7 +2871,7 @@ async function sendData() {
 // ===== [SEC:RESTART] =====
 function restartGame() {
   TIMERS.forEach(clearTimeout); TIMERS = []; BUSY = false; CUR = null; S = null; RESULT = null; WARNED = false; RT = null; HIST = []; ON_INTRO = false; $('warn-ovl').hidden = true; window.removeEventListener('keydown', rtKey);
-  clearCake(); clearFireworks(); STAGE_N = 0; rotTarget = null; hud('');
+  clearCake(); clearFireworks(); STAGE_N = 0; rotTarget = null; hud(''); REG = null; if ($('img-ovl')) $('img-ovl').remove();
   CAM.tPos.set(0, 2.6, 4.7); CAM.tLook.set(0, 0.6, 0);
   setState('play'); showScreen(''); startGame();
 }
