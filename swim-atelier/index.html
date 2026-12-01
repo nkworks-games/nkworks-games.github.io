@@ -22,6 +22,7 @@
 // 調整する数値はここにまとめる（長さはすべて cm）
 window.CONFIG = {
   share: { tag: '#水着アトリエ', url: 'https://nkworks-games.com/swim-atelier/' },
+  touchSlider: { slop: 8, padX: 12, padY: 16 }, // スマホのスライダー（区切り TOUCH-SLIDER）：縦か横かを決めるまでの指の動き（px）・スライダーとみなす上下左右のゆとり（px）
   contact: { user: 'qda49665', domain: 'gmail.com' }, // ご意見・ご要望の宛先（迷惑メール対策で「@」はつなげて書かない） // 共有する時のハッシュタグ（どの言葉で表示していても、いつもこれ。保存タブで使う）
   photo: { tall: [1080, 1350], wide: [1600, 900], fast: 0.45, q: 0.92, title: 20, urlMax: 6000, bgs: ['beach', 'pool', 'studio'] }, // 撮影モード（区切り PHOTO）：縦・横の画像の大きさ（px）・ドラッグ中の見本の倍率・JPEG の画質・題名の長さ・デザインのURLの長さの上限・背景
   save: { thumb: [180, 240], view: 2, max: 3200, panel: 1500, fov: 24, tex: 2048, nameMax: 40 }, // 保存タブ（区切り SAVE）：一覧の小さな写真（px）・今の向きの画像は画面の何倍か・いちばん長い辺の上限・3枚並べの1枚の高さ（px）・写すカメラの画角（°）・3Dモデルの柄の絵の大きさ（px・部品ごと）・名前の長さ
@@ -508,6 +509,8 @@ html:not([lang="ja"]) .seg button{flex:1 1 auto}
 .fnum{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--sub)}
 .fnum input{width:74px;font:inherit;font-size:15px;font-weight:600;color:var(--ink);text-align:right;border:1px solid var(--line);border-radius:7px;padding:4px 6px;background:#fff}
 .fnum input:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+@media (pointer:coarse){input[type=range]{pointer-events:none;touch-action:pan-y}.srow,*:has(> input[type=range]){touch-action:pan-y}} /* スマホは指の動きを JS で見分ける（区切り TOUCH-SLIDER） */
+html,body{overscroll-behavior:none}.pane,.phOpts{overscroll-behavior:contain} /* iPhone：設定の欄を端までスクロールしても、ページ全体が引っぱられて上下に動かないように */
 .srow{display:flex;align-items:center;gap:10px;margin-top:8px}
 input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:4px;border-radius:4px;background:linear-gradient(to right,var(--accent) var(--p,50%),#e7e3dc var(--p,50%));outline:none;cursor:pointer}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.15)}
@@ -8967,6 +8970,82 @@ async function dlCheck() { // ページを開いた時：#d=… があれば、�
   $('dlName').textContent = s.name ? '「' + s.name + '」' : ''; $('dlNote').hidden = !dlBackup(s); W.hidden = false;
 }
 dlCheck();
+// ===== [SEC:TOUCH-SLIDER] =====
+// スマホのスライダー：縦になぞった時は画面のスクロールだけ、横になぞった時だけ値を変える
+// 値は指の動いた分だけ動く（触っただけ・縦にスクロールしただけでは変わらない）。iPhone では、ふつうのスライダーだとスクロールの指で値が飛ぶため
+const TS = C.touchSlider, tsSt = { id: null, r: null, x0: 0, y0: 0, v0: 0, w: 1, mode: '', moved: false, lock: null };
+const tsCoarse = () => matchMedia('(pointer:coarse)').matches;
+function tsFind(e) { // 指の下（少しゆとりを持たせる）のスライダー。同じ行の中で触った時だけ
+  let best = null, bd = 1e9;
+  for (const r of document.querySelectorAll('input[type=range]')) {
+    if (r.disabled || !r.getClientRects().length) continue; const b = r.getBoundingClientRect();
+    if (e.clientX < b.left - TS.padX || e.clientX > b.right + TS.padX || e.clientY < b.top - TS.padY || e.clientY > b.bottom + TS.padY) continue;
+    let a = r, near = false; for (let i = 0; i < 3 && a; i++, a = a.parentElement) if (a.contains(e.target)) { near = true; break; }
+    const d = Math.abs(e.clientY - (b.top + b.bottom) / 2); if (near && d < bd) { bd = d; best = r; }
+  }
+  return best;
+}
+function tsEnd(fire) { const r = tsSt.r; if (fire && r && tsSt.moved) r.dispatchEvent(new Event('change', { bubbles: true })); tsSt.id = tsSt.r = null; tsSt.mode = ''; tsSt.moved = false; tsSt.lock = null; }
+function tsLockOn(r) { // 横に動かしている間は、設定の欄もページも上下に動かさない（指が少し上下にずれても欄がずれないように）
+  const L = []; for (let a = r.parentElement; a; a = a.parentElement) { const o = getComputedStyle(a).overflowY; if ((o === 'auto' || o === 'scroll') && a.scrollHeight > a.clientHeight) L.push([a, a.scrollTop]); }
+  const d = document.scrollingElement || document.documentElement; L.push([d, d.scrollTop]); tsSt.lock = L;
+}
+document.addEventListener('scroll', () => { if (tsSt.mode === 'drag' && tsSt.lock) for (const [el, top] of tsSt.lock) if (el.scrollTop !== top) el.scrollTop = top; }, true);
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch' || !tsCoarse() || tsSt.id !== null) return;
+  if (e.target.closest('input:not([type=range]),button,select,textarea,a,label')) return;
+  const r = tsFind(e); if (!r) return;
+  Object.assign(tsSt, { id: e.pointerId, r, x0: e.clientX, y0: e.clientY, v0: +r.value, w: Math.max(40, r.getBoundingClientRect().width - 18), mode: 'wait', moved: false });
+}, true);
+document.addEventListener('pointermove', e => {
+  if (e.pointerId !== tsSt.id) return; const r = tsSt.r, dx = e.clientX - tsSt.x0, dy = e.clientY - tsSt.y0;
+  if (tsSt.mode === 'wait') { // 縦か横かを決める
+    if (Math.abs(dy) > TS.slop && Math.abs(dy) >= Math.abs(dx)) { tsEnd(false); return; } // 縦＝スクロール
+    if (Math.abs(dx) <= TS.slop) return; tsSt.mode = 'drag'; tsLockOn(r); { const pn = r.closest('.pane'); if (pn && SA.has(pn)) saMark(pn); }
+  }
+  const min = +r.min, max = +r.max, old = r.value; r.value = String(Math.min(max, Math.max(min, tsSt.v0 + dx / tsSt.w * (max - min))));
+  if (r.value !== old) { tsSt.moved = true; tsHold.v.set(r, r.value); r.dispatchEvent(new Event('input', { bubbles: true })); }
+}, true);
+document.addEventListener('touchmove', e => { if (tsSt.mode === 'drag') e.preventDefault(); }, { passive: false }); // 横に動かしている間は画面を動かさない
+document.addEventListener('pointerup', e => { if (e.pointerId === tsSt.id) tsEnd(true); }, true);
+document.addEventListener('pointercancel', e => { if (e.pointerId === tsSt.id) tsEnd(true); }, true);
+// 安全網：指が画面にふれている間に、ブラウザ自身がスライダーの値を変えたら（isTrusted）元にもどして止める。値を変えてよいのは上の JS（isTrusted でない）だけ
+const tsHold = { n: 0, until: 0, v: new Map() };
+const tsGuardOn = () => tsCoarse() && (tsHold.n > 0 || performance.now() < tsHold.until);
+document.addEventListener('touchstart', e => { tsHold.n = e.touches.length; tsHold.v.clear(); for (const r of document.querySelectorAll('input[type=range]')) tsHold.v.set(r, r.value); }, { capture: true, passive: true });
+const tsUp = e => { tsHold.n = e.touches.length; if (!tsHold.n) tsHold.until = performance.now() + 400; }; // 指を離した直後に来る change も止める
+document.addEventListener('touchend', tsUp, { capture: true, passive: true }); document.addEventListener('touchcancel', tsUp, { capture: true, passive: true });
+for (const ev of ['input', 'change']) document.addEventListener(ev, e => {
+  const r = e.target; if (!e.isTrusted || !r || r.type !== 'range' || !tsGuardOn()) return;
+  if (tsHold.v.has(r)) r.value = tsHold.v.get(r); e.stopImmediatePropagation();
+}, true);
+
+// ===== [SEC:SCROLL-ANCHOR] =====
+// 設定の欄の中で、注意書きなどが出たり消えたりして高さが変わっても、見ている項目（動かしているスライダー）が同じ位置に残るようにする
+// Chrome には自動でこうするしくみがあるが、iPhone の Safari にはないため、ずれていた。どのブラウザでも同じになるよう自動のしくみは切って、ここで合わせる
+const SA = new Map(); // 欄 → { el: 目印の要素, y: 欄の上からの位置 }
+function saPick(pane) { // 目印：動かしているスライダーの項目、なければ欄の上はしに見えている最初の項目
+  if (tsSt.r && pane.contains(tsSt.r)) return tsSt.r.closest('.field') || tsSt.r;
+  const top = pane.getBoundingClientRect().top;
+  for (const el of pane.querySelectorAll('.field,.frow,.srow')) { const b = el.getBoundingClientRect(); if (b.height && b.bottom > top + 1) return el; }
+  return null;
+}
+function saMark(pane) { const el = saPick(pane); SA.set(pane, el ? { el, y: el.getBoundingClientRect().top - pane.getBoundingClientRect().top } : null); }
+function saFix(pane) {
+  const m = SA.get(pane); if (!m || !m.el.isConnected || !m.el.getClientRects().length) { saMark(pane); return; }
+  const d = m.el.getBoundingClientRect().top - pane.getBoundingClientRect().top - m.y;
+  if (Math.abs(d) >= 0.5) { pane.scrollTop += d; if (tsSt.lock) for (const L of tsSt.lock) if (L[0] === pane) L[1] = pane.scrollTop; } // 横に動かしている間の「止める位置」も合わせる
+  saMark(pane);
+}
+if (window.ResizeObserver) for (const pane of document.querySelectorAll('.pane')) {
+  pane.style.overflowAnchor = 'none';
+  const ro = new ResizeObserver(() => saFix(pane));
+  const watch = () => { for (const c of pane.children) ro.observe(c); }; watch();
+  new MutationObserver(watch).observe(pane, { childList: true });
+  pane.addEventListener('scroll', () => saMark(pane), { passive: true });
+  pane.addEventListener('pointerdown', () => saMark(pane), true);
+  saMark(pane);
+}
 
 // ===== [SEC:UI-VIEW] =====
 const viewbar = document.getElementById('viewbar');
