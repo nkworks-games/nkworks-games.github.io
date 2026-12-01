@@ -22,6 +22,7 @@
 // 調整する数値はここにまとめる（長さはすべて cm）
 window.CONFIG = {
   share: { tag: '#水着アトリエ', url: 'https://nkworks-games.com/swim-atelier/' },
+  touchSlider: { slop: 8, padX: 12, padY: 16 }, // スマホのスライダー（区切り TOUCH-SLIDER）：縦か横かを決めるまでの指の動き（px）・スライダーとみなす上下左右のゆとり（px）
   contact: { user: 'qda49665', domain: 'gmail.com' }, // ご意見・ご要望の宛先（迷惑メール対策で「@」はつなげて書かない） // 共有する時のハッシュタグ（どの言葉で表示していても、いつもこれ。保存タブで使う）
   photo: { tall: [1080, 1350], wide: [1600, 900], fast: 0.45, q: 0.92, title: 20, urlMax: 6000, bgs: ['beach', 'pool', 'studio'] }, // 撮影モード（区切り PHOTO）：縦・横の画像の大きさ（px）・ドラッグ中の見本の倍率・JPEG の画質・題名の長さ・デザインのURLの長さの上限・背景
   save: { thumb: [180, 240], view: 2, max: 3200, panel: 1500, fov: 24, tex: 2048, nameMax: 40 }, // 保存タブ（区切り SAVE）：一覧の小さな写真（px）・今の向きの画像は画面の何倍か・いちばん長い辺の上限・3枚並べの1枚の高さ（px）・写すカメラの画角（°）・3Dモデルの柄の絵の大きさ（px・部品ごと）・名前の長さ
@@ -508,6 +509,7 @@ html:not([lang="ja"]) .seg button{flex:1 1 auto}
 .fnum{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--sub)}
 .fnum input{width:74px;font:inherit;font-size:15px;font-weight:600;color:var(--ink);text-align:right;border:1px solid var(--line);border-radius:7px;padding:4px 6px;background:#fff}
 .fnum input:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+@media (pointer:coarse){input[type=range]{pointer-events:none}*:has(> input[type=range]){touch-action:pan-y}} /* スマホは指の動きを JS で見分ける（区切り TOUCH-SLIDER） */
 .srow{display:flex;align-items:center;gap:10px;margin-top:8px}
 input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:4px;border-radius:4px;background:linear-gradient(to right,var(--accent) var(--p,50%),#e7e3dc var(--p,50%));outline:none;cursor:pointer}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.15)}
@@ -8967,6 +8969,40 @@ async function dlCheck() { // ページを開いた時：#d=… があれば、�
   $('dlName').textContent = s.name ? '「' + s.name + '」' : ''; $('dlNote').hidden = !dlBackup(s); W.hidden = false;
 }
 dlCheck();
+// ===== [SEC:TOUCH-SLIDER] =====
+// スマホのスライダー：縦になぞった時は画面のスクロールだけ、横になぞった時だけ値を変える
+// 値は指の動いた分だけ動く（触っただけ・縦にスクロールしただけでは変わらない）。iPhone では、ふつうのスライダーだとスクロールの指で値が飛ぶため
+const TS = C.touchSlider, tsSt = { id: null, r: null, x0: 0, y0: 0, v0: 0, w: 1, mode: '', moved: false };
+const tsCoarse = () => matchMedia('(pointer:coarse)').matches;
+function tsFind(e) { // 指の下（少しゆとりを持たせる）のスライダー。同じ行の中で触った時だけ
+  let best = null, bd = 1e9;
+  for (const r of document.querySelectorAll('input[type=range]')) {
+    if (r.disabled || !r.getClientRects().length) continue; const b = r.getBoundingClientRect();
+    if (e.clientX < b.left - TS.padX || e.clientX > b.right + TS.padX || e.clientY < b.top - TS.padY || e.clientY > b.bottom + TS.padY) continue;
+    let a = r, near = false; for (let i = 0; i < 3 && a; i++, a = a.parentElement) if (a.contains(e.target)) { near = true; break; }
+    const d = Math.abs(e.clientY - (b.top + b.bottom) / 2); if (near && d < bd) { bd = d; best = r; }
+  }
+  return best;
+}
+function tsEnd(fire) { const r = tsSt.r; if (fire && r && tsSt.moved) r.dispatchEvent(new Event('change', { bubbles: true })); tsSt.id = tsSt.r = null; tsSt.mode = ''; tsSt.moved = false; }
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch' || !tsCoarse() || tsSt.id !== null) return;
+  if (e.target.closest('input:not([type=range]),button,select,textarea,a,label')) return;
+  const r = tsFind(e); if (!r) return;
+  Object.assign(tsSt, { id: e.pointerId, r, x0: e.clientX, y0: e.clientY, v0: +r.value, w: Math.max(40, r.getBoundingClientRect().width - 18), mode: 'wait', moved: false });
+}, true);
+document.addEventListener('pointermove', e => {
+  if (e.pointerId !== tsSt.id) return; const r = tsSt.r, dx = e.clientX - tsSt.x0, dy = e.clientY - tsSt.y0;
+  if (tsSt.mode === 'wait') { // 縦か横かを決める
+    if (Math.abs(dy) > TS.slop && Math.abs(dy) >= Math.abs(dx)) { tsEnd(false); return; } // 縦＝スクロール
+    if (Math.abs(dx) <= TS.slop) return; tsSt.mode = 'drag';
+  }
+  const min = +r.min, max = +r.max, old = r.value; r.value = String(Math.min(max, Math.max(min, tsSt.v0 + dx / tsSt.w * (max - min))));
+  if (r.value !== old) { tsSt.moved = true; r.dispatchEvent(new Event('input', { bubbles: true })); }
+}, true);
+document.addEventListener('touchmove', e => { if (tsSt.mode === 'drag') e.preventDefault(); }, { passive: false }); // 横に動かしている間は画面を動かさない
+document.addEventListener('pointerup', e => { if (e.pointerId === tsSt.id) tsEnd(true); }, true);
+document.addEventListener('pointercancel', e => { if (e.pointerId === tsSt.id) tsEnd(true); }, true);
 
 // ===== [SEC:UI-VIEW] =====
 const viewbar = document.getElementById('viewbar');
