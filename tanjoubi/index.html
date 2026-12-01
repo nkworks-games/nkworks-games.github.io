@@ -57,6 +57,7 @@ h1{margin:0;font-size:clamp(30px,8.5vw,44px);letter-spacing:.02em;color:var(--ch
 .btn:active{transform:scale(.97)}
 .btn.main{background:var(--pink);color:#fff;box-shadow:0 4px 0 #d84f73}
 .btn.sub{background:#fff;color:var(--choco);border:2px solid #f0d6cc}
+.btn.x{background:#14110f;color:#fff;box-shadow:0 4px 0 #000}
 .btn:disabled{opacity:.5}
 .row{display:flex;gap:10px}
 .row>*{flex:1}
@@ -284,7 +285,7 @@ const I18N = {
     resOf: '{name}の誕生日は', resRight: '……ですね？', resCheck: '答え合わせ', selM: '月', selD: '日', optM: '{m}月', optD: '{d}日', btnCheck: '答え合わせする', btnSkip: '答えずに種明かしを見る',
     t0: '見られてる…？', c0: 'たまたま当たる確率は、366分の1です。', t1: 'ほぼ本人', c1: 'あと少しでピッタリでした。', t2: '同じ週の人', c2: '1週間以内です。', t3: '2週間ちがいの人', c3: '半月以内です。',
     t4: 'ひと月ちがいの人', c4: 'だいたいの時期は合っていました。', t5: 'となりの季節の人', c5: '季節がひとつずれました。', t6: '季節ちがいの人', c6: 'ぜんぜんちがう季節でした。', t7: '裏誕生日の人', c7: 'ちょうど1年の反対側。逆にすごい。',
-    hit: 'ピッタリ！', errN: '誤差 {e}日', truth: '（本当は{md}）', share: 'シェアする', save: '画像を保存', hideDate: 'シェアする画像の日付をかくす（{md}）',
+    hit: 'ピッタリ！', errN: '誤差 {e}日', truth: '（本当は{md}）', share: '𝕏 でシェア', save: '画像を保存', hideDate: 'シェアする画像の日付をかくす（{md}）',
     ovHead: '帯と「くし」を重ねると、1日に', ovNote: 'ひとつづきの「帯」と、とびとびの「くし」。1問で消える日は半分くらいですが、全部を重ねると、濃く残る日はほんの少しになります。',
     whyHead: 'なんでわかったの？（決め手）', src: '出典：', whyNone: '今回は、いくつもの小さな手がかりを少しずつ合わせて決めました。', missHead: '引っかかった答え', missNote: '→ この手がかりが、本当の{md}から遠ざけました',
     nextHead: '次の候補', never: '誕生日の日付は、一度も聞いていません。', again: 'もう一度あそぶ', ofuseT: '作者を応援する', ofuseS: '100円から送れます（OFUSE）',
@@ -314,7 +315,7 @@ const I18N = {
     resOf: '{name}의 생일은', resRight: '……맞죠?', resCheck: '정답 확인', selM: '월', selD: '일', optM: '{m}월', optD: '{d}일', btnCheck: '정답 확인하기', btnSkip: '답하지 않고 풀이 보기',
     t0: '누가 보고 있나…?', c0: '우연히 맞을 확률은 366분의 1이에요.', t1: '거의 본인', c1: '조금만 더 하면 딱 맞았어요.', t2: '같은 주 사람', c2: '일주일 이내예요.', t3: '2주 차이 사람', c3: '보름 이내예요.',
     t4: '한 달 차이 사람', c4: '대략적인 시기는 맞았어요.', t5: '옆 계절 사람', c5: '계절이 하나 어긋났어요.', t6: '계절이 다른 사람', c6: '전혀 다른 계절이었어요.', t7: '반대편 생일 사람', c7: '딱 1년의 반대편. 오히려 대단해요.',
-    hit: '딱 맞혔어요!', errN: '{e}일 차이', truth: ' (실제로는 {md})', share: '공유하기', save: '이미지 저장', hideDate: '공유 이미지의 날짜 가리기 ({md})',
+    hit: '딱 맞혔어요!', errN: '{e}일 차이', truth: ' (실제로는 {md})', share: '𝕏에 공유', save: '이미지 저장', hideDate: '공유 이미지의 날짜 가리기 ({md})',
     ovHead: '덩어리와 빗살을 겹치면, 딱 하루로', ovNote: '한 덩어리로 남는 질문과, 빗살처럼 띄엄띄엄 남는 질문. 질문 하나로 지워지는 날은 절반 정도지만, 전부 겹치면 진하게 남는 날은 아주 조금뿐이에요.',
     whyHead: '어떻게 알았을까? (결정타)', src: '출처: ', whyNone: '이번에는 작은 단서 여러 개를 조금씩 모아서 정했어요.', missHead: '걸려 넘어진 답', missNote: '→ 이 단서 때문에 실제 {md}에서 멀어졌어요',
     nextHead: '다음 후보', never: '생일 날짜는 한 번도 묻지 않았어요.', again: '한 번 더 하기', ofuseT: '제작자 응원하기', ofuseS: '100엔부터 보낼 수 있어요 (OFUSE)',
@@ -1691,6 +1692,10 @@ function nkwInitUI() {
   $('nkw-restart').addEventListener('click', nkwRestart);
   $('nkw-lang').addEventListener('change', () => { const sel = $('nkw-lang'); nkwChangeLang(sel.value); sel.blur(); });
   $('nkw-sound').addEventListener('click', sndToggle);
+  document.addEventListener('click', (e) => {       // どのボタンでも、押したら小さく鳴らす（戻る・いいえ は下がる音）
+    const b = e.target.closest ? e.target.closest('button') : null; if (!b || b.disabled || b.id === 'nkw-sound') return;
+    ['q-back', 'warn-back', 'nkw-no'].includes(b.id) ? sndBack() : sndTap();
+  }, true);
   applyLang(); sndBtn(); nkwUpdateUI();
 }
 function applyLang() {                              // 画面の文を、今の言語にする
@@ -1958,8 +1963,19 @@ function sndFirework(dt) {                           // 花火「ヒュー…ド
   const a = sndCtx(); if (!a) return; const at = a.currentTime + dt; tone(a, at, 500, 1500, 0.34, 0.06); noise(a, at + 0.36, 0.5, 0.75, 'lowpass', 260); tone(a, at + 0.36, 110, 45, 0.3, 0.5);
   for (let i = 0; i < 12; i++) noise(a, at + 0.45 + Math.random() * 0.5, 0.025, 0.14, 'highpass', 4000);
 }
+function sndTap() { const a = sndCtx(); if (!a) return; const at = a.currentTime; tone(a, at, 880, 1320, 0.06, 0.42); noise(a, at, 0.015, 0.12, 'highpass', 3000); }   // ボタンを押した時の「ピッ」
+function sndBack() { const a = sndCtx(); if (!a) return; tone(a, a.currentTime, 700, 440, 0.09, 0.4); }   // 戻る・いいえ の「ポゥ」（下がる音）
+const DECO_STEP = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];   // ケーキが進むほど、音が高くなる
+function sndDeco(n) {                                // ケーキに飾りがのる「ポコッ」
+  const a = sndCtx(); if (!a) return; const at = a.currentTime + 0.07, f = 523.25 * Math.pow(2, DECO_STEP[Math.min(n, DECO_STEP.length - 1)] / 12);
+  tone(a, at, f, f, 0.09, 0.24, 'triangle'); tone(a, at + 0.07, f * 1.5, f * 1.5, 0.12, 0.2, 'triangle');
+}
+function sndSparkle() { const a = sndCtx(); if (!a) return; const at = a.currentTime + 0.1; [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(a, at + i * 0.055, f, f, 0.16, 0.18)); }   // ろうそくが立つ「シャララン」
+function sndWarn() { const a = sndCtx(); if (!a) return; const at = a.currentTime + 0.05; [0, 0.2].forEach((d) => tone(a, at + d, 196, 185, 0.15, 0.2, 'square')); }   // 「本当に当てに来てますか？」の「ブッブー」
+function sndNear(dt) { const a = sndCtx(); if (!a) return; const at = a.currentTime + dt; [523.25, 659.25, 783.99].forEach((f, i) => tone(a, at + i * 0.12, f, f, 0.22, 0.26, 'triangle')); }   // おしい時（誤差3日まで）
+function sndMiss(dt) { const a = sndCtx(); if (!a) return; const at = a.currentTime + dt; [659.25, 523.25, 392].forEach((f, i) => tone(a, at + i * 0.16, f, f, 0.26, 0.24, 'triangle')); }   // 外れた時の「ポロロン」（下がる音）
 function sndBtn() { const b = $('nkw-sound'); b.textContent = SOUND_ON ? '🔊' : '🔇'; b.setAttribute('aria-label', t(SOUND_ON ? 'soundOff' : 'soundOn')); }
-function sndToggle() { SOUND_ON = !SOUND_ON; try { localStorage.setItem('nkw_sound', SOUND_ON ? '1' : '0'); } catch (e) {} if (AC && AC._out) AC._out.gain.value = SOUND_ON ? CONFIG.VOLUME : 0; if (SOUND_ON) sndCtx(); sndBtn(); }
+function sndToggle() { SOUND_ON = !SOUND_ON; try { localStorage.setItem('nkw_sound', SOUND_ON ? '1' : '0'); } catch (e) {} if (AC && AC._out) AC._out.gain.value = SOUND_ON ? CONFIG.VOLUME : 0; if (SOUND_ON) sndTap(); sndBtn(); }
 
 // ===== [SEC:FIREWORKS] =====
 // 誕生日が今日だった時の花火（明るい背景でも見えるよう、濃い色で描く）
@@ -2002,7 +2018,7 @@ function showNokori() {                              // 画面の上の「残り
 function addStage(instant = false) {
   const f = STAGES[STAGE_N] || EXTRA[STAGE_N - STAGES.length];
   if (f) f(instant); else if (!instant) sparkle(0, TOP + 0.3, 0, 8);
-  if (!instant) sparkle(0, TOP + 0.2, 0, 5);
+  if (!instant) { sparkle(0, TOP + 0.2, 0, 5); sndDeco(STAGE_N); }
   STAGE_N++;
 }
 function undoStage() {                               // いちばん新しい飾りを1段はずす（「1つ戻る」用）
@@ -2045,7 +2061,7 @@ function renderCandle() {                            // ろうそくを立てる
     if (BUSY) return; const y = +$('f-year').value, a = +$('f-age').value; if (!y || !a) return warn(t('warnPick'));
     const diff = TODAY.y - y; if (a !== diff && a !== diff - 1 && !WARNED) { WARNED = true; return warn(t('warnAge')); }
     BUSY = true; document.querySelectorAll('#scr-q button, #scr-q select').forEach((b) => (b.disabled = true));
-    setProfile(S, y, a); PROFILE.year = y; PROFILE.age = a; CANDLE_Q.last = { y, a }; CUR = null; addCandles(false); showNokori();
+    setProfile(S, y, a); PROFILE.year = y; PROFILE.age = a; CANDLE_Q.last = { y, a }; CUR = null; addCandles(false); sndSparkle(); showNokori();
     faceFront(); later(() => { rotTarget = null; }, 1700);   // 立てたろうそくが読めるよう、少しの間だけ正面を向ける
     later(() => { BUSY = false; askNext(); }, 1100);
   });
@@ -2068,7 +2084,7 @@ function warnWhy() {                                 // 「本当に当てに来
   return '';
 }
 function showWarn(why) {                             // 画面の上のほうに大きく出す。連打で消えないよう、少しの間ボタンを押せなくする
-  ON_INTRO = true; const y = $('warn-yes'), k = $('warn-back'); y.disabled = k.disabled = true;
+  ON_INTRO = true; sndWarn(); const y = $('warn-yes'), k = $('warn-back'); y.disabled = k.disabled = true;
   $('warn-sub').textContent = t({ fast: 'warnFast', unk: 'warnUnk', odd: 'warnOdd' }[why]);
   $('warn-ovl').hidden = false; later(() => { y.disabled = k.disabled = false; }, CONFIG.WARN_LOCK);
 }
@@ -2165,7 +2181,7 @@ function renderResultB() {
     h += `<div class="err">${R.e === 0 ? t('hit') : t('errN', { e: R.e })}</div><div class="title2">${ti}</div><div class="c note" style="margin-top:4px">${cm}${R.e ? t('truth', { md: fmtMD(tx.m, tx.d) }) : ''}</div>`; }
   const bd = R.t === null ? '' : bdKind(R.t);       // 誕生日が今日・もうすぐ・ついこの間なら、お祝いする
   if (bd) h += `<div class="bday">${bd === 'today' ? '🎆' : '🎂'} ${t({ today: 'bdToday', soon: 'bdSoon', past: 'bdPast' }[bd])}</div>`;
-  h += `<div class="row mt"><button id="b-share" class="btn main" type="button">${t('share')}</button><button id="b-save" class="btn sub" type="button">${t('save')}</button></div>
+  h += `<div class="row mt"><button id="b-share" class="btn x" type="button">${t('share')}</button><button id="b-save" class="btn sub" type="button">${t('save')}</button></div>
     <label class="chk"><input id="sh-hide" type="checkbox"${R.e === null || R.e <= CONFIG.HIDE_ERR ? ' checked' : ''}> ${t('hideDate', { md: t('mdHide', { m: R.m }) })}</label>`;
   h += `<div class="sec">${t('ovHead')}</div><canvas id="ovl" width="720" height="300"></canvas><p class="note" style="margin-top:4px">${t('ovNote')}</p>`;
   h += `<div class="sec">${t('whyHead')}</div>`;
@@ -2177,8 +2193,9 @@ function renderResultB() {
   h += `<button id="b-again" class="btn sub mt" type="button">${t('again')}</button>
     <a class="ofuse" href="${CONFIG.OFUSE_URL}" target="_blank" rel="noopener"><span>🎂</span><div><b>${t('ofuseT')}</b><br><small>${t('ofuseS')}</small></div></a>`;
   card.innerHTML = h; card.scrollTop = 0; animOverlap($('ovl'));
-  if (R.e === 0) sndCheer(0.1); if (bd === 'today') startFireworks();
-  $('b-share').addEventListener('click', share); $('b-save').addEventListener('click', saveImage); $('b-again').addEventListener('click', restartGame);
+  if (R.e === 0) sndCheer(0.1); else if (R.e !== null) (R.e <= 3 ? sndNear : sndMiss)(0.1);
+  if (bd === 'today') startFireworks();
+  $('b-share').addEventListener('click', shareX); $('b-save').addEventListener('click', saveImage); $('b-again').addEventListener('click', restartGame);
   requestAnimationFrame(updateShift);
 }
 function overlapRows() {                          // 答えた質問ごとの「ゆるい帯」（その答えになりやすい日ほど濃い）
@@ -2393,16 +2410,19 @@ function makeImage() {
   txt(t('imgNever'), 614, 21, 700, '#8a5a48'); txt('nkworks-games.com/tanjoubi', 648, 20, 600, '#8a5a48');
   return c;
 }
-async function share() {
-  const text = shareText(); const c = makeImage();
-  try {
-    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
-    const file = new File([blob], 'tanjoubi.png', { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
-  const a = document.createElement('a'); a.href = 'https://x.com/intent/post?text=' + encodeURIComponent(text); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+function shareX() {                                 // 𝕏 の投稿画面を開く（文とリンクが入った状態。リンクを貼ると og.png が出る）
+  const a = document.createElement('a'); a.href = 'https://x.com/intent/post?text=' + encodeURIComponent(shareText()); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
 }
-function saveImage() { const a = document.createElement('a'); a.href = makeImage().toDataURL('image/png'); a.download = 'tanjoubi.png'; document.body.appendChild(a); a.click(); a.remove(); }
+async function saveImage() {                        // 結果の画像を保存する。スマホは共有メニュー（画像を保存・ほかのアプリに送る）、パソコンはダウンロード
+  const c = makeImage();
+  if (window.matchMedia && matchMedia('(pointer: coarse)').matches) {
+    try {
+      const blob = await new Promise((res) => c.toBlob(res, 'image/png')); const file = new File([blob], 'tanjoubi.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'tanjoubi.png'; document.body.appendChild(a); a.click(); a.remove();
+}
 // ===== [SEC:SEND] =====
 async function sendData() {
   if (!CONFIG.FIREBASE || Math.random() >= CONFIG.SEND_RATE) return;
