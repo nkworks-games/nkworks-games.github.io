@@ -210,6 +210,7 @@ const CONFIG = {
   NEAR_ERR: 7,           // 誤差がこの日数以内なら「おしい」、これより大きければ「守りきった（あなたの勝ち）」
   CARD_CELEB: true,      // 誕生日カードに「誕生日が同じ有名人」を出す（日本語だけ）
   OFUSE_URL: 'https://ofuse.me/nkworks_games',
+  FOLLOW_X: 'vyaPudzd1E54661',   // シェア文に「作者→@」で入れる作者のXアカウント（@なし）
   // --- 質問の数 ---
   MIN_Q: 6,            // これより前には当てない
   MAX_Q: 12,           // ふつうはここまで
@@ -260,7 +261,7 @@ const CONFIG = {
   ODD_SLACK: 0.3,        // 答えの食いちがいを数える時の「ゆるみ」（大きいほど出にくい）
   ODD_SUM: 5,            // 食いちがいがここまでたまったら出す（試算：まじめに答えた人に出るのは100人に1〜4人、でたらめな人には7割）
   ODD_MIN_N: 4,          // 何問か答えるまでは出さない
-  FAST_BASE: 700, FAST_PER: 45, FAST_MAX: 2500,   // 「速すぎ」の基準（ミリ秒）＝ 700 ＋ 45×質問の文字数（上限2500）。読んで選ぶには足りない時間
+  FAST_BASE: 400, FAST_PER: 6, FAST_MAX: 600,   // 「速すぎ」の基準（ミリ秒）＝ 400 ＋ 6×質問の文字数（上限600）。連打でしか出ない速さだけを数える（テンポよく答える人・慣れた人には出さない）
   FAST_WIN: 5, FAST_NEED: 4,   // 直近5問のうち4問が速すぎたら出す（1問だけ遅くても見のがさない）
   UNK_STREAK: 4,         // 「わからない」が何問続いたら出すか
   WARN_LOCK: 1500,       // 出してからこの時間（ミリ秒）はボタンを押せなくする（連打で消えてしまわないように）
@@ -305,12 +306,12 @@ const I18N = {
     evAgeQ: '最初に入れた「生まれた年」と「年齢」', evAgeT: '{y}年生まれで今{a}歳 → 今年の誕生日は{p}（今日は{md}）', evPassed: 'もう過ぎている', evNotYet: 'まだ来ていない',
     evFavQ: '最初に入れた好きな数字', evFav0: '好きな数字「{f}」', evFav1: '好きな数字「{f}」。好きな数字を選ぶ理由でいちばん多いのは、誕生日の「日」です', evFav2: '好きな数字「{f}」。誕生日の「月」の数字も、好きになりやすい数字です',
     evFav3: '好きな数字「{f}」は、誕生日の月日そのものでした', evFavSrc: 'Alex Bellos 3万人の好きな数字調査／北山忍・唐澤真弓（1997）', evQA: '「{q}」→「{a}」',
-    shareQ: '『{q}』\nこんな質問だけで、', sh0: '{q}誕生日を「{d}」と言われた。日付は一度も聞かれていないのに。\n{tag}\n{u}', sh1: '{q}{b}誕生日をピッタリ当てられた。たまたま当たる確率は366分の1…なんで？\n{tag}\n{u}',
-    sh2: '{q}{b}誕生日を誤差{e}日まで当てられた。日付は一度も聞かれていないのに。\n{tag}\n{u}', sh3: '{q}誕生日を当てるらしい。結果は誤差{e}日（{t}）。あなたは当てられる？\n{tag}\n{u}', hashtag: '誕生日当てます',
+    sh0: '日付は一度も聞かれていないのに、誕生日を「{d}」と言われた。\n{by}\n{tag}\n{u}', sh1: '{b}誕生日をピッタリ当てられた…なんで？\n{by}\n{tag}\n{u}',
+    sh2: '{b}誕生日を誤差{e}日まで当てられた。\n{by}\n{tag}\n{u}', sh3: '誕生日を当てるゲーム、結果は誤差{e}日（{t}）。あなたは当てられる？\n{by}\n{tag}\n{u}', hashtag: '誕生日当てます',
     betHead: '当てる前に', betText: '{name}の誕生日、当てられると思う？', betSub: '日付は、まだ一度も聞いていません', betNo: '絶対ムリ', betYes: '当てられそう', finNo: '「絶対ムリ」…では、当ててみせます。', finYes: 'ご期待にこたえます。',
     betNoHit: '「絶対ムリ」と言ったのに、当てられました。', betNoNear: '「絶対ムリ」のはずが、あと{e}日。ギリギリ守りきりました。', betNoWin: '宣言どおり、誕生日を守りきりました。あなたの勝ちです。',
     betYesHit: '「当てられそう」の予想どおりでした。見る目があります。', betYesNear: '「当てられそう」まで、あと{e}日でした。', betYesWin: '「当てられそう」と言ってもらったのに、外しました…。',
-    shBno: '「絶対ムリ」と宣言したのに、', shByes: '「当てられそう」と思ったら、本当に', sh3n: '{q}誕生日を当てるらしい。「絶対ムリ」と宣言して、守りきった（誤差{e}日）。あなたは守りきれる？\n{tag}\n{u}', imgBno: '宣言は「絶対ムリ」', imgByes: '宣言は「当てられそう」',
+    shBy: '作者→@{x}', shBdef: '日付は一度も聞かれていないのに、', shBno: '「絶対ムリ」と言ったのに、', shByes: '「当てられそう」と思ったら、本当に', sh3n: '「絶対ムリ」と宣言して、誕生日を守りきった（誤差{e}日）。あなたは守りきれる？\n{by}\n{tag}\n{u}', imgBno: '宣言は「絶対ムリ」', imgByes: '宣言は「当てられそう」',
     cardHead: '{md}生まれのあなた', cardWd: '生まれた日は{w}曜日', cardDays: '今日で、生まれてから{n}日。{k}日になるのは{date}', ymd: '{y}年{m}月{d}日', cardKinen: 'この日は「{k}」', cardCeleb: '誕生日が同じ：{names}', san: '{n}さん',
     cardPop: '同じ誕生日の人は、日本に約34万人', cardPopLeap: '同じ誕生日の人は、日本に約8万人（4年に1度の日）', cardNote: '人数は、人口を365日で割ったざっくりの数です。', cardSrc: '記念日：雑学ネタ帳／有名人：みんなのランキング（2026年11月に調べたもの）',
     imgP: 'たまたま当たる確率は 366分の1', imgQ0: 'こんな質問で、当てられました', imgQ1: 'こんな質問をされました', imgNever: '誕生日の日付は、一度も聞かれていません。',
@@ -341,12 +342,12 @@ const I18N = {
     evAgeQ: '처음에 넣은 "태어난 해"와 "나이"', evAgeT: '{y}년생이고 지금 만 {a}세 → 올해 생일은 {p} (오늘은 {md})', evPassed: '이미 지났어요', evNotYet: '아직 안 왔어요',
     evFavQ: '처음에 넣은 좋아하는 숫자', evFav0: '좋아하는 숫자 "{f}"', evFav1: '좋아하는 숫자 "{f}". 좋아하는 숫자를 고르는 이유 1위는 생일의 ‘일’이에요', evFav2: '좋아하는 숫자 "{f}". 생일의 ‘월’ 숫자도 좋아하게 되기 쉬워요',
     evFav3: '좋아하는 숫자 "{f}"는 생일 날짜 그 자체였어요', evFavSrc: 'Alex Bellos의 좋아하는 숫자 조사(3만 명)／기타야마·가라사와(1997)', evQA: '"{q}" → "{a}"',
-    shareQ: '『{q}』\n이런 질문만으로, ', sh0: '{q}생일이 "{d}"래요. 날짜는 한 번도 안 물어봤는데.\n{tag}\n{u}', sh1: '{q}{b}생일을 정확히 맞혔어요. 우연히 맞을 확률은 366분의 1… 어떻게 안 거지?\n{tag}\n{u}',
-    sh2: '{q}{b}생일을 {e}일 차이까지 맞혔어요. 날짜는 한 번도 안 물어봤는데.\n{tag}\n{u}', sh3: '{q}생일을 맞혀 준대요. 결과는 {e}일 차이({t}). 당신 생일도 들킬까요?\n{tag}\n{u}', hashtag: '생일맞히기',
+    sh0: '날짜는 한 번도 안 물어봤는데, 생일이 "{d}"이래요.\n{by}\n{tag}\n{u}', sh1: '{b}생일을 정확히 맞혔어요… 어떻게 안 거지?\n{by}\n{tag}\n{u}',
+    sh2: '{b}생일을 {e}일 차이까지 맞혔어요.\n{by}\n{tag}\n{u}', sh3: '생일을 맞히는 게임, 결과는 {e}일 차이({t}). 당신 생일도 들킬까요?\n{by}\n{tag}\n{u}', hashtag: '생일맞히기',
     betHead: '맞히기 전에', betText: '{name}의 생일, 맞힐 수 있을까요?', betSub: '날짜는 아직 한 번도 묻지 않았어요', betNo: '절대 못 맞혀', betYes: '맞힐 것 같아', finNo: '"절대 못 맞혀"… 그럼, 맞혀 볼게요.', finYes: '기대에 보답할게요.',
     betNoHit: '"절대 못 맞혀"라고 했는데, 들켰어요.', betNoNear: '"절대 못 맞혀"였는데, {e}일 차이. 아슬아슬하게 지켜 냈어요.', betNoWin: '선언한 대로 생일을 지켜 냈어요. 당신의 승리예요.',
     betYesHit: '"맞힐 것 같아"라는 예상 그대로였어요. 보는 눈이 있네요.', betYesNear: '"맞힐 것 같아"까지 딱 {e}일 모자랐어요.', betYesWin: '"맞힐 것 같아"라고 믿어 주셨는데, 틀렸어요….',
-    shBno: '"절대 못 맞혀"라고 했는데, ', shByes: '"맞힐 것 같아"라고 생각했는데, 정말로 ', sh3n: '{q}생일을 맞혀 준대요. "절대 못 맞혀"라고 선언하고 지켜 냈어요({e}일 차이). 당신은 지킬 수 있을까요?\n{tag}\n{u}', imgBno: '선언은 "절대 못 맞혀"', imgByes: '선언은 "맞힐 것 같아"',
+    shBy: '제작자→@{x}', shBdef: '날짜는 한 번도 안 물어봤는데, ', shBno: '"절대 못 맞혀"라고 했는데, ', shByes: '"맞힐 것 같아"라고 생각했는데, 정말로 ', sh3n: '"절대 못 맞혀"라고 선언하고 생일을 지켜 냈어요({e}일 차이). 당신은 지킬 수 있을까요?\n{by}\n{tag}\n{u}', imgBno: '선언은 "절대 못 맞혀"', imgByes: '선언은 "맞힐 것 같아"',
     cardHead: '{md}에 태어난 당신', cardWd: '태어난 날은 {w}요일', cardDays: '오늘로 태어난 지 {n}일. {k}일이 되는 날은 {date}', ymd: '{y}년 {m}월 {d}일', cardKinen: '이날은 "{k}"', cardCeleb: '생일이 같은 사람: {names}', san: '{n} 님',
     cardPop: '생일이 같은 사람은 한국에 약 14만 명', cardPopLeap: '생일이 같은 사람은 한국에 약 3만 5천 명 (4년에 한 번 오는 날)', cardNote: '인원수는 인구를 365일로 나눈 대략적인 수예요.', cardSrc: '출처: 기념일·유명인 자료',
     imgP: '우연히 맞을 확률은 366분의 1', imgQ0: '이런 질문으로 들켰어요', imgQ1: '이런 질문을 받았어요', imgNever: '생일 날짜는 한 번도 묻지 않았어요.',
@@ -2423,7 +2424,7 @@ function rtWhy(e, g) {                              // 種明かし：その日�
 // ===== [SEC:SHARE] =====
 function shareHide() { const el = $('sh-hide'); return !!(el && el.checked); }   // 日付をかくしてシェアするか
 function shownDate() { const R = RESULT; return shareHide() ? t('mdHide', { m: R.m }) : fmtMD(R.m, R.d); }
-function hookQ() {                                   // シェアで見せる「こんな質問」：予想を押し上げた質問の中から、意外なものを1つ
+function hookQ() {                                   // 保存する画像で見せる「こんな質問」：予想を押し上げた質問の中から、意外なものを1つ
   const rk = evidenceRank(S, RESULT.g).filter((x) => FWMAP[x.e.id]);
   const pick = rk.filter((x) => FWMAP[x.e.id].hook && x.c > 0.05).sort((a, b) => FWMAP[a.e.id].hook - FWMAP[b.e.id].hook)[0] || rk.find((x) => !FWMAP[x.e.id].obi) || rk[0];
   return pick ? FWMAP[pick.e.id].text : '';
@@ -2431,13 +2432,10 @@ function hookQ() {                                   // シェアで見せる「
 function shareUrl() {                                // リンク先：結果ごとのページ（リンクの画像が結果で変わる）。答え合わせをしていない時はゲームのページ
   const e = RESULT.e; return !CONFIG.RESULT_PAGES || e === null ? CONFIG.GAME_URL : CONFIG.GAME_URL + 'r/' + resKind(e).toLowerCase() + (KO ? '-ko' : '') + '/';
 }
-function xLen(s) { let n = 0; for (const ch of s.replace(/https?:\/\/\S+/g, 'x'.repeat(23))) n += ch.codePointAt(0) > 0x10ff ? 2 : 1; return n; }   // 𝕏 の文字数の数え方（日本語・韓国語は1字で2、リンクは23。上限は280）
-function shareText() {
-  const R = RESULT, hq = hookQ(), near = R.e !== null && R.e <= CONFIG.NEAR_ERR;
-  const mk = (useQ, useB) => { const b = useB ? BET : null, v = { u: shareUrl(), tag: '#' + t('hashtag'), q: useQ && hq ? t('shareQ', { q: hq }) : '', b: b && near ? t(b === 'no' ? 'shBno' : 'shByes') : '', d: shownDate(), e: R.e, t: R.e === null ? '' : titleOf(R.e)[0] };
-    return t(R.e === null ? 'sh0' : R.e === 0 ? 'sh1' : near ? 'sh2' : b === 'no' ? 'sh3n' : 'sh3', v); };
-  for (const [q, b] of [[1, 1], [1, 0], [0, 1]]) { const s = mk(q, b); if (xLen(s) <= 280) return s; }   // 長すぎる時は、宣言 → 質問 の順に外す
-  return mk(0, 0);
+function shareText() {                               // 1文＋作者＋タグ＋リンク（短く。「こんな質問」は文には入れず、保存する画像にだけ入れる）
+  const R = RESULT, near = R.e !== null && R.e <= CONFIG.NEAR_ERR;
+  const v = { u: shareUrl(), tag: '#' + t('hashtag'), by: t('shBy', { x: CONFIG.FOLLOW_X }), b: near ? t(BET === 'no' ? 'shBno' : BET === 'yes' ? 'shByes' : 'shBdef') : '', d: shownDate(), e: R.e, t: R.e === null ? '' : titleOf(R.e)[0] };
+  return t(R.e === null ? 'sh0' : R.e === 0 ? 'sh1' : near ? 'sh2' : BET === 'no' ? 'sh3n' : 'sh3', v);
 }
 function makeImage() {
   const R = RESULT, hide = shareHide(), date = shownDate();
