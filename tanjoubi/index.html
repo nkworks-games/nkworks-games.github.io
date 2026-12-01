@@ -31,6 +31,14 @@ html:lang(ko) .warn-t span+span{margin-left:.28em}
 select.nkw-btn{appearance:none;-webkit-appearance:none;padding-right:12px}
 select.nkw-btn option{color:#000}
 #nkw-sound{position:fixed;z-index:9000;top:calc(max(8px,env(safe-area-inset-top)) + 42px);right:max(8px,env(safe-area-inset-right));padding:8px 10px}
+.bet{margin-top:10px;background:#fff0f4;border-radius:12px;padding:8px 10px;text-align:center;font-weight:800;color:#d84f73;font-size:15px;line-height:1.5;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+.bets .btn{padding:15px 4px;font-size:clamp(15px,4.7vw,18px);white-space:nowrap}
+.nw{white-space:nowrap}
+.bcard{background:#fff;border:1px solid #f3e1d8;border-radius:14px;padding:8px 12px;margin-top:8px;font-size:14px;line-height:1.55}
+.bcard div{display:flex;gap:8px;padding:5px 0;border-top:1px dashed #f3e1d8}
+.bcard div:first-child{border-top:0}
+.bcard i{font-style:normal;flex:none}
+.bcard small{display:block;font-size:11px;color:#a68b80;margin-top:4px}
 .bday{margin-top:12px;background:#fff4d6;border:1px solid #f1dcaa;border-radius:14px;padding:10px 12px;text-align:center;font-weight:800;color:var(--choco);font-size:15px;line-height:1.5}
 .nkw-btn{font:inherit;font-size:14px;line-height:1;color:#fff;background:rgba(90,58,42,.55);border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:8px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .nkw-btn:hover{background:rgba(90,58,42,.75)}
@@ -70,7 +78,7 @@ label.f small{font-weight:400;color:#a07a6a;margin-left:6px}
 .warn{color:#d0394f;font-size:13px;margin-top:8px}
 #hud{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 48px);left:50%;transform:translateX(-50%);z-index:60;font-weight:800;color:var(--choco);background:rgba(255,255,255,.75);padding:6px 14px;border-radius:999px;font-size:15px;pointer-events:none}
 #hud[hidden]{display:none}
-#hud{white-space:nowrap}#hud b{display:inline-block;min-width:1.7em;text-align:center;font-size:22px;line-height:1;color:#e24;font-variant-numeric:tabular-nums}
+#hud{white-space:nowrap}#hud.say{white-space:normal;width:max-content;max-width:calc(100vw - 128px);text-align:center;border-radius:16px;line-height:1.4;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}#hud b{display:inline-block;min-width:1.7em;text-align:center;font-size:22px;line-height:1;color:#e24;font-variant-numeric:tabular-nums}
 .qno{font-size:13px;font-weight:800;color:var(--pink)}
 .qtext{font-size:clamp(18px,5vw,21px);font-weight:800;line-height:1.45;margin:4px 0 2px}
 .qsub{font-size:13px;color:#a07a6a;min-height:1em}
@@ -198,6 +206,9 @@ const CONFIG = {
   FALLBACK_LANG: 'ja',
   PORTAL: false,
   GAME_URL: 'https://nkworks-games.com/tanjoubi/',
+  RESULT_PAGES: true,    // シェアのリンクを結果ごとのページ（r/hit・r/near・r/win）にする。リンクの画像が結果で変わる
+  NEAR_ERR: 7,           // 誤差がこの日数以内なら「おしい」、これより大きければ「守りきった（あなたの勝ち）」
+  CARD_CELEB: true,      // 誕生日カードに「誕生日が同じ有名人」を出す（日本語だけ）
   OFUSE_URL: 'https://ofuse.me/nkworks_games',
   // --- 質問の数 ---
   MIN_Q: 6,            // これより前には当てない
@@ -294,8 +305,14 @@ const I18N = {
     evAgeQ: '最初に入れた「生まれた年」と「年齢」', evAgeT: '{y}年生まれで今{a}歳 → 今年の誕生日は{p}（今日は{md}）', evPassed: 'もう過ぎている', evNotYet: 'まだ来ていない',
     evFavQ: '最初に入れた好きな数字', evFav0: '好きな数字「{f}」', evFav1: '好きな数字「{f}」。好きな数字を選ぶ理由でいちばん多いのは、誕生日の「日」です', evFav2: '好きな数字「{f}」。誕生日の「月」の数字も、好きになりやすい数字です',
     evFav3: '好きな数字「{f}」は、誕生日の月日そのものでした', evFavSrc: 'Alex Bellos 3万人の好きな数字調査／北山忍・唐澤真弓（1997）', evQA: '「{q}」→「{a}」',
-    shareQ: '『{q}』\nこんな質問だけで、', sh0: '{q}誕生日を「{d}」と言われた。日付は一度も聞かれていないのに。\n{tag}\n{u}', sh1: '{q}誕生日をピッタリ当てられた。たまたま当たる確率は366分の1…なんで？\n{tag}\n{u}',
-    sh2: '{q}誕生日を誤差{e}日まで当てられた。日付は一度も聞かれていないのに。\n{tag}\n{u}', sh3: '{q}誕生日を当てるらしい。結果は誤差{e}日（{t}）。あなたは当てられる？\n{tag}\n{u}', hashtag: '誕生日当てます',
+    shareQ: '『{q}』\nこんな質問だけで、', sh0: '{q}誕生日を「{d}」と言われた。日付は一度も聞かれていないのに。\n{tag}\n{u}', sh1: '{q}{b}誕生日をピッタリ当てられた。たまたま当たる確率は366分の1…なんで？\n{tag}\n{u}',
+    sh2: '{q}{b}誕生日を誤差{e}日まで当てられた。日付は一度も聞かれていないのに。\n{tag}\n{u}', sh3: '{q}誕生日を当てるらしい。結果は誤差{e}日（{t}）。あなたは当てられる？\n{tag}\n{u}', hashtag: '誕生日当てます',
+    betHead: '当てる前に', betText: '{name}の誕生日、当てられると思う？', betSub: '日付は、まだ一度も聞いていません', betNo: '絶対ムリ', betYes: '当てられそう', finNo: '「絶対ムリ」…では、当ててみせます。', finYes: 'ご期待にこたえます。',
+    betNoHit: '「絶対ムリ」と言ったのに、当てられました。', betNoNear: '「絶対ムリ」のはずが、あと{e}日。ギリギリ守りきりました。', betNoWin: '宣言どおり、誕生日を守りきりました。あなたの勝ちです。',
+    betYesHit: '「当てられそう」の予想どおりでした。見る目があります。', betYesNear: '「当てられそう」まで、あと{e}日でした。', betYesWin: '「当てられそう」と言ってもらったのに、外しました…。',
+    shBno: '「絶対ムリ」と宣言したのに、', shByes: '「当てられそう」と思ったら、本当に', sh3n: '{q}誕生日を当てるらしい。「絶対ムリ」と宣言して、守りきった（誤差{e}日）。あなたは守りきれる？\n{tag}\n{u}', imgBno: '宣言は「絶対ムリ」', imgByes: '宣言は「当てられそう」',
+    cardHead: '{md}生まれのあなた', cardWd: '生まれた日は{w}曜日', cardDays: '今日で、生まれてから{n}日。{k}日になるのは{date}', ymd: '{y}年{m}月{d}日', cardKinen: 'この日は「{k}」', cardCeleb: '誕生日が同じ：{names}', san: '{n}さん',
+    cardPop: '同じ誕生日の人は、日本に約34万人', cardPopLeap: '同じ誕生日の人は、日本に約8万人（4年に1度の日）', cardNote: '人数は、人口を365日で割ったざっくりの数です。', cardSrc: '記念日：雑学ネタ帳／有名人：みんなのランキング（2026年11月に調べたもの）',
     imgP: 'たまたま当たる確率は 366分の1', imgQ0: 'こんな質問で、当てられました', imgQ1: 'こんな質問をされました', imgNever: '誕生日の日付は、一度も聞かれていません。',
   },
   ko: {
@@ -324,8 +341,14 @@ const I18N = {
     evAgeQ: '처음에 넣은 "태어난 해"와 "나이"', evAgeT: '{y}년생이고 지금 만 {a}세 → 올해 생일은 {p} (오늘은 {md})', evPassed: '이미 지났어요', evNotYet: '아직 안 왔어요',
     evFavQ: '처음에 넣은 좋아하는 숫자', evFav0: '좋아하는 숫자 "{f}"', evFav1: '좋아하는 숫자 "{f}". 좋아하는 숫자를 고르는 이유 1위는 생일의 ‘일’이에요', evFav2: '좋아하는 숫자 "{f}". 생일의 ‘월’ 숫자도 좋아하게 되기 쉬워요',
     evFav3: '좋아하는 숫자 "{f}"는 생일 날짜 그 자체였어요', evFavSrc: 'Alex Bellos의 좋아하는 숫자 조사(3만 명)／기타야마·가라사와(1997)', evQA: '"{q}" → "{a}"',
-    shareQ: '『{q}』\n이런 질문만으로, ', sh0: '{q}생일이 "{d}"래요. 날짜는 한 번도 안 물어봤는데.\n{tag}\n{u}', sh1: '{q}생일을 정확히 맞혔어요. 우연히 맞을 확률은 366분의 1… 어떻게 안 거지?\n{tag}\n{u}',
-    sh2: '{q}생일을 {e}일 차이까지 맞혔어요. 날짜는 한 번도 안 물어봤는데.\n{tag}\n{u}', sh3: '{q}생일을 맞혀 준대요. 결과는 {e}일 차이({t}). 당신 생일도 들킬까요?\n{tag}\n{u}', hashtag: '생일맞히기',
+    shareQ: '『{q}』\n이런 질문만으로, ', sh0: '{q}생일이 "{d}"래요. 날짜는 한 번도 안 물어봤는데.\n{tag}\n{u}', sh1: '{q}{b}생일을 정확히 맞혔어요. 우연히 맞을 확률은 366분의 1… 어떻게 안 거지?\n{tag}\n{u}',
+    sh2: '{q}{b}생일을 {e}일 차이까지 맞혔어요. 날짜는 한 번도 안 물어봤는데.\n{tag}\n{u}', sh3: '{q}생일을 맞혀 준대요. 결과는 {e}일 차이({t}). 당신 생일도 들킬까요?\n{tag}\n{u}', hashtag: '생일맞히기',
+    betHead: '맞히기 전에', betText: '{name}의 생일, 맞힐 수 있을까요?', betSub: '날짜는 아직 한 번도 묻지 않았어요', betNo: '절대 못 맞혀', betYes: '맞힐 것 같아', finNo: '"절대 못 맞혀"… 그럼, 맞혀 볼게요.', finYes: '기대에 보답할게요.',
+    betNoHit: '"절대 못 맞혀"라고 했는데, 들켰어요.', betNoNear: '"절대 못 맞혀"였는데, {e}일 차이. 아슬아슬하게 지켜 냈어요.', betNoWin: '선언한 대로 생일을 지켜 냈어요. 당신의 승리예요.',
+    betYesHit: '"맞힐 것 같아"라는 예상 그대로였어요. 보는 눈이 있네요.', betYesNear: '"맞힐 것 같아"까지 딱 {e}일 모자랐어요.', betYesWin: '"맞힐 것 같아"라고 믿어 주셨는데, 틀렸어요….',
+    shBno: '"절대 못 맞혀"라고 했는데, ', shByes: '"맞힐 것 같아"라고 생각했는데, 정말로 ', sh3n: '{q}생일을 맞혀 준대요. "절대 못 맞혀"라고 선언하고 지켜 냈어요({e}일 차이). 당신은 지킬 수 있을까요?\n{tag}\n{u}', imgBno: '선언은 "절대 못 맞혀"', imgByes: '선언은 "맞힐 것 같아"',
+    cardHead: '{md}에 태어난 당신', cardWd: '태어난 날은 {w}요일', cardDays: '오늘로 태어난 지 {n}일. {k}일이 되는 날은 {date}', ymd: '{y}년 {m}월 {d}일', cardKinen: '이날은 "{k}"', cardCeleb: '생일이 같은 사람: {names}', san: '{n} 님',
+    cardPop: '생일이 같은 사람은 한국에 약 14만 명', cardPopLeap: '생일이 같은 사람은 한국에 약 3만 5천 명 (4년에 한 번 오는 날)', cardNote: '인원수는 인구를 365일로 나눈 대략적인 수예요.', cardSrc: '출처: 기념일·유명인 자료',
     imgP: '우연히 맞을 확률은 366분의 1', imgQ0: '이런 질문으로 들켰어요', imgQ1: '이런 질문을 받았어요', imgNever: '생일 날짜는 한 번도 묻지 않았어요.',
   },
 };
@@ -1999,13 +2022,14 @@ let PROFILE = null, S = null, CUR = null, STAGE_N = 0, BUSY = false, RESULT = nu
 const later = (f, ms) => { const id = setTimeout(f, ms); TIMERS.push(id); return id; };
 let WARN = { fast: false, odd: false, unk: false }, Q_SHOWN = 0;   // 「本当に当てに来てますか？」を出したか（理由ごとに1回だけ）／質問を出した時刻
 let NOKORI = N, NOKORI_T = 0;                        // 画面の上に出している「残りの候補」の数／数字アニメの番号
+let BET = null;                                      // 当てる前の宣言：'no'＝絶対ムリ／'yes'＝当てられそう
 let HIST = [], ON_INTRO = false;                     // 「1つ戻る」用：出した質問の記録／決め手の前の案内を出しているか
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function showScreen(id) {
   document.querySelectorAll('.scr').forEach((s) => (s.hidden = s.id !== id));
   requestAnimationFrame(updateShift);
 }
-function hud(t) { cancelAnimationFrame(NOKORI_T); const h = $('hud'); h.hidden = !t; h.textContent = t || ''; }
+function hud(t, say) { cancelAnimationFrame(NOKORI_T); const h = $('hud'); h.hidden = !t; h.textContent = t || ''; h.classList.toggle('say', !!say); }   // say＝長めの一言（折り返してよい）
 function nokoriNow() { return Math.max(1, Math.round(Math.exp(entropy(posterior(S))))); }   // 今の候補は、だいたい何日ぶんか（日付は見せず、数だけ）
 function showNokori() {                              // 画面の上の「残りの候補 ◯日」。数が変わった時は、一気にカウントして見せる
   const h = $('hud'), to = nokoriNow(), from = NOKORI; cancelAnimationFrame(NOKORI_T); NOKORI = to;
@@ -2043,7 +2067,7 @@ function showTitle() {
 function era(y) { if (y >= 2019) return '令和' + (y === 2019 ? '元' : y - 2018); if (y >= 1989) return '平成' + (y === 1989 ? '元' : y - 1988); return '昭和' + (y - 1925); }
 function startGame() {                               // 入力なしで、すぐ1問目へ。年と年齢は途中の「ろうそく」で、名前は当てる直前に聞く
   CANDLE_Q.last = null; PROFILE = { name: '', year: null, age: null, fav: null, pref: -1 };   // 住んでいる所は聞かない（東京の気候で読み、少しゆるめに数える）
-  S = newSession(PROFILE, TODAY); setPlace(S, PROFILE.pref); v3Start(S); EXT_SHOWN = false; HIST = []; ON_INTRO = false; NOKORI = N; WARN = { fast: false, odd: false, unk: false };
+  S = newSession(PROFILE, TODAY); setPlace(S, PROFILE.pref); v3Start(S); EXT_SHOWN = false; HIST = []; ON_INTRO = false; BET = null; NOKORI = N; WARN = { fast: false, odd: false, unk: false };
   addStage(); later(askNext, 450);
 }
 const CANDLE_Q = { id: 'p_candle', kind: 'candle', text: '', sub: '' };
@@ -2072,10 +2096,20 @@ function askName() {                                 // 当てる直前に、プ
   const B = $('q-btns'); $('q-smalls').innerHTML = '';
   B.innerHTML = `<input id="f-name" class="inp" type="text" maxlength="10" autocomplete="off" placeholder="${t('namePh')}"><button id="b-name" class="btn main mt" type="button">${t('nameBtn')}</button>`;
   $('f-name').value = PROFILE.name || '';
-  const go = () => { if (BUSY) return; PROFILE.name = $('f-name').value.trim().slice(0, 10); S.name = PROFILE.name; $('f-name').blur(); finish(); };
+  const go = () => { if (BUSY) return; PROFILE.name = $('f-name').value.trim().slice(0, 10); S.name = PROFILE.name; $('f-name').blur(); askBet(); };
   $('b-name').addEventListener('click', go); $('f-name').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) go(); });
   updBack(); showScreen('scr-q'); $('scr-q').querySelector('.card').scrollTop = 0;
 }
+function askBet() {                                  // 当てる直前の「勝負」：当てられると思うかを、先に宣言してもらう（結果とシェアの文に出る）
+  ON_INTRO = true; CUR = null; BET = null; $('q-ext').hidden = true; $('q-no').textContent = t('betHead'); $('q-text').textContent = t('betText', { name: nameSan() }); $('q-sub').textContent = t('betSub');
+  const B = $('q-btns'); $('q-smalls').innerHTML = '';
+  B.innerHTML = `<div class="row bets"><button id="b-bet-no" class="btn main" type="button">${t('betNo')}</button><button id="b-bet-yes" class="btn main" type="button">${t('betYes')}</button></div>`;
+  const go = (b) => { if (BUSY) return; BET = b; finish(); };
+  $('b-bet-no').addEventListener('click', () => go('no')); $('b-bet-yes').addEventListener('click', () => go('yes'));
+  updBack(); showScreen('scr-q'); $('scr-q').querySelector('.card').scrollTop = 0;
+}
+function resKind(e) { return e === 0 ? 'Hit' : e <= CONFIG.NEAR_ERR ? 'Near' : 'Win'; }   // ピッタリ／おしい／守りきった
+function betLine(e) { return BET ? t('bet' + (BET === 'no' ? 'No' : 'Yes') + resKind(e), { e }) : ''; }   // 宣言と結果を合わせた一言
 // --- 質問 ---
 function warnWhy() {                                 // 「本当に当てに来てますか？」を出す理由（出さない時は ''）
   if (!WARN.fast && S.sus.q.reduce((x, y) => x + y, 0) >= CONFIG.FAST_NEED) { WARN.fast = true; return 'fast'; }
@@ -2132,11 +2166,11 @@ function finish() {
 function reveal() {
   const G = guess(S); const x = DAYS[G.g];
   RESULT = { g: G.g, runners: G.runners, m: x.m, d: x.d, t: null, e: null, p: G.p };
-  lightCandles(); sndCandle(0.05); faceFront(); hud('');
+  lightCandles(); sndCandle(0.05); faceFront(); hud(BET ? t(BET === 'no' ? 'finNo' : 'finYes') : '', true);
   makePlate([nameSan(), fmtMD(x.m, x.d)], false, CONFIG.REVEAL_MS);   // 名前 → 月 →（ため：ドラムロール）→ 日「ジャン！」
   const D = CONFIG.REVEAL_MS / 1000; sndDrumroll(0.5 + D * RV.m1, D * (RV.d0 - RV.m1)); sndHit(0.5 + D * RV.d0);
   CAM.tPos.set(0, 2.75, 3.15); CAM.tLook.set(0, 0.9, 0);
-  later(() => { setState('result'); renderResultA(); }, 500 + CONFIG.REVEAL_MS + 700);
+  later(() => { hud(''); setState('result'); renderResultA(); }, 500 + CONFIG.REVEAL_MS + 700);
 }
 function renderResultA() {
   const R = RESULT; const card = $('res-card');
@@ -2179,10 +2213,12 @@ function renderResultB() {
   let h = `<div class="c">${esc(t('resOf', { name: nameSan() }))}</div><div class="big" style="font-size:40px">${fmtMD(R.m, R.d)}</div>`;
   if (R.e !== null) { const [ti, cm] = titleOf(R.e); const tx = DAYS[R.t];
     h += `<div class="err">${R.e === 0 ? t('hit') : t('errN', { e: R.e })}</div><div class="title2">${ti}</div><div class="c note" style="margin-top:4px">${cm}${R.e ? t('truth', { md: fmtMD(tx.m, tx.d) }) : ''}</div>`; }
+  if (R.e !== null && BET) h += `<div class="bet">${esc(betLine(R.e))}</div>`;
   const bd = R.t === null ? '' : bdKind(R.t);       // 誕生日が今日・もうすぐ・ついこの間なら、お祝いする
   if (bd) h += `<div class="bday">${bd === 'today' ? '🎆' : '🎂'} ${t({ today: 'bdToday', soon: 'bdSoon', past: 'bdPast' }[bd])}</div>`;
   h += `<div class="row mt"><button id="b-share" class="btn x" type="button">${t('share')}</button><button id="b-save" class="btn sub" type="button">${t('save')}</button></div>
     <label class="chk"><input id="sh-hide" type="checkbox"${R.e === null || R.e <= CONFIG.HIDE_ERR ? ' checked' : ''}> ${t('hideDate', { md: t('mdHide', { m: R.m }) })}</label>`;
+  if (R.t !== null) h += birthCard(R.t);
   h += `<div class="sec">${t('ovHead')}</div><canvas id="ovl" width="720" height="300"></canvas><p class="note" style="margin-top:4px">${t('ovNote')}</p>`;
   h += `<div class="sec">${t('whyHead')}</div>`;
   items.forEach((v, i) => { h += `<div class="why"><b>${i + 1}</b> ${v.q ? `<small>${esc(v.q)}</small><br>` : ''}${esc(v.t)}${v.src ? `<span class="src">${t('src')}${esc(v.src)}</span>` : ''}</div>`; });
@@ -2193,10 +2229,23 @@ function renderResultB() {
   h += `<button id="b-again" class="btn sub mt" type="button">${t('again')}</button>
     <a class="ofuse" href="${CONFIG.OFUSE_URL}" target="_blank" rel="noopener"><span>🎂</span><div><b>${t('ofuseT')}</b><br><small>${t('ofuseS')}</small></div></a>`;
   card.innerHTML = h; card.scrollTop = 0; animOverlap($('ovl'));
-  if (R.e === 0) sndCheer(0.1); else if (R.e !== null) (R.e <= 3 ? sndNear : sndMiss)(0.1);
+  if (R.e === 0 || (R.e !== null && BET === 'no' && R.e > CONFIG.NEAR_ERR)) sndCheer(0.1); else if (R.e !== null) (R.e <= 3 ? sndNear : sndMiss)(0.1);
   if (bd === 'today') startFireworks();
   $('b-share').addEventListener('click', shareX); $('b-save').addEventListener('click', saveImage); $('b-again').addEventListener('click', restartGame);
   requestAnimationFrame(updateShift);
+}
+function birthCard(i) {                              // 誕生日カード：答え合わせで入れた本当の誕生日の「ネタ」（画面の中だけで使う）
+  const x = DAYS[i], key = x.m + '-' + x.d, rows = [], y = S.year;
+  const born = y && !(x.m === 2 && x.d === 29 && new Date(y, 1, 29).getMonth() !== 1) ? Date.UTC(y, x.m - 1, x.d) : null;   // 生まれた年にその日がない時（うるう年でない2/29）は出さない
+  if (born !== null) {
+    const n = Math.round((Date.UTC(TODAY.y, TODAY.m - 1, TODAY.d) - born) / 864e5), k = (Math.floor(n / 1000) + 1) * 1000, kd = new Date(born + k * 864e5);
+    rows.push(['🗓', esc(t('cardWd', { w: WD[weekdayOf(y, x.m, x.d)] }))]);
+    if (n > 0) rows.push(['⏳', esc(t('cardDays', { n: n.toLocaleString('en-US'), k: k.toLocaleString('en-US'), date: t('ymd', { y: kd.getUTCFullYear(), m: kd.getUTCMonth() + 1, d: kd.getUTCDate() }) }))]);
+  }
+  if (!KO && KINEN[key]) rows.push(['🎌', esc(t('cardKinen', { k: KINEN[key] }))]);
+  if (!KO && CONFIG.CARD_CELEB && CELEB[key]) rows.push(['⭐', esc(t('cardCeleb', { names: '\u0001' })).replace('\u0001', CELEB[key].map((n) => `<span class="nw">${esc(t('san', { n }))}</span>`).join('・'))]);
+  rows.push(['👥', esc(t(x.m === 2 && x.d === 29 ? 'cardPopLeap' : 'cardPop'))]);
+  return `<div class="sec">${t('cardHead', { md: fmtMD(x.m, x.d) })}</div><div class="bcard">${rows.map((r) => `<div><i>${r[0]}</i><span>${r[1]}</span></div>`).join('')}<small>${t('cardNote')}${!KO && rows.length > 3 ? '<br>' + t('cardSrc') : ''}</small></div>`;
 }
 function overlapRows() {                          // 答えた質問ごとの「ゆるい帯」（その答えになりやすい日ほど濃い）
   const rows = []; let k = 0; const NUMS = '①②③④⑤⑥⑦⑧⑨⑩';
@@ -2379,9 +2428,16 @@ function hookQ() {                                   // シェアで見せる「
   const pick = rk.filter((x) => FWMAP[x.e.id].hook && x.c > 0.05).sort((a, b) => FWMAP[a.e.id].hook - FWMAP[b.e.id].hook)[0] || rk.find((x) => !FWMAP[x.e.id].obi) || rk[0];
   return pick ? FWMAP[pick.e.id].text : '';
 }
+function shareUrl() {                                // リンク先：結果ごとのページ（リンクの画像が結果で変わる）。答え合わせをしていない時はゲームのページ
+  const e = RESULT.e; return !CONFIG.RESULT_PAGES || e === null ? CONFIG.GAME_URL : CONFIG.GAME_URL + 'r/' + resKind(e).toLowerCase() + (KO ? '-ko' : '') + '/';
+}
+function xLen(s) { let n = 0; for (const ch of s.replace(/https?:\/\/\S+/g, 'x'.repeat(23))) n += ch.codePointAt(0) > 0x10ff ? 2 : 1; return n; }   // 𝕏 の文字数の数え方（日本語・韓国語は1字で2、リンクは23。上限は280）
 function shareText() {
-  const R = RESULT, v = { u: CONFIG.GAME_URL, tag: '#' + t('hashtag'), q: '', d: shownDate(), e: R.e, t: R.e === null ? '' : titleOf(R.e)[0] }, hq = hookQ(); if (hq) v.q = t('shareQ', { q: hq });
-  return t(R.e === null ? 'sh0' : R.e === 0 ? 'sh1' : R.e <= 7 ? 'sh2' : 'sh3', v);
+  const R = RESULT, hq = hookQ(), near = R.e !== null && R.e <= CONFIG.NEAR_ERR;
+  const mk = (useQ, useB) => { const b = useB ? BET : null, v = { u: shareUrl(), tag: '#' + t('hashtag'), q: useQ && hq ? t('shareQ', { q: hq }) : '', b: b && near ? t(b === 'no' ? 'shBno' : 'shByes') : '', d: shownDate(), e: R.e, t: R.e === null ? '' : titleOf(R.e)[0] };
+    return t(R.e === null ? 'sh0' : R.e === 0 ? 'sh1' : near ? 'sh2' : b === 'no' ? 'sh3n' : 'sh3', v); };
+  for (const [q, b] of [[1, 1], [1, 0], [0, 1]]) { const s = mk(q, b); if (xLen(s) <= 280) return s; }   // 長すぎる時は、宣言 → 質問 の順に外す
+  return mk(0, 0);
 }
 function makeImage() {
   const R = RESULT, hide = shareHide(), date = shownDate();
@@ -2398,14 +2454,15 @@ function makeImage() {
   const txt = (t, y, px, wt, col, x = X) => { g.fillStyle = col; let k = px; do { g.font = `${wt} ${k}px ${F}`; k -= 2; } while (g.measureText(t).width > MW && k > 12); g.fillText(t, x, y); };   // はみ出す時は字を小さく
   txt(t('title'), 88, 32, 800, '#5a3a2a'); txt(t('resOf', { name: nameSan() }), 150, 28, 700, '#5a3a2a'); txt(date, 250, 96, 900, '#5a3a2a', X - 6);
   if (R.e !== null) { txt(R.e === 0 ? t('hit') : t('errN', { e: R.e }), 322, 50, 900, '#ff6f91'); txt(R.e === 0 ? t('imgP') : titleOf(R.e)[0], 366, 26, 800, '#5a3a2a'); }
+  const bl = R.e !== null && BET ? t(BET === 'no' ? 'imgBno' : 'imgByes') : '', dy = bl ? 24 : 0; if (bl) txt(bl, 402, 22, 800, '#d84f73');
   const hq = hookQ();
   if (hq) {                                          // 「こんな質問」の箱（3行まで）
     g.font = `800 25px ${F}`; let lines = [], cur = '';
     for (const ch of (KO ? hq.split(/(?<= )/) : hq)) { if (g.measureText(cur + ch).width > 464 && (KO || !'、。？！」』）'.includes(ch))) { lines.push(cur); cur = ch; } else cur += ch; }   // 韓国語は単語の切れ目で折り返す
     lines.push(cur); lines = lines.slice(0, 3); const bh = 68 + lines.length * 36;   // 箱の高さは行数に合わせる
-    g.fillStyle = 'rgba(255,255,255,.78)'; g.beginPath(); if (g.roundRect) g.roundRect(672, 394, 504, bh, 22); else g.rect(672, 394, 504, bh); g.fill();
-    txt(R.e === 0 ? t('imgQ0') : t('imgQ1'), 430, 20, 700, '#a07a6a', 692);
-    g.font = `800 25px ${F}`; g.fillStyle = '#5a3a2a'; lines.forEach((ln, k) => g.fillText(ln, 692, 468 + k * 36));
+    g.fillStyle = 'rgba(255,255,255,.78)'; g.beginPath(); if (g.roundRect) g.roundRect(672, 394 + dy, 504, bh, 22); else g.rect(672, 394 + dy, 504, bh); g.fill();
+    txt(R.e === 0 ? t('imgQ0') : t('imgQ1'), 430 + dy, 20, 700, '#a07a6a', 692);
+    g.font = `800 25px ${F}`; g.fillStyle = '#5a3a2a'; lines.forEach((ln, k) => g.fillText(ln, 692, 468 + dy + k * 36));
   }
   txt(t('imgNever'), 614, 21, 700, '#8a5a48'); txt('nkworks-games.com/tanjoubi', 648, 20, 600, '#8a5a48');
   return c;
@@ -2433,7 +2490,7 @@ async function sendData() {
     const app = A.getApps().find((a) => a.name === 'tanjoubi') || A.initializeApp(CONFIG.FIREBASE, 'tanjoubi');
     await F.addDoc(F.collection(F.getFirestore(app), CONFIG.FS_COLLECTION), {
       v: 1, lang: LANG, tm: tx.m, td: tx.d, bw: weekdayOf(S.year, tx.m, tx.d), ageBand: Math.floor(S.age / 10) * 10,
-      favHas: S.fav !== null, favEqD: S.fav === tx.d, favEqM: S.fav === tx.m, nameKey: S.nameE ? S.nameE.label : null,
+      bet: BET, favHas: S.fav !== null, favEqD: S.fav === tx.d, favEqM: S.fav === tx.m, nameKey: S.nameE ? S.nameE.label : null,
       ans: S.ans.map((x) => ({ id: x.id, a: typeof x.a === 'object' ? JSON.stringify(x.a) : String(x.a), c: x.cur ? JSON.stringify(x.cur) : null })), gm: R.m, gd: R.d, err: R.e, nQ: S.asked.length, ts: F.serverTimestamp(),
     });
   } catch (e) { /* 送れなくても遊びには影響させない */ }
