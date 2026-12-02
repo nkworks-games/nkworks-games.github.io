@@ -20,7 +20,8 @@
   var me = document.currentScript;
   var PUB = me && me.getAttribute('data-published');
   // 結果画面の広告：公開日（日本時間）の7日後から
-  var RESULT_OK = !PUB || Date.now() >= Date.parse(PUB + 'T00:00:00+09:00') + 7 * 864e5 || /[?&]nkadresult\b/.test(location.search);
+  // data-result-ads="now" を付けた作品は、7日を待たずに結果画面にも出す（話題になっている時など）
+  var RESULT_OK = !PUB || Date.now() >= Date.parse(PUB + 'T00:00:00+09:00') + 7 * 864e5 || (me && me.getAttribute('data-result-ads') === 'now') || /[?&]nkadresult\b/.test(location.search);
 
   var css = document.createElement('style');
   css.textContent =
