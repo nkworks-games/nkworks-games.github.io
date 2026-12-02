@@ -5,6 +5,8 @@
  * ・枠が画面に見えた時に1回だけ広告を入れる（見えていない枠に入れると広告が出ないため）
  * ・広告が来なかった時（unfilled）は枠をたたむ
  * ・確認用：URL に ?nkadtest を付けると、どこで開いても灰色の仮の枠を出す
+ * ・トップなどスクロールするページで画面の下に出しっぱなしにする枠は data-nk-ad="sticky" にする
+ *   （ページの下に余白をあけるので、下の方のボタンもスクロールすれば押せる。隠れる判定はしない）
  * ・結果画面の枠は data-nk-ad="result" にする。読み込みのタグに data-published="2026-11-30"（サイトの公開日）を
  *   付けると、結果画面の広告は公開日の7日後から出る（タイトル画面の広告は公開日から出る）
  */
@@ -89,8 +91,9 @@
   }
   function fill(el) {
     el.setAttribute('data-nk-done', '1');
-    lift(el);
-    if (blocked(el)) {
+    var sticky = el.getAttribute('data-nk-ad') === 'sticky';
+    if (!sticky) lift(el);
+    if (!sticky && blocked(el)) {
       el.classList.add('nk-ad-skip');
       var h = el.parentElement, lifted = h ? h.querySelectorAll('[data-nk-lift]') : [];
       for (var k = 0; k < lifted.length; k++) { lifted[k].style.bottom = lifted[k].getAttribute('data-nk-lift'); lifted[k].removeAttribute('data-nk-lift'); }
