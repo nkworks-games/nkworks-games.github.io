@@ -178,6 +178,8 @@ button{font:inherit;-webkit-tap-highlight-color:transparent}
 #q-likes{font-size:13px;font-weight:900;color:#ff9ec0;min-width:34px}
 .like{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 46px);transform:translate(-50%,-150%);z-index:8000;display:flex;align-items:center;gap:10px;width:min(92vw,400px);padding:8px 14px 8px 8px;border-radius:18px;background:rgba(255,255,255,.97);color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:transform .4s cubic-bezier(.2,1.3,.4,1),opacity .3s}
 .like.show{transform:translate(-50%,0);opacity:1}
+.like.at-b{top:auto;bottom:max(14px,env(safe-area-inset-bottom));transform:translate(-50%,150%)}
+.like.at-b.show{transform:translate(-50%,0)}
 .like .ico{flex:none;width:50px;height:50px}
 .like b{display:block;font-size:14px;color:#e0336e}
 .like small{display:block;font-size:12.5px;color:var(--sub);margin-top:2px;line-height:1.4}
@@ -301,6 +303,7 @@ const CONFIG = {
   SEARCH_MS: 3400,        // お相手を探す演出の長さ（ミリ秒）
   FLICK_MS: [60, 300],    // 探す演出でアイコンが入れかわる間隔（はじめ, 終わり）
   LIKE_MS: 2000,          // 質問中の「いいね」通知が出ている時間（ミリ秒）
+  LIKE_EVERY: 3,          // 「いいね」が届く間かく（3問ごと。最後の1回は15問目のあと）
   LIKE_POOL: [12, 6, 3],  // 「いいね」をくれる人を、その時点の上位何人から選ぶか（1〜5問目／6〜10問目／11問目〜。最後は1位）
   MATCH_MSG_MS: 800,      // 「マッチングしました！」から、メッセージが届くまで
   TYPE_MS: 32,            // メッセージを1文字出す間隔
@@ -1509,7 +1512,7 @@ function answer(k) {
   document.querySelectorAll('#q-opts .opt').forEach((b) => b.classList.toggle('sel', +b.dataset.k === k)); $('q-none').classList.toggle('sel', k === -1);
   after(CONFIG.NEXT_DELAY, () => {
     $('q-card').className = 'q-card out';
-    after(240, () => { QI++; BUSY = false; if (QI >= NQ) { startSearch(); sendLike(NQ); } else { renderQ('in'); sendLike(QI); } });
+    after(240, () => { QI++; BUSY = false; if (QI >= NQ) { startSearch(); sendLike(NQ); } else { renderQ('in'); if (QI % CONFIG.LIKE_EVERY === 0 && !LIKES.some((l) => l.k === QI)) sendLike(QI); } });
   });
 }
 function sendLike(k) {   // k問答えたところで、上位の中からだれかが「いいね」
@@ -1517,7 +1520,7 @@ function sendLike(k) {   // k問答えたところで、上位の中からだれ
     const id = RES.top[0].id;
     if (!LIKES.some((l) => l.id === id)) LIKES.push({ id, k });
     LAST_LIKE = id; FINAL_LIKE = true; renderLike(); SFX.like();
-    const el = $('like'); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    const el = $('like'); el.classList.remove('show', 'at-b'); void el.offsetWidth; el.classList.add('show');
     after(CONFIG.LIKE_MS + 400, () => el.classList.remove('show'));
     return;
   }
@@ -1527,7 +1530,7 @@ function sendLike(k) {   // k問答えたところで、上位の中からだれ
   if (!pick) return;
   LIKES.push({ id: pick.id, k }); LAST_LIKE = pick.id; renderLike(); SFX.like();
   const el = $('like'), n = LIKES.length;
-  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  el.classList.remove('show'); el.classList.add('at-b'); void el.offsetWidth; el.classList.add('show');
   after(CONFIG.LIKE_MS, () => { if (LIKES.length === n) el.classList.remove('show'); });
 }
 function renderLike() {
