@@ -5,6 +5,8 @@
  * ・枠が画面に見えた時に1回だけ広告を入れる（見えていない枠に入れると広告が出ないため）
  * ・広告が来なかった時（unfilled）は枠をたたむ
  * ・確認用：URL に ?nkadtest を付けると、どこで開いても灰色の仮の枠を出す
+ * ・結果画面の枠は data-nk-ad="result" にする。読み込みのタグに data-published="2026-11-30"（サイトの公開日）を
+ *   付けると、結果画面の広告は公開日の7日後から出る（タイトル画面の広告は公開日から出る）
  */
 (function () {
   'use strict';
@@ -13,6 +15,10 @@
   var LIVE = /(^|\.)nkworks-games\.com$/.test(location.hostname);
   var TEST = !LIVE && /[?&]nkadtest\b/.test(location.search);
   if (window.__nkAds) return; window.__nkAds = true;
+  var me = document.currentScript;
+  var PUB = me && me.getAttribute('data-published');
+  // 結果画面の広告：公開日（日本時間）の7日後から
+  var RESULT_OK = !PUB || Date.now() >= Date.parse(PUB + 'T00:00:00+09:00') + 7 * 864e5 || /[?&]nkadresult\b/.test(location.search);
 
   var css = document.createElement('style');
   css.textContent =
@@ -108,6 +114,9 @@
     for (var j = 0; j < done.length; j++) done[j].classList.toggle('nk-ad-live', !done[j].classList.contains('nk-ad-skip') && visible(done[j]));
     var list = document.querySelectorAll('[data-nk-ad]:not([data-nk-done])');
     for (var i = 0; i < list.length; i++) {
+      if (!RESULT_OK && list[i].getAttribute('data-nk-ad') === 'result') {   // 公開から1週間は結果画面に出さない
+        list[i].setAttribute('data-nk-done', '1'); list[i].classList.add('nk-ad-skip'); continue;
+      }
       var p = list[i].parentElement;
       if (p && !list[i].classList.contains('nk-ad-top') && !p.hasAttribute('data-nk-nohost') && !p.classList.contains('nk-ad-host')) p.classList.add('nk-ad-host');
       // 画面が出てくる動きが終わるのを待つ（見えた状態が0.6秒ほど続いたら入れる）
