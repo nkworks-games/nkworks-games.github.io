@@ -218,6 +218,9 @@ button{font:inherit;-webkit-tap-highlight-color:transparent}
 .bubble p{margin:0;font-size:15px;line-height:1.6;min-height:1.6em}
 .guess{max-width:380px;margin:0 auto 10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:18px;padding:12px;animation:fadeIn .35s}
 .guess h3{margin:0 0 8px;font-size:15.5px;line-height:1.5}
+/* アプリ内ブラウザ（Xなど）の下のバーにかくれないよう、下に余白を足し、ボタンは画面の真ん中までスクロールする */
+#s-match{padding-bottom:calc(max(160px, 35vh) + env(safe-area-inset-bottom))}
+.guess.done .g-bio{display:none}
 .g-bio{margin:0 0 10px;font-size:13.5px;line-height:1.6;color:#eeecff;text-align:left;background:rgba(0,0,0,.22);border-radius:12px;padding:8px 10px}
 .g-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .g-opts button{border:0;border-radius:14px;padding:11px 8px;font-size:14.5px;font-weight:800;background:#fff;color:var(--ink);cursor:pointer;line-height:1.3;transition:transform .1s}
@@ -2295,7 +2298,7 @@ function renderGuess() {
   const id = RES.top[0].id;
   $('g-q').textContent = t('guessQ'); $('g-bio').textContent = t('b_' + id);
   $('g-opts').innerHTML = GUESS.opts.map((o) => `<button type="button" data-id="${o}" class="${GUESS.done ? (o === id ? 'ok' : o === GUESS.pick ? 'ng' : '') : ''}"${GUESS.done ? ' disabled' : ''}>${t('n_' + o)}</button>`).join('');
-  $('g-skip').textContent = t('guessSkip'); $('g-skip').hidden = GUESS.done;
+  $('g-skip').textContent = t('guessSkip'); $('g-skip').hidden = GUESS.done; $('m-guess').classList.toggle('done', GUESS.done);
 }
 function pickGuess(pid) {
   if (!GUESS || GUESS.done || PAUSED || SCREEN !== 'match') return;
@@ -2306,7 +2309,7 @@ function pickGuess(pid) {
   const el = $('m-fig'); el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip');
   after(350, () => { el.innerHTML = iconSVG(id); });
   renderReveal(); BG.warp = 5;
-  after(CONFIG.REVEAL_BTN_MS, () => { $('btn-profile').classList.add('show'); $('btn-profile').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+  after(CONFIG.REVEAL_BTN_MS, () => { $('btn-profile').classList.add('show'); $('btn-profile').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
 }
 function renderReveal() {
   const id = RES.top[0].id, nm = t('n_' + id), lk = LIKES.find((l) => l.id === id);
