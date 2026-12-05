@@ -61,8 +61,9 @@ html:lang(ko) .bb,html:lang(en) .bb{word-break:keep-all}
 .bb.oops{background:#ffe7a3;color:#5a3d00}
 .bb.oops::after{border-top-color:#ffe7a3}
 .bb.pin::after{display:none}
-.bb.pl::before{content:'◀ ';opacity:.6}
-.bb.pr::before{content:'▶ ';opacity:.6}
+.bb.pl::before,.bb.pr::before{position:absolute;top:50%;transform:translateY(-50%);font-size:13px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.bb.pl::before{content:'◀';left:-16px}
+.bb.pr::before{content:'▶';right:-16px}
 #hud{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 44px);z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:5px}
 #hud[hidden]{display:none}
 .hrow{display:flex;align-items:center;gap:10px;background:rgba(16,20,26,.58);padding:5px 13px;border-radius:999px;font-size:13px;white-space:nowrap}
@@ -74,7 +75,7 @@ html:lang(ko) .bb,html:lang(en) .bb{word-break:keep-all}
 #pfill{display:block;height:100%;width:100%;border-radius:9px;background:linear-gradient(90deg,#86d6ff,#4fa8ff)}
 #pfill.low{background:linear-gradient(90deg,#ffb4a6,#ff5f4f)}
 #hTemp.hot{color:#ffb08a}
-#toast{position:fixed;left:50%;top:34%;z-index:30;pointer-events:none;font-size:clamp(22px,3.2vw + 8px,40px);font-weight:900;color:#fff;white-space:pre-line;text-align:center;width:max-content;max-width:92vw;line-height:1.25;text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 18px rgba(0,0,0,.45);opacity:0;transform:translate(-50%,-50%)}
+#toast{position:fixed;left:50%;top:58%;z-index:30;pointer-events:none;font-size:clamp(22px,3.2vw + 8px,40px);font-weight:900;color:#fff;white-space:pre-line;text-align:center;width:max-content;max-width:92vw;line-height:1.25;text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 18px rgba(0,0,0,.45);opacity:0;transform:translate(-50%,-50%)}
 #toast.show{animation:tp 1.25s ease-out forwards}
 #toast.nice{color:#ffe36b}#toast.big{font-size:clamp(26px,3.6vw + 10px,48px)}#toast.ok{color:#9be7ff}#toast.bad{color:#ff8b7a}#toast.info{font-size:clamp(16px,1.6vw + 8px,26px)}
 @keyframes tp{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}22%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
@@ -126,7 +127,7 @@ html:lang(ko) .bb,html:lang(en) .bb{word-break:keep-all}
 .reclist small.mine{color:#c27a00;font-weight:800}
 #tip{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 150px);transform:translateX(-50%);z-index:25;pointer-events:none;max-width:min(86vw,380px);padding:8px 14px;border-radius:14px;background:rgba(255,247,214,.96);color:#4a3600;font-size:13px;line-height:1.45;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3);opacity:0;transition:opacity .3s}
 #tip.show{opacity:1}
-@media (min-width:760px){#tip{left:16px;transform:none;top:calc(max(8px,env(safe-area-inset-top)) + 52px);text-align:left}}
+
 #tip b{display:block;font-size:15px}
 .bb.hold{box-shadow:0 0 0 3px #f0a020,0 3px 10px rgba(0,0,0,.3)}
 .nkw-guide{margin:8px 0 0;font-size:13px}
@@ -1632,7 +1633,7 @@ function buildBubbles() {
 }
 const _bp = new V3(), DOOR_ANCHOR = new V3(-3.1, 2.0, -3.55);
 function updateBubbles() {
-  const W = innerWidth, H = innerHeight;
+  const W = innerWidth, H = innerHeight, list = [];
   for (const P of POOL) {
     const b = BUB[P.idx];
     let txt = '', cls = 'bb';
@@ -1647,19 +1648,42 @@ function updateBubbles() {
       }
       else if (P.st === 'oops') { txt = t(P.line); cls += ' oops'; }
     }
-    if (!txt) { if (b.txt) { b.el.style.display = 'none'; b.txt = ''; } continue; }
+    if (!txt) { if (b.txt) { b.el.style.display = 'none'; b.txt = ''; b.cls = ''; } continue; }
     if (P.knock && P.st === 'prep') _bp.copy(DOOR_ANCHOR); else P.head.localToWorld(_bp.set(0, 0.36, 0));
     _bp.project(camera);
     let x = (_bp.x * 0.5 + 0.5) * W, y = (-_bp.y * 0.5 + 0.5) * H;
     if (_bp.z > 1) { x = W - x; y = H * 0.4; }
-    const bw = b.el.offsetWidth || 80, bh = b.el.offsetHeight || 30, top = 150;
-    const cx = clamp(x, bw / 2 + 6, W - bw / 2 - 6), cy = clamp(y, top + bh, H - 110);
-    if (cx !== x || cy !== y) cls += ' pin' + (cx > x ? ' pl' : cx < x ? ' pr' : '');
     if (b.txt !== txt) { b.el.textContent = txt; b.txt = txt; }
-    if (b.cls !== cls) { b.el.className = cls; b.cls = cls; }
     b.el.style.display = 'block';
-    b.el.style.transform = `translate(${cx - bw / 2}px, ${cy - bh - 8}px)`;
-    b.el.style.zIndex = String(100 - Math.round(P.root.position.distanceTo(camera.position) * 5));
+    list.push({ P, b, x, y, cls, pr: P.st === 'prep' ? 1 : 2, d: P.root.position.distanceTo(camera.position) });
+  }
+  // 重ならないように置く：話している人の吹き出しから順に置き、上の表示（発言・存在感）や紹介カード、自分の吹き出しもよける
+  const obs = [];
+  for (const id of ['hud', 'tip', 'meb', 'hint']) {
+    const el = $(id); if (!el.offsetWidth || (id === 'tip' && el.className !== 'show') || (id === 'hint' && !el.className)) continue;
+    const r = el.getBoundingClientRect(); obs.push({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+  }
+  list.sort((a, c) => c.pr - a.pr || a.d - c.d);
+  const placed = [];
+  for (const it of list) {
+    const { b } = it; let cls = it.cls;
+    if (b.cls !== cls) { b.el.className = cls; b.cls = cls; }
+    const bw = b.el.offsetWidth || 80, bh = (b.el.offsetHeight || 30) + 8;   // +8 はしっぽの分
+    const cx = clamp(it.x, bw / 2 + 20, W - bw / 2 - 20);   // はしに寄せた時は、外側に矢印が出る
+    const want = clamp(it.y - bh, 6, H - 60 - bh);
+    const all = obs.concat(placed), maxT = H - 50 - bh;
+    const free = (tp) => !all.some((q) => cx - bw / 2 < q.r + 4 && cx + bw / 2 > q.l - 4 && tp < q.b + 4 && tp + bh > q.t - 4);
+    let top = want;
+    if (!free(want)) {   // ぶつかる時は、ほかの物のすぐ上かすぐ下のうち、元の位置にいちばん近い空いている所へ
+      const c = [6, maxT]; for (const q of all) c.push(q.t - bh - 4, q.b + 4);
+      const ok = c.filter((tp) => tp >= 6 && tp <= maxT && free(tp)).sort((p1, p2) => Math.abs(p1 - want) - Math.abs(p2 - want));
+      if (ok.length) top = ok[0];
+    }
+    placed.push({ l: cx - bw / 2, t: top, r: cx + bw / 2, b: top + bh });
+    if (cx !== it.x || Math.abs(top - want) > 24) cls += ' pin' + (cx > it.x ? ' pl' : cx < it.x ? ' pr' : '');
+    if (b.cls !== cls) { b.el.className = cls; b.cls = cls; }
+    b.el.style.transform = `translate(${cx - bw / 2}px, ${top}px)`;
+    b.el.style.zIndex = String(100 - Math.round(it.d * 5));
   }
   // 自分の吹き出し
   const me = $('meb');
@@ -1703,7 +1727,8 @@ function updateHUD() {
     }
   }
   setText('hint', h); const hEl = $('hint'); if (hEl.dataset.c !== hc) { hEl.className = hc; hEl.dataset.c = hc; }
-  $('tip').className = play && G.time < G.tipUntil ? 'show' : '';
+  const tip = $('tip'); tip.className = play && G.time < G.tipUntil ? 'show' : '';
+  if (tip.className) tip.style.top = ($('hud').getBoundingClientRect().bottom + 8) + 'px';
 }
 function showTip(q) {   // クセのある人が入ってきた時の紹介
   $('tipN').textContent = t('q' + q); $('tipT').textContent = t('q' + q + 'T'); G.tipQ = q; G.tipUntil = G.time + 6;
@@ -1909,7 +1934,7 @@ function tick(dt) {
   if (GAME_STATE === 'play' && dt > 0) step(dt);
   G.time += dt;
   for (const P of POOL) if (P.active) updatePerson(P, dt, G.time);
-  updateMe(dt, G.time); updateEnv(dt); updateCamera(dt, G.time); updateBubbles(); updateHUD(); auFrame();
+  updateMe(dt, G.time); updateEnv(dt); updateCamera(dt, G.time); updateHUD(); updateBubbles(); auFrame();
 }
 
 // ===== [SEC:BOOT] =====
