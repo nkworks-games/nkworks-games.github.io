@@ -271,6 +271,12 @@ const CONFIG = {
   FOLLOW_MAX: 2,          // 自分が発言したあと、続けて話す人の最大数（人数と熱気で増える）
   REACT_RATE: 0.35,       // 自分の発言に「なるほど」などの反応をはさむ割合（残りはすぐ台本の続き）
   STREAK_MAX: 3,          // すき間なしで続けて話せるのは何人まで（これを超えると必ずすき間ができる）
+  CHAOS: [0.5, 1.0],      // 後半の大混乱：熱さ(0〜1)がいくつから始まって、いくつで最大になるか（0.5＝60秒）
+  CROSS_MAX: 4,           // 大混乱の時、同時に話す（＋話し出す）最大人数（延長の後半でさらに+1）
+  CROSS_RATE: 0.95,       // 大混乱の時、話の途中でだれかが口をはさむ確率（1回の発言あたり）
+  BURST: 10,              // 大混乱の時、すき間なしで続けて話せる人数（STREAK_MAX からここまで増える）
+  GAP_CHAOS: [0.26, 0.4], // 大混乱の時の「針の穴」＝だれも話さない時間（秒）
+  YAJI_DUR: [0.55, 0.85], // 短いヤジの長さ（秒）
   HINTS: 2,               // 最初の何回まで「今！タップ」を出すか
   GRACE_TIME: 12,         // 始まってこの秒数までの最初のかぶりはノーカウント
   WALK_SPEED: 2.1,        // 入ってきた人の歩く速さ（m/秒）
@@ -319,6 +325,7 @@ const I18N = {
         m0: '私は「{x}」に一票です。', m1: '「{x}」がいいと思います。', m2: 'ちょっといいですか。「{x}」はどうでしょう。', m3: 'やっぱり「{x}」ですよ。',
         r0: 'なるほど、「{x}」か。', r1: 'たしかに「{x}」もありですね。', r2: 'おっ、「{x}」いいですね。', r3: 'えっ、「{x}」はちょっと……', r4: '「{x}」ねえ……うーん。', r5: 'それ、さっきも聞きましたよ。', mAgree: '賛成です！',
         h0: 'いや、それは違うと思います！', h1: 'ちょっと待ってください！', h2: '数字で考えましょう、数字で！', h3: 'それ、前回も同じこと言ってましたよね？',
+        y0: 'いやいやいや！', y1: 'それは無理です！', y2: '待って待って！', y3: 'だからですね！', y4: '予算は!?', y5: '前例がないです！', y6: 'そうそう！', y7: '聞いてます!?', y8: '結論は!?', y9: 'いったん整理しましょう！',
         h4: 'いやいやいや、絶対こっちですって！', h5: '話がずれてませんか！', h6: '部長はどう思われますか！', h7: 'それは現場を知らない意見ですよ！',
         meOops: 'あっ……すみません。', o0: 'あ、どうぞどうぞ……', o1: '……あ、いえ、お先にどうぞ。',
         cont: 'で、', t0: 'あと、もうひとつだけいいですか。', t1: '……まあ、要するにそういうことです。', t2: 'いや、ほんとに大事なことなんで。',
@@ -381,6 +388,7 @@ const I18N = {
         m0: 'I vote for "{x}".', m1: 'I think "{x}" is the way to go.', m2: 'Quick thought: what about "{x}"?', m3: 'Honestly, "{x}" is the one.',
         r0: 'Hmm, "{x}", huh.', r1: 'Yeah, "{x}" could work.', r2: 'Oh, I like "{x}".', r3: 'Hmm, I\'m not sure about "{x}"…', r4: '"{x}"… hmm.', r5: 'You already said that.', mAgree: 'Agreed!',
         h0: 'No, I don\'t think that\'s right!', h1: 'Hold on a second!', h2: 'Let\'s look at the numbers!', h3: 'Didn\'t you say that last time too?',
+        y0: 'No no no!', y1: 'That won\'t work!', y2: 'Wait, wait!', y3: 'Like I said!', y4: 'What about budget?!', y5: 'There\'s no precedent!', y6: 'Exactly!', y7: 'Are you even listening?!', y8: 'So what\'s the call?!', y9: 'Let\'s regroup!',
         h4: 'No no no, it\'s this one, trust me!', h5: 'Aren\'t we getting off topic?!', h6: 'Boss, what do YOU think?!', h7: 'You clearly don\'t know how it works on the ground!',
         meOops: 'Oh… sorry.', o0: 'Oh, go ahead, go ahead…', o1: '…No, no, after you.',
         cont: ' And,', t0: 'Also, one more thing.', t1: '…Anyway, that\'s my point.', t2: 'No, really, this matters.',
@@ -443,6 +451,7 @@ const I18N = {
         m0: '저는 「{x}」에 한 표요.', m1: '「{x}」 쪽이 좋다고 생각해요.', m2: '잠깐 괜찮을까요? 「{x}」 어때요?', m3: '역시 「{x}」 쪽이 좋아요.',
         r0: '그렇군요, 「{x}」 말이죠.', r1: '확실히 「{x}」도 괜찮네요.', r2: '오, 「{x}」 좋네요.', r3: '음, 「{x}」 쪽은 좀……', r4: '「{x}」… 음.', r5: '그거 아까도 들었어요.', mAgree: '찬성이에요!',
         h0: '아니, 그건 아닌 것 같아요!', h1: '잠깐만요!', h2: '숫자로 생각합시다, 숫자로!', h3: '그거 지난번에도 똑같이 말했잖아요?',
+        y0: '아니아니아니!', y1: '그건 무리예요!', y2: '잠깐만요, 잠깐!', y3: '그러니까요!', y4: '예산은요?!', y5: '전례가 없어요!', y6: '맞아요 맞아!', y7: '듣고 계세요?!', y8: '결론은요?!', y9: '일단 정리해요!',
         h4: '아니아니, 무조건 이쪽이라니까요!', h5: '얘기가 산으로 가지 않아요?!', h6: '부장님은 어떻게 생각하세요?!', h7: '그건 현장을 모르는 의견이에요!',
         meOops: '앗… 죄송해요.', o0: '아, 먼저 하세요, 하세요…', o1: '……아, 아니에요, 먼저 하세요.',
         cont: ' 그리고,', t0: '하나만 더 말해도 될까요.', t1: '……뭐, 요컨대 그런 거예요.', t2: '아니, 진짜 중요한 거라서요.',
@@ -505,6 +514,7 @@ const I18N = {
         m0: '我投「{x}」一票。', m1: '我觉得「{x}」不错。', m2: '打扰一下，「{x}」怎么样？', m3: '还是「{x}」好。',
         r0: '原来如此，「{x}」啊。', r1: '确实，「{x}」也可以。', r2: '哦，「{x}」不错嘛。', r3: '嗯，「{x}」有点……', r4: '「{x}」啊……嗯。', r5: '这个刚才听过了。', mAgree: '赞成！',
         h0: '不对，我觉得不是这样！', h1: '等一下！', h2: '用数据说话，数据！', h3: '这话你上次不也说过吗？',
+        y0: '不不不！', y1: '那不可能！', y2: '等等，等等！', y3: '我就说嘛！', y4: '预算呢？！', y5: '没有先例啊！', y6: '对对对！', y7: '你在听吗？！', y8: '结论呢？！', y9: '先理一理吧！',
         h4: '不不不，绝对是这个！', h5: '话题是不是跑偏了！', h6: '部长您怎么看！', h7: '这是不了解一线的意见！',
         meOops: '啊……不好意思。', o0: '啊，您先请，您先请……', o1: '……啊不，您先说。',
         cont: '然后，', t0: '还有，我再说一点。', t1: '……总之，就是这个意思。', t2: '不是，这真的很重要。',
@@ -739,7 +749,7 @@ const SFX = {
 function auFrame() {
   if (!AU.on) return; const now = AU.ctx.currentTime;
   const playing = GAME_STATE === 'play' && !PAUSED && G.ending <= 0;
-  const v = playing ? Math.min(0.12, 0.006 * G.present.length + 0.06 * G.d) * (G.freeze > 0 ? 0.25 : 1) : 0;
+  const v = playing ? Math.min(0.04, 0.002 * G.present.length + 0.02 * G.d) * (G.freeze > 0 ? 0.25 : 1) : 0;   // ざわざわは控えめ（話し声が聞こえるように）
   AU.murG.gain.setTargetAtTime(v, now, 0.3);
 }
 
@@ -1223,6 +1233,7 @@ function updateMe(dt, time) {
 
 // ===== [SEC:MEETING] =====（だれがいつ話すかを決める。ゲームの中心）
 const HOT = ['h0', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7'];
+const YAJI = ['y0', 'y1', 'y2', 'y3', 'y4', 'y5', 'y6', 'y7', 'y8', 'y9'];
 const REACT = ['r0', 'r1', 'r2', 'r3', 'r4', 'r5'], JOIN = ['j0', 'j1'], MINE = ['m0', 'm1', 'm2', 'm3'], OOPS = ['o0', 'o1'], TAILS = ['t0', 't1', 't2'];
 const G = {
   t: 0, d: 0, time: 0, score: 0, lives: CONFIG.LIVES, pres: 1, freeze: 0, ending: 0, cause: '',
@@ -1242,10 +1253,16 @@ function writeSave() { try { localStorage.setItem('nkw_hitokoto_save', JSON.stri
 const jobOf = (n) => { let r = 0; CONFIG.JOBS.forEach((v, i) => { if (n >= v) r = i; }); return r; };
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const overtime = () => clamp((G.t - CONFIG.HEAT_TIME) / CONFIG.OVERTIME, 0, 1);
+const chaos = () => smooth(CONFIG.CHAOS[0], CONFIG.CHAOS[1], G.d);   // 後半の大混乱（0〜1）
+const busyN = () => G.present.filter((p) => p.st === 'talk' || (p.st === 'prep' && !p.fake)).length;
+const crossMax = () => 2 + Math.round(chaos() * (CONFIG.CROSS_MAX - 2)) + (overtime() > 0.5 ? 1 : 0);
+const burstMax = () => Math.round(lerp(CONFIG.STREAK_MAX, CONFIG.BURST, chaos()) + 2 * overtime());
+const hush = () => G.openUntil > G.t || G.present.some((p) => (p.call || p.ask) && (p.st === 'prep' || p.st === 'talk'));   // 部長の指名・「ほかに意見は？」の間は口をはさまない
 const gapRoll = () => {
   const d = G.d; let g = rr(lerp(CONFIG.GAP_CALM[0], CONFIG.GAP_HOT[0], d), lerp(CONFIG.GAP_CALM[1], CONFIG.GAP_HOT[1], d));
   g *= lerp(1, 0.85, (G.present.length - CONFIG.START_PEOPLE) / (CONFIG.MAX_PEOPLE - CONFIG.START_PEOPLE));   // 人が多いほど少し短い
   g *= 1 - 0.25 * overtime();
+  g = lerp(g, rr(CONFIG.GAP_CHAOS[0], CONFIG.GAP_CHAOS[1]), chaos());   // 大混乱では、すき間は針の穴くらい
   if (G.firstGap) { G.firstGap = false; g = 1.8; }
   return g;
 };
@@ -1263,7 +1280,11 @@ function chooseSpeaker(ex, noBoss, prefer) {
 }
 function pickHot() {
   const list = HOT.filter((k) => !G.recent.includes(k)), key = pick(list.length ? list : HOT);
-  G.recent.push(key); if (G.recent.length > 4) G.recent.shift(); return key;
+  G.recent.push(key); if (G.recent.length > 5) G.recent.shift(); return key;
+}
+function pickYaji() {
+  const list = YAJI.filter((k) => !G.recent.includes(k)), key = pick(list.length ? list : YAJI);
+  G.recent.push(key); if (G.recent.length > 5) G.recent.shift(); return key;
 }
 // ----- 台本（議題ごと：部長が始める → 案A → 案B → 心配 → 部長「ほかに意見は？」 → 答え → 部長が決める）
 const topicName = (id) => t('tp' + id);
@@ -1313,13 +1334,13 @@ function topicDecided(x) {
 }
 function startPrep(P, o = {}) {
   let key = o.line, hot = false;
-  if (!key) { key = pickHot(); hot = true; }
+  if (!key) { key = o.yaji ? pickYaji() : pickHot(); hot = true; }
   Object.assign(P, { st: 'prep', stT: 0, fake: !!o.fake, knock: !!o.knock, call: !!o.call, ask: !!o.ask, decide: !!o.decide, vote: o.vote ?? -1, line: key, hot, v: o.v || null, hold: null, item: o.item || null });
   if (o.script && G.d > 0.5 && Math.random() < G.d * 0.8) P.hot = true;   // 熱くなると台本のセリフも語気が強くなる
   P.stDur = o.knock ? 0.8 : prepDur(P);
   P.talkDur = key === 'introT' ? 2.4 : key === 'openT' ? 1.7 : key === 'ask' ? 1.0 : key === 'decide' ? 1.4 : key === 'call' ? 1.5 : key === 'giveup' ? 1.0
-    : JOIN.includes(key) ? 1.2 : REACT.includes(key) ? 1.0 : hot ? rr(0.8, 1.2) : talkDur();
-  P.standTalk = P.hot && G.d > 0.45 && P.mv === 'seated' && Math.random() < 0.35;
+    : JOIN.includes(key) ? 1.2 : REACT.includes(key) ? 1.0 : YAJI.includes(key) ? rr(CONFIG.YAJI_DUR[0], CONFIG.YAJI_DUR[1]) : hot ? rr(0.8, 1.2) : talkDur();
+  P.standTalk = P.hot && G.d > 0.45 && P.mv === 'seated' && Math.random() < 0.35 + 0.4 * chaos();   // 大混乱では立ち上がって言う人が増える
   if (P.standTalk) P.stDur += 0.2;
   P.talkLook = Math.random() < 0.3 ? 'me' : Math.random() < 0.5 ? 'boss' : 'any';
   if (o.knock) SFX.knock(); else { SFX.inhale(panOf(P), P.stDur); if (P.def.q === 'quick') SFX.tap(panOf(P)); }
@@ -1332,8 +1353,9 @@ function startTalk(P) {
     P.stDur += P.hold.dur + P.hold.tailDur;
   }
   P.chainLead = lerp(CONFIG.PREP[0], CONFIG.PREP[1], G.d) * rr(0.55, 1.35);
-  const cut = lerp(CONFIG.CUTIN[0], CONFIG.CUTIN[1], G.d) + (hasQ('quick') ? 0.1 : 0);
-  P.cutAt = P !== BOSS() && Math.random() < cut ? P.stDur * rr(0.3, 0.6) : -1;
+  const ch = chaos(), cut = Math.min(0.95, lerp(CONFIG.CUTIN[0], CONFIG.CUTIN[1], G.d) + (hasQ('quick') ? 0.1 : 0) + ch * CONFIG.CROSS_RATE);
+  P.cutAt = P !== BOSS() && Math.random() < cut ? P.stDur * rr(lerp(0.3, 0.12, ch), lerp(0.6, 0.4, ch)) : -1;   // 大混乱では早めにかぶせてくる
+  P.cut2 = P.cutAt > 0 && Math.random() < ch * 0.8 ? P.stDur * rr(0.62, 0.85) : -1;   // 大混乱では2人目も口をはさむ
   G.lastSpeaker = P;
   if (P.vote >= 0) { G.votes[P.vote]++; drawSlide(); }
   if (P.mv === 'out') {
@@ -1344,10 +1366,18 @@ function startTalk(P) {
 }
 function endTalk(P) {
   P.st = 'idle';
-  if (P.ask) { P.ask = false; G.openUntil = G.t + CONFIG.ASK_WAIT; G.openKind = 'ask'; }
-  if (P.call) { P.call = false; G.openUntil = G.t + CONFIG.CALL_WAIT; G.openKind = 'call'; SFX.call(); }
+  const rest = () => Math.max(0, ...G.present.filter((q) => q !== P && q.st === 'talk').map((q) => q.stDur - q.stT));   // まだ話している人が終わってから待つ
+  if (P.ask) { P.ask = false; G.openUntil = G.t + rest() + lerp(CONFIG.ASK_WAIT, 0.4, chaos()); G.openKind = 'ask'; }   // 大混乱では「ほかに意見は？」のあとも一瞬だけ
+  if (P.call) { P.call = false; G.openUntil = G.t + rest() + CONFIG.CALL_WAIT * lerp(1, 0.75, chaos()); G.openKind = 'call'; SFX.call(); }
   if (P.decide) { P.decide = false; topicDecided(P.v.x); G.openNext = G.t + 0.6; }   // 少し間をおいて部長が次の議題へ
   if (P.callNext) { P.callNext = false; G.lastCall = G.t; startPrep(P, { line: 'call', call: true }); }
+}
+function crossIn(P) {   // 話の途中でだれかが口をはさむ（大混乱では短いヤジがどんどん重なる）
+  const ch = chaos();
+  if (G.me.st === 'talk' || G.streak >= burstMax() || hush()) return;
+  if (ch > 0 ? busyN() >= crossMax() : G.present.some((q) => q !== P && q.st === 'prep')) return;
+  const Q = chooseSpeaker(P, true, 'quick'); if (!Q) return;
+  startPrep(Q, { yaji: Math.random() < ch * 0.8 }); Q.stDur *= lerp(1, 0.75, ch);   // 口をはさむ人は予兆も短い
 }
 function spawnJoiner() {
   const P = POOL.find((p) => !p.active); if (!P) { G.joinQ = 0; return; }
@@ -1385,7 +1415,7 @@ function success() {
   G.pop = 1; drawSlide();
   toast((nice ? t('niceGap') : t('nice')) + (G.combo >= 2 ? ' ×' + G.combo : ''), nice ? 'nice' : 'ok', 2); nice ? SFX.nice() : SFX.ok(); SFX.oo();
   G.lookMeUntil = G.t + 1.0; G.streak = 0;
-  if (!G.me.v) { G.follow = 0; return; }   // 決まったあとの「賛成です！」には反応なし（次の議題へ）
+  if (!G.me.v) { G.follow = 0; G.openNext = 0; if (canSpeak(BOSS())) takeNext(); return; }   // 決まったあとの「賛成です！」→ 部長がすぐ次の議題へ
   // 自分の一言のあと、すぐ台本の続き（＝返事）が始まる。ときどき「なるほど」などの反応をはさむ。熱くなると続けて話す人が増える
   const more = (G.present.length - CONFIG.START_PEOPLE) / (CONFIG.MAX_PEOPLE - CONFIG.START_PEOPLE);
   G.follow = Math.random() < more * 0.3 || Math.random() < G.d * 0.4 ? 1 : 0;
@@ -1439,7 +1469,7 @@ function step(dt) {
   if (G.me.cool > 0) G.me.cool -= dt;
   // 自分の発言
   if (G.me.st === 'talk') {
-    G.me.t += dt; voice(G.me, dt, 168, 0.06, 0);
+    G.me.t += dt; voice(G.me, dt, 168, 0.3, 0);
     const tk = G.present.find((p) => p.st === 'talk'); if (tk) { overlap(tk); return; }
     if (G.me.t >= CONFIG.SPEAK_DUR) success();
   }
@@ -1451,47 +1481,48 @@ function step(dt) {
     } else if (P.st === 'talk') {
       P.stT += dt;
       const dist = P.root.position.distanceTo(camera.position);
-      if (!holding(P)) voice(P, dt, P.def.pitch * (1 + 0.15 * G.d * (P.hot ? 1 : 0.4)), 0.055 / (1 + 0.12 * dist), panOf(P));
+      if (!holding(P)) voice(P, dt, P.def.pitch * (1 + 0.15 * G.d * (P.hot ? 1 : 0.4)), 0.36 / (1 + 0.12 * dist), panOf(P));   // 話し声がざわざわに埋もれない大きさ
       const noPrep = !G.present.some((q) => q !== P && q.st === 'prep');
       if (!P.chainChecked && P.stDur - P.stT <= P.chainLead) {   // 話し終わる前に、次の人が話す準備を始める
         P.chainChecked = true;
-        const forced = G.follow > 0, ok = noPrep && G.me.st !== 'talk' && !P.ask && !P.call;
+        const ch = chaos(), room = ch > 0 ? busyN() < crossMax() && !hush() : noPrep;   // 大混乱では、だれかが話し出しそうでも次の人がかぶせてくる
+        const forced = G.follow > 0, ok = room && G.me.st !== 'talk' && !P.ask && !P.call;
         if (ok && callReady()) {   // 存在感がうすいと、部長が話をふってくれる
           G.lastCall = G.t; G.follow = 0;
           if (P !== BOSS() && canSpeak(BOSS())) startPrep(BOSS(), { line: 'call', call: true }); else if (P === BOSS()) P.callNext = true;
-        } else if (ok && (forced || (G.streak < CONFIG.STREAK_MAX && Math.random() < lerp(CONFIG.CHAIN[0], CONFIG.CHAIN[1], G.d) + 0.15 * overtime()))) {
-          if (!forced && Math.random() < smooth(0.3, 0.9, G.d) * 0.35) { const Q = chooseSpeaker(P, true, 'quick'); if (Q) startPrep(Q); }   // 熱くなるとヤジが入る
+        } else if (ok && (forced || (G.streak < burstMax() && Math.random() < lerp(CONFIG.CHAIN[0], CONFIG.CHAIN[1], G.d) + 0.15 * overtime() + 0.45 * ch))) {
+          if (!forced && Math.random() < smooth(0.3, 0.9, G.d) * 0.35) { const Q = chooseSpeaker(P, true, 'quick'); if (Q) startPrep(Q, { yaji: Math.random() < ch }); }   // 熱くなるとヤジが入る
           else if (takeNext(P) && forced) G.follow--;
         }
       }
-      if (P.cutAt > 0 && P.stT >= P.cutAt) {   // 途中で割り込む人（せっかち課長が多い）
-        P.cutAt = -1;
-        if (noPrep && G.me.st !== 'talk' && G.streak < CONFIG.STREAK_MAX) { const Q = chooseSpeaker(P, true, 'quick'); if (Q) startPrep(Q); }
-      }
+      if (P.cutAt > 0 && P.stT >= P.cutAt) { P.cutAt = -1; crossIn(P); }   // 途中で割り込む人（せっかち課長が多い）
+      if (P.cut2 > 0 && P.stT >= P.cut2) { P.cut2 = -1; crossIn(P); }
       if (P.stT >= P.stDur) endTalk(P);
     }
     if (G.freeze > 0) return;
   }
   // 決まったら、部長が次の議題を始める
-  if (G.openNext > 0 && G.t >= G.openNext && G.me.st !== 'talk' && canSpeak(BOSS()) && !G.present.some((p) => p.st === 'prep')) { G.openNext = 0; takeNext(); }
+  const quiet = !G.present.some((p) => p.st !== 'idle');   // だれも話していない時は、すき間の管理（下）にまかせる＝針の穴をつぶさない
+  if (G.openNext > 0 && G.t >= G.openNext && !quiet && G.me.st !== 'talk' && canSpeak(BOSS()) && !G.present.some((p) => p.st === 'prep')) { G.openNext = 0; takeNext(); }
   // 遅れてきた人（ノックが合図。自分が話している時やチャンスの時は待つ）
-  if (G.joinQ > 0 && G.me.st !== 'talk' && G.follow <= 0 && !G.introPending && G.openUntil <= G.t && !G.present.some((p) => p.st === 'prep' || p.mv === 'walk' || p.mv === 'out' || p.mv === 'sitting')) spawnJoiner();
+  const canJoin = () => G.joinQ > 0 && G.me.st !== 'talk' && G.follow <= 0 && !G.introPending && G.openUntil <= G.t && !G.openKind && !G.present.some((p) => p.st === 'prep' || p.mv === 'walk' || p.mv === 'out' || p.mv === 'sitting');
+  if (!quiet && canJoin()) spawnJoiner();   // だれかが話している最中にノック（だれも話していない時は、すき間が終わってから）
   // だれも話していない「すき間」の管理
   const free = !G.present.some((p) => p.st !== 'idle') && G.me.st === 'idle';
   if (free) {
     if (!G.wasFree) {
       G.wasFree = true; G.freeAt = G.t; G.streak = 0;
       if (G.openUntil > G.t) { G.gapTarget = G.openUntil - G.t; G.fakeAt = -1; }
-      else { G.gapTarget = G.introPending ? 0.4 : gapRoll(); G.fakeAt = G.fakeOk && Math.random() < lerp(CONFIG.FAKE[0], CONFIG.FAKE[1], G.d) + (hasQ('shy') ? 0.3 : 0) ? G.gapTarget * rr(0.15, 0.6) : -1; }
+      else { G.gapTarget = G.introPending ? 0.4 : G.decided >= 0 ? Math.min(gapRoll(), 0.6) : gapRoll(); G.fakeAt = G.fakeOk && Math.random() < (lerp(CONFIG.FAKE[0], CONFIG.FAKE[1], G.d) + (hasQ('shy') ? 0.3 : 0)) * (1 - 0.75 * chaos()) ? G.gapTarget * rr(0.15, 0.6) : -1; }
     }
     const s = G.t - G.freeAt;
     if (G.fakeAt >= 0 && s >= G.fakeAt) {   // フェイント（新人が多い）
       G.fakeAt = -1; G.fakeOk = false; const sh = hasQ('shy'), Q = sh && Math.random() < 0.65 ? sh : chooseSpeaker(null, true); if (Q) startPrep(Q, { fake: true });
-    } else if (s >= G.gapTarget) nextSpeech();
+    } else if (s >= G.gapTarget) { G.openNext = 0; if (canJoin()) spawnJoiner(); else nextSpeech(); }   // すき間が終わったら、次の人（遅れてきた人はここでノック）
   } else G.wasFree = false;
   // 存在感
   if (G.me.st !== 'talk' && !G.introPending && G.t > 1) {
-    G.pres -= lerp(CONFIG.DRAIN[0], CONFIG.DRAIN[1], G.d) * (1 + 0.6 * overtime()) * dt;   // 長引くほど、さらに厳しく
+    G.pres -= lerp(CONFIG.DRAIN[0], CONFIG.DRAIN[1], G.d) * (1 + 0.6 * overtime()) * lerp(1, 0.8, chaos()) * dt;   // 長引くほど、さらに厳しく（大混乱はすき間が少ないので少しゆるめる）
     if (G.pres < 0.3 && !G.presWarn) { G.presWarn = true; toast(t('presLow'), 'bad', 2); }
     if (G.pres > 0.5) G.presWarn = false;
     if (G.pres <= 0) { G.pres = 0; gameOver('air'); }
@@ -1501,7 +1532,7 @@ function step(dt) {
 // ===== [SEC:ACTORS] =====（人の動き：歩く・座る・立つ・話す身ぶり）
 function activate(P, seat, seated) {
   P.active = true; P.root.visible = true; P.armG.visible = true; P.seat = seat;
-  Object.assign(P, { st: 'idle', stT: 0, fake: false, knock: false, call: false, callNext: false, standTalk: false, lean: 0.04, nod: 0, nodT: rr(2, 6), walkPh: 0, idleLook: null, idleT: 0, vt: 0, cutAt: -1 });
+  Object.assign(P, { st: 'idle', stT: 0, fake: false, knock: false, call: false, callNext: false, standTalk: false, lean: 0.04, nod: 0, nodT: rr(2, 6), walkPh: 0, idleLook: null, idleT: 0, vt: 0, cutAt: -1, cut2: -1 });
   if (seated) {
     P.mv = seat.stand ? 'standing' : 'seated'; P.sitAmt = seat.stand ? 0 : 1;
     P.root.position.set(seat.x, 0, seat.z); P.root.rotation.y = seat.rot;
@@ -1520,7 +1551,8 @@ function lookTarget(P, out) {
     if (o && o !== P && o.active) return o.head.localToWorld(out.set(0, 0.1, 0));
     return out.copy(camera.position);
   }
-  const sp = G.present.find((p) => p !== P && p.st === 'talk') || G.present.find((p) => p !== P && p.st === 'prep');
+  const tk = G.present.filter((p) => p !== P && p.st === 'talk');   // 何人も話している時は、人によって見る相手がばらばら
+  const sp = tk[(P.idx + Math.floor(G.time * 0.7 + P.idx * 0.37)) % (tk.length || 1)] || G.present.find((p) => p !== P && p.st === 'prep');
   if (sp) return sp.head.localToWorld(out.set(0, 0.1, 0));
   if (!P.idleLook || G.time > P.idleT) {
     P.idleT = G.time + rr(2, 5);
@@ -1611,6 +1643,11 @@ function updatePerson(P, dt, time) {
     if (P.hot) P.upper.localToWorld(P.handL.set(0.24 - Math.sin(ph * 0.9 + 1) * 0.06, 0.34 + Math.sin(ph * 1.1 + 2) * 0.08, 0.34));
     else if (onTable) P.root.localToWorld(P.handL.set(0.17, TABLE.y + 0.035, s.reach + 0.07));
     else P.upper.localToWorld(P.handL.set(0.15, 0.16, 0.26));
+  } else if (P.st === 'idle' && chaos() > 0.35 && P !== BOSS() && P.idx % 4 === 2 && (onTable || P.mv === 'standing')) {   // 大混乱：頭をかかえる人
+    const w = Math.sin(time * 2 + P.idx) * 0.015;
+    P.upper.localToWorld(P.handR.set(-0.13, 0.6 + w, 0.06)); P.upper.localToWorld(P.handL.set(0.13, 0.6 - w, 0.06));
+  } else if (P.st === 'idle' && chaos() > 0.35 && P !== BOSS() && P.idx % 4 === 0 && (onTable || P.mv === 'standing')) {   // 大混乱：腕を組む人
+    P.upper.localToWorld(P.handR.set(0.09, 0.3, 0.2)); P.upper.localToWorld(P.handL.set(-0.09, 0.28, 0.22));
   } else if (onTable) {
     const ty = Math.max(0, Math.sin(time * 9 + P.idx * 3)) * (P.idx % 3 === 0 ? 0.012 : 0);   // ノートPCをたたく人
     P.root.localToWorld(P.handR.set(-0.17, TABLE.y + 0.035 + ty, s.reach + 0.07));
