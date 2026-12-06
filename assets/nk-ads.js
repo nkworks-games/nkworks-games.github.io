@@ -2,13 +2,14 @@
  * 使い方：広告を出したい場所に <div class="nk-ad" data-nk-ad></div> を置き、
  *         ページの最後で <script src="/assets/nk-ads.js" defer></script> を読み込む。
  * ・nkworks-games.com で開いた時だけ広告を読み込む（ほかの場所では枠ごと出さない）
+ * ・開いた直後のタイトル画面には出さない。1回遊んで結果画面まで来たら、結果画面に出す。
+ *   そのあとタイトル画面に戻った時は、タイトル画面にも出す（ページを開き直すと、また最初から）
  * ・枠が画面に見えた時に1回だけ広告を入れる（見えていない枠に入れると広告が出ないため）
  * ・広告が来なかった時（unfilled）は枠をたたむ
  * ・確認用：URL に ?nkadtest を付けると、どこで開いても灰色の仮の枠を出す
  * ・トップなどスクロールするページで画面の下に出しっぱなしにする枠は data-nk-ad="sticky" にする
  *   （ページの下に余白をあけるので、下の方のボタンもスクロールすれば押せる。隠れる判定はしない）
- * ・結果画面の枠は data-nk-ad="result" にする。読み込みのタグに data-published="2026-11-30"（サイトの公開日）を
- *   付けると、結果画面の広告は公開日の7日後から出る（タイトル画面の広告は公開日から出る）
+ * ・結果画面の枠は data-nk-ad="result" にする（新作も公開日から出す。data-published は今は使っていない）
  */
 (function () {
   'use strict';
@@ -17,11 +18,7 @@
   var LIVE = /(^|\.)nkworks-games\.com$/.test(location.hostname);
   var TEST = !LIVE && /[?&]nkadtest\b/.test(location.search);
   if (window.__nkAds) return; window.__nkAds = true;
-  var me = document.currentScript;
-  var PUB = me && me.getAttribute('data-published');
-  // 結果画面の広告：公開日（日本時間）の7日後から
-  // data-result-ads="now" を付けた作品は、7日を待たずに結果画面にも出す（話題になっている時など）
-  var RESULT_OK = !PUB || Date.now() >= Date.parse(PUB + 'T00:00:00+09:00') + 7 * 864e5 || (me && me.getAttribute('data-result-ads') === 'now') || /[?&]nkadresult\b/.test(location.search);
+  var played = false;   // 結果画面を1回でも見たか（見るまではタイトル画面に広告を出さない）
 
   var css = document.createElement('style');
   css.textContent =
@@ -34,6 +31,7 @@
       '.nk-ad.nk-ad-top{top:calc(max(8px,env(safe-area-inset-top)) + var(--nk-ad-top,0px));bottom:auto}' +
       '.nk-ad ins{display:inline-block;width:320px;height:50px}' +
       // 押せるのは画面に見えている間だけ（透明にして隠した画面の広告が、遊んでいる時のタップを横取りしないように）
+      '.nk-ad{pointer-events:none}' +
       '.nk-ad.nk-ad-live{pointer-events:auto}' +
       '.nk-ad.nk-ad-empty,.nk-ad.nk-ad-skip{display:none}' +
       '.nk-ad-test{width:320px;height:50px;background:#8a8a8a;color:#fff;font:700 13px/50px sans-serif;text-align:center;opacity:.85}'
@@ -118,14 +116,13 @@
     for (var j = 0; j < done.length; j++) done[j].classList.toggle('nk-ad-live', !done[j].classList.contains('nk-ad-skip') && visible(done[j]));
     var list = document.querySelectorAll('[data-nk-ad]:not([data-nk-done])');
     for (var i = 0; i < list.length; i++) {
-      if (!RESULT_OK && list[i].getAttribute('data-nk-ad') === 'result') {   // 公開から1週間は結果画面に出さない
-        list[i].setAttribute('data-nk-done', '1'); list[i].classList.add('nk-ad-skip'); continue;
-      }
       var p = list[i].parentElement;
       if (p && !list[i].classList.contains('nk-ad-top') && !p.hasAttribute('data-nk-nohost') && !p.classList.contains('nk-ad-host')) p.classList.add('nk-ad-host');
       // 画面が出てくる動きが終わるのを待つ（見えた状態が0.6秒ほど続いたら入れる）
-      var el = list[i];
+      var el = list[i], kind = el.getAttribute('data-nk-ad');
       if (!visible(el)) { el.__nkSeen = 0; continue; }
+      if (kind === 'result') played = true;                                    // 結果画面まで来た
+      else if (kind !== 'sticky' && !played) { el.__nkSeen = 0; continue; }   // 開いた直後のタイトル画面には出さない
       if ((el.__nkSeen = (el.__nkSeen || 0) + 1) >= 3) fill(el);
     }
   }

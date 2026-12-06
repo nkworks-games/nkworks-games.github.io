@@ -243,12 +243,11 @@ body.solo #sw-txt small{display:block;font-size:10px;opacity:.85;}
     <div id="loading">よみこみ中…</div>
   </div>
   <div id="ad-gap"></div>
-  <div id="ad-wrap">
-    <ins class="adsbygoogle" style="display:inline-block;width:320px;height:50px" data-ad-client="ca-pub-2073267239630350" data-ad-slot="6261635446"></ins>
-  </div>
+  <div id="ad-wrap"></div>
 </div>
 <div id="rotate"><svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="44" rx="4"/><path d="M50 40a18 18 0 0 1-14 16M36 56l4-4M36 56l5 2"/></svg>スマホを縦にして遊んでください</div>
-<script>try{(adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){}</script>
+<!-- 広告：開いた直後と遊んでいる間は出さず、結果画面になってから出す（/assets/nk-ad-gate.js） -->
+<script src="/assets/nk-ad-gate.js" data-zone="#ad-wrap" data-result='body[data-nk-played]' defer></script>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -1613,6 +1612,7 @@ function updatePush(dt) {
 }
 // 電波が 弱くて 結果が 分からない時（セーフとは 言わない。あとで 自動で 聞き直す）
 function finishUnknown(P, why) {
+  document.body.dataset.nkPlayed = '1';   // 1回遊んだ（下の広告は、ここを通ってから出す）
   A.push = null; A.sel = null; stage.select(null); stage.showMine(null); stage.forceSw = true; stage.swordDirty = true;
   $('sword').classList.remove('press'); $('sw-fill').style.width = '0'; stage.lidShake = 0;
   renderTop(); renderSword(); renderHint();
@@ -1620,6 +1620,7 @@ function finishUnknown(P, why) {
   if (A.pendingFly) { const pv = A.pendingFly; A.pendingFly = null; setTimeout(() => onBarrelChanged(pv, A.cur), 900); }
 }
 function finishSafe(P) {
+  document.body.dataset.nkPlayed = '1';   // 1回遊んだ（下の広告は、ここを通ってから出す）
   A.push = null; A.sel = null; stage.select(null); stage.showMine(null); stage.forceSw = true; stage.swordDirty = true;
   SV.safes++; save();
   $('sword').classList.remove('press'); $('sw-fill').style.width = '0';
@@ -1632,7 +1633,7 @@ function flash(cls, a, b) { const f = $('flash'); f.className = cls; $('fl-a').t
 
 /* ===== 飛んだ ===== */
 async function doFlight({ me, b, h, info }) {
-  if (A.busyFlight) return; A.busyFlight = true;
+  if (A.busyFlight) return; A.busyFlight = true; document.body.dataset.nkPlayed = '1';
   stage.select(null); stage.showMine(null); $('sword').classList.remove('press'); $('sw-fill').style.width = '0';
   stage.lidShake = 0; stage.fly({ b: b + 1 }); Snd.boom();   // 古い樽から 次の樽が 出てくる
   $('sword').classList.remove('cool'); $('sword').classList.add('off'); $('sw-txt').innerHTML = me ? '飛ばした！' : '樽が飛んだ！'; $('hint').textContent = me ? 'おめでとう！' : '新しい樽がきます';
@@ -1721,6 +1722,7 @@ const soloCenter = () => { const g = stage.grid, r = Math.max(0, Math.min(g.R - 
 // 刺す（h：ねらった穴。なければ 画面の まん中）。1回で SO.lv.tap 本が まわりに 刺さる
 function soloStab(h) {
   if (A.mode !== 'solo' || SO.flying || !SO.b) return;
+  document.body.dataset.nkPlayed = '1';   // 1回遊んだ（下の広告は、ここを通ってから出す）
   const r = SO.b.volley(h != null ? SO.b.blockOf(h) : soloCenter(), SO.lv.tap, 80);
   stage.flyIn(r.list); Snd.clunk(); closePop();
   soloAdd(r.added);

@@ -2123,7 +2123,7 @@ function updateKyoto(dt) {
 }
 function finishResult() {
   const per = CONFIG.periods[game.period], r = game.result, s = game.stats;
-  game.state = 'result';
+  game.state = 'result'; promoAtResult();
   const avgChaos = game.chaosSum / Math.max(1, game.time);
   const timeBonus = r.clear ? Math.round(r.remain * CONFIG.score.timeBonus) : 0;
   game.score += timeBonus;
@@ -2259,15 +2259,17 @@ $('toSelBtn').onclick = () => openSelect();
 $('introScr').addEventListener('pointerdown', () => { SFX.init(); beginCeremony(); });
 document.addEventListener('click', e => { const el = e.target.closest('button, a.btn'); if (!el || (el.closest('#pad') && el.id !== 'backBtn')) return; SFX.init(); SFX.click(); }, true); // ボタンを押した音
 document.querySelectorAll('.fbtn').forEach(a => { a.href = 'https://x.com/intent/follow?screen_name=' + CONFIG.FOLLOW_X; a.textContent = '𝕏 @' + CONFIG.FOLLOW_X; });
-// Sorotta のお知らせ：ページを開いた時に1回だけ全画面に出す（「もう一度」「時間割へ」では出ない）＋結果画面にずっと出す
+// Sorotta のお知らせ：1回遊んで結果画面になった時に1回だけ全画面に出す（「もう一度」「時間割へ」では出ない）＋結果画面にずっと出す
 const PROMO_ICON = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#3d5a66"/><path d="M38 38q0-14 12-14t12 14" fill="none" stroke="#f4ead8" stroke-width="5" stroke-linecap="round"/><path d="M24 36h52l-5 44H29z" fill="#f4ead8"/><path d="M38 58l9 9 16-18" fill="none" stroke="#e2a33b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>');
 const closePromo = () => $('promo').classList.add('hide');
+// 宣伝カードは、1回遊んで結果画面になった時に1回だけ出す（ページを開いた瞬間には出さない）
+function promoAtResult() { if (!promoAtResult.ok || promoAtResult.done) return; setTimeout(() => { if (game.state === 'result' && !promoAtResult.done) { promoAtResult.done = true; $('promo').classList.remove('hide'); } }, 1400); }
 (function initSorotta() {
   const c = CONFIG.SOROTTA; if (!c.URL || (c.ONLY_APPLE && !/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent))) return;
   document.querySelectorAll('.picon').forEach(i => { i.src = c.ICON || PROMO_ICON; });
   document.querySelectorAll('.pshot').forEach(i => { i.src = c.SHOT; });
   document.querySelectorAll('.soroGo').forEach(a => { a.href = c.URL; });
-  document.body.classList.add('soro'); $('promo').classList.remove('hide');
+  document.body.classList.add('soro'); promoAtResult.ok = true;
   $('promoX').onclick = closePromo; $('promoGo').addEventListener('click', () => setTimeout(closePromo, 300));
   $('promo').addEventListener('click', e => { if (e.target.id === 'promo') closePromo(); }); // 外側の暗い所を押しても閉じる
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('promo').classList.contains('hide')) { closePromo(); e.stopImmediatePropagation(); } }, true);
