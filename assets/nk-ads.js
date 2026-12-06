@@ -10,6 +10,7 @@
  * ・トップなどスクロールするページで画面の下に出しっぱなしにする枠は data-nk-ad="sticky" にする
  *   （ページの下に余白をあけるので、下の方のボタンもスクロールすれば押せる。隠れる判定はしない）
  * ・結果画面の枠は data-nk-ad="result" にする（新作も公開日から出す。data-published は今は使っていない）
+ * ・出したあとも nk-ad-guard.js が見張り、ボタンやリンクにかぶったら、かぶっている間だけ広告をかくす
  */
 (function () {
   'use strict';
@@ -25,11 +26,12 @@
     '.nk-ad{display:none}' +
     (LIVE || TEST ?
       // 画面のいちばん下に固定（ゲームごとの並べ方をくずさない）。その分、画面の下にすき間をあける
-      '.nk-ad{display:flex;justify-content:center;align-items:center;position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;width:320px;max-width:100%;height:50px;margin:0;overflow:hidden}' +
+      '.nk-ad{display:flex;justify-content:center;align-items:center;position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;width:320px;max-width:100%;height:50px;max-height:50px!important;margin:0;overflow:hidden!important}' +
       '.nk-ad-host{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}' +
       // 画面の下がゲームの操作パネルなどで使えない作品は、class="nk-ad nk-ad-top" で上に出す
       '.nk-ad.nk-ad-top{top:calc(max(8px,env(safe-area-inset-top)) + var(--nk-ad-top,0px));bottom:auto}' +
-      '.nk-ad ins{display:inline-block;width:320px;height:50px}' +
+      // AdSense が広告の高さを勝手に大きくしても、枠から上にはみ出さない
+      '.nk-ad ins{display:inline-block;width:320px;height:50px;max-height:50px!important;overflow:hidden!important}' +
       // 押せるのは画面に見えている間だけ（透明にして隠した画面の広告が、遊んでいる時のタップを横取りしないように）
       '.nk-ad{pointer-events:none}' +
       '.nk-ad.nk-ad-live{pointer-events:auto}' +
@@ -38,6 +40,8 @@
       : '');
   document.head.appendChild(css);
   if (!LIVE && !TEST) return;
+  // 広告がボタンにかぶっていないかを、ずっと見張る（かぶったら、その間だけ広告をかくす）
+  if (!document.querySelector('script[src*="nk-ad-guard.js"]')) { var g = document.createElement('script'); g.src = '/assets/nk-ad-guard.js'; g.defer = true; document.head.appendChild(g); }
 
   function loadLib() {
     if (!LIVE || document.querySelector('script[src*="adsbygoogle.js"]')) return;
@@ -102,7 +106,8 @@
     el.classList.add('nk-ad-live');
     if (TEST) { el.innerHTML = '<div class="nk-ad-test">広告（320×50）</div>'; return; }
     loadLib();
-    el.innerHTML = '<ins class="adsbygoogle" data-ad-client="' + CLIENT + '" data-ad-slot="' + SLOT + '"></ins>';
+    // 大きさを 320×50 に決めて、スマホで画面の幅いっぱいに広がる広告（full-width）にしない
+    el.innerHTML = '<ins class="adsbygoogle" style="display:inline-block;width:320px;height:50px" data-ad-client="' + CLIENT + '" data-ad-slot="' + SLOT + '" data-full-width-responsive="false"></ins>';
     try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { }
     var ins = el.firstChild, n = 0;
     var t = setInterval(function () {   // 広告が来なかったら枠をたたむ

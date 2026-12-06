@@ -10,6 +10,7 @@
  *   data-ins-style … 広告の枠の大きさ（書かなければ 320×50）
  * ・nkworks-games.com で開いた時だけ広告を読み込む（ほかの場所では何もしない）
  * ・確認用：URL に ?nkadtest を付けると、どこで開いても灰色の仮の枠を出す
+ * ・出したあとも nk-ad-guard.js が見張り、ボタンやリンクにかぶったら、かぶっている間だけ広告をかくす
  */
 (function () {
   'use strict';
@@ -25,6 +26,8 @@
   var zone = document.querySelector(me.getAttribute('data-zone') || '#ad-banner');
   if (!zone || !RES) return;
   var played = false, filled = false, seen = 0;
+  // 広告がボタンにかぶっていないかを、ずっと見張る（かぶったら、その間だけ広告をかくす）
+  if (!document.querySelector('script[src*="nk-ad-guard.js"]')) { var g = document.createElement('script'); g.src = '/assets/nk-ad-guard.js'; g.defer = true; document.head.appendChild(g); }
 
   // その画面が、いま本当に見えているか（display:none・透明・visibility:hidden は「見えていない」）
   function shown(sel) {
@@ -50,7 +53,7 @@
       s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + CLIENT;
       document.head.appendChild(s);
     }
-    zone.innerHTML = '<ins class="adsbygoogle" style="' + STYLE + '" data-ad-client="' + CLIENT + '" data-ad-slot="' + SLOT + '"></ins>';
+    zone.innerHTML = '<ins class="adsbygoogle" style="' + STYLE + '" data-ad-client="' + CLIENT + '" data-ad-slot="' + SLOT + '" data-full-width-responsive="false"></ins>';
     try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { }
   }
   function tick() {
