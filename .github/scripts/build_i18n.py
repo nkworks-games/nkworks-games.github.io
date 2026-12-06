@@ -180,7 +180,7 @@ def head(lang, ui, page, title, desc):
 
 
 def lang_links(lang, page):
-    """言語の切り替え（日本語ページにも同じものを入れる）"""
+    """言語の切り替え（日本語ページにも同じものを入れる）。<div class="lang-row"> で包むと、スクロールしても画面の上に付いてくる"""
     out = '<div class="langs" role="navigation" aria-label="Language"><span aria-hidden="true">🌐</span>'
     for l in ['ja'] + LANGS:
         cur = ' aria-current="true"' if l == lang else ''
@@ -191,7 +191,8 @@ def lang_links(lang, page):
 def header(lang, ui, page):
     cur = ' aria-current="page"' if page else ''
     return ('<header class="site-h"><div class="wrap">\n' + A + 'class="logo" href="%s">N.K. Works</a>\n'
-            '<nav class="nav">' + A + 'href="%s"%s>%s</a></nav>\n%s\n</div></header>\n') % (
+            '<nav class="nav">' + A + 'href="%s"%s>%s</a></nav>\n</div></header>\n'
+            '<div class="lang-row"><div class="wrap">\n%s\n</div></div>\n') % (
                 url(lang, ''), url(lang, 'games/'), cur, esc(ui['nav_games']), lang_links(lang, page))
 
 
@@ -301,7 +302,7 @@ for page, src in (('', top), ('games/', lst)):       # 日本語ページにも�
     for l in ['ja'] + LANGS:
         if 'hreflang="%s" href="%s%s"' % (HREFLANG[l], SITE, url(l, page)) not in src:
             problems.append(name + ' に <link rel="alternate" hreflang="%s"> がない' % HREFLANG[l])
-    if lang_links('ja', page) not in src:
+    if '<div class="lang-row"><div class="wrap">\n' + lang_links('ja', page) not in src:
         problems.append(name + ' の言語の切り替え（.langs）が、今の言語の一覧と合っていない。正しい形：\n    ' + lang_links('ja', page))
     if '/assets/lang.js' not in src:
         problems.append(name + ' が /assets/lang.js を読みこんでいない')
