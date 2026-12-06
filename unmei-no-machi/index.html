@@ -153,7 +153,7 @@ a.btn{text-decoration:none}
 #ad-banner{width:100%;height:var(--ad-h);max-height:var(--ad-h);overflow:hidden;display:flex;align-items:center;justify-content:center;contain:layout paint}
 #ad-banner ins{max-height:var(--ad-h)!important;overflow:hidden}
 #ad-banner ins.adsbygoogle[data-ad-status="unfilled"]{display:none!important}
-/* アプリの宣伝①：ページを開いた時に1回だけ。×ですぐ閉じられる。開くたびに、CONFIG.APP_ADS のどれか1つが出る */
+/* アプリの宣伝①：結果画面になった時に1回だけ。×ですぐ閉じられる。開くたびに、CONFIG.APP_ADS のどれか1つが出る */
 #promo{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top, 0px)) 14px 14px;box-sizing:border-box;background:rgba(10,4,2,.6);animation:pmFade .2s ease-out}
 #promo.on{display:flex}
 #promo .pcard{position:relative;max-height:100%;box-sizing:border-box;background:#fbf8f3;color:#2a2622;box-shadow:0 18px 50px rgba(0,0,0,.45);animation:pmPop .28s cubic-bezier(.2,1.3,.4,1)}
@@ -1035,7 +1035,7 @@ function townCard(i, rank, pct, open) {
     <div class="more ${open ? '' : 'hide'}"><p class="lead">${tx.lead}。</p><p class="body">${tx.body}</p><div class="chips">${tx.chips.map(c => `<span class="chip">${c}</span>`).join('')}</div>${townLinks(i)}</div>`;
 }
 function showResult() {
-  state = 'result'; show('reveal', false); const R = $('result'), r = result, t = r.t3;
+  state = 'result'; promoAtResult(); show('reveal', false); const R = $('result'), r = result, t = r.t3;
   R.innerHTML = `
     <div class="card"><div class="type">あなたのタイプ</div><div class="typename">${r.type.name}<small>タイプ</small></div><p class="typedesc">${r.type.desc}</p></div>
     <div class="card" id="r1">${townCard(t[0], 1, r.pct[0])}</div>
@@ -1199,7 +1199,7 @@ async function prepareImage(r) {
 }
 
 // ===== [SEC:PROMO] =====
-// 自分のアプリの宣伝：①ページを開いた時に1回だけ出るカード（×ですぐ閉じられる。「もう一度やる」では出ない）②結果画面のいちばん下に小さく
+// 自分のアプリの宣伝：①1回遊んで結果画面になった時に1回だけ出るカード（×ですぐ閉じられる。「もう一度やる」では出ない）②結果画面のいちばん下に小さく
 // 開くたびに CONFIG.APP_ADS のどれか1つを選ぶ（①と②は同じアプリ）。FULL:true は宣伝画像1枚、false は写真と説明のカード（今は Sorotta 用）
 const PROMO_ICON = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#3d5a66"/><path d="M38 38q0-14 12-14t12 14" fill="none" stroke="#f4ead8" stroke-width="5" stroke-linecap="round"/><path d="M24 36h52l-5 44H29z" fill="#f4ead8"/><path d="M38 58l9 9 16-18" fill="none" stroke="#e2a33b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>');
 const APP = (() => { const L = CONFIG.APP_ADS.filter(a => a.URL), want = new URLSearchParams(location.search).get('ad'); return L.find(a => a.id === want) || L[Math.floor(Math.random() * L.length)]; })(); // ?ad=sorotta などで指定もできる（確認用）
@@ -1213,8 +1213,9 @@ function initPromo() {
   P.classList.add(APP.FULL ? 'full' : 'app'); P.setAttribute('aria-label', `アプリ ${APP.NAME} のお知らせ`);
   if (APP.FULL) { $('promoFullImg').src = APP.SHOT; $('promoFull').href = APP.URL; }
   else { $('promoIcon').src = APP.ICON || PROMO_ICON; $('promoShot').src = APP.SHOT; $('promoGo').href = APP.URL; }
-  P.classList.add('on');
 }
+// 宣伝カードは、1回遊んで結果画面になった時に1回だけ出す（ページを開いた瞬間には出さない）
+function promoAtResult() { if (!PROMO_OK || promoAtResult.done) return; setTimeout(() => { if (state === 'result' && !promoAtResult.done) { promoAtResult.done = true; $('promo').classList.add('on'); } }, 1400); }
 const closePromo = () => $('promo').classList.remove('on');
 $('promoX').onclick = closePromo; ['promoGo', 'promoFull'].forEach(id => $(id).addEventListener('click', () => setTimeout(closePromo, 300)));
 $('promo').addEventListener('click', e => { if (e.target.id === 'promo') closePromo(); }); // 外側の暗い所を押しても閉じる
@@ -1225,8 +1226,7 @@ initPromo();
 if (CONFIG.AD_ON) {
   document.documentElement.style.setProperty('--ad-h', CONFIG.AD_H + 'px'); document.documentElement.style.setProperty('--ad-gap', CONFIG.AD_GAP + 'px');
   const s = document.createElement('script'); s.async = true; s.crossOrigin = 'anonymous'; s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + CONFIG.AD_CLIENT; document.head.appendChild(s);
-  $('ad-banner').innerHTML = `<ins class="adsbygoogle" style="display:inline-block;width:100%;height:${CONFIG.AD_H}px" data-ad-client="${CONFIG.AD_CLIENT}" data-ad-slot="${CONFIG.AD_SLOT}"></ins>`;
-  try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+  { const g = document.createElement('script'); g.src = '/assets/nk-ad-gate.js'; g.dataset.zone = '#ad-banner'; g.dataset.result = '#result'; g.dataset.title = '#title'; g.dataset.insStyle = 'display:inline-block;width:100%;height:' + CONFIG.AD_H + 'px'; document.body.appendChild(g); }   // 広告は、結果画面になってから入れる（開いた直後と遊んでいる間は出さない）
 }
 
 // ===== [SEC:LOOP] =====

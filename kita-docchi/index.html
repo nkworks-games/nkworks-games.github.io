@@ -669,6 +669,7 @@ function fillReveal() {
   $('nextBtn').textContent = (game.mode === 'endless' ? !ok : game.qi >= CONFIG.QUESTIONS - 1) ? '結果を見る' : 'つぎの問題へ';
 }
 function ads(id) {   // 320x50バナー。公開サイト以外では何もしない。表示中の枠にだけ1回入れる
+  if (id === 'adR') ads.played = true; else if (!ads.played) return;   // 開いた直後のタイトル画面には出さない（1回遊んで結果画面を見てから出す）
   const z = $(id); if (!z || z.firstChild || !CONFIG.AD_HOST.test(location.hostname)) return;
   z.innerHTML = '<ins class="adsbygoogle" data-ad-client="' + CONFIG.AD_CLIENT + '" data-ad-slot="' + CONFIG.AD_SLOT + '"></ins>';
   try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { }
@@ -679,7 +680,7 @@ function projectLabel(el, vec, dy = 0) {
   el.style.display = 'block'; el.style.transform = 'translate(' + (x - el.offsetWidth / 2) + 'px,' + (y - el.offsetHeight / 2) + 'px)';
 }
 function updateDOM() {
-  if (document.body.dataset.state !== state) { document.body.dataset.state = state; if (state === 'result') ads('adR'); }   // 画面が表示されてから広告を入れる
+  if (document.body.dataset.state !== state) { document.body.dataset.state = state; if (state === 'result') ads('adR'); else if (state === 'title') ads('adT'); }   // 画面が表示されてから広告を入れる
   $('fade').style.opacity = fadeA.toFixed(3);
   if (state === 'title' || state === 'result') return;
   const endless = game.mode === 'endless', key = game.mode + '|' + game.qi + '|' + game.marks.length + '|' + state; if (key !== hudKey) {
