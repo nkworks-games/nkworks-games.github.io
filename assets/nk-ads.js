@@ -75,6 +75,17 @@
       e.style.bottom = (parseFloat(cs.bottom) + (q.bottom - a.top) + 6) + 'px';
     }
   }
+  // ボタンが、広告の場所にかからないスクロールする箱（結果のカードなど）の中にあるか。
+  // その箱の外にはみ出した部分は見えないので、スクロールしても広告の下には来ない
+  function inClearBox(e, a) {
+    for (var p = e.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      var cs = getComputedStyle(p);
+      if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+      var r = p.getBoundingClientRect();
+      if (r.width >= 2 && r.height >= 2 && (r.bottom <= a.top + 2 || r.top >= a.bottom - 2 || r.right <= a.left || r.left >= a.right)) return true;
+    }
+    return false;
+  }
   // 画面が小さくてボタンやリンクが広告の下に隠れてしまう時は、その画面には広告を出さない
   function blocked(el) {
     var host = el.parentElement, a = el.getBoundingClientRect();
@@ -82,7 +93,7 @@
     var all = host.querySelectorAll('button,a,input,select,textarea,[role=button],[data-act]');
     for (var i = 0; i < all.length; i++) {
       var e = all[i];
-      if (el.contains(e)) continue;
+      if (el.contains(e) || inClearBox(e, a)) continue;
       var q = e.getBoundingClientRect();
       if (q.width < 2 || q.height < 2) continue;
       if (q.bottom <= a.top + 2 || q.top >= a.bottom - 2 || q.right <= a.left || q.left >= a.right) continue;
