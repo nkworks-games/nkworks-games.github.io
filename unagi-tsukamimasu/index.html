@@ -94,6 +94,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0d1c;color:#fff6e8;
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .best{margin:12px 0 0;font-size:14px;opacity:.85}
 .credit{margin:10px 0 0;font-size:10px;opacity:.55}.credit a{color:inherit}
+.ch-banner{margin:10px auto 0;padding:8px 12px;border-radius:12px;background:rgba(255,211,74,.16);border:1px solid rgba(255,211,74,.5);color:#ffe27a;font-weight:900;font-size:14px}
+.ch-banner[hidden]{display:none}
+.res-luck{margin:8px 0 0;font-size:14px;font-weight:800;color:#ffd34a;white-space:pre-line}
+.res-ch{margin:6px 0 0;font-size:14px;font-weight:900;color:#7bf0a0}.res-ch:empty{display:none}
+.res-img{display:block;width:62%;margin:10px auto 4px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.res-img:not([src]),.res-img[src=""]{display:none}
+.imghint{font-size:11px;opacity:.6}
+.btn-img{font:inherit;font-size:15px;font-weight:900;color:#3a2410;background:linear-gradient(#ffe27a,#f3b53b);border:0;border-radius:999px;padding:10px 22px;margin-top:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#result .card{max-height:calc(100dvh - 32px);overflow-y:auto}
 .nkw-guide{margin:10px 0 0;font-size:12px}.nkw-guide a{color:#ffe9c7;opacity:.85;text-underline-offset:2px}
 .sups{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .sup{display:block;border-radius:12px;padding:9px 6px;font-size:12px;font-weight:900;text-decoration:none;text-align:center;line-height:1.3}
@@ -101,7 +110,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0d1c;color:#fff6e8;
 .sup[data-k="ofuse"]{background:#ffd400;color:#3a2a10}
 .res-count{font-size:clamp(34px,10vw,46px);font-weight:900;color:#ffe27a;margin:6px 0 2px}
 .rank{font-size:17px;font-weight:800;color:#ffe9c7;margin-top:6px}
-.res-sub{font-size:14px;font-weight:700;opacity:.9;margin:8px 0 0}
+.res-sub{font-size:14px;font-weight:700;opacity:.9;margin:8px 0 0;white-space:pre-line}
 .res-next{font-size:14px;font-weight:800;color:#7bf0ff;margin:6px 0 0}.res-next:empty{display:none}
 #hud-combo[hidden]{display:none}
 #hud-combo{color:#7bf0ff}
@@ -158,6 +167,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0d1c;color:#fff6e8;
       <li><b class="k" data-i18n="howDropK">入れる</b><span data-i18n="howDrop">桶の上で指をはなすとポチャン</span></li>
       <li class="tip" data-i18n="howTip">5匹れんぞくで のこり時間+1.5秒！ 金のうなぎは3匹分</li>
     </ul>
+    <p id="ch-banner" class="ch-banner" hidden></p>
     <button id="btn-start" class="btn-main" type="button" data-i18n="start">スタート</button>
     <p id="best-title" class="best"></p>
     <p class="nkw-guide"><a data-google-vignette="false" href="/games/unagi-tsukamimasu/" data-i18n="guideLink">遊び方・ほかのゲーム ›</a></p>
@@ -173,7 +183,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0d1c;color:#fff6e8;
     <p id="res-sub" class="res-sub"></p>
     <p id="res-next" class="res-next"></p>
     <div id="res-new" class="newbest" data-i18n="newBest" hidden>自己ベスト更新！</div>
+    <p id="res-luck" class="res-luck"></p>
+    <p id="res-ch" class="res-ch"></p>
     <p id="res-best" class="best"></p>
+    <img id="res-img" class="res-img" alt="">
+    <div class="imghint" data-i18n="imgHint">画像は長押しでも保存できます</div>
+    <button id="btn-img" class="btn-img" type="button" data-i18n="shareImg">📷 写真つきでシェア</button>
     <div class="row">
       <button id="btn-share" class="btn-sub" type="button" data-i18n="share">Xでシェア</button>
       <button id="btn-again" class="btn-main" type="button" data-i18n="again">もう一回</button>
@@ -205,6 +220,7 @@ const CONFIG = {
   FALLBACK_LANG: 'en',    // 4言語以外の人には英語
   SHARE_URL: '',          // 空ならこのページのURL
   SHARE_TAG: 'NKWorks',
+  GAME_URL: 'https://nkworks-games.com/unagi-tsukamimasu/',   // シェア・画像に出すURL（ほかの場所で開いても、ここへ案内する）
   BEST_KEY: 'nkw_unagi_best_v3',
   // 手のモデル：Renderpeople「Eric Rigged 001」（CC BY 4.0）の両腕。骨で指を曲げてうなぎを握る
   HAND_SCALE: 1.2,                 // 手の大きさ（1＝実物大。うなぎの太さ約5cmに合わせる）
@@ -302,9 +318,10 @@ const I18N = {
         resultTitle: '結果', resultCount: '{n}匹 うつした！', newBest: '自己ベスト更新！',
         rank0: 'うなぎに遊ばれました', rank1: 'なかなかの手さばき', rank2: '屋台のおじさんも感心', rank3: 'うなぎ名人', rank4: '伝説のうなぎつかみ',
         share: 'Xでシェア', again: 'もう一回',
-        shareText: '「うなぎ、つかみます。」45秒で{n}匹うつした！つかむのは頭のすぐうしろ…',
+        shareText: '「うなぎ、つかみます。」45秒で{n}匹うつした！うな重{n}人前、運気うなぎのぼり度{s}。こえられる？',
         headSlip: '頭はつるん！', perfect: 'ガシッ！', good: 'グッ', poor: 'ヌル…', slip: 'ヌルっ！', combo: '{n}れんぞく！', timeBonus: '+{n}秒', goldIn: '金のうなぎ +{n}', hudCombo: 'れんぞく{n}', unaju: 'うな重{n}人前', perfects: 'ガシッ！{n}回', nextRank: '次の称号まで あと{n}匹',
         guideLink: '遊び方・ほかのゲーム ›', follow: '𝕏 作者をフォロー', ofuse: '作者を応援する（100円〜）',
+        luck: '運気うなぎのぼり度 {s}', luck0: 'これから上がる運気。のんびりいこう', luck1: '運気じわじわ、うなぎのぼり', luck2: '運気ぐんぐん、うなぎのぼり', luck3: '運気うなぎのぼり！いいことありそう', luck4: '天井知らずのうなぎのぼり！', statsLine: '最大{c}れんぞく ・ 金のうなぎ {g}匹', chBanner: '友だちの記録は {n}匹。こえられる？', chWin: '友だちの{n}匹をこえた！', chTie: '友だちと同じ{n}匹！', chLose: '友だちの{n}匹まで、あと{d}匹', shareImg: '📷 写真つきでシェア', imgHint: '画像は長押しでも保存できます',
         webglError: 'この端末では3Dを表示できませんでした。' },
   en: { title: 'Grab the Eel!', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
         confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?',
@@ -320,9 +337,10 @@ const I18N = {
         resultTitle: 'Result', resultCount: '{n} eels moved!', newBest: 'New best!',
         rank0: 'The eels played you.', rank1: 'Nice hands!', rank2: 'The stall owner is impressed.', rank3: 'Eel master!', rank4: 'Legendary eel grabber!',
         share: 'Share on X', again: 'Play again',
-        shareText: 'I moved {n} slimy eels in 45 seconds in "Grab the Eel!" Grab right behind the head…',
+        shareText: 'I moved {n} slimy eels in 45 seconds in "Grab the Eel!" That’s {n} eel bowls. Eel luck {s}. Can you beat me?',
         headSlip: 'Not the head!', perfect: 'Got it!', good: 'Okay', poor: 'Slippery…', slip: 'Slip!', combo: '{n} in a row!', timeBonus: '+{n}s', goldIn: 'Golden eel +{n}', hudCombo: 'Streak {n}', unaju: 'Enough for {n} eel bowls', perfects: 'Perfect grabs: {n}', nextRank: '{n} more for the next title',
         guideLink: 'How to play · More games ›', follow: '𝕏 Follow the dev', ofuse: 'Support the dev (from ¥100)',
+        luck: 'Eel luck {s}', luck0: 'Your luck is just warming up', luck1: 'Your luck is wriggling upward', luck2: 'Your luck is climbing fast', luck3: 'Your luck is soaring! Good things ahead', luck4: 'Your luck is off the charts!', statsLine: 'Best streak {c} · Golden eels {g}', chBanner: 'Your friend moved {n}. Can you beat it?', chWin: 'You beat your friend’s {n}!', chTie: 'Tied with your friend at {n}!', chLose: '{d} more to catch your friend’s {n}', shareImg: '📷 Share with image', imgHint: 'You can also press and hold the image to save it',
         webglError: "3D graphics couldn't start on this device." },
   ko: { title: '미끌미끌 장어 잡기', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
         confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?',
@@ -338,9 +356,10 @@ const I18N = {
         resultTitle: '결과', resultCount: '{n}마리 옮겼어요!', newBest: '최고 기록 갱신!',
         rank0: '장어한테 놀림당했어요', rank1: '손놀림이 꽤 좋아요', rank2: '노점 아저씨도 감탄했어요', rank3: '장어 달인', rank4: '전설의 장어잡이',
         share: 'X에 공유', again: '한 번 더',
-        shareText: '「미끌미끌 장어 잡기」 45초 동안 {n}마리 옮겼어요! 머리 바로 뒤를 잡아야 해요…',
+        shareText: '「미끌미끌 장어 잡기」 45초 동안 {n}마리 옮겼어요! 장어덮밥 {n}인분, 장어 운세 {s}. 넘을 수 있을까요?',
         headSlip: '머리는 미끄덩!', perfect: '꽉!', good: '좋아', poor: '미끌…', slip: '미끄덩!', combo: '{n}연속!', timeBonus: '+{n}초', goldIn: '금장어 +{n}', hudCombo: '연속 {n}', unaju: '장어덮밥 {n}인분', perfects: '꽉 잡기 {n}번', nextRank: '다음 칭호까지 {n}마리',
         guideLink: '플레이 방법 · 다른 게임 ›', follow: '𝕏 제작자 팔로우', ofuse: '제작자 응원하기 (100엔부터)',
+        luck: '장어 운세 {s}', luck0: '운은 이제부터 올라가요', luck1: '운이 꿈틀꿈틀 올라가요', luck2: '운이 쑥쑥 올라가요', luck3: '운이 쭉쭉 치솟아요! 좋은 일이 생길 거예요', luck4: '운이 끝없이 치솟아요!', statsLine: '최대 {c}연속 · 금장어 {g}마리', chBanner: '친구 기록은 {n}마리. 넘을 수 있을까요?', chWin: '친구의 {n}마리를 넘었어요!', chTie: '친구와 같은 {n}마리!', chLose: '친구의 {n}마리까지 {d}마리 남았어요', shareImg: '📷 사진으로 공유', imgHint: '이미지를 길게 눌러도 저장할 수 있어요',
         webglError: '이 기기에서는 3D를 표시할 수 없어요.' },
   zh: { title: '滑溜溜，抓鳗鱼', home: '主页', restart: '重新开始', yes: '是', no: '否',
         confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？',
@@ -356,9 +375,10 @@ const I18N = {
         resultTitle: '结果', resultCount: '搬了{n}条！', newBest: '新纪录！',
         rank0: '被鳗鱼耍了', rank1: '手法不错', rank2: '摊主都佩服了', rank3: '抓鳗鱼达人', rank4: '传说中的抓鳗鱼高手',
         share: '分享到X', again: '再来一次',
-        shareText: '在《滑溜溜，抓鳗鱼》里45秒搬了{n}条鳗鱼！要抓头的正后方…',
+        shareText: '在《滑溜溜，抓鳗鱼》里45秒搬了{n}条鳗鱼！够做{n}份鳗鱼饭，鳗鱼运势{s}。你能超过我吗？',
         headSlip: '头抓不住！', perfect: '抓牢了！', good: '还行', poor: '滑溜…', slip: '哧溜！', combo: '{n}连续！', timeBonus: '+{n}秒', goldIn: '金鳗鱼 +{n}', hudCombo: '连续{n}', unaju: '够做{n}份鳗鱼饭', perfects: '抓牢{n}次', nextRank: '再搬{n}条就能拿下个称号',
         guideLink: '玩法说明 · 更多游戏 ›', follow: '𝕏 关注作者', ofuse: '支持作者（100日元起）',
+        luck: '鳗鱼运势 {s}', luck0: '运势正在酝酿，慢慢来', luck1: '运势慢慢往上爬', luck2: '运势节节高升', luck3: '运势一路飙升！好事要来了', luck4: '运势直冲云霄！', statsLine: '最多连续{c}条 · 金鳗鱼{g}条', chBanner: '朋友的记录是{n}条。你能超过吗？', chWin: '超过了朋友的{n}条！', chTie: '和朋友一样，都是{n}条！', chLose: '再搬{d}条就追上朋友的{n}条', shareImg: '📷 带图片分享', imgHint: '长按图片也可以保存',
         webglError: '此设备无法显示3D画面。' },
 };
 
@@ -1306,7 +1326,9 @@ function releaseGrip() {   // 指を離した
 
 // ===== [SEC:GAME] =====
 const G = { phase: 'idle', timeLeft: CONFIG.GAME_TIME, readyT: 0, endT: -1, count: 0, misses: 0, bannerKey: '', bannerT: 0, best: 0, newBest: false, lastTick: 6,
-  combo: 0, perfects: 0, bonusSum: 0, hitstop: 0, shake: 0, spawned: 0 };
+  combo: 0, perfects: 0, bonusSum: 0, hitstop: 0, shake: 0, spawned: 0, maxCombo: 0, golds: 0 };
+// 挑戦状リンク（?c=友だちの匹数）で開いた時の、友だちの記録
+const CH = (() => { try { const v = parseInt(new URLSearchParams(location.search).get('c'), 10); return v > 0 && v < 1000 ? v : 0; } catch (e) { return 0; } })();
 try { G.best = parseInt(localStorage.getItem(CONFIG.BEST_KEY), 10) || 0; } catch (e) {}
 function sizeIndex() { const f = lateness(); return f < 0.34 ? 0 : f < 0.67 ? 1 : 2; }
 function spawnSwimmer(initial) {
@@ -1332,7 +1354,7 @@ function maintainTub() {
 }
 function addCount(e, lucky) {
   const C = CONFIG, B = C.BASKET, v = e.gold ? C.GOLD_VALUE : 1;
-  G.count += v; G.combo++;
+  G.count += v; G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo); if (e.gold) G.golds++;
   popup((lucky ? t('lucky') + ' ' : '') + (e.gold ? t('goldIn', { n: v }) : '+1'), B.x, B.rimY + 0.14, B.z, e.gold ? 'great' : 'good'); sfx(lucky || e.gold ? 'lucky' : 'in');
   if (G.combo % C.COMBO_N === 0) {   // れんぞくボーナス：のこり時間がふえる
     G.timeLeft += C.COMBO_BONUS; G.bonusSum += C.COMBO_BONUS; G.lastTick = 6;
@@ -1350,7 +1372,7 @@ function resetWorld() {
   for (let i = 0; i < CONFIG.TUB_EELS; i++) spawnSwimmer(true);
 }
 function restartGame() {
-  Object.assign(G, { phase: 'ready', readyT: CONFIG.READY_TIME, timeLeft: CONFIG.GAME_TIME, endT: -1, count: 0, misses: 0, newBest: false, lastTick: 6, combo: 0, perfects: 0, bonusSum: 0, hitstop: 0, shake: 0, spawned: 0 });
+  Object.assign(G, { phase: 'ready', readyT: CONFIG.READY_TIME, timeLeft: CONFIG.GAME_TIME, endT: -1, count: 0, misses: 0, newBest: false, lastTick: 6, combo: 0, perfects: 0, bonusSum: 0, hitstop: 0, shake: 0, spawned: 0, maxCombo: 0, golds: 0 });
   resetWorld();
   input.down = false; input.events.length = 0; input.moved = false; input.id = null; acc = 0;
   UI.title.hidden = true; UI.result.hidden = true; UI.hud.hidden = false;
@@ -1391,7 +1413,7 @@ function tick(dt) {
 
 // ===== [SEC:UI] =====
 const UI = {};
-['hud', 'hud-time', 'hud-count', 'hud-combo', 'fx', 'banner', 'title', 'result', 'best-title', 'res-count', 'res-rank', 'res-sub', 'res-next', 'res-new', 'res-best', 'tag-grab', 'tag-drop', 'hold-ring', 'err']
+['hud', 'hud-time', 'hud-count', 'hud-combo', 'fx', 'banner', 'title', 'result', 'best-title', 'res-count', 'res-rank', 'res-sub', 'res-next', 'res-new', 'res-best', 'res-luck', 'res-ch', 'res-img', 'ch-banner', 'tag-grab', 'tag-drop', 'hold-ring', 'err']
   .forEach((id) => { UI[id.replace(/-(\w)/g, (m, c) => c.toUpperCase())] = document.getElementById(id); });
 const V3 = new THREE.Vector3();
 function toScreen(x, y, z) { V3.set(x, y, z).project(camera); return [(V3.x + 1) / 2 * window.innerWidth, (1 - V3.y) / 2 * window.innerHeight]; }
@@ -1408,22 +1430,79 @@ function updateHUD() {
   UI.hudCombo.hidden = G.combo < 1; UI.hudCombo.textContent = t('hudCombo', { n: G.combo });
 }
 function rankKey(n) { let k = 0; CONFIG.RANKS.forEach((v, i) => { if (n >= v) k = i + 1; }); return 'rank' + k; }
+function rankIndex(n) { let k = 0; CONFIG.RANKS.forEach((v, i) => { if (n >= v) k = i + 1; }); return k; }
+function luckStars(n) { const k = rankIndex(n); return '★'.repeat(k + 1) + '☆'.repeat(4 - k); }   // 運気うなぎのぼり度（称号と同じ5段階）
+function chLine() {   // 挑戦状：友だちの記録とくらべる
+  if (!CH) return '';
+  return G.count > CH ? t('chWin', { n: CH }) : G.count === CH ? t('chTie', { n: CH }) : t('chLose', { n: CH, d: CH - G.count });
+}
 function fillResult() {
   UI.resCount.textContent = t('resultCount', { n: G.count }); UI.resRank.textContent = t(rankKey(G.count));
-  UI.resSub.textContent = t('unaju', { n: G.count }) + ' / ' + t('perfects', { n: G.perfects });
+  UI.resSub.textContent = t('unaju', { n: G.count }) + ' / ' + t('perfects', { n: G.perfects }) + '\n' + t('statsLine', { c: G.maxCombo, g: G.golds });
+  UI.resLuck.textContent = t('luck', { s: luckStars(G.count) }) + '\n' + t('luck' + rankIndex(G.count));
+  UI.resCh.textContent = chLine();
   const next = CONFIG.RANKS.find((v) => v > G.count); UI.resNext.textContent = next ? t('nextRank', { n: next - G.count }) : '';   // 次の称号までの目標
   UI.resNew.hidden = !G.newBest; UI.resBest.textContent = t('best', { n: G.best });
 }
-function showResult() { G.endT = -1; fillResult(); UI.result.hidden = false; }
-function showTitle() { GAME_STATE = 'title'; UI.title.hidden = false; UI.result.hidden = true; UI.hud.hidden = true; UI.bestTitle.textContent = t('best', { n: G.best }); nkwUpdateUI(); }
+// ===== [SEC:SHARE-IMAGE] =====
+// 結果を1枚の画像にする（ゲーム画面＋匹数＋称号＋うな重の箱＋運気）。写真つきでシェアに使う
+let RES_BLOB = null;
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function drawBox(g, x, y, s) {   // うな重の箱（黒い箱・赤い内側・かば焼き）
+  g.fillStyle = '#1a1012'; rr(g, x, y, s, s * 0.8, s * 0.14); g.fill();
+  g.fillStyle = '#b3261e'; rr(g, x + s * 0.07, y + s * 0.07, s * 0.86, s * 0.66, s * 0.1); g.fill();
+  g.fillStyle = '#8a4b1c'; rr(g, x + s * 0.14, y + s * 0.15, s * 0.72, s * 0.5, s * 0.08); g.fill();
+  g.strokeStyle = '#4e2709'; g.lineWidth = s * 0.05; for (let k = 1; k <= 3; k++) { const xx = x + s * (0.14 + 0.18 * k); g.beginPath(); g.moveTo(xx, y + s * 0.18); g.lineTo(xx - s * 0.05, y + s * 0.62); g.stroke(); }
+  g.fillStyle = 'rgba(255,222,160,.28)'; rr(g, x + s * 0.18, y + s * 0.18, s * 0.5, s * 0.08, s * 0.04); g.fill();
+}
+function makeResultImage() {
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#141a33'); bg.addColorStop(1, '#0b0e22'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  try {   // ゲーム画面（桶とたらい）を上に
+    render(); const src = renderer.domElement, sw = src.width, sh = src.height, A = W / 640;
+    let cw = sw, ch = sw / A; if (ch > sh) { ch = sh; cw = sh * A; }
+    g.drawImage(src, (sw - cw) / 2, Math.min(sh - ch, sh * 0.2), cw, ch, 0, 0, W, 640);
+  } catch (e) {}
+  const fade = g.createLinearGradient(0, 480, 0, 660); fade.addColorStop(0, 'rgba(20,26,51,0)'); fade.addColorStop(1, '#141a33'); g.fillStyle = fade; g.fillRect(0, 480, W, 180);
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 12;
+  g.font = nkwFont(54); g.fillStyle = '#ffffff'; g.fillText(t('title'), W / 2, 92);
+  g.font = nkwFont(96); g.fillStyle = '#ffe27a'; g.fillText(t('resultCount', { n: G.count }), W / 2, 730);
+  g.shadowBlur = 0;
+  g.font = nkwFont(46); g.fillStyle = '#ffe9c7'; g.fillText(t(rankKey(G.count)), W / 2, 800);
+  const n = Math.min(G.count, 24), per = 12, s = 64, gap = 12, rows = Math.ceil(n / per);   // うな重の箱を匹数ぶん並べる
+  for (let i = 0; i < n; i++) { const r = Math.floor(i / per), inRow = Math.min(per, n - r * per), x0 = W / 2 - (inRow * (s + gap) - gap) / 2; drawBox(g, x0 + (i % per) * (s + gap), 836 + r * (s * 0.8 + gap), s); }
+  let y = 836 + rows * (s * 0.8 + gap) + 52; if (!n) y = 880;
+  if (G.count > 24) { g.font = nkwFont(34); g.fillStyle = '#ffe9c7'; g.fillText('+' + (G.count - 24), W / 2, y - 8); y += 40; }
+  g.font = nkwFont(40); g.fillStyle = '#ffffff'; g.fillText(t('unaju', { n: G.count }) + ' / ' + t('perfects', { n: G.perfects }), W / 2, y);
+  g.font = nkwFont(34, 'normal'); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText(t('statsLine', { c: G.maxCombo, g: G.golds }), W / 2, y + 54);
+  g.font = nkwFont(42); g.fillStyle = '#ffd34a'; g.fillText(t('luck', { s: luckStars(G.count) }), W / 2, y + 124);
+  g.font = nkwFont(34); g.fillStyle = '#ffd34a'; g.fillText(t('luck' + rankIndex(G.count)), W / 2, y + 174);
+  const cl = chLine(); if (cl) { g.font = nkwFont(38); g.fillStyle = '#7bf0a0'; g.fillText(cl, W / 2, y + 236); }
+  g.font = nkwFont(30, 'normal'); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText(CONFIG.GAME_URL.replace(/^https?:\/\//, ''), W / 2, H - 40);
+  UI.resImg.src = c.toDataURL('image/jpeg', 0.88);
+  RES_BLOB = null; try { c.toBlob((b) => { RES_BLOB = b; }, 'image/jpeg', 0.88); } catch (e) {}
+}
+function shareText() { return t('shareText', { n: G.count, s: luckStars(G.count) }); }
+function shareUrl() { return CONFIG.GAME_URL + '?c=' + G.count; }   // 挑戦状リンク
+async function shareImage() {
+  const text = shareText() + '\n' + shareUrl() + '\n#' + CONFIG.SHARE_TAG;
+  try {
+    const file = RES_BLOB && new File([RES_BLOB], 'unagi.jpg', { type: 'image/jpeg' });
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { const a = document.createElement('a'); a.href = UI.resImg.src; a.download = 'unagi.jpg'; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {}   // 共有が使えない時は画像を保存して、Xの投稿画面を開く
+  share();
+}
+function showResult() { G.endT = -1; fillResult(); makeResultImage(); UI.result.hidden = false; }
+function showTitle() { GAME_STATE = 'title'; UI.title.hidden = false; UI.result.hidden = true; UI.hud.hidden = true; UI.bestTitle.textContent = t('best', { n: G.best }); updateChBanner(); nkwUpdateUI(); }
+function updateChBanner() { UI.chBanner.hidden = !CH; if (CH) UI.chBanner.textContent = t('chBanner', { n: CH }); }
 function onLangChange() {
-  updateHUD(); UI.bestTitle.textContent = t('best', { n: G.best });
-  if (!UI.result.hidden) fillResult();
+  updateHUD(); UI.bestTitle.textContent = t('best', { n: G.best }); updateChBanner();
+  if (!UI.result.hidden) { fillResult(); makeResultImage(); }
   if (G.bannerKey) UI.banner.textContent = t(G.bannerKey);
 }
 function share() {
-  const url = CONFIG.SHARE_URL || (location.origin + location.pathname), text = t('shareText', { n: G.count }) + '\n#' + CONFIG.SHARE_TAG;
-  window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url), '_blank', 'noopener');
+  window.open('https://x.com/intent/post?text=' + encodeURIComponent(shareText() + '\n#' + CONFIG.SHARE_TAG) + '&url=' + encodeURIComponent(shareUrl()), '_blank', 'noopener');
 }
 function placeEl(el, x, y, z, dx = 0, dy = 0) { const [sx, sy] = toScreen(x, y, z); el.style.left = (sx + dx) + 'px'; el.style.top = (sy + dy) + 'px'; }
 function updateOverlay() {
@@ -1469,6 +1548,7 @@ function initInput() {
   document.getElementById('btn-start').addEventListener('click', () => { audioInit(); restartGame(); });
   document.getElementById('btn-again').addEventListener('click', () => { audioInit(); restartGame(); });
   document.getElementById('btn-share').addEventListener('click', share);
+  document.getElementById('btn-img').addEventListener('click', shareImage);
 }
 
 // ===== [SEC:LOOP] =====
