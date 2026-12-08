@@ -4,13 +4,15 @@
  * ・nkworks-games.com で開いた時だけ広告を読み込む（ほかの場所では枠ごと出さない）
  * ・開いた直後のタイトル画面には出さない。1回遊んで結果画面まで来たら、結果画面に出す。
  *   そのあとタイトル画面に戻った時は、タイトル画面にも出す（ページを開き直すと、また最初から）
- * ・枠が画面に見えた時に1回だけ広告を入れる（見えていない枠に入れると広告が出ないため）
+ * ・枠が画面に見えた時に広告を入れる（見えていない枠に入れると広告が出ないため）
+ * ・その画面を閉じたら、広告はかくさずに取りのぞく（AdSense の規約で、出した広告をかくすのは禁止）。
+ *   次にその画面を開いた時に、新しい広告を入れる
  * ・広告が来なかった時（unfilled）は枠をたたむ
  * ・確認用：URL に ?nkadtest を付けると、どこで開いても灰色の仮の枠を出す
  * ・トップなどスクロールするページで画面の下に出しっぱなしにする枠は data-nk-ad="sticky" にする
  *   （ページの下に余白をあけるので、下の方のボタンもスクロールすれば押せる。隠れる判定はしない）
  * ・結果画面の枠は data-nk-ad="result" にする（新作も公開日から出す。data-published は今は使っていない）
- * ・出したあとも nk-ad-guard.js が見張り、ボタンやリンクにかぶったら、かぶっている間だけ広告をかくす
+ * ・出したあとも nk-ad-guard.js が見張り、ボタンやリンクにかぶったら広告を取りのぞく（その画面を閉じるまで入れ直さない）
  */
 (function () {
   'use strict';
@@ -40,7 +42,7 @@
       : '');
   document.head.appendChild(css);
   if (!LIVE && !TEST) return;
-  // 広告がボタンにかぶっていないかを、ずっと見張る（かぶったら、その間だけ広告をかくす）
+  // 広告がボタンにかぶっていないか・閉じた画面に残っていないかを、ずっと見張る（かくさずに取りのぞく）
   if (!document.querySelector('script[src*="nk-ad-guard.js"]')) { var g = document.createElement('script'); g.src = '/assets/nk-ad-guard.js'; g.defer = true; document.head.appendChild(g); }
 
   function loadLib() {
@@ -122,14 +124,40 @@
     try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { }
     var ins = el.firstChild, n = 0;
     var t = setInterval(function () {   // 広告が来なかったら枠をたたむ
+      if (!ins.isConnected) { clearInterval(t); return; }   // もう取りのぞいた広告（次の新しい広告の枠はたたまない）
       var st = ins.getAttribute('data-ad-status');
-      if (st === 'unfilled') { el.classList.add('nk-ad-empty'); clearInterval(t); }
+      if (st === 'unfilled') { el.classList.add('nk-ad-empty'); el.setAttribute('data-nk-unfilled', '1'); clearInterval(t); }
       else if (st === 'filled' || ++n > 30) clearInterval(t);
     }, 1000);
   }
+  // 枠が入っている画面（親）が、いま出ているか。枠そのものは、たたんでいると幅0になるので親で調べる
+  function hostShown(el) {
+    var h = el.parentElement;
+    if (!h || h === document.body) return true;
+    if (!h.getClientRects().length || getComputedStyle(h).visibility === 'hidden') return false;
+    for (var p = h; p && p !== document.body; p = p.parentElement) if (parseFloat(getComputedStyle(p).opacity) < 0.1) return false;
+    return true;
+  }
+  // 画面を閉じた枠：広告を取りのぞいて、次に開いた時にまた入れられるようにもどす
+  function unfill(el) {
+    el.innerHTML = '';
+    el.removeAttribute('data-nk-done'); el.removeAttribute('data-nk-ad-blocked'); el.removeAttribute('data-nk-unfilled');
+    el.classList.remove('nk-ad-live', 'nk-ad-empty', 'nk-ad-skip', 'nk-ad-covered');
+    el.__nkSeen = 0;
+  }
   function scan() {
     var done = document.querySelectorAll('[data-nk-ad][data-nk-done]');
-    for (var j = 0; j < done.length; j++) done[j].classList.toggle('nk-ad-live', !done[j].classList.contains('nk-ad-skip') && visible(done[j]));
+    for (var j = 0; j < done.length; j++) {
+      var d = done[j];
+      if (d.getAttribute('data-nk-ad') !== 'sticky' && !hostShown(d)) { unfill(d); continue; }
+      var has = !!d.querySelector('ins.adsbygoogle,.nk-ad-test');
+      if (!has && !d.classList.contains('nk-ad-skip')) {
+        // ボタンと重なって取りのぞいた・広告が来なかった → 画面を閉じるまで空のままたたむ
+        if (d.hasAttribute('data-nk-ad-blocked') || d.hasAttribute('data-nk-unfilled')) d.classList.add('nk-ad-empty');
+        else { unfill(d); continue; }   // 画面が一瞬だけ閉じて取りのぞかれた → 見えたらまた入れる
+      }
+      d.classList.toggle('nk-ad-live', has && !d.classList.contains('nk-ad-skip') && visible(d));
+    }
     var list = document.querySelectorAll('[data-nk-ad]:not([data-nk-done])');
     for (var i = 0; i < list.length; i++) {
       var p = list[i].parentElement;
