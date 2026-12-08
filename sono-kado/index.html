@@ -126,6 +126,10 @@ html:lang(ko) .maru,html:lang(zh-CN) .maru{font-family:inherit}
 .rtxt{flex:1;min-width:0}
 .rname{font-weight:900;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rdesc{font-size:12px;opacity:.75;margin-top:2px}
+.rnew{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:#e24;color:#fff;font-size:10px;font-weight:900;vertical-align:2px;letter-spacing:.05em}
+/* コースが5つになったので、低い画面では一覧を詰める（横画面は2列） */
+@media (orientation:portrait) and (max-height:760px){#titleSpacer{min-height:6vh}#logo{margin-top:0}.rcard{padding:7px 10px}.rnum{width:34px;height:34px;font-size:16px}}
+@media (orientation:landscape) and (max-height:520px){#routes{width:min(100%,780px);display:grid;grid-template-columns:1fr 1fr}.rcard{padding:6px 10px}.rnum{width:32px;height:32px;font-size:15px}#startBtn{width:min(100%,780px)}}
 .rbest{font-size:12px;font-weight:700;text-align:right;flex:none;max-width:34%}
 .rbest b{display:block;font-size:20px;color:var(--red)}
 #startBtn{margin-top:12px;width:min(100%,440px);font:inherit;font-weight:900;font-size:20px;color:#fff;background:linear-gradient(#26935f,#1b6a44);border:0;border-radius:14px;padding:15px;box-shadow:0 5px 0 #0f3f28,0 10px 20px rgba(0,0,0,.4);cursor:pointer}
@@ -377,10 +381,12 @@ const CONFIG = {
   STOP: { U: 4.0, GAP: 1.6, ANG: 20, V: 0.25, PITTA: 0.5, GOOD: 1.3, GAP_GOOD: 0.4, GAP_OK: 0.8, MISS: 9, DWELL: 2.4, PER_PAX: 0.35, SHOW: 30 },
   SCORE: { stop: 100, pitta: 300, good: 150, gapGood: 150, gapOk: 80, onTime: 150, latePerSec: 15, lateMax: 300,
            near: 60, scratch: 50, grind: 60, accident: 400, missStop: 300, finish: 500, comfort: 3 },
-  SCHEDULE_V: 4.0, SCHEDULE_PAD: 5,
+  SCHEDULE_V: 4.0, SCHEDULE_PAD: 5, SCHEDULE_CLIMB: 0.7,   // SCHEDULE_CLIMB：坂で上り下りした高さ1mにつき定刻を何秒ゆるくするか
   COMFORT: { brake: 4.5, brakeV: 3, brakeRate: 7, lat: 2.9, latRate: 6, scratch: 3, accident: 15 },
   TAPER: 6, WALL_T: 2.0,
   CAM: { H: 27, BACK: 10.5, AHEAD: 2.6, FOV: 55, YAW_T: 0.45, H_LAND: 22, BACK_LAND: 8, AHEAD_LAND: 4, FOV_LAND: 46 },
+  // 坂：G＝坂の効き（m/s²×勾配）、COAST_DOWN＝下り坂でアクセルを浅くした時のエンジンブレーキ、VCAP＝下りの最高速、ROLL＝坂道で後ろに下がる最高速、EASE＝坂の始まりと終わりをなめらかにする長さ(m)
+  SLOPE: { G: 8.3, COAST_DOWN: 0.4, VCAP: 12, ROLL: 3, EASE: 8 },
   PEDAL: { MIN: 0.08, COAST: 1.2, KEY_RATE: 1.3, CURVE: 1.7 },   // CURVE：1より大きいほど、浅く踏んだ所でゆっくりを細かく調整できる   // アクセル：触れた時の最小の深さ・浅く踏んだ時の減速・キーで踏み込む速さ
   // 曲がり角：角の手前PRE m〜角の後POST m（後輪の位置）。MIN_ANG度以上の曲がりだけ、MERGE m以内の曲がりは1つの角にまとめる
   CORNER: { MIN_ANG: 30, MERGE: 15, PRE: 12, POST: 9, BASE: 150, CLOSE: 300, CLOSE_FROM: 0.6, CLOSE_FULL: 0.05, PAR: 250, SEARCH: 2.5, TAG_FROM: 0.5, SHOT_MAX: 0.8 },
@@ -419,7 +425,7 @@ const I18N = {
         rankFail: '運行停止', front: '前', leftSide: '左', rightSide: '右',
         r1s1: '桜ヶ丘二丁目', r1s2: '郵便局前', r1s3: 'みどり公園', r1end: '桜ヶ丘駅',
         r2s1: '本町一丁目', r2s2: '中央商店街', r2s3: '市民病院前', r2s4: '八幡神社前', r2end: '市役所前',
-        r3s1: '温泉入口', r3s2: '河原の湯', r3s3: '旧道', r3s4: '湯けむり橋', r3end: '山の湯温泉' },
+        r3s1: '温泉入口', r3s2: '河原の湯', r3s3: '旧道', r3s4: '湯けむり橋', r3end: '山の湯温泉', route4: 'みなと坂線', route5: '七曲り峠線', desc4: '港町｜海へ下る急な坂・坂道発進', desc5: '山道｜ヘアピンを上って峠へ', r4s1: '丘の上公園', r4s2: '教会前', r4s3: '中央市場', r4s4: '坂の下', r4end: 'みなと桟橋', r5s1: '奥沢集落', r5s2: '登山口', r5s3: '展望台', r5end: '峠の茶屋', newMark: 'NEW' },
   en: { title: 'I Can Make This Turn.', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
         confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?',
         logo1: 'I Can Make', logo2: 'This Turn.',
@@ -448,7 +454,7 @@ const I18N = {
         rankFail: 'OUT', front: 'Front', leftSide: 'L', rightSide: 'R',
         r1s1: 'Sakuragaoka 2-chome', r1s2: 'Post Office', r1s3: 'Midori Park', r1end: 'Sakuragaoka Sta.',
         r2s1: 'Honmachi 1-chome', r2s2: 'Central Arcade', r2s3: 'City Hospital', r2s4: 'Hachiman Shrine', r2end: 'City Hall',
-        r3s1: 'Onsen Entrance', r3s2: 'Kawara Bath', r3s3: 'Old Road', r3s4: 'Steam Bridge', r3end: 'Yamanoyu Onsen' },
+        r3s1: 'Onsen Entrance', r3s2: 'Kawara Bath', r3s3: 'Old Road', r3s4: 'Steam Bridge', r3end: 'Yamanoyu Onsen', route4: 'Harbor Hill Line', route5: 'Nanamagari Pass Line', desc4: 'Port town | Steep hills down to the sea', desc5: 'Mountain road | Hairpins up to the pass', r4s1: 'Hilltop Park', r4s2: 'Church', r4s3: 'Central Market', r4s4: 'Hill Bottom', r4end: 'Harbor Pier', r5s1: 'Okusawa Village', r5s2: 'Trailhead', r5s3: 'Lookout', r5end: 'Pass Teahouse', newMark: 'NEW' },
   ko: { title: '그 모퉁이, 돌 수 있어요.', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
         confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?',
         logo1: '그 모퉁이,', logo2: '돌 수 있어요.',
@@ -477,7 +483,7 @@ const I18N = {
         rankFail: '운행중지', front: '앞', leftSide: '좌', rightSide: '우',
         r1s1: '사쿠라가오카 2초메', r1s2: '우체국 앞', r1s3: '미도리 공원', r1end: '사쿠라가오카역',
         r2s1: '혼마치 1초메', r2s2: '중앙 상점가', r2s3: '시민병원 앞', r2s4: '하치만 신사 앞', r2end: '시청 앞',
-        r3s1: '온천 입구', r3s2: '가와라노유', r3s3: '옛길', r3s4: '유케무리 다리', r3end: '야마노유 온천' },
+        r3s1: '온천 입구', r3s2: '가와라노유', r3s3: '옛길', r3s4: '유케무리 다리', r3end: '야마노유 온천', route4: '미나토자카선', route5: '나나마가리 고개선', desc4: '항구 마을 | 바다로 내려가는 급경사', desc5: '산길 | 헤어핀을 올라 고개로', r4s1: '언덕 위 공원', r4s2: '교회 앞', r4s3: '중앙시장', r4s4: '언덕 아래', r4end: '항구 잔교', r5s1: '오쿠사와 마을', r5s2: '등산로 입구', r5s3: '전망대', r5end: '고개 찻집', newMark: 'NEW' },
   zh: { title: '那个弯，转得过去。', home: '主页', restart: '重新开始', yes: '是', no: '否',
         confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？',
         logo1: '那个弯，', logo2: '转得过去。',
@@ -506,7 +512,7 @@ const I18N = {
         rankFail: '停运', front: '前', leftSide: '左', rightSide: '右',
         r1s1: '樱丘二丁目', r1s2: '邮局前', r1s3: '绿地公园', r1end: '樱丘站',
         r2s1: '本町一丁目', r2s2: '中央商店街', r2s3: '市民医院前', r2s4: '八幡神社前', r2end: '市政府前',
-        r3s1: '温泉入口', r3s2: '河原之汤', r3s3: '旧道', r3s4: '汤烟桥', r3end: '山之汤温泉' },
+        r3s1: '温泉入口', r3s2: '河原之汤', r3s3: '旧道', r3s4: '汤烟桥', r3end: '山之汤温泉', route4: '港坂线', route5: '七曲岭线', desc4: '港口小镇｜通往大海的陡坡', desc5: '山路｜沿发夹弯爬上山口', r4s1: '山丘公园', r4s2: '教堂前', r4s3: '中央市场', r4s4: '坡下', r4end: '港口栈桥', r5s1: '奥泽村', r5s2: '登山口', r5s3: '观景台', r5end: '山口茶屋', newMark: 'NEW' },
 };
 
 // ===== [SEC:NKW-UI-JS] =====
@@ -630,16 +636,18 @@ function segDist(p, a, b) { // 点と線分の距離
 function buildRoute(def) {
   const R = { def, segs: [], left: [], right: [], walls: [], poly: null, stops: [], items: [], verts: [] };
   let p = v2(0, 0), th = (def.th0 || 0) * Math.PI / 180, s = 0, turn = null;
-  let prevW = def.ops.find((o) => o.f).w;
+  let prevW = def.ops.find((o) => o.f).w, hc = def.h0 || 0;
   for (const op of def.ops) {
     if (op.t !== undefined) { turn = op; th += (op.t * Math.PI) / 180; continue; }
     const d = dirOf(th);
     const g = { i: R.segs.length, a: p, b: vadd(p, vmul(d, op.f)), d, th, len: op.f, wl: op.w[0], wr: op.w[1],
-      wl0: prevW[0], wr0: prevW[1], taper: turn ? 0 : Math.min(CONFIG.TAPER, op.f / 3), s0: s, op, turnIn: turn };
+      wl0: prevW[0], wr0: prevW[1], taper: turn ? 0 : Math.min(CONFIG.TAPER, op.f / 3), s0: s, op, turnIn: turn, h0: hc, h1: hc + (op.h || 0) };
+    hc = g.h1;
     if (turn) { g.wl0 = op.w[0]; g.wr0 = op.w[1]; }
     R.segs.push(g); s += op.f; p = g.b; prevW = op.w; turn = null;
   }
   R.length = s;
+  R.hasSlope = R.segs.some((g) => g.h0 !== 0 || g.h1 !== 0);
   for (const side of ['L', 'R']) {
     const pts = [];
     let prev = null;
@@ -728,6 +736,22 @@ function projectRoute(R, p, hint) {
   }
   return best;
 }
+
+// 高さ：直線ごとに h0→h1 へ。坂の始まりと終わりは勾配0からなめらかに（曲がり角はいつも平ら）
+function slopeRamp(u, L) {
+  if (u <= 0) return 0; if (u >= L) return 1;
+  const e = Math.min(CONFIG.SLOPE.EASE, L / 3), gm = 1 / (L - e);
+  if (u < e) return gm * u * u / (2 * e);
+  if (u < L - e) return gm * (e / 2 + u - e);
+  const v = L - u; return 1 - gm * v * v / (2 * e);
+}
+function hAtS(R, s) {
+  if (!R.hasSlope) return 0;
+  const segs = R.segs; let lo = 0, hi = segs.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (segs[m].s0 <= s) lo = m; else hi = m - 1; }
+  const g = segs[lo]; return g.h0 + (g.h1 - g.h0) * slopeRamp(s - g.s0, g.len);
+}
+function hAtP(R, p) { return R.hasSlope ? hAtS(R, projectRoute(R, p).s) : 0; }
 
 // ===== [SEC:STATICS] =====
 // 道に置く固い物（当たり判定）。見た目もこの位置に置く
@@ -866,22 +890,39 @@ function stepBus(b, inp, dt, world, events) {
   b.delta = (b.wheel / CONFIG.WHEEL_LOCK_DEG) * B.DMAX_DEG * Math.PI / 180;
   const v0 = b.v;
   const steerK = Math.abs(b.delta) / (B.DMAX_DEG * Math.PI / 180);
-  const vmax = (inp.vmax || B.VMAX) * (1 - B.STEER_SLOW * steerK);
+  const vmax = (inp.vmax || B.VMAX) * (1 - B.STEER_SLOW * steerK), SL = CONFIG.SLOPE;
+  // 坂：後輪と前輪の地面の高さの差から勾配を出し、坂を下る向きに加速させる（平らなコースでは 0）
+  let aS = 0;
+  if (world.R.hasSlope) {
+    const fd = dirOf(b.th), hr = hAtP(world.R, b), hf = hAtP(world.R, { x: b.x + fd.x * B.WB, z: b.z + fd.z * B.WB });
+    b.grade = (hf - hr) / B.WB; aS = -SL.G * b.grade;
+  }
   if (inp.reverse) {
     b.brakeT = 0;
     if (b.v > 0.05) b.v = Math.max(0, b.v - B.BRAKE * dt);
     else b.v = Math.max(-B.REV_MAX, b.v - B.REV_ACC * dt);
+    if (aS) b.v = clamp(b.v + aS * dt, -SL.VCAP, SL.VCAP);
   } else if (inp.throttle) {
     // 踏み込みの深さ thr(0〜1)：深いほど速く・強く加速。浅く踏むと、速すぎる分はゆっくり減速
     const thr = inp.throttle === true ? 1 : clamp(+inp.throttle, 0, 1), vt = vmax * thr;
     b.brakeT = 0;
-    if (b.v < -0.05) b.v = Math.min(0, b.v + B.BRAKE * dt);
-    else if (b.v < vt) b.v = Math.min(vt, b.v + B.ACC * (0.35 + 0.65 * thr) * dt);
-    else b.v = Math.max(vt, b.v - CONFIG.PEDAL.COAST * dt);
+    if (!aS) {
+      if (b.v < -0.05) b.v = Math.min(0, b.v + B.BRAKE * dt);
+      else if (b.v < vt) b.v = Math.min(vt, b.v + B.ACC * (0.35 + 0.65 * thr) * dt);
+      else b.v = Math.max(vt, b.v - CONFIG.PEDAL.COAST * dt);
+    } else {
+      // 坂：エンジンの力と坂の力を足す。上りで踏みが浅いと後ろへ下がり（坂道発進）、下りは勝手に速くなる
+      if (b.v < vt) { b.v += B.ACC * (0.35 + 0.65 * thr) * dt; if (aS < 0 && b.v > vt) b.v = vt; }
+      else { b.v -= (aS > 0 ? SL.COAST_DOWN : CONFIG.PEDAL.COAST) * dt; if (aS < 0 && b.v < vt) b.v = vt; }
+      b.v = clamp(b.v + aS * dt, -SL.ROLL, SL.VCAP);
+    }
   } else {
     b.brakeT += dt;
     const dec = Math.min(B.BRAKE, B.BRAKE_MIN + B.BRAKE_RAMP * b.brakeT);
-    if (b.v > 0) b.v = Math.max(0, b.v - dec * dt); else b.v = Math.min(0, b.v + dec * dt);
+    if (!aS) { if (b.v > 0) b.v = Math.max(0, b.v - dec * dt); else b.v = Math.min(0, b.v + dec * dt); }
+    else if (b.v > 0.01) b.v = Math.max(0, b.v + (aS - dec) * dt);    // 坂でブレーキ：止まったらそのまま止まっている
+    else if (b.v < -0.01) b.v = Math.min(0, b.v + (aS + dec) * dt);
+    else b.v = 0;
   }
   b.accLong = (b.v - v0) / dt;
   const d = dirOf(b.th), x0 = b.x, z0 = b.z, th0 = b.th;
@@ -1013,7 +1054,8 @@ function autopilot(b, line, st, opt) {
   }
   const vt = Math.min(opt.vmax || B.VMAX, Math.sqrt(1.6 / Math.max(curv, 1e-3)) + 0.6);
   let throttle = Math.abs(b.v) < vt;
-  if (opt.stopAt !== undefined && opt.stopAt < Math.max(0.5, (b.v * b.v) / (2 * 2.6))) throttle = false;
+  const dec = Math.max(0.8, 2.6 - Math.max(0, -CONFIG.SLOPE.G * (b.grade || 0)));   // 下り坂ではブレーキが効きにくい
+  if (opt.stopAt !== undefined && opt.stopAt < Math.max(0.5, (b.v * b.v) / (2 * dec))) throttle = false;
   return { throttle, reverse: false, wheel, vmax: vt + 0.3, idx: i, done: i >= line.length - 12 };
 }
 
@@ -1082,6 +1124,45 @@ const ROUTES = [
       { f: 30, w: [3.0, 3.0], it: [['lamp', 'L', 10], ['lamp', 'R', 22]] },
       { f: 36, w: [5.5, 5.5], it: [['stop', 22, 'r3end', 1], ['zone', 'L', 0, 36, 'term'], ['zone', 'R', 0, 36, 'term']] },
     ] },
+  // ④ 坂の港町：丘の上から海の港へ。h：その直線で上がる(+)・下がる(-)高さ(m)。sea：海面の高さ
+  { id: 'r4', key: 'route4', theme: 'port', light: 'day', vmax: 7.0, h0: 24, sea: 0, open: true, isNew: true, ap: {1:{yi:1.8,yo:1.2,r:7.2},2:{yi:1.2,yo:0.6,r:8},3:{yi:0,yo:1.2,r:8},4:{yi:2.4,yo:0,r:8},5:{yi:0.6,yo:0.6,r:7.2},6:{yi:0,yo:0.6,r:7.2},7:{yi:0,yo:0.6,r:7.2},8:{yi:0,yo:0,r:7.2}},
+    ops: [
+      { f: 44, w: [3.4, 3.4], it: [['stop', 28, 'r4s1'], ['ped', 'R', 18, -1], ['pole', 'R', 10], ['plant', 'R', 40], ['zone', 'R', 0, 44, 'stoneDown'], ['zone', 'L', 0, 44, 'stone']] },
+      { t: 90, cut: 4, cp: 1 },
+      { f: 62, w: [3.0, 3.0], h: -7, it: [['pole', 'L', 14], ['pole', 'R', 40], ['ped', 'L', 30, 1], ['vend', 'R', 52]] },
+      { t: -90, cut: 3.5, cp: 1 },
+      { f: 50, w: [3.1, 3.1], h: -2, it: [['stop', 36, 'r4s2'], ['bike', 'L', 8, 1, 2.6], ['pole', 'R', 18], ['zone', 'R', 0, 50, 'stoneDown'], ['zone', 'L', 0, 50, 'stone']] },
+      { t: -45, cut: 1.5 },
+      { f: 26, w: [3.0, 3.0], h: -2.4, it: [['vend', 'R', 12]] },
+      { t: 45, cut: 1.5 },
+      { f: 30, w: [3.1, 3.1], it: [['ped', 'R', 12, -1], ['plant', 'L', 20]] },
+      { t: 90, cut: 4, cp: 1 },
+      { f: 54, w: [3.2, 3.2], h: 4.5, it: [['stop', 40, 'r4s3'], ['car', 20], ['pole', 'L', 12]] },
+      { t: -90, cut: 4, cp: 1 },
+      { f: 70, w: [3.0, 3.0], h: -8, it: [['ped', 'L', 20, 1], ['pole', 'R', 30], ['plant', 'L', 50]] },
+      { t: 60, cut: 2 },
+      { f: 56, w: [3.2, 3.2], h: -6.5, it: [['stop', 42, 'r4s4'], ['ped', 'R', 28, -1], ['pole', 'L', 18], ['zone', 'R', 0, 56, 'stoneDown']] },
+      { t: -60, cut: 2 },
+      { f: 40, w: [3.4, 3.4], it: [['zone', 'R', 0, 40, 'sea'], ['lamp', 'L', 12], ['lamp', 'L', 30], ['bike', 'L', 32, -1, 2.8]] },
+      { f: 36, w: [5.5, 5.5], it: [['stop', 22, 'r4end', 1], ['zone', 'L', 0, 36, 'term'], ['zone', 'R', 0, 36, 'sea']] },
+    ] },
+  // ⑤ 峠のつづら折り：谷の集落からヘアピンを上って峠の茶屋へ
+  { id: 'r5', key: 'route5', theme: 'pass', light: 'morning', vmax: 7.0, h0: 0, open: true, isNew: true, ap: {1:{yi:0,yo:0,r:7.2},2:{yi:1.2,yo:0.6,r:7.2},3:{yi:0.6,yo:0.6,r:9},4:{yi:0,yo:0.6,r:10.5},5:{yi:0,yo:0.6,r:8},6:{yi:0,yo:0.6,r:9},7:{yi:0,yo:0.6,r:10.5},8:{yi:1.2,yo:0.6,r:12},9:{yi:1.8,yo:0,r:8},10:{yi:2.4,yo:1.2,r:7.2},12:{yi:0.6,yo:0.6,r:7.2}},
+    ops: [
+      { f: 46, w: [3.3, 3.3], it: [['stop', 28, 'r5s1'], ['ped', 'R', 14, -1], ['pole', 'L', 10], ['pole', 'R', 34], ['vend', 'R', 40], ['zone', 'L', 0, 46, 'block'], ['zone', 'R', 0, 46, 'block']] },
+      { t: -30, cut: 1.5 },
+      { f: 44, w: [3.2, 3.2], h: 4, it: [['zone', 'L', 0, 44, 'valley'], ['zone', 'R', 0, 44, 'cliff']] },
+      { t: 55, cut: 2.2 }, { f: 11, w: [3.7, 3.7], it: [['zone', 'L', 0, 11, 'valley']] }, { t: 55, cut: 2.2 }, { f: 11, w: [3.7, 3.7], it: [['zone', 'L', 0, 11, 'valley']] }, { t: 55, cut: 2.2 },
+      { f: 50, w: [3.2, 3.2], h: 5, it: [['stop', 36, 'r5s2'], ['zone', 'L', 0, 50, 'cliff'], ['zone', 'R', 0, 50, 'valley'], ['pole', 'L', 16]] },
+      { t: -55, cut: 2.2 }, { f: 11, w: [3.7, 3.7], it: [['zone', 'R', 0, 11, 'valley']] }, { t: -55, cut: 2.2 }, { f: 11, w: [3.7, 3.7], it: [['zone', 'R', 0, 11, 'valley']] }, { t: -55, cut: 2.2 },
+      { f: 50, w: [3.2, 3.2], h: 5, it: [['zone', 'L', 0, 50, 'valley'], ['zone', 'R', 0, 50, 'cliff'], ['bike', 'L', 42, -1, 2.4]] },
+      { t: 55, cut: 2.2 }, { f: 11, w: [3.7, 3.7], it: [['zone', 'L', 0, 11, 'valley']] }, { t: 55, cut: 2.2 }, { f: 11, w: [3.7, 3.7], it: [['zone', 'L', 0, 11, 'valley']] }, { t: 55, cut: 2.2 },
+      { f: 34, w: [3.3, 3.3], it: [['stop', 22, 'r5s3'], ['zone', 'L', 0, 34, 'cliff'], ['zone', 'R', 0, 34, 'view']] },
+      { f: 30, w: [3.2, 3.2], h: 2.5, it: [['zone', 'L', 0, 30, 'cliff'], ['zone', 'R', 0, 30, 'valley'], ['pole', 'L', 14]] },
+      { t: -40, cut: 1.5 },
+      { f: 30, w: [3.2, 3.2], h: 1.5, it: [['zone', 'L', 0, 30, 'cliff'], ['lamp', 'R', 16]] },
+      { f: 36, w: [5.5, 5.5], it: [['stop', 22, 'r5end', 1], ['zone', 'L', 0, 36, 'term'], ['zone', 'R', 0, 36, 'term']] },
+    ] },
 ];
 
 // ===== [SEC:RENDER-SETUP] =====
@@ -1126,6 +1207,7 @@ resize();
 const LIGHTS = {
   day:    { sun: 0xfff0dc, si: 2.8, dir: [-0.42, 1, -0.32], hs: 0xc4d8ee, hg: 0x77654f, hi: 0.5, fog: 0xc9d4db, env: 0.75, exp: 1.0, glow: 0.0 },
   golden: { sun: 0xffc27e, si: 2.6, dir: [0.62, 0.72, -0.38], hs: 0xd9c2a3, hg: 0x6d5440, hi: 0.45, fog: 0xe0c19c, env: 0.7, exp: 1.0, glow: 0.25 },
+  morning: { sun: 0xffe6c8, si: 2.3, dir: [0.58, 0.62, 0.42], hs: 0xc3d3e3, hg: 0x55604c, hi: 0.62, fog: 0xc9d4dc, env: 0.72, exp: 1.02, glow: 0.0, fn: 42, ff: 135 },   // 朝もや
   dusk:   { sun: 0xff8c4a, si: 1.6, dir: [-0.75, 0.45, 0.32], hs: 0x6e78a8, hg: 0x3a2c2a, hi: 0.62, fog: 0x56506a, env: 0.5, exp: 1.12, glow: 1.0 },
 };
 let LIGHT = LIGHTS.day;
@@ -1133,7 +1215,7 @@ function applyLight(name) {
   LIGHT = LIGHTS[name] || LIGHTS.day;
   sun.color.setHex(LIGHT.sun); sun.intensity = LIGHT.si;
   hemi.color.setHex(LIGHT.hs); hemi.groundColor.setHex(LIGHT.hg); hemi.intensity = LIGHT.hi;
-  scene.fog = new THREE.Fog(LIGHT.fog, 55, 150);
+  scene.fog = new THREE.Fog(LIGHT.fog, LIGHT.fn || 55, LIGHT.ff || 150);
   scene.background = new THREE.Color(LIGHT.fog);
   scene.environmentIntensity = LIGHT.env;
   renderer.toneMappingExposure = LIGHT.exp;
@@ -1334,13 +1416,53 @@ function makeMaterials() {
   M.lampGlow = new THREE.SpriteMaterial({ map: glowTx, color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
 }
 
+// ===== [SEC:TERRAIN-HOOK] =====
+// 坂のあるコース：TER.f(x,z) が地面の高さ。TER.on の間（コースを作る間）は、置く物を地面の高さに合わせる
+const TER = { on: false, f: null, inRoad: null };
+function terrY(x, z) { return TER.f ? TER.f(x, z) : 0; }
+// 三角形の辺が maxLen(m) より長いと半分に割る（坂に沿わせるため）。位置とUVを持つ index なしの形にする
+function subdivideGeo(geo, maxLen) {
+  const g0 = geo.index ? geo.toNonIndexed() : geo, P = g0.attributes.position.array, U = g0.attributes.uv ? g0.attributes.uv.array : null;
+  const outP = [], outU = [], st = [];
+  for (let i = 0; i < P.length / 9; i++) st.push([[P[i * 9], P[i * 9 + 1], P[i * 9 + 2]], [P[i * 9 + 3], P[i * 9 + 4], P[i * 9 + 5]], [P[i * 9 + 6], P[i * 9 + 7], P[i * 9 + 8]],
+    U ? [[U[i * 6], U[i * 6 + 1]], [U[i * 6 + 2], U[i * 6 + 3]], [U[i * 6 + 4], U[i * 6 + 5]]] : [[0, 0], [0, 0], [0, 0]]]);
+  const mid = (a, b) => a.map((v, k) => (v + b[k]) / 2), m2 = maxLen * maxLen;
+  while (st.length) {
+    const [a, b, c, t] = st.pop();
+    const e = [[a, b], [b, c], [c, a]].map(([p, q]) => (p[0] - q[0]) ** 2 + (p[2] - q[2]) ** 2);
+    const k = e[0] >= e[1] && e[0] >= e[2] ? 0 : e[1] >= e[2] ? 1 : 2;
+    if (e[k] <= m2 || outP.length > 3e6) { outP.push(...a, ...b, ...c); outU.push(...t[0], ...t[1], ...t[2]); continue; }
+    const V = [a, b, c], k1 = (k + 1) % 3, k2 = (k + 2) % 3, M = mid(V[k], V[k1]), MU = mid(t[k], t[k1]);
+    const T1 = [V[k], M, V[k2]], T2 = [M, V[k1], V[k2]], U1 = [t[k], MU, t[k2]], U2 = [MU, t[k1], t[k2]];
+    st.push([...T1, U1], [...T2, U2]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(outP, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(outU, 2));
+  if (g0 !== geo) g0.dispose();
+  return g;
+}
+// 頂点ごとに地面の高さを足す（平らな物・道に沿う壁）
+function drapeGeo(g, f) {
+  const P = g.attributes.position.array;
+  for (let i = 0; i < P.length; i += 3) P[i + 1] += f(P[i], P[i + 2]);
+  g.attributes.position.needsUpdate = true; g.computeVertexNormals();
+  return g;
+}
+
 // ===== [SEC:BATCH] =====
 // 動かない物は材質ごと・60mの区画ごとに1つにまとめて描く（描く回数を減らす）
 class Batch {
   constructor() { this.m = new Map(); }
   add(mat, geo, color, opt) {
+    const drape = geo.userData && geo.userData.drape;
     let g = geo.index ? geo.toNonIndexed() : geo;
     if (g !== geo) geo.dispose();
+    if (TER.on) {
+      // 坂：うすい物（線・帯）や道に沿う壁は頂点ごとに地面へ、建物や木などは1か所の高さでまるごと上げ下げ
+      g.computeBoundingBox(); const bb = g.boundingBox;
+      if (drape || bb.max.y - bb.min.y < 0.05) drapeGeo(g, TER.f);
+      else { const y = this.anchor !== undefined && this.anchor !== null ? this.anchor : TER.f((bb.min.x + bb.max.x) / 2, (bb.min.z + bb.max.z) / 2); g.translate(0, y, 0); }
+    }
     const n = g.attributes.position.count;
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
     if (!g.attributes.normal) g.computeVertexNormals();
@@ -1399,6 +1521,28 @@ function hipGeo(w, d, h, tu) {
 // 地面に貼る帯（a→bの線に沿って、左右オフセット o0..o1 の四角）
 function stripGeo(a, b, o0, o1, y, tu) {
   const d = vnorm(vsub(b, a)), n = leftOf(d), L = vlen(vsub(b, a));
+  if (TER.on) { // 坂：細かい格子にして地面に沿わせる
+    const nl = Math.max(1, Math.ceil(L / 2)), nw = Math.max(1, Math.ceil(Math.abs(o1 - o0) / 2)), P = [], U = [], w = Math.abs(o1 - o0);
+    const pt = (i, j) => { const q = vadd(a, vmul(d, L * i / nl)), o = o0 + (o1 - o0) * j / nw; return [q.x + n.x * o, y, q.z + n.z * o]; };
+    const uvp = (i, j) => [w * j / nw / tu, L * i / nl / tu];
+    const up = (o1 - o0) * 1 > 0; // 上向きになる順番
+    for (let i = 0; i < nl; i++) for (let j = 0; j < nw; j++) {
+      const A = [i, j], B = [i + 1, j], C = [i + 1, j + 1], D = [i, j + 1];
+      const tris = up ? [[A, C, B], [A, D, C]] : [[A, B, C], [A, C, D]];
+      for (const tr of tris) for (const [ii, jj] of tr) { P.push(...pt(ii, jj)); U.push(...uvp(ii, jj)); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals();
+    if (g.attributes.normal.getY(0) < 0) { const pa = g.attributes.position.array; for (let i = 0; i < pa.length; i += 9) for (let k = 0; k < 3; k++) { const t = pa[i + 3 + k]; pa[i + 3 + k] = pa[i + 6 + k]; pa[i + 6 + k] = t; } const ua = g.attributes.uv.array; for (let i = 0; i < ua.length; i += 6) for (let k = 0; k < 2; k++) { const t = ua[i + 2 + k]; ua[i + 2 + k] = ua[i + 4 + k]; ua[i + 4 + k] = t; } g.computeVertexNormals(); }
+    g.userData.drape = true;
+    // 道の外へ広がる帯（芝・斜面など）が、曲がり角の内側でとなりの道に重なった所は、道の下にもぐらせる
+    const m = vadd(vadd(a, vmul(d, L / 2)), vmul(n, (o0 + o1) / 2));
+    if (TER.inRoad && !TER.inRoad(m.x, m.z)) {
+      const sgn = Math.sign(o0 + o1) || 1, pa = g.attributes.position.array;
+      for (let i = 0; i < pa.length; i += 3) if (TER.inRoad(pa[i], pa[i + 2]) && TER.inRoad(pa[i] + n.x * sgn * 0.35, pa[i + 2] + n.z * sgn * 0.35)) pa[i + 1] -= 0.45;
+    }
+    return g;
+  }
   const p = (q, o) => [q.x + n.x * o, y, q.z + n.z * o];
   const A = p(a, o0), B = p(b, o0), C = p(b, o1), D = p(a, o1);
   const g = new THREE.BufferGeometry();
@@ -1418,6 +1562,11 @@ function wallAlong(a, b, outOff, thick, h, y0, tu, tv) {
   const d = vsub(b, a), L = vlen(d);
   if (L < 0.05) return null;
   const n = vnorm(d), c = vlerp(a, b, 0.5), o = leftOf(n);
+  if (TER.on) { // 坂：3mごとの箱をつなげて、頂点ごとに地面に沿わせる
+    const k = Math.max(1, Math.ceil(L / 3)), parts = [];
+    for (let i = 0; i < k; i++) { const cc = vadd(a, vmul(n, L * (i + 0.5) / k)); parts.push(place(boxGeo(L / k, h, thick, tu, tv), cc.x + o.x * outOff, y0 + h / 2, cc.z + o.z * outOff, yawOf(n)).toNonIndexed()); }
+    const g = mergeGeometries(parts, false); parts.forEach((x) => x.dispose()); g.userData.drape = true; return g;
+  }
   const g = boxGeo(L, h, thick, tu, tv);
   return place(g, c.x + o.x * outOff, y0 + h / 2, c.z + o.z * outOff, yawOf(n));
 }
@@ -1488,17 +1637,20 @@ function makeBike(rng) {
   return { g, p };
 }
 function makeTree(batch, x, z, s, rng, yBase) {
-  const y0 = yBase || 0, h = 2.2 * s;
+  const y0 = yBase || 0, h = 2.2 * s, keep = batch.anchor;
+  if (TER.on && TER.inRoad && [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].some(([a, b]) => TER.inRoad(x + a, z + b))) return;   // 坂のコース：道の上や道ぎわには木を置かない
+  if (TER.on && keep == null) batch.anchor = TER.f(x, z);   // 坂：幹と葉を同じ高さに
   batch.add(M.trunk, place(new THREE.CylinderGeometry(0.1 * s, 0.16 * s, h, 7), x, y0 + h / 2, z, 0), 0xffffff);
   for (let i = 0; i < 4; i++) {
     const r = (0.9 + rng() * 0.6) * s, ox = (rng() - 0.5) * 1.2 * s, oz = (rng() - 0.5) * 1.2 * s;
     batch.add(M.leaf, place(new THREE.IcosahedronGeometry(r, 1), x + ox, y0 + h + r * 0.5 + rng() * 0.8 * s, z + oz, rng() * 3), new THREE.Color().setHSL(0.24 + rng() * 0.06, 0.35, 0.42 + rng() * 0.12));
   }
+  batch.anchor = keep;
 }
 
 // ===== [SEC:BUS-MODEL] =====
 let BUSV = null;
-const LED_ROUTE_NO = ['12', '23', '31'];
+const LED_ROUTE_NO = ['12', '23', '31', '45', '57'];
 function ledCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 function drawLed(c, text, no) {
   const g = c.getContext('2d'), w = c.width, h = c.height;
@@ -1655,8 +1807,39 @@ function buildWorld(idx) {
   const zones = { L: [], R: [] };
   for (const { seg, it } of R.items) if (it[0] === 'zone') zones[it[1]].push({ s0: seg.s0 + it[2], s1: seg.s0 + it[3], type: it[4], prio: 0 });
   for (const st of R.stops) if (!st.last) zones.L.push({ s0: st.s - 7, s1: st.s + 4, type: 'stop', prio: 2 });
-  const defType = theme === 'shop' ? 'shop' : theme === 'onsen' ? 'wood' : 'block';
+  const defType = theme === 'shop' ? 'shop' : theme === 'onsen' ? 'wood' : theme === 'pass' ? 'forest' : 'block';
   const zoneAt = (side, s) => { let b = null; for (const z of zones[side]) if (s >= z.s0 && s <= z.s1 && (!b || z.prio > b.prio)) b = z; return b ? b.type : defType; };
+  // --- 坂：地面の高さ TER.f(x,z)。道の外は、ゾーンの種類で上がる（崖・石垣）・下がる（谷・海）
+  TER.f = null; TER.on = false; TER.inRoad = null;
+  if (R.hasSlope) {
+    for (const side of ['L', 'R']) { // 同じ種類が続くゾーンは1つにつなぐ（角で地面がへこまないように）
+      const zs = zones[side].filter((z) => z.type !== 'stop').sort((a, b) => a.s0 - b.s0), out = [];
+      for (const z of zs) { const l = out[out.length - 1]; if (l && l.type === z.type && z.s0 <= l.s1 + 0.6) l.s1 = Math.max(l.s1, z.s1); else out.push({ ...z }); }
+      zones[side + 'T'] = out;
+    }
+    const sea = def.sea === undefined ? -99 : def.sea;
+    const PROF = {
+      cliff: (d) => d <= 1.0 ? 0 : d <= 1.4 ? 3 * (d - 1) / 0.4 : Math.min(26, 3 + (d - 1.4) * 0.75),
+      valley: (d) => d <= 1.0 ? 0 : Math.max(-28, -(d - 1.0) * 0.75),
+      view: (d) => d <= 4.4 ? 0 : Math.max(-28, -(d - 4.4) * 0.8),
+      stone: (d) => d <= 1.0 ? 0 : d <= 1.3 ? 2.4 * (d - 1) / 0.3 : 2.4,
+      stoneDown: (d) => d <= 1.0 ? 0 : d <= 1.3 ? -2.4 * (d - 1) / 0.3 : -2.4,
+      sea: (d, h) => d <= 1.3 ? 0 : (sea - 5 - h) * clamp((d - 1.3) / 0.6, 0, 1),
+    };
+    TER.f = (x, z, shift) => {
+      const pr = projectRoute(R, { x, z }), h = hAtS(R, pr.s), g = R.segs[pr.seg], side = pr.y < 0 ? 'L' : 'R';
+      const dist = pr.dist - widthAt(g, side, pr.u);
+      if (dist <= 0 || (dist < 8 && pointInPoly({ x, z }, R.poly))) return h;   // 道の上（曲がり角の内側も）はいつも道の高さ
+      let zn = null; for (const q of zones[side + 'T']) if (pr.s >= q.s0 - 4 && pr.s <= q.s1 + 4 && PROF[q.type]) { zn = q; break; }
+      if (!zn) return h;
+      const wgt = clamp(Math.min(pr.s - (zn.s0 - 4), zn.s1 + 4 - pr.s) / 4, 0, 1);
+      // 地面の格子は道に近いほど外へずらす（道の上に地面がはみ出さないように）
+      const d2 = shift ? Math.max(0, dist - 2.6 * clamp(1 - (dist - 1) / 8, 0, 1)) : dist;
+      return h + PROF[zn.type](d2, h) * wgt;
+    };
+    TER.inRoad = (x, z) => pointInPoly({ x, z }, R.poly);
+    TER.on = true;
+  }
   // --- 道路 ---
   const contour = R.poly.map((p) => new THREE.Vector2(p.x, p.z));
   const faces = THREE.ShapeUtils.triangulateShape(contour, []);
@@ -1664,12 +1847,24 @@ function buildWorld(idx) {
   for (const f of faces) for (const k of f) { const p = R.poly[k]; pos.push(p.x, 0, p.z); uv.push(p.x / 5, p.z / 5); }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); rg.computeVertexNormals();
   if (rg.attributes.normal.getY(0) < 0) { const a = rg.attributes.position.array; for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const tt = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = tt; } const u = rg.attributes.uv.array; for (let i = 0; i < u.length; i += 6) for (let k = 0; k < 2; k++) { const tt = u[i + 2 + k]; u[i + 2 + k] = u[i + 4 + k]; u[i + 4 + k] = tt; } rg.computeVertexNormals(); }
-  const road = new THREE.Mesh(rg, M.asph); road.receiveShadow = true; group.add(road);
+  let roadG = rg;
+  if (R.hasSlope) { roadG = drapeGeo(subdivideGeo(rg, 2.0), (x, z) => hAtP(R, { x, z })); rg.dispose(); }
+  const road = new THREE.Mesh(roadG, M.asph); road.receiveShadow = true; group.add(road);
   let mnX = Infinity, mxX = -Infinity, mnZ = Infinity, mxZ = -Infinity;
   for (const p of R.poly) { mnX = Math.min(mnX, p.x); mxX = Math.max(mxX, p.x); mnZ = Math.min(mnZ, p.z); mxZ = Math.max(mxZ, p.z); }
-  const gw = mxX - mnX + 160, gd = mxZ - mnZ + 160, gg = new THREE.PlaneGeometry(gw, gd); gg.rotateX(-Math.PI / 2);
+  const gw = mxX - mnX + 160, gd = mxZ - mnZ + 160, gg = R.hasSlope ? new THREE.PlaneGeometry(gw, gd, Math.ceil(gw / 2.5), Math.ceil(gd / 2.5)) : new THREE.PlaneGeometry(gw, gd); gg.rotateX(-Math.PI / 2);
   const gu = gg.attributes.uv; for (let i = 0; i < gu.count; i++) gu.setXY(i, gu.getX(i) * gw / 6, gu.getY(i) * gd / 6);
-  const ground = new THREE.Mesh(gg, theme === 'onsen' ? M.grassG : M.ground); ground.position.set((mnX + mxX) / 2, -0.04, (mnZ + mxZ) / 2); ground.receiveShadow = true; group.add(ground);
+  const ground = new THREE.Mesh(gg, theme === 'onsen' || theme === 'pass' ? M.grassG : M.ground); ground.position.set((mnX + mxX) / 2, -0.04, (mnZ + mxZ) / 2); ground.receiveShadow = true; group.add(ground);
+  if (R.hasSlope) { // 坂：地面の格子を高さに合わせる
+    const gp = gg.attributes.position.array, cx = (mnX + mxX) / 2, cz = (mnZ + mxZ) / 2;
+    for (let i = 0; i < gp.length; i += 3) gp[i + 1] = TER.f(gp[i] + cx, gp[i + 2] + cz, true) - 0.02;
+    gg.computeVertexNormals();
+  }
+  if (def.sea !== undefined) { // 海
+    const sw = gw + 400, sd = gd + 400, sg2 = new THREE.PlaneGeometry(sw, sd); sg2.rotateX(-Math.PI / 2);
+    const su = sg2.attributes.uv; for (let i = 0; i < su.count; i++) su.setXY(i, su.getX(i) * sw / 8, su.getY(i) * sd / 8);
+    const seaM = new THREE.Mesh(sg2, M.water); seaM.position.set((mnX + mxX) / 2, def.sea, (mnZ + mxZ) / 2); seaM.receiveShadow = true; group.add(seaM);
+  }
   // --- 道の端（側溝・白線・塀・柵など） ---
   const fronts = [], occupied = [];
   const lineInset = 0.62;
@@ -1680,11 +1875,21 @@ function buildWorld(idx) {
   };
   for (const side of ['L', 'R']) {
     const pts = side === 'L' ? R.left : R.right, sg = side === 'L' ? 1 : -1; // leftOf方向へ sg 倍すると道の外
+    const pieces = [];
     for (let k = 0; k < pts.length - 1; k++) {
-      const P = pts[k], Q = pts[k + 1], L = vlen(vsub(Q, P)); if (L < 0.05) continue;
+      const P0 = pts[k], Q0 = pts[k + 1]; if (vlen(vsub(Q0, P0)) < 0.05) continue;
+      if (!R.hasSlope) { pieces.push([P0, Q0]); continue; }
+      // 坂のコース：ゾーンの切れ目で道の端を分ける（停留所の前後だけ停留所の見た目にする）
+      const sP = projectRoute(R, P0).s, sQ = projectRoute(R, Q0).s, cuts = [];
+      for (const z of zones[side]) for (const zs of [z.s0, z.s1]) if (zs > Math.min(sP, sQ) + 1 && zs < Math.max(sP, sQ) - 1) cuts.push((zs - sP) / (sQ - sP));
+      cuts.sort((a, b) => a - b); let a0 = 0;
+      for (const c of cuts.concat([1])) { if (c - a0 > 1e-3) pieces.push([vlerp(P0, Q0, a0), vlerp(P0, Q0, c)]); a0 = c; }
+    }
+    for (const [P, Q] of pieces) {
+      const L = vlen(vsub(Q, P)); if (L < 0.05) continue;
       const d = vnorm(vsub(Q, P)), n = vmul(leftOf(d), sg), mid = vlerp(P, Q, 0.5);
       const pr = projectRoute(R, mid), type = zoneAt(side, pr.s);
-      const gutter = ['block', 'wood', 'park', 'hill', 'guard', 'river'].includes(type) && theme !== 'shop';
+      const gutter = ['block', 'wood', 'park', 'hill', 'guard', 'river', 'forest', 'cliff', 'valley', 'stone', 'stoneDown'].includes(type) && theme !== 'shop';
       if (gutter) B.add(M.gutter, stripGeo(P, Q, -sg * 0.42, 0, 0.012, 0.4), 0xffffff, { noShadow: true });
       if (L > 3 && !['stop', 'term'].includes(type)) {
         const a = vadd(P, vmul(d, 0.8)), b = vsub(Q, vmul(d, 0.8));
@@ -1721,6 +1926,39 @@ function buildWorld(idx) {
       } else if (type === 'bridge') {
         const pw = wallAlong(P, Q, sg * 0.14, 0.28, 0.95, 0, 2, 1); if (pw) B.add(M.conc, pw, 0xd2cec5);
         const wgeo = stripGeo(vsub(P, vmul(d, 2)), vadd(Q, vmul(d, 2)), sg * 0.3, sg * 22, -0.02, 6); const wm = new THREE.Mesh(wgeo, M.water); wm.receiveShadow = true; group.add(wm);
+      } else if (type === 'cliff') { // 山側：擁壁と、上へ続く斜面の森
+        const rw = wallAlong(P, Q, sg * 0.78, 0.55, 3.3, -0.3, 2, 2); if (rw) B.add(M.conc, rw, 0x948f84);
+        B.add(M.grassG, stripGeo(P, Q, sg * 1.05, sg * 18, 0.03, 3), 0xffffff, { noShadow: true });
+        for (let u = 1.5; u < L - 1; u += 3 + rng() * 3.5) makeTree(B, P.x + d.x * u + n.x * (6 + rng() * 11), P.z + d.z * u + n.z * (6 + rng() * 11), 0.9 + rng() * 0.7, rng);
+      } else if (type === 'valley' || type === 'view') { // 谷側：ガードレールと、下へ続く斜面の森（展望台は広場とさく）
+        const vw = type === 'view' ? 4.3 : 0;
+        if (vw) {
+          B.add(M.pave, stripGeo(P, Q, 0, sg * vw, 0.12, 2.5), 0xffffff, { noShadow: true });
+          const cf = wallAlong(P, Q, sg * 0.05, 0.1, 0.12, 0, 1, 0.12); if (cf) B.add(M.conc, cf, 0xbfbab0);
+          for (const y of [0.45, 0.95]) { const r1 = wallAlong(P, Q, sg * (vw + 0.05), 0.06, 0.06, y, 2, 1); if (r1) B.add(M.wood, r1, 0x8a6a4a); }
+          for (let u = 0.4; u < L; u += 2.2) B.add(M.wood, place(new THREE.BoxGeometry(0.1, 1.05, 0.1), P.x + d.x * u + n.x * (vw + 0.05), 0.52, P.z + d.z * u + n.z * (vw + 0.05), 0), 0x6e5238);
+          for (let u = 3; u < L - 2; u += 7) { const bc = vadd(vadd(P, vmul(d, u)), vmul(n, vw - 1.2)); B.add(M.wood, place(new THREE.BoxGeometry(1.7, 0.08, 0.45), bc.x, 0.48, bc.z, yawOf(d)), 0x9b7a55); for (const k of [-0.7, 0.7]) B.add(M.dark, place(new THREE.BoxGeometry(0.08, 0.44, 0.4), bc.x + d.x * k, 0.22, bc.z + d.z * k, yawOf(d)), 0x333333); }
+        } else guardrail(P, Q, sg);
+        B.add(M.grassG, stripGeo(P, Q, sg * (vw + 0.3), sg * 20, 0.0, 3), 0xffffff, { noShadow: true });
+        for (let u = 1; u < L - 1; u += 3 + rng() * 3.5) makeTree(B, P.x + d.x * u + n.x * (vw + 4.5 + rng() * 14), P.z + d.z * u + n.z * (vw + 4.5 + rng() * 14), 1.0 + rng() * 0.7, rng);
+      } else if (type === 'sea') { // 港：岸壁・係船柱
+        B.add(M.conc, stripGeo(P, Q, 0, sg * 1.25, 0.1, 2), 0xcdc8bc, { noShadow: true });
+        const qw = wallAlong(P, Q, sg * 1.12, 0.3, 8.1, -8, 2, 2); if (qw) B.add(M.conc, qw, 0x9b968c);
+        for (let u = 2; u < L - 1; u += 7) B.add(M.dark, place(new THREE.CylinderGeometry(0.16, 0.22, 0.55, 10), P.x + d.x * u + n.x * 0.85, 0.37, P.z + d.z * u + n.z * 0.85, 0), 0x2b2b2b);
+      } else if (type === 'stone' || type === 'stoneDown') { // 石垣：上に家が並ぶ／道より下に家が並ぶ
+        if (type === 'stone') {
+          const sw = wallAlong(P, Q, sg * 0.8, 0.5, 2.55, 0, 1.2, 1.2); if (sw) B.add(M.pave, sw, 0xb4ad9f);
+          B.add(M.grass, stripGeo(P, Q, sg * 1.0, sg * 4.8, 0.03, 3), 0xffffff, { noShadow: true });
+        } else {
+          const sw = wallAlong(P, Q, sg * 0.85, 0.35, 2.75, -2.65, 1.2, 1.2); if (sw) B.add(M.pave, sw, 0xb4ad9f);
+          for (const y of [0.55, 1.0]) { const r1 = wallAlong(P, Q, sg * 0.45, 0.05, 0.05, y, 2, 1); if (r1) B.add(M.metal, r1, 0xe8e8e4); }
+          for (let u = 0.4; u < L; u += 2) B.add(M.metal, place(new THREE.CylinderGeometry(0.035, 0.035, 1.05, 6), P.x + d.x * u + n.x * 0.45, 0.52, P.z + d.z * u + n.z * 0.45, 0), 0xe8e8e4);
+          B.add(M.grass, stripGeo(P, Q, sg * 1.0, sg * 4.8, 0.03, 3), 0xffffff, { noShadow: true });
+        }
+        fronts.push({ P, Q, d, n, L, type: 'block', side });
+      } else if (type === 'forest') { // 山の中：道ばたの森
+        B.add(M.grassG, stripGeo(P, Q, sg * 0.42, sg * 14, 0.01, 3), 0xffffff, { noShadow: true });
+        for (let u = 1.5; u < L - 1; u += 3 + rng() * 4) makeTree(B, P.x + d.x * u + n.x * (3 + rng() * 9), P.z + d.z * u + n.z * (3 + rng() * 9), 0.9 + rng() * 0.6, rng);
       } else if (type === 'stop' || type === 'term') {
         const dep = type === 'term' ? 3.4 : 1.8;
         B.add(type === 'term' ? M.tile : M.conc, stripGeo(P, Q, 0, sg * dep, 0.15, 1.5), 0xd9d4ca, { noShadow: true });
@@ -1750,7 +1988,15 @@ function buildWorld(idx) {
   const WALLC = [0xf3efe6, 0xe9e0cf, 0xdcd8d0, 0xf5f1e8, 0xd3c9b7, 0xe3ddd4, 0xc9c3b8];
   const ROOFC = [0x5a6470, 0x3a3d43, 0x6b5546, 0x7b838c, 0x4f6478, 0x44484f];
   const building = (c, d, w, dp, type, row) => {
-    const ry = yawOf(d), along = d, out = leftOf(d);
+    if (TER.on) { // 坂：一番低い角に合わせて置き、下に基礎をつける
+      const o2 = leftOf(d); let mn = Infinity;
+      for (const [a, b2] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) mn = Math.min(mn, TER.f(c.x + d.x * a * w / 2 + o2.x * b2 * dp / 2, c.z + d.z * a * w / 2 + o2.z * b2 * dp / 2));
+      B.anchor = mn; B.add(M.conc, place(boxGeo(w + 0.1, 2.6, dp + 0.1, 2, 2), c.x, -1.25, c.z, yawOf(d)), 0x8e8a82);
+    }
+    buildingIn(c, d, w, dp, type, row); B.anchor = null;
+  };
+  const buildingIn = (c, d, w, dp, type, row) => {
+    const ry = yawOf(d), along = d, out = leftOf(d), by = B.anchor || 0;
     if (type === 'block') {
       const apt = rng() < 0.16, fl = apt ? 3 : rng() < 0.82 ? 2 : 1, h = fl * 2.9, col = WALLC[Math.floor(rng() * WALLC.length)];
       B.add(apt ? M.facadeApt : M.facade, place(boxGeo(w, h, dp, 3, 2.9), c.x, h / 2, c.z, ry), col);
@@ -1775,11 +2021,11 @@ function buildWorld(idx) {
       if (row === 0) {
         const fc = vadd(c, vmul(out, -(dp / 2))); // 道側の面（out は建物の奥向き）
         const aw = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.4, 1.25), M.awn[Math.floor(rng() * 3)]);
-        aw.position.set(fc.x - out.x * 0.5, 2.75, fc.z - out.z * 0.5); aw.rotation.set(0, ry, 0); aw.rotateX(-Math.PI / 2 + 0.45); aw.castShadow = true; group.add(aw);
+        aw.position.set(fc.x - out.x * 0.5, 2.75 + by, fc.z - out.z * 0.5); aw.rotation.set(0, ry, 0); aw.rotateX(-Math.PI / 2 + 0.45); aw.castShadow = true; group.add(aw);
         const smat = new THREE.MeshStandardMaterial({ map: signTex(SIGN_CHARS[Math.floor(rng() * SIGN_CHARS.length)], ['#f5efe0', '#1d1d1d', '#a3261e', '#1f4f8a'][Math.floor(rng() * 4)], '#fff'), roughness: 0.6 });
         const sgm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.9, 0.62), [smat, smat, cmat(0xeeeeee), cmat(0xeeeeee), cmat(0xeeeeee), cmat(0xeeeeee)]);
         const sx = fc.x - out.x * 0.35 + along.x * (w / 2 - 0.4), sz = fc.z - out.z * 0.35 + along.z * (w / 2 - 0.4);
-        sgm.position.set(sx, 4.2, sz); sgm.rotation.y = ry; sgm.castShadow = true; group.add(sgm);
+        sgm.position.set(sx, 4.2 + by, sz); sgm.rotation.y = ry; sgm.castShadow = true; group.add(sgm);
       }
     } else { // wood
       const h = 5.7, col = 0xffffff;
@@ -1791,12 +2037,12 @@ function buildWorld(idx) {
         const fc = vadd(c, vmul(out, -(dp / 2)));
         for (const k of [-0.32, 0.32]) {
           const ln = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 12), M.lantern);
-          ln.position.set(fc.x - out.x * 0.45 + along.x * w * k, 2.35, fc.z - out.z * 0.45 + along.z * w * k); ln.castShadow = true; group.add(ln);
+          ln.position.set(fc.x - out.x * 0.45 + along.x * w * k, 2.35 + by, fc.z - out.z * 0.45 + along.z * w * k); ln.castShadow = true; group.add(ln);
         }
         if (rng() < 0.7) {
           const nm = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.9), new THREE.MeshStandardMaterial({ map: signTex(ONSEN_CHARS[Math.floor(rng() * ONSEN_CHARS.length)], '#1f3550', '#f4efe2'), side: THREE.DoubleSide, roughness: 0.9 }));
           nm.material.map.repeat.set(1, 0.5); nm.material.map.offset.set(0, 0.5);
-          nm.position.set(fc.x - out.x * 0.08, 2.2, fc.z - out.z * 0.08); nm.rotation.y = ry; group.add(nm);
+          nm.position.set(fc.x - out.x * 0.08, 2.2 + by, fc.z - out.z * 0.08); nm.rotation.y = ry; group.add(nm);
         }
       }
     }
@@ -1833,35 +2079,35 @@ function buildWorld(idx) {
       B.add(M.dark, place(new THREE.BoxGeometry(1.7, 0.1, 0.1), c.x, h - 0.6, c.z, yawOf(dd)), 0x555555);
       if (rng() < 0.35) B.add(M.metal, place(new THREE.CylinderGeometry(0.28, 0.28, 0.75, 10), c.x + 0.3, h - 1.8, c.z + 0.3, 0), 0x9aa2a8);
       B.add(M.stripe, place(new THREE.CylinderGeometry(0.2, 0.2, 1.6, 10), c.x, 0.8, c.z, 0), 0xffffff);
-      poleTops[o.side || 'L'].push({ x: c.x, z: c.z, h: h - 0.6, s: projectRoute(R, c).s });
+      poleTops[o.side || 'L'].push({ x: c.x, z: c.z, h: h - 0.6 + terrY(c.x, c.z), s: projectRoute(R, c).s });
       if (o.corner) { // カーブミラー
         const mp = vsub(c, vmul(o.n, 0.75));
         B.add(M.metal, place(new THREE.CylinderGeometry(0.04, 0.04, 2.9, 6), mp.x, 1.45, mp.z, 0), 0xe0682a);
         const mir = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.06, 18), std({ color: 0xcfd7dd, metalness: 1, roughness: 0.05 }));
-        mir.position.set(mp.x + o.n.x * 0.2, 2.75, mp.z + o.n.z * 0.2); mir.rotation.set(Math.PI / 2, 0, 0); mir.rotation.y = 0; mir.lookAt(mp.x + o.n.x * 3, 2.6, mp.z + o.n.z * 3); mir.rotateX(Math.PI / 2); group.add(mir);
+        const my = terrY(mp.x, mp.z); mir.position.set(mp.x + o.n.x * 0.2, 2.75 + my, mp.z + o.n.z * 0.2); mir.rotation.set(Math.PI / 2, 0, 0); mir.rotation.y = 0; mir.lookAt(mp.x + o.n.x * 3, 2.6 + my, mp.z + o.n.z * 3); mir.rotateX(Math.PI / 2); group.add(mir);
       }
     } else if (o.kind === 'lamp') {
-      const lm = LAMP_SRC.clone(); lm.position.set(o.c.x, 0, o.c.z); lm.rotation.y = yawOf(o.side === 'L' ? rightOf(o.seg.d) : leftOf(o.seg.d)); group.add(lm);
-      const sp = new THREE.Sprite(M.lampGlow); sp.position.set(o.c.x, 3.55, o.c.z); sp.scale.set(2.2, 2.2, 1); group.add(sp);
+      const lm = LAMP_SRC.clone(); lm.position.set(o.c.x, terrY(o.c.x, o.c.z), o.c.z); lm.rotation.y = yawOf(o.side === 'L' ? rightOf(o.seg.d) : leftOf(o.seg.d)); group.add(lm);
+      const sp = new THREE.Sprite(M.lampGlow); sp.position.set(o.c.x, 3.55 + terrY(o.c.x, o.c.z), o.c.z); sp.scale.set(2.2, 2.2, 1); group.add(sp);
     } else if (o.kind === 'plant') {
-      const pl = PLANT_SRC.clone(); pl.position.set(o.c.x, 0, o.c.z); pl.rotation.y = rng() * 6; group.add(pl);
+      const pl = PLANT_SRC.clone(); pl.position.set(o.c.x, terrY(o.c.x, o.c.z), o.c.z); pl.rotation.y = rng() * 6; group.add(pl);
     } else if (o.kind === 'vend') {
       const mats = [M.vend, cmat(0xf0f0f0), cmat(0xe8e8e8), cmat(0xe8e8e8), cmat(0xf0f0f0), cmat(0xf0f0f0)];
-      const vm = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.83, 1.0), mats); vm.position.set(o.c.x, 0.915, o.c.z); vm.rotation.y = yawOf(o.d); vm.castShadow = true; group.add(vm);
+      const vm = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.83, 1.0), mats); vm.position.set(o.c.x, 0.915 + terrY(o.c.x, o.c.z), o.c.z); vm.rotation.y = yawOf(o.d); vm.castShadow = true; group.add(vm);
     } else if (o.kind === 'park') {
-      const car = makeCar(rng); car.position.set(o.c.x, 0, o.c.z); car.rotation.y = yawOf(o.d); group.add(car); o.mesh = car;
+      const car = makeCar(rng); car.position.set(o.c.x, terrY(o.c.x, o.c.z), o.c.z); car.rotation.y = yawOf(o.d); group.add(car); o.mesh = car;
     } else if (o.kind === 'barrier') {
       const len = (o.u1 - o.u0);
       for (const y of [0.45, 0.85]) B.add(M.stripe, place(boxGeo(len, 0.18, 0.04, 1, 0.18), o.c.x, y, o.c.z, yawOf(o.d)), 0xffffff);
       for (const k of [-0.5, 0, 0.5]) B.add(M.metal, place(new THREE.BoxGeometry(0.06, 1.0, 0.5), o.c.x + o.d.x * len * k, 0.5, o.c.z + o.d.z * len * k, yawOf(o.d)), 0xdddddd);
       const sg2 = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 1.2), new THREE.MeshStandardMaterial({ map: signTex('工事中', '#f2c200', '#111'), side: THREE.DoubleSide }));
       const n2 = o.side === 'L' ? leftOf(o.d) : rightOf(o.d);
-      sg2.position.set(o.c.x + n2.x * 0.5 - o.d.x * (len / 2 + 0.6), 1.0, o.c.z + n2.z * 0.5 - o.d.z * (len / 2 + 0.6)); sg2.rotation.y = yawOf(o.d) + Math.PI / 2; group.add(sg2);
+      sg2.position.set(o.c.x + n2.x * 0.5 - o.d.x * (len / 2 + 0.6), 1.0, o.c.z + n2.z * 0.5 - o.d.z * (len / 2 + 0.6)); sg2.position.y += terrY(sg2.position.x, sg2.position.z); sg2.rotation.y = yawOf(o.d) + Math.PI / 2; group.add(sg2);
     } else if (o.kind === 'cone') {
       const cg = new THREE.Group(); const cm = new THREE.Mesh(GEO.cone, cmat(0xff5a14, { roughness: 0.6 })), cb = new THREE.Mesh(GEO.coneBase, cmat(0xff5a14));
       const band = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.125, 0.12, 12), cmat(0xf5f5f5)); band.position.y = 0.42;
-      cg.add(cm, cb, band); cg.traverse((x) => { if (x.isMesh) x.castShadow = true; }); cg.position.set(o.c.x, 0, o.c.z); group.add(cg);
-      o.mesh = cg; o.home = { x: o.c.x, z: o.c.z }; coneMeshes.push(o);
+      cg.add(cm, cb, band); cg.traverse((x) => { if (x.isMesh) x.castShadow = true; }); cg.position.set(o.c.x, terrY(o.c.x, o.c.z), o.c.z); group.add(cg);
+      o.mesh = cg; o.home = { x: o.c.x, z: o.c.z }; o.floorY = terrY(o.c.x, o.c.z); coneMeshes.push(o);
     }
   }
   SHARED_GEOS.add(GEO.cone); SHARED_GEOS.add(GEO.coneBase);
@@ -1896,7 +2142,7 @@ function buildWorld(idx) {
     B.add(M.conc, place(new THREE.CylinderGeometry(0.22, 0.25, 0.2, 10), base.x, 0.1, base.z, 0), 0x9a9a9a);
     B.add(M.metal, place(new THREE.BoxGeometry(0.42, 0.55, 0.08), base.x, 1.35, base.z, yawOf(st.d) + Math.PI / 2), 0xf6f6f4);
     const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 20), [cmat(0x1f6e4a), new THREE.MeshStandardMaterial({ map: CT.stopSign }), new THREE.MeshStandardMaterial({ map: CT.stopSign })]);
-    plate.position.set(base.x, 2.35, base.z); plate.rotation.set(0, yawOf(st.d), Math.PI / 2); plate.castShadow = true; group.add(plate);
+    plate.position.set(base.x, 2.35 + terrY(base.x, base.z), base.z); plate.rotation.set(0, yawOf(st.d), Math.PI / 2); plate.castShadow = true; group.add(plate);
     // 道に停留所の枠（白い点線）
     const B2 = CONFIG.BUS, tp = vsub(vsub(st.p, vmul(st.d, B2.DOOR_F)), vmul(st.n, 0.35 + B2.W / 2));
     const tc = vadd(tp, vmul(st.d, (B2.WB + B2.FO - B2.RO) / 2));
@@ -1922,6 +2168,7 @@ function buildWorld(idx) {
   const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.9, 4), new THREE.MeshBasicMaterial({ color: 0x3dff8a }));
   arrow.rotation.x = Math.PI; arrow.visible = false; group.add(arrow);
   const agentGroup = new THREE.Group(); group.add(agentGroup);
+  TER.on = false;
   WORLD = { group, R, S, def, idx, line: buildRacingLine(R, def.ap), ghost, gfill, arrow, agentGroup, coneMeshes, stopPoles,
     bounds: { mnX: mnX - 15, mxX: mxX + 15, mnZ: mnZ - 15, mxZ: mxZ + 15 } };
   applyLight(def.light);
@@ -2054,7 +2301,7 @@ function placeAgent(a) {
   if (a.type === 'bike') a.th = a.seg.th + (a.dir < 0 ? Math.PI : 0);
   if (a.type === 'cross') a.th = a.seg.th - Math.PI / 2;
   if (a.type === 'kid') { a.th = a.seg.th + Math.PI / 2; const b = vadd(routePoint(a.seg, a.u - 0.6, 'C'), vmul(rightOf(a.seg.d), a.blat)); a.bx = b.x; a.bz = b.z; }
-  const m = a.p ? a.p.g : a.bk.g; m.position.set(a.x, 0, a.z); m.rotation.y = -a.th;
+  const m = a.p ? a.p.g : a.bk.g; m.position.set(a.x, terrY(a.x, a.z), a.z); m.rotation.y = -a.th;
 }
 // バスにぶつかりそうなら止まる
 function busBlocks(x, z, r) { const P = G.bus.poly; if (!P) return false; return !!satCircle({ x, z }, r, P); }
@@ -2148,14 +2395,14 @@ function syncAgentMeshes(fdt) {
     if (a.dead) continue;
     const fadeK = a.fade !== undefined ? clamp(a.fade / 0.8, 0, 1) : 1;
     if (a.p) {
-      const g = a.p.g; g.position.set(a.x, 0, a.z); g.rotation.y = -a.th;
-      if (a.hit) { const k = Math.min(1, a.hitT * 4); g.rotation.z = -1.25 * k * (a.hitT < 1.8 ? 1 : Math.max(0, 1 - (a.hitT - 1.8) * 2)); g.position.y = 0.25 * k; }
+      const g = a.p.g, ay = terrY(a.x, a.z); g.position.set(a.x, ay, a.z); g.rotation.y = -a.th;
+      if (a.hit) { const k = Math.min(1, a.hitT * 4); g.rotation.z = -1.25 * k * (a.hitT < 1.8 ? 1 : Math.max(0, 1 - (a.hitT - 1.8) * 2)); g.position.y = ay + 0.25 * k; }
       else animPerson(a.p, a.ph, (a.type === 'waiter' && !a.target) || (a.type === 'cross' && a.state === 'wait') || (a.type === 'kid' && a.state === 'hide') ? 0 : 0.55);
       g.scale.setScalar((a.type === 'kid' ? 0.66 : 1) * (0.2 + 0.8 * fadeK));
     }
-    if (a.bk) { const g = a.bk.g; g.position.set(a.x, 0, a.z); g.rotation.y = -a.th; if (a.hit) g.rotation.x = Math.min(1.4, a.hitT * 5); g.children.forEach((c, i) => { if (i < 2) c.rotation.z = -a.ph; }); g.visible = fadeK > 0.05; }
-    if (a.ball) { a.ball.position.set(a.bx, 0.12, a.bz); a.ball.rotation.x = -(a.bspin || 0); a.ball.visible = a.state !== 'hide' && fadeK > 0.05; }
-    if (a.mesh && a.state !== 'idle') { a.mesh.position.set(a.x, 0, a.z); a.mesh.rotation.y = -a.th; a.mesh.visible = fadeK > 0.05; }
+    if (a.bk) { const g = a.bk.g; g.position.set(a.x, terrY(a.x, a.z), a.z); g.rotation.y = -a.th; if (a.hit) g.rotation.x = Math.min(1.4, a.hitT * 5); g.children.forEach((c, i) => { if (i < 2) c.rotation.z = -a.ph; }); g.visible = fadeK > 0.05; }
+    if (a.ball) { a.ball.position.set(a.bx, 0.12 + terrY(a.bx, a.bz), a.bz); a.ball.rotation.x = -(a.bspin || 0); a.ball.visible = a.state !== 'hide' && fadeK > 0.05; }
+    if (a.mesh && a.state !== 'idle') { const cy = terrY(a.x, a.z); a.mesh.position.set(a.x, cy, a.z); if (TER.f) { const fx = a.x + Math.cos(a.th) * 1.5, fz = a.z + Math.sin(a.th) * 1.5; a.mesh.rotation.set(0, -a.th, Math.atan2(terrY(fx, fz) - cy, 1.5)); } else a.mesh.rotation.y = -a.th; a.mesh.visible = fadeK > 0.05; }
   }
 }
 
@@ -2165,7 +2412,9 @@ let GRNG = mulberry32(1);
 const INPUT = { pedal: 0, pedalId: null, keyDepth: 0, grab: false, keyGas: false, keyRev: false, back: false, wheel: 0, keyL: false, keyR: false, test: null };
 function legTarget(i) {
   const R = WORLD.R, st = R.stops[i], prev = i === 0 ? G.bus.s : R.stops[i - 1].s;
-  return Math.max(8, (st.s - prev) / CONFIG.SCHEDULE_V + CONFIG.SCHEDULE_PAD);
+  // 坂：上った高さ・下った高さの分だけ定刻をゆるくする
+  let climb = 0; if (R.hasSlope) for (let s = prev; s < st.s; s += 2) climb += Math.abs(hAtS(R, Math.min(st.s, s + 2)) - hAtS(R, s));
+  return Math.max(8, (st.s - prev) / CONFIG.SCHEDULE_V + CONFIG.SCHEDULE_PAD + climb * CONFIG.SCHEDULE_CLIMB);
 }
 function resetRun(seed) {
   GRNG = mulberry32(seed || 1);
@@ -2176,7 +2425,7 @@ function resetRun(seed) {
   G.bus.poly = busPoly(G.bus);
   const pr = projectRoute(R, G.bus); G.bus.s = pr.s; G.bus.seg = pr.seg;
   G.legTarget = legTarget(0);
-  for (const o of WORLD.S) { o.dead = false; o.nearDone = false; o.hitCd = 0; o.lastTouch = -9; if (o.kind === 'cone' && o.mesh) { o.mesh.position.set(o.home.x, 0, o.home.z); o.mesh.rotation.set(0, 0, 0); o.vel = null; o.c = { x: o.home.x, z: o.home.z }; } }
+  for (const o of WORLD.S) { o.dead = false; o.nearDone = false; o.hitCd = 0; o.lastTouch = -9; if (o.kind === 'cone' && o.mesh) { o.mesh.position.set(o.home.x, o.floorY || 0, o.home.z); o.mesh.rotation.set(0, 0, 0); o.vel = null; o.c = { x: o.home.x, z: o.home.z }; } }
   INPUT.wheel = 0; INPUT.grab = false; INPUT.back = false;
   spawnAgents(GRNG);
   clearScratches();
@@ -2294,9 +2543,9 @@ function tick(dt) {
   cornerTick();
   // コーン
   for (const o of WORLD.coneMeshes) if (o.vel) {
-    o.mesh.position.x += o.vel.x * dt; o.mesh.position.z += o.vel.z * dt; o.mesh.position.y = Math.max(0, o.mesh.position.y + o.vel.y * dt); o.vel.y -= 9.8 * dt;
+    o.mesh.position.x += o.vel.x * dt; o.mesh.position.z += o.vel.z * dt; o.mesh.position.y = Math.max(o.floorY || 0, o.mesh.position.y + o.vel.y * dt); o.vel.y -= 9.8 * dt;
     o.mesh.rotation.x += o.vel.r * dt; o.vel.x *= 1 - dt * 1.5; o.vel.z *= 1 - dt * 1.5; o.vel.r *= 1 - dt * 2;
-    if (o.mesh.position.y <= 0 && o.vel.y < 0) { o.vel.y = 0; o.mesh.rotation.x = Math.max(o.mesh.rotation.x, Math.PI / 2); }
+    if (o.mesh.position.y <= (o.floorY || 0) && o.vel.y < 0) { o.vel.y = 0; o.mesh.rotation.x = Math.max(o.mesh.rotation.x, Math.PI / 2); }
   }
   // チュートリアル
   if (Math.abs(inp.wheel) > 70) G.wheelTurned = 1;
@@ -2334,7 +2583,7 @@ function stopLogic(dt) {
     if (toGo < S.SHOW && toGo > -S.MISS) G.tipQ('tipStop');
     const inp = busInput(0), still = Math.abs(bus.v) < S.V && !(inp.throttle) && !(inp.reverse);
     if (Math.abs(uDoor) < S.U && gap < S.GAP && gap > -0.3 && ang < S.ANG && still) arriveStop(st, uDoor, gap);
-    else if (!st.last && uDoor > S.MISS) {
+    else if (!st.last && uDoor > S.MISS && toGo < -S.MISS) {   // 道のりでも通り過ぎた時だけ（折り返す道で、別の区間の停留所を通過あつかいにしない）
       addScore(-CONFIG.SCORE.missStop); pop(t('popMiss') + ' -' + CONFIG.SCORE.missStop, door.x, 2, door.z, 'bad');
       SFX.tone(300, 0.4, 'triangle', 0.15, 200);
       for (const a of AGENTS) if (a.type === 'waiter' && a.stop === G.stopIdx) a.fade = 1.5;
@@ -2462,7 +2711,7 @@ function updateCornerUI(dt) {
   if (badgeT > 0) { badgeT -= dt; if (badgeT <= 0) $('cBadge').classList.remove('on'); }
   const tag = $('gapTag'), d = GAME_STATE === 'play' ? G.liveGap : Infinity;
   if (!(d < CONFIG.CORNER.TAG_FROM) || !G.livePt) { if (tag.className) tag.className = ''; return; }
-  _pv.set(G.livePt.x, 1.0, G.livePt.z).project(camera);
+  _pv.set(G.livePt.x, 1.0 + terrY(G.livePt.x, G.livePt.z), G.livePt.z).project(camera);
   if (_pv.z > 1) { tag.className = ''; return; }
   tag.textContent = fmtGap(d); tag.className = 'on' + (d < 0.1 ? ' hot' : d < 0.25 ? ' warn' : '');
   tag.style.transform = `translate(${(_pv.x * 0.5 + 0.5) * window.innerWidth}px,${(-_pv.y * 0.5 + 0.5) * window.innerHeight}px) translate(-50%,-130%)`;
@@ -2483,7 +2732,7 @@ function shotTake() {
   for (const slot of Object.keys(SHOT.want)) {
     const w = SHOT.want[slot]; delete SHOT.want[slot];
     if (!sw || !sh) continue;
-    _pv.set(w.pt.x, 0.9, w.pt.z).project(camera);
+    _pv.set(w.pt.x, 0.9 + terrY(w.pt.x, w.pt.z), w.pt.z).project(camera);
     const px = (_pv.x * 0.5 + 0.5) * sw, py = (-_pv.y * 0.5 + 0.5) * sh, asp = SHOT.W / SHOT.H;
     let cw = sw, ch = sh; if (sw / sh < asp) ch = sw / asp; else cw = sh * asp;
     const cx = clamp(px - cw / 2, 0, sw - cw), cy = clamp(py - ch / 2, 0, sh - ch);
@@ -2536,7 +2785,8 @@ const SPARKS = {
   burst(p, k) {
     for (let j = 0; j < k; j++) {
       const i = this.i = (this.i + 1) % this.n;
-      this.pos[i * 3] = p.x; this.pos[i * 3 + 1] = 0.5 + Math.random() * 0.6; this.pos[i * 3 + 2] = p.z;
+      const fy = terrY(p.x, p.z); if (!this.fl) this.fl = new Float32Array(this.n); this.fl[i] = fy + 0.02;
+      this.pos[i * 3] = p.x; this.pos[i * 3 + 1] = fy + 0.5 + Math.random() * 0.6; this.pos[i * 3 + 2] = p.z;
       this.vel[i * 3] = (Math.random() - 0.5) * 6; this.vel[i * 3 + 1] = 1 + Math.random() * 3.5; this.vel[i * 3 + 2] = (Math.random() - 0.5) * 6; this.life[i] = 0.25 + Math.random() * 0.35;
     }
   },
@@ -2546,7 +2796,7 @@ const SPARKS = {
       if (this.life[i] <= 0) { if (this.pos[i * 3 + 1] > -500) this.pos[i * 3 + 1] = -999; continue; }
       this.life[i] -= dt; this.vel[i * 3 + 1] -= 12 * dt;
       for (let k = 0; k < 3; k++) this.pos[i * 3 + k] += this.vel[i * 3 + k] * dt;
-      if (this.pos[i * 3 + 1] < 0.02) { this.pos[i * 3 + 1] = 0.02; this.vel[i * 3 + 1] *= -0.3; }
+      const fl = this.fl ? this.fl[i] : 0.02; if (this.pos[i * 3 + 1] < fl) { this.pos[i * 3 + 1] = fl; this.vel[i * 3 + 1] *= -0.3; }
     }
     this.pts.geometry.attributes.position.needsUpdate = true;
   },
@@ -2555,7 +2805,7 @@ const POPS = [];
 function pop(text, x, y, z, cls, life, oy, delay) {
   const el = document.createElement('div'); el.className = 'pop ' + (cls || ''); el.textContent = text; el.style.opacity = 0;
   document.getElementById('pops').appendChild(el);
-  POPS.push({ el, x, y, z, t: -(delay || 0), life: life || 1.3, oy: oy || 0 });
+  POPS.push({ el, x, y: y + terrY(x, z), z, t: -(delay || 0), life: life || 1.3, oy: oy || 0 });
   if (POPS.length > 14) { const o = POPS.shift(); o.el.remove(); }
 }
 const FX = {
@@ -2584,16 +2834,18 @@ function updatePops(dt) {
 
 // ===== [SEC:CAMERA] =====
 const camState = { init: false, yaw: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), orbit: 0 };
+let FREECAM = null;   // テスト用：カメラを自由な位置に置く
 function updateCamera(dt) {
+  if (FREECAM) { camera.position.set(FREECAM[0], FREECAM[1], FREECAM[2]); if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); } camera.lookAt(FREECAM[3], FREECAM[4], FREECAM[5]); return; }
   if (!G.bus) return;
-  const bus = G.bus, c = busCenter(bus), C = CONFIG.CAM;
+  const bus = G.bus, c = busCenter(bus), C = CONFIG.CAM, cy = terrY(c.x, c.z);
   if (GAME_STATE === 'title') {
     camState.orbit += dt * 0.12;
     const a = bus.th + Math.PI * 0.75 + Math.sin(camState.orbit) * 0.9, r = 15;
-    const tp = new THREE.Vector3(c.x + Math.cos(a) * r, 13.5, c.z + Math.sin(a) * r); // 一番高い建物(約12m)より上を回る
+    const tp = new THREE.Vector3(c.x + Math.cos(a) * r, 13.5 + cy, c.z + Math.sin(a) * r); // 一番高い建物(約12m)より上を回る
     if (!camState.init) { camState.pos.copy(tp); camState.init = true; }
     camState.pos.lerp(tp, 1 - Math.exp(-dt * 2));
-    camera.position.copy(camState.pos); if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); } camera.lookAt(c.x, 1.6, c.z);
+    camera.position.copy(camState.pos); if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); } camera.lookAt(c.x, 1.6 + cy, c.z);
   } else if (VIEW === 'cab') {
     cabCamera(dt);
   } else {
@@ -2604,15 +2856,15 @@ function updateCamera(dt) {
     const fov = land ? C.FOV_LAND : C.FOV; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
     const h = (land ? C.H_LAND : C.H) + Math.min(5, Math.abs(bus.v) * 0.6);
     const back = (land ? C.BACK_LAND : C.BACK) + Math.min(2.5, Math.abs(bus.v) * 0.25);
-    const tp = new THREE.Vector3(c.x - d.x * back, h, c.z - d.z * back), ah = land ? C.AHEAD_LAND : C.AHEAD, lk = new THREE.Vector3(c.x + d.x * ah, 0, c.z + d.z * ah);
+    const tp = new THREE.Vector3(c.x - d.x * back, h + cy, c.z - d.z * back), ah = land ? C.AHEAD_LAND : C.AHEAD, lk = new THREE.Vector3(c.x + d.x * ah, cy, c.z + d.z * ah);
     if (dt === 0 || camState.pos.lengthSq() === 0) { camState.pos.copy(tp); camState.look.copy(lk); }
     camState.pos.lerp(tp, 1 - Math.exp(-dt * 6)); camState.look.lerp(lk, 1 - Math.exp(-dt * 8));
     camera.position.copy(camState.pos);
     if (G.shake > 0) { camera.position.x += (Math.random() - 0.5) * G.shake * 0.6; camera.position.z += (Math.random() - 0.5) * G.shake * 0.6; G.shake = Math.max(0, G.shake - dt * 2.2); }
     camera.lookAt(camState.look);
   }
-  sun.target.position.set(c.x, 0, c.z);
-  const L = LIGHT.dir; sun.position.set(c.x + L[0] * 40, L[1] * 40, c.z + L[2] * 40);
+  sun.target.position.set(c.x, cy, c.z);
+  const L = LIGHT.dir; sun.position.set(c.x + L[0] * 40, cy + L[1] * 40, c.z + L[2] * 40);
 }
 
 // ===== [SEC:CAB-VIEW] =====
@@ -2641,10 +2893,10 @@ function cabCamera(dt) {
   const want = clamp(bus.delta * 0.4, -0.32, 0.32);
   if (!camState.init) { camState.yaw = want; camState.init = true; }
   camState.yaw += (want - camState.yaw) * (dt > 0 ? 1 - Math.exp(-dt * 4) : 1);
-  const ld = dirOf(bus.th + camState.yaw), y = K.Y + (BUSV ? BUSV.body.position.y : 0);
+  const sp = BUSV ? BUSV.slopeP || 0 : 0, ld = dirOf(bus.th + camState.yaw), y = K.Y + (BUSV ? BUSV.body.position.y + BUSV.g.position.y : 0) + fx * Math.tan(sp);
   let sx = 0, sz = 0; if (G.shake > 0) { sx = (Math.random() - 0.5) * G.shake * 0.12; sz = (Math.random() - 0.5) * G.shake * 0.12; G.shake = Math.max(0, G.shake - dt * 2.2); }
   camera.position.set(px + sx, y, pz + sz);
-  camera.lookAt(px + ld.x * 10, y - 10 * Math.tan(K.PITCH * Math.PI / 180), pz + ld.z * 10);
+  camera.lookAt(px + ld.x * 10, y - 10 * Math.tan(K.PITCH * Math.PI / 180 - sp), pz + ld.z * 10);
 }
 const MIR = { ok: false, frame: 0 };
 function initMirrors() {
@@ -2665,8 +2917,9 @@ function renderMirrors() {
     const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
     MIR.cams.forEach((cam, k) => {
       const s = k === 0 ? -1 : 1, side = s * (B.W / 2 + 0.5), back = s * (B.W / 2 + 0.75);
-      cam.position.set(bus.x + d.x * (x1 + 0.45) + r.x * side, 2.25, bus.z + d.z * (x1 + 0.45) + r.z * side);
-      cam.lookAt(bus.x - d.x * (B.RO + 6) + r.x * back, 0.15, bus.z - d.z * (B.RO + 6) + r.z * back);
+      const mx = bus.x + d.x * (x1 + 0.45) + r.x * side, mz = bus.z + d.z * (x1 + 0.45) + r.z * side, lx = bus.x - d.x * (B.RO + 6) + r.x * back, lz = bus.z - d.z * (B.RO + 6) + r.z * back;
+      cam.position.set(mx, 2.25 + terrY(mx, mz), mz);
+      cam.lookAt(lx, 0.15 + terrY(lx, lz), lz);
       renderer.setRenderTarget(MIR.rts[k]); renderer.render(scene, cam);
     });
     renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = au;
@@ -2689,7 +2942,10 @@ let blinkT = 0, tickSnd = 0;
 function syncBus(dt) {
   if (!BUSV || !G.bus) return;
   const b = G.bus, V = BUSV;
-  V.g.position.set(b.x, 0, b.z); V.g.rotation.y = -b.th;
+  // 坂：後輪の地面の高さに置き、前輪との高さの差で前後に傾ける
+  let by = 0, bp = 0;
+  if (TER.f) { const d = dirOf(b.th), hr = terrY(b.x, b.z), hf = terrY(b.x + d.x * CONFIG.BUS.WB, b.z + d.z * CONFIG.BUS.WB); by = hr; bp = Math.atan2(hf - hr, CONFIG.BUS.WB); }
+  V.slopeP = bp; V.g.position.set(b.x, by, b.z); V.g.rotation.set(0, -b.th, bp);
   V.spinA -= (b.v * dt) / 0.48;
   for (const w of V.wheels) { w.spin.rotation.z = V.spinA; if (w.steer) w.wg.rotation.y = -b.delta; }
   const tr = clamp(b.latA * 0.012 * Math.sign(b.delta * b.v), -0.04, 0.04), tp = clamp(-(b.accLong || 0) * 0.004, -0.02, 0.025);
@@ -2716,10 +2972,11 @@ function syncWorld(dt) {
   WORLD.ghost.visible = !!show; WORLD.arrow.visible = !!st && G.phase === 'drive';
   if (st) {
     const sp = WORLD.stopPoles[st.idx], tp = sp.tp;
-    WORLD.ghost.position.set(tp.x, 0, tp.z); WORLD.ghost.rotation.y = -st.seg.th;
+    const gy = terrY(tp.x, tp.z), gy2 = terrY(tp.x + st.d.x * CONFIG.BUS.WB, tp.z + st.d.z * CONFIG.BUS.WB);
+    WORLD.ghost.position.set(tp.x, gy, tp.z); WORLD.ghost.rotation.set(0, -st.seg.th, Math.atan2(gy2 - gy, CONFIG.BUS.WB));
     const pulse = 0.16 + 0.1 * Math.sin(performance.now() / 180);
     WORLD.gfill.material.opacity = pulse;
-    WORLD.arrow.position.set(sp.base.x, 4.2 + Math.sin(performance.now() / 250) * 0.35, sp.base.z); WORLD.arrow.rotation.y += dt * 2;
+    WORLD.arrow.position.set(sp.base.x, 4.2 + terrY(sp.base.x, sp.base.z) + Math.sin(performance.now() / 250) * 0.35, sp.base.z); WORLD.arrow.rotation.y += dt * 2;
   }
 }
 
@@ -2848,11 +3105,12 @@ function renderTitle() {
   applySwap();
   const box = $('routes'); box.innerHTML = '';
   ROUTES.forEach((r, i) => {
-    const lock = i + 1 > SAVE.unlocked, b = document.createElement('button');
+    const lock = i + 1 > SAVE.unlocked && !r.open, b = document.createElement('button');   // open：最初から遊べるコース
     b.type = 'button'; b.className = 'rcard maru' + (i === SEL ? ' sel' : '') + (lock ? ' lock' : '');
     const best = SAVE.best[r.id];
     b.innerHTML = `<div class="rnum">${lock ? '🔒' : LED_ROUTE_NO[i]}</div><div class="rtxt"><div class="rname"></div><div class="rdesc"></div></div><div class="rbest"></div>`;
     b.querySelector('.rname').textContent = t(r.key);
+    if (r.isNew) { const nw = document.createElement('span'); nw.className = 'rnew'; nw.textContent = t('newMark'); b.querySelector('.rname').appendChild(nw); }   // 新しいコースの印
     b.querySelector('.rdesc').textContent = lock ? t('locked') : t('desc' + (i + 1));
     const rb = b.querySelector('.rbest');
     if (best) { rb.textContent = t('best'); const s = document.createElement('b'); s.textContent = best.rank; rb.appendChild(s); rb.appendChild(document.createTextNode(t('points', { n: best.score }))); }
@@ -2918,7 +3176,7 @@ function showResult(failed) {
   if (!failed) {
     const b = SAVE.best[id];
     if (!b || G.score > b.score) { SAVE.best[id] = { score: G.score, rank }; newBest = true; }
-    if (WORLD.idx + 2 > SAVE.unlocked && WORLD.idx + 1 < ROUTES.length) { SAVE.unlocked = WORLD.idx + 2; unlocked = ROUTES[WORLD.idx + 1].key; }
+    if (WORLD.idx + 2 > SAVE.unlocked && WORLD.idx + 1 < ROUTES.length) { SAVE.unlocked = WORLD.idx + 2; if (!ROUTES[WORLD.idx + 1].open) unlocked = ROUTES[WORLD.idx + 1].key; }
     writeSave(SAVE);
   }
   LAST_RESULT = { failed, rank, title, newBest, unlocked, score: G.score, scr: G.scr, acc: G.acc, accLog: G.accLog, comfort: Math.round(G.comfort), near: G.near, pitta: G.pitta, stops: WORLD.R.stops.length, late: G.lateSum, comfort: Math.round(G.comfort), cab: Math.round(cabRatio() * 100), marks: G.marks.slice(), repair: repairOf(), gap: G.bestGap, cornersOk: G.cornersOk, corners: G.corners.length, allClean: G.cornersOk === G.corners.length && G.scr === 0, shot: pickShot(failed) };
@@ -2942,7 +3200,7 @@ function fillResult() {
   $('bigRepair').parentElement.classList.toggle('red', r.repair > 0);
   makeShareImage();
   $('nShare').textContent = shareText();
-  const nx = WORLD.idx + 1 < ROUTES.length && WORLD.idx + 2 <= SAVE.unlocked;
+  const nx = WORLD.idx + 1 < ROUTES.length && (WORLD.idx + 2 <= SAVE.unlocked || ROUTES[WORLD.idx + 1].open);
   $('nextBtn').classList.toggle('hide', !nx);
   $('menuBtn').style.gridColumn = nx ? '' : '1/-1';
 }
@@ -3144,6 +3402,12 @@ window.__TEST__ = {
     if (G.corners && (G.cornersOk > G.corners.length || G.corners.some((c) => Number.isNaN(c.gap)) || Number.isNaN(G.bestGap))) v.push('corner tracking broken');
     if (G.corners && G.bestGap < 0) v.push('negative gap');
     if (!(repairOf() >= 0)) v.push('bad repair bill');
+    if (b.v < -Math.max(CONFIG.BUS.REV_MAX, CONFIG.SLOPE.ROLL) * 1.01) v.push('rolling back too fast');
+    if (BUSV && TER.f) { // 坂：バスが道の面に乗っているか・傾きすぎていないか
+      if (!Number.isFinite(BUSV.g.position.y)) v.push('bus height NaN');
+      else if (Math.abs(BUSV.g.position.y - terrY(b.x, b.z)) > 0.05) v.push('bus not on the road surface');
+      if (Math.abs(BUSV.g.rotation.z) > 0.22) v.push('bus tilted too much');
+    }
     for (const a of AGENTS) if (!a.dead && a.state !== 'idle' && (!Number.isFinite(a.x) || !Number.isFinite(a.z))) v.push(a.type + ' position NaN');
     if (BUSV) { BUSV.g.updateMatrixWorld(true); const inv = BUSV.g.matrixWorld.clone().invert(), bb = new THREE.Box3(), tb = new THREE.Box3(), mm = new THREE.Matrix4();   // バスの向きに関係なく、バス自身の向きで長さを測る
       BUSV.body.children[0].traverse((o) => { if (o.isMesh && o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.union(tb.copy(o.geometry.boundingBox).applyMatrix4(mm.multiplyMatrices(inv, o.matrixWorld))); } });
@@ -3155,9 +3419,13 @@ window.__TEST__ = {
   setRoute(r) { TEST_ROUTE = r; },
   view(v) { setView(v); },
   pedal(d) { INPUT.pedal = d; },
+  drive(inp) { TEST_AUTO = false; INPUT.test = inp; },   // 自動運転をやめて、決めた入力で走らせる
   shareInfo() { return { img: !!SHARE_IMG, bytes: SHARE_IMG ? SHARE_IMG.blob.size : 0, shot: LAST_RESULT && LAST_RESULT.shot ? LAST_RESULT.shot.i.kind : null, text: LAST_RESULT ? shareText() : '' }; },
   shareUrl() { return SHARE_IMG ? SHARE_IMG.url : null; },
   low() { lowGfx(); render(0.016); return { low: LOW_GFX, shadow: renderer.shadowMap.enabled, env: !!scene.environment }; },
+  freeCam(a) { FREECAM = a; },
+  terr(x, z) { return terrY(x, z); },
+  busPose() { return BUSV ? { y: BUSV.g.position.y, pitch: BUSV.g.rotation.z } : null; },
   crash() { accident({ kind: 'test' }, { x: G.bus.x, z: G.bus.z }); },
   info() { renderer.render(scene, camera); return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }; },
   dbg() { return { pedal: +INPUT.pedal.toFixed(2), view: VIEW, cab: Math.round(cabRatio() * 100), wheel: G.bus ? Math.round(G.bus.wheel) : 0, v: G.bus ? +G.bus.v.toFixed(2) : 0, back: INPUT.back, grab: INPUT.grab, state: GAME_STATE, ag: WORLD.agentGroup.children.length, sc: scene.children.length, pops: document.querySelectorAll('.pop').length }; },
