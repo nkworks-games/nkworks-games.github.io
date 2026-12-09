@@ -758,15 +758,39 @@ function hAtP(R, p) { return R.hasSlope ? hAtS(R, projectRoute(R, p).s) : 0; }
 function buildStatics(R) {
   const S = [];
   const add = (o) => { S.push(o); return o; };
-  for (const { seg: g, it } of R.items) {
+  // 曲がり角の内側を隅切りした所は道が広がっているので、そこに置くと道の真ん中に物が立つ。隅切りの外へずらす
+  const cutZones = [];
+  for (const v of R.verts) {
+    if (vlen(vsub(v.b, v.a)) < 0.05) continue;
+    const g = R.segs[v.seg], pg = R.segs[v.seg - 1];
+    cutZones.push({ seg: pg, side: v.side, u0: vdot(vsub(v.a, pg.a), pg.d) - 0.8, u1: Infinity });
+    cutZones.push({ seg: g, side: v.side, u0: -Infinity, u1: vdot(vsub(v.b, g.a), g.d) + 0.8 });
+  }
+  const edgeAt = (g, u, side, inset) => { // 中心線から横へまっすぐ進んで、道のふちに当たる所
+    const base = vadd(g.a, vmul(g.d, u)), n = side === 'L' ? leftOf(g.d) : rightOf(g.d), pts = side === 'L' ? R.left : R.right;
+    let best = Infinity;
+    for (let k = 0; k < pts.length - 1; k++) {
+      const a = pts[k], e = vsub(pts[k + 1], a), den = vcross(n, e); if (Math.abs(den) < 1e-9) continue;
+      const w = vsub(a, base), t = vcross(w, e) / den, v = vcross(w, n) / den;
+      if (t > 0.3 && v >= -1e-6 && v <= 1 + 1e-6 && t < best) best = t;
+    }
+    if (!(best < 20)) best = widthAt(g, side, u);
+    return vadd(base, vmul(n, best - (inset || 0)));
+  };
+  const safeU = (g, side, u) => {
+    for (const z of cutZones) if (z.seg === g && z.side === side && u > z.u0 && u < z.u1) u = z.u1 === Infinity ? z.u0 : z.u1;
+    return u;
+  };
+  for (const { seg: g, it: it0 } of R.items) {
+    const it = ['pole', 'lamp', 'plant', 'park', 'vend'].includes(it0[0]) ? [it0[0], it0[1], safeU(g, it0[1], it0[2])].concat(it0.slice(3)) : it0;
     const [type, side] = it;
-    if (type === 'pole' || type === 'lamp') add(mkCircle(routePoint(g, it[2], side, 0.32), type === 'pole' ? 0.17 : 0.14, { kind: type, near: true, seg: g, side, u: it[2] }));
-    else if (type === 'plant') add(mkCircle(routePoint(g, it[2], side, 0.36), 0.3, { kind: 'plant', near: true, seg: g, side, u: it[2] }));
+    if (type === 'pole' || type === 'lamp') add(mkCircle(edgeAt(g, it[2], side, 0.32), type === 'pole' ? 0.17 : 0.14, { kind: type, near: true, seg: g, side, u: it[2] }));
+    else if (type === 'plant') add(mkCircle(edgeAt(g, it[2], side, 0.36), 0.3, { kind: 'plant', near: true, seg: g, side, u: it[2] }));
     else if (type === 'park') {
-      const c = routePoint(g, it[2], side, 0.22 + 0.86);
+      const c = edgeAt(g, it[2], side, 0.22 + 0.86);
       add(mkBox(c, side === 'L' ? g.d : vmul(g.d, -1), 2.15, 0.86, { kind: 'park', near: true, car: true, seg: g, side, u: it[2], c, d: side === 'L' ? g.d : vmul(g.d, -1) }));
     } else if (type === 'vend') {
-      const n = side === 'L' ? leftOf(g.d) : rightOf(g.d), c = routePoint(g, it[2], side, 0.0);
+      const n = side === 'L' ? leftOf(g.d) : rightOf(g.d), c = edgeAt(g, it[2], side, 0.0);
       add(mkBox(c, vmul(n, -1), 0.36, 0.5, { kind: 'vend', near: true, seg: g, side, u: it[2], c, d: vmul(n, -1) }));
     } else if (type === 'cone') {
       const [, , u0, u1] = it;
@@ -1562,6 +1586,7 @@ function wallAlong(a, b, outOff, thick, h, y0, tu, tv) {
   const d = vsub(b, a), L = vlen(d);
   if (L < 0.05) return null;
   const n = vnorm(d), c = vlerp(a, b, 0.5), o = leftOf(n);
+  if (DECOR) DECOR.walls.push({ a: vadd(a, vmul(o, outOff)), b: vadd(b, vmul(o, outOff)), thick, h, y0 });
   if (TER.on) { // 坂：3mごとの箱をつなげて、頂点ごとに地面に沿わせる
     const k = Math.max(1, Math.ceil(L / 3)), parts = [];
     for (let i = 0; i < k; i++) { const cc = vadd(a, vmul(n, L * (i + 0.5) / k)); parts.push(place(boxGeo(L / k, h, thick, tu, tv), cc.x + o.x * outOff, y0 + h / 2, cc.z + o.z * outOff, yawOf(n)).toNonIndexed()); }
@@ -1636,16 +1661,25 @@ function makeBike(rng) {
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return { g, p };
 }
+let TREE_Q = null;   // コースを作る間は、木をあとでまとめて置く（家・壁・道とぶつかる木は置かない）
 function makeTree(batch, x, z, s, rng, yBase) {
   const y0 = yBase || 0, h = 2.2 * s, keep = batch.anchor;
   if (TER.on && TER.inRoad && [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].some(([a, b]) => TER.inRoad(x + a, z + b))) return;   // 坂のコース：道の上や道ぎわには木を置かない
-  if (TER.on && keep == null) batch.anchor = TER.f(x, z);   // 坂：幹と葉を同じ高さに
-  batch.add(M.trunk, place(new THREE.CylinderGeometry(0.1 * s, 0.16 * s, h, 7), x, y0 + h / 2, z, 0), 0xffffff);
+  const anchor = TER.on && keep == null ? TER.f(x, z) : keep;   // 坂：幹と葉を同じ高さに
+  const lv = [];
   for (let i = 0; i < 4; i++) {
     const r = (0.9 + rng() * 0.6) * s, ox = (rng() - 0.5) * 1.2 * s, oz = (rng() - 0.5) * 1.2 * s;
-    batch.add(M.leaf, place(new THREE.IcosahedronGeometry(r, 1), x + ox, y0 + h + r * 0.5 + rng() * 0.8 * s, z + oz, rng() * 3), new THREE.Color().setHSL(0.24 + rng() * 0.06, 0.35, 0.42 + rng() * 0.12));
+    const y = y0 + h + r * 0.5 + rng() * 0.8 * s, rot = rng() * 3, hu = 0.24 + rng() * 0.06, li = 0.42 + rng() * 0.12;
+    lv.push([r, ox, y, oz, rot, hu, li]);
   }
-  batch.anchor = keep;
+  const put = () => {
+    const k2 = batch.anchor; batch.anchor = anchor;
+    batch.add(M.trunk, place(new THREE.CylinderGeometry(0.1 * s, 0.16 * s, h, 7), x, y0 + h / 2, z, 0), 0xffffff);
+    for (const [r, ox, y, oz, rot, hu, li] of lv) batch.add(M.leaf, place(new THREE.IcosahedronGeometry(r, 1), x + ox, y, z + oz, rot), new THREE.Color().setHSL(hu, 0.35, li));
+    batch.anchor = k2;
+    if (DECOR) DECOR.trees.push({ x, z, s });
+  };
+  if (TREE_Q) TREE_Q.push({ x, z, s, put }); else put();
 }
 
 // ===== [SEC:BUS-MODEL] =====
@@ -1791,7 +1825,7 @@ function drawScratch(bus, p, speed, rng) {
 }
 
 // ===== [SEC:WORLD-BUILD] =====
-let WORLD = null;
+let WORLD = null, DECOR = null;   // DECOR：木・壁の位置（自動チェック用）
 const SHARED_GEOS = new Set();
 function disposeWorld() {
   if (!WORLD) return;
@@ -1802,6 +1836,7 @@ function disposeWorld() {
 function buildWorld(idx) {
   disposeWorld();
   const def = ROUTES[idx], R = buildRoute(def), S = buildStatics(R), rng = mulberry32(9001 + idx * 131);
+  DECOR = { trees: [], walls: [] }; TREE_Q = [];
   const group = new THREE.Group(); scene.add(group);
   const B = new Batch(), theme = def.theme;
   const zones = { L: [], R: [] };
@@ -1809,8 +1844,10 @@ function buildWorld(idx) {
   for (const st of R.stops) if (!st.last) zones.L.push({ s0: st.s - 7, s1: st.s + 4, type: 'stop', prio: 2 });
   const defType = theme === 'shop' ? 'shop' : theme === 'onsen' ? 'wood' : theme === 'pass' ? 'forest' : 'block';
   const zoneAt = (side, s) => { let b = null; for (const z of zones[side]) if (s >= z.s0 && s <= z.s1 && (!b || z.prio > b.prio)) b = z; return b ? b.type : defType; };
+  const baseZoneAt = (side, s) => { for (const z of zones[side]) if (z.type !== 'stop' && s >= z.s0 && s <= z.s1) return z.type; return defType; };   // 停留所の下にある元のゾーン
+  const STOP_SHELF = 2.0;   // 坂のコース：停留所の所だけ、崖や谷を道から少し下げて平らな場所を作る(m)
   // --- 坂：地面の高さ TER.f(x,z)。道の外は、ゾーンの種類で上がる（崖・石垣）・下がる（谷・海）
-  TER.f = null; TER.on = false; TER.inRoad = null;
+  TER.f = null; TER.on = false; TER.inRoad = null; TER.cache = null;
   if (R.hasSlope) {
     for (const side of ['L', 'R']) { // 同じ種類が続くゾーンは1つにつなぐ（角で地面がへこまないように）
       const zs = zones[side].filter((z) => z.type !== 'stop').sort((a, b) => a.s0 - b.s0), out = [];
@@ -1826,20 +1863,88 @@ function buildWorld(idx) {
       stoneDown: (d) => d <= 1.0 ? 0 : d <= 1.3 ? -2.4 * (d - 1) / 0.3 : -2.4,
       sea: (d, h) => d <= 1.3 ? 0 : (sea - 5 - h) * clamp((d - 1.3) / 0.6, 0, 1),
     };
+    // ゾーンの崖・谷の高さ。ゾーンの切れ目は、道から遠いほど長い距離をかけてなめらかに変える（遠くで地面が段にならないように）
+    const zoneProf = (side, s, dist0, h, shift, beyond) => {
+      let shelf = 0;   // 停留所：乗り場のうしろまで平らにする（乗り場が崖をのぼったり谷へ下がったりしないように）
+      // 地面の格子（shift）は停留所の外まで少し広く下げる（あらい格子の斜面が乗り場の上にはみ出さないように。外側は芝や壁でかくれる）
+      for (const z of zones[side]) if (z.type === 'stop') shelf = Math.max(shelf, (shift ? clamp(Math.min(s - z.s0 + 3, z.s1 + 3 - s) / 3, 0, 1) : clamp(Math.min(s - z.s0 + 0.3, z.s1 + 0.3 - s) / 0.3, 0, 1)) * STOP_SHELF);   // 乗り場の中はぜんぶ平らに（はしの壁の厚みの中で元に戻す）
+      const dist = dist0 - shelf;
+      if (dist <= 0) return 0;
+      const ext = 4 + 0.8 * dist, d2 = shift ? Math.max(0, dist - 2.6 * clamp(1 - (dist - 1) / 8, 0, 1)) : dist;   // 地面の格子は道に近いほど外へずらす（道の上に地面がはみ出さないように）
+      let sw = 0, sv = 0, flat = 0;
+      for (const q of zones[side + 'T']) {
+        if (s < q.s0 - ext || s > q.s1 + ext) continue;
+        const w = clamp(Math.min(s - (q.s0 - ext), q.s1 + ext - s) / ext, 0, 1);
+        if (q.type === 'term') flat = Math.max(flat, w);   // 終点のバスターミナルのまわりは平らにする
+        else if (PROF[q.type]) { sw += w; sv += w * Math.min(PROF[q.type](d2, h), PROF[q.type](dist, h)); }   // 下がる地面（谷・石垣の下）はずらさない（道ぎわに地面の棚ができないように）
+      }
+      return sv / Math.max(1, sw) * (1 - flat) * clamp(1 - beyond / ext, 0, 1);   // コースの最初と最後より先も平らにしていく
+    };
+    // ある直線から見た地面の高さ（v）と、道のふちからの距離（e）。直線の先の延長上では左右をなめらかに混ぜる
+    // eCap：本当の道のふちからの距離（曲がり角の外側では、直線のはしからの距離より短い。これを使わないと角で崖が道ぎわまでせり出す）
+    const cand = (pr, shift, eCap, k) => { // k：eCap をどれだけ使うか(0〜1)
+      const h = hAtS(R, pr.s), g = R.segs[pr.seg], a = pr.y / (pr.dist + 1e-6), t0 = clamp((a + 0.3) / 0.6, 0, 1), tR = t0 * t0 * (3 - 2 * t0);
+      const dl0 = pr.dist - widthAt(g, 'L', pr.u), dr0 = pr.dist - widthAt(g, 'R', pr.u);
+      const dl = dl0 - k * Math.max(0, dl0 - eCap), dr = dr0 - k * Math.max(0, dr0 - eCap);
+      let v = 0;
+      if (tR < 1) v += (1 - tR) * zoneProf('L', pr.s, dl, h, shift, pr.beyond);
+      if (tR > 0) v += tR * zoneProf('R', pr.s, dr, h, shift, pr.beyond);
+      return { v: h + v, e: Math.max(0, dl + (dr - dl) * tR) };
+    };
+    // 地面の高さ：近くの直線それぞれから見た高さを、近い直線ほど重くして混ぜる
+    // （曲がり角の内側や、つづら折りの上と下の道のあいだで、地面が段になったり絶壁になったりしないように）
+    const EDG = []; for (const pts of [R.left, R.right]) for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], dx = pts[k + 1].x - a.x, dz = pts[k + 1].z - a.z; EDG.push([a.x, a.z, dx, dz, Math.max(1e-9, dx * dx + dz * dz)]); }
+    const CACHE = new Map();   // 同じ点を何度も計算しないように（三角形の頂点は何回も出てくる）
+    const NS = R.segs.length, PJ = R.segs.map(() => ({ seg: 0, u: 0, s: 0, dist: 0, y: 0, beyond: 0, over: 0 })), MIX = 30, SEP = 30;   // SEP：道のりがこれ以上はなれた所は「別の道」（つづら折りの上と下など）
+    TER.cache = CACHE;
     TER.f = (x, z, shift) => {
-      const pr = projectRoute(R, { x, z }), h = hAtS(R, pr.s), g = R.segs[pr.seg], side = pr.y < 0 ? 'L' : 'R';
-      const dist = pr.dist - widthAt(g, side, pr.u);
-      if (dist <= 0 || (dist < 8 && pointInPoly({ x, z }, R.poly))) return h;   // 道の上（曲がり角の内側も）はいつも道の高さ
-      let zn = null; for (const q of zones[side + 'T']) if (pr.s >= q.s0 - 4 && pr.s <= q.s1 + 4 && PROF[q.type]) { zn = q; break; }
-      if (!zn) return h;
-      const wgt = clamp(Math.min(pr.s - (zn.s0 - 4), zn.s1 + 4 - pr.s) / 4, 0, 1);
-      // 地面の格子は道に近いほど外へずらす（道の上に地面がはみ出さないように）
-      const d2 = shift ? Math.max(0, dist - 2.6 * clamp(1 - (dist - 1) / 8, 0, 1)) : dist;
-      return h + PROF[zn.type](d2, h) * wgt;
+      if (!TER.on) return terF(x, z, shift);   // 走っている間は計算するだけ（覚えておくのはコースを作る間だけ）
+      const key = x.toFixed(3) + ',' + z.toFixed(3) + (shift ? 's' : ''), hit = CACHE.get(key);
+      if (hit !== undefined) return hit;
+      const v = terF(x, z, shift); if (CACHE.size < 400000) CACHE.set(key, v);
+      return v;
+    };
+    const terF = (x, z, shift) => {
+      let A = null;
+      for (let i = 0; i < NS; i++) {
+        const g = R.segs[i], ur = (x - g.a.x) * g.d.x + (z - g.a.z) * g.d.z, u = clamp(ur, 0, g.len), qx = g.a.x + g.d.x * u, qz = g.a.z + g.d.z * u, o = PJ[i];
+        o.seg = i; o.u = u; o.s = g.s0 + u; o.dist = Math.hypot(x - qx, z - qz); o.y = (x - qx) * -g.d.z + (z - qz) * g.d.x;
+        o.over = ur < 0 ? -ur : ur > g.len ? ur - g.len : 0;   // 直線のはしより先にはみ出した長さ
+        o.beyond = i === 0 || i === NS - 1 ? (i === 0 && ur < 0 ? -ur : i === NS - 1 && ur > g.len ? ur - g.len : 0) : 0;
+        if (!A || o.dist < A.dist - 1e-6) A = o;
+      }
+      const hA = hAtS(R, A.s), dA = A.dist - widthAt(R.segs[A.seg], A.y < 0 ? 'L' : 'R', A.u);
+      if (dA <= 0 || (dA < 8 && pointInPoly({ x, z }, R.poly))) return hA;   // 道の上（曲がり角の内側も）はいつも道の高さ
+      // 近くに別の道（つづら折りの上や下の道）がある所では、崖や谷の高さを「2本の道を結ぶ斜面」から大きくはなれないようにする
+      let Bp = null;
+      for (const o of PJ) if (Math.abs(o.s - A.s) > SEP && (!Bp || o.dist < Bp.dist)) Bp = o;
+      let lo = -Infinity, hi = Infinity;
+      if (Bp) {
+        const eA = Math.max(0, dA), eB = Math.max(0, Bp.dist - widthAt(R.segs[Bp.seg], Bp.y < 0 ? 'L' : 'R', Bp.u)), hB = hAtS(R, Bp.s);
+        const lin = hA + (hB - hA) * eA / (eA + eB + 1e-6), mg = 3.2 + Math.max(0, eA + eB - 25) * 0.8 + Math.max(0, SEP + 15 - Math.abs(Bp.s - A.s)) * 3;   // 「別の道」になりたての所はゆるく（急に切りかわらないように）
+        lo = lin - mg; hi = lin + mg;
+      }
+      let e2 = Infinity;
+      for (const [ax, az, dx, dz, l2] of EDG) { let t = ((x - ax) * dx + (z - az) * dz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t; const px = ax + dx * t - x, pz = az + dz * t - z, q = px * px + pz * pz; if (q < e2) e2 = q; }
+      const eT = Math.sqrt(e2);
+      let sw = 0, sv = 0;
+      for (const o of PJ) {
+        const f = 1 - (o.dist - A.dist) / MIX; if (f <= 0) continue;
+        // 同じ道（道のりが近い直線）は本当の道のふちからの距離で測る。直線のはしより先の見方は、左右があいまいなので軽くする
+        const c = cand(o, shift, eT, clamp((SEP + 10 - Math.abs(o.s - A.s)) / 10, 0, 1)), w = f * f / (c.e * c.e + 0.3) / (1 + (o.over / 1.5) ** 2);
+        sw += w; sv += w * clamp(c.v, lo, hi);
+      }
+      return sv / sw;
     };
     TER.inRoad = (x, z) => pointInPoly({ x, z }, R.poly);
     TER.on = true;
   }
+  const slopeOf = (c, d, w, dp) => { // 家の下の地面の一番低い所と高い所
+    const o2 = leftOf(d); let mn = Infinity, mx = -Infinity;
+    for (const [a, b2] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const y = TER.f(c.x + d.x * a * w / 2 + o2.x * b2 * dp / 2, c.z + d.z * a * w / 2 + o2.z * b2 * dp / 2); mn = Math.min(mn, y); mx = Math.max(mx, y); }
+    return { mn, mx };
+  };
+  const BASE_MAX = 3.2;   // 坂：土台の高さがこれより大きくなる所には家を建てない
   // --- 道路 ---
   const contour = R.poly.map((p) => new THREE.Vector2(p.x, p.z));
   const faces = THREE.ShapeUtils.triangulateShape(contour, []);
@@ -1873,6 +1978,35 @@ function buildWorld(idx) {
     const L = vlen(vsub(Q, P)), d = vnorm(vsub(Q, P)), o = leftOf(d);
     for (let u = 0.5; u < L; u += 2) B.add(M.metal, place(new THREE.CylinderGeometry(0.05, 0.05, 0.8, 6), P.x + d.x * u + o.x * sideSign * 0.18, 0.4, P.z + d.z * u + o.z * sideSign * 0.18, 0), 0xe8e8e4);
   };
+  // 坂：土留めの壁。うしろの地面の高さに合わせて1.5mごとに高さを決める（うしろが低いのに壁だけ立つ、ということがないように）
+  // drape：地面に沿わせる（道に沿う壁）／沿わせず道の高さから真上に立てる（道に直角な壁。沿わせると斜めの三角になる）
+  const retain = (a, b, outOff, thick, maxTop, y0, behind, mat, col, drape) => {
+    const L2 = vlen(vsub(b, a)); if (L2 < 0.05) return;
+    const dd = vnorm(vsub(b, a)), o = leftOf(dd), k = Math.max(1, Math.ceil(L2 / 1.5)), parts = [];
+    if (drape) { // 道に沿う壁：区切りごとの高さを結んで、壁の上をなめらかな坂にする
+      const tops = [];
+      for (let j = 0; j <= k; j++) { const pt = vlerp(a, b, j / k), wc = vadd(pt, vmul(o, outOff)), pb = vadd(wc, vmul(behind, thick / 2 + 0.6)); tops.push(Math.min(maxTop, TER.f(pb.x, pb.z) - hAtP(R, pt) + 0.15)); }
+      for (let i = 0; i < k; i++) {
+        if (Math.max(tops[i], tops[i + 1]) < 0.35) continue;
+        const tA = Math.max(0.35, tops[i]), tB = Math.max(0.35, tops[i + 1]), a2 = vlerp(a, b, i / k), b2 = vlerp(a, b, (i + 1) / k);
+        const g = wallAlong(a2, b2, outOff, thick, Math.max(tA, tB) - y0, y0, 2, 2); if (!g) continue;
+        const pa = g.attributes.position.array, w0 = vadd(a2, vmul(o, outOff)), Lc = vlen(vsub(b2, a2));
+        for (let v = 0; v < pa.length; v += 3) if (pa[v + 1] > y0 + 1e-3) { const t = clamp(((pa[v] - w0.x) * dd.x + (pa[v + 2] - w0.z) * dd.z) / Lc, 0, 1); pa[v + 1] = tA + (tB - tA) * t; }
+        g.computeVertexNormals(); B.add(mat, g, col);
+      }
+      return;
+    }
+    for (let i = 0; i < k; i++) {
+      const a2 = vlerp(a, b, i / k), b2 = vlerp(a, b, (i + 1) / k), c0 = vlerp(a2, b2, 0.5), wc = vadd(c0, vmul(o, outOff)), hr = hAtP(R, c0);
+      const pb = vadd(wc, vmul(behind, thick / 2 + 0.6)), top = Math.min(maxTop, TER.f(pb.x, pb.z) - hr + 0.15);
+      if (top < 0.35) continue;
+      parts.push(place(boxGeo(L2 / k + 0.02, top - y0, thick, 2, 2), wc.x, y0 + (top - y0) / 2 + hr, wc.z, yawOf(dd)).toNonIndexed());
+      if (DECOR) DECOR.walls.push({ a: vadd(a2, vmul(o, outOff)), b: vadd(b2, vmul(o, outOff)), thick, h: top - y0, y0 });
+    }
+    if (!parts.length) return;
+    const g = mergeGeometries(parts, false); parts.forEach((x) => x.dispose());
+    const ka = B.anchor; B.anchor = 0; B.add(mat, g, col); B.anchor = ka;
+  };
   for (const side of ['L', 'R']) {
     const pts = side === 'L' ? R.left : R.right, sg = side === 'L' ? 1 : -1; // leftOf方向へ sg 倍すると道の外
     const pieces = [];
@@ -1881,7 +2015,12 @@ function buildWorld(idx) {
       if (!R.hasSlope) { pieces.push([P0, Q0]); continue; }
       // 坂のコース：ゾーンの切れ目で道の端を分ける（停留所の前後だけ停留所の見た目にする）
       const sP = projectRoute(R, P0).s, sQ = projectRoute(R, Q0).s, cuts = [];
-      for (const z of zones[side]) for (const zs of [z.s0, z.s1]) if (zs > Math.min(sP, sQ) + 1 && zs < Math.max(sP, sQ) - 1) cuts.push((zs - sP) / (sQ - sP));
+      const fracAt = (zs) => { // 道のりが zs になる所（曲がり角の外側の角までのびた辺でもずれないように、二分法で探す）
+        let lo = 0, hi = 1;
+        for (let it = 0; it < 24; it++) { const m = (lo + hi) / 2; if ((projectRoute(R, vlerp(P0, Q0, m)).s < zs) === (sQ > sP)) lo = m; else hi = m; }
+        return (lo + hi) / 2;
+      };
+      for (const z of zones[side]) for (const zs of [z.s0, z.s1]) if (zs > Math.min(sP, sQ) + 1 && zs < Math.max(sP, sQ) - 1) cuts.push(fracAt(zs));
       cuts.sort((a, b) => a - b); let a0 = 0;
       for (const c of cuts.concat([1])) { if (c - a0 > 1e-3) pieces.push([vlerp(P0, Q0, a0), vlerp(P0, Q0, c)]); a0 = c; }
     }
@@ -1927,7 +2066,8 @@ function buildWorld(idx) {
         const pw = wallAlong(P, Q, sg * 0.14, 0.28, 0.95, 0, 2, 1); if (pw) B.add(M.conc, pw, 0xd2cec5);
         const wgeo = stripGeo(vsub(P, vmul(d, 2)), vadd(Q, vmul(d, 2)), sg * 0.3, sg * 22, -0.02, 6); const wm = new THREE.Mesh(wgeo, M.water); wm.receiveShadow = true; group.add(wm);
       } else if (type === 'cliff') { // 山側：擁壁と、上へ続く斜面の森
-        const rw = wallAlong(P, Q, sg * 0.78, 0.55, 3.3, -0.3, 2, 2); if (rw) B.add(M.conc, rw, 0x948f84);
+        if (TER.on) retain(P, Q, sg * 0.78, 0.55, 3.0, -0.3, n, M.conc, 0x948f84, true);
+        else { const rw = wallAlong(P, Q, sg * 0.78, 0.55, 3.3, -0.3, 2, 2); if (rw) B.add(M.conc, rw, 0x948f84); }
         B.add(M.grassG, stripGeo(P, Q, sg * 1.05, sg * 18, 0.03, 3), 0xffffff, { noShadow: true });
         for (let u = 1.5; u < L - 1; u += 3 + rng() * 3.5) makeTree(B, P.x + d.x * u + n.x * (6 + rng() * 11), P.z + d.z * u + n.z * (6 + rng() * 11), 0.9 + rng() * 0.7, rng);
       } else if (type === 'valley' || type === 'view') { // 谷側：ガードレールと、下へ続く斜面の森（展望台は広場とさく）
@@ -1947,7 +2087,8 @@ function buildWorld(idx) {
         for (let u = 2; u < L - 1; u += 7) B.add(M.dark, place(new THREE.CylinderGeometry(0.16, 0.22, 0.55, 10), P.x + d.x * u + n.x * 0.85, 0.37, P.z + d.z * u + n.z * 0.85, 0), 0x2b2b2b);
       } else if (type === 'stone' || type === 'stoneDown') { // 石垣：上に家が並ぶ／道より下に家が並ぶ
         if (type === 'stone') {
-          const sw = wallAlong(P, Q, sg * 0.8, 0.5, 2.55, 0, 1.2, 1.2); if (sw) B.add(M.pave, sw, 0xb4ad9f);
+          if (TER.on) retain(P, Q, sg * 0.8, 0.5, 2.55, 0, n, M.pave, 0xb4ad9f, true);
+          else { const sw = wallAlong(P, Q, sg * 0.8, 0.5, 2.55, 0, 1.2, 1.2); if (sw) B.add(M.pave, sw, 0xb4ad9f); }
           B.add(M.grass, stripGeo(P, Q, sg * 1.0, sg * 4.8, 0.03, 3), 0xffffff, { noShadow: true });
         } else {
           const sw = wallAlong(P, Q, sg * 0.85, 0.35, 2.75, -2.65, 1.2, 1.2); if (sw) B.add(M.pave, sw, 0xb4ad9f);
@@ -1963,7 +2104,14 @@ function buildWorld(idx) {
         const dep = type === 'term' ? 3.4 : 1.8;
         B.add(type === 'term' ? M.tile : M.conc, stripGeo(P, Q, 0, sg * dep, 0.15, 1.5), 0xd9d4ca, { noShadow: true });
         const cf = wallAlong(P, Q, sg * 0.06, 0.12, 0.15, 0, 1, 0.15); if (cf) B.add(M.conc, cf, 0xb5b0a6);
-        if (type === 'stop') { const bw = wallAlong(vadd(P, vmul(n, dep)), vadd(Q, vmul(n, dep)), sg * 0.08, 0.15, 1.25, 0, 1.6, 0.8); if (bw) B.add(M.block, bw, 0xe8e4dc); }
+        const under = type === 'stop' && R.hasSlope ? baseZoneAt(side, pr.s) : null;
+        if (under === 'cliff' || under === 'stone') { // 坂：山側の停留所は、うしろと両はしを土留めの壁にする
+          const cl = under === 'cliff', wh = cl ? 3.3 : 2.55, wy = cl ? -0.3 : 0, col = cl ? 0x948f84 : 0xb4ad9f, mat = cl ? M.conc : M.pave;
+          retain(P, Q, sg * (STOP_SHELF + (cl ? 0.78 : 0.8)), cl ? 0.55 : 0.5, wy + wh, wy, n, mat, col, true);
+          retain(vadd(P, vmul(n, 0.55)), vadd(P, vmul(n, STOP_SHELF + 1.1)), 0, 0.5, wy + wh, wy, vmul(d, -1), mat, col, false);   // 乗り場の両はし
+          retain(vadd(Q, vmul(n, 0.55)), vadd(Q, vmul(n, STOP_SHELF + 1.1)), 0, 0.5, wy + wh, wy, d, mat, col, false);
+          B.add(cl ? M.grassG : M.grass, stripGeo(P, Q, sg * (STOP_SHELF + 1.05), sg * (STOP_SHELF + 4.8), 0.03, 3), 0xffffff, { noShadow: true });
+        } else if (type === 'stop') { const bw = wallAlong(vadd(P, vmul(n, dep)), vadd(Q, vmul(n, dep)), sg * 0.08, 0.15, 1.25, 0, 1.6, 0.8); if (bw) B.add(M.block, bw, 0xe8e4dc); }
         if (type === 'term' && L > 6) {
           for (let u = 3; u < L - 2; u += 9) {
             const c = vadd(vadd(P, vmul(d, u)), vmul(n, 2.2));
@@ -1971,7 +2119,12 @@ function buildWorld(idx) {
             B.add(M.metal, place(new THREE.BoxGeometry(4.2, 0.08, 2.0), c.x, 2.75, c.z, yawOf(d)), 0xb9c4cc);
             B.add(M.wood, place(new THREE.BoxGeometry(2.4, 0.08, 0.4), c.x + n.x * 0.5, 0.6, c.z + n.z * 0.5, yawOf(d)), 0xffffff);
           }
-          if (side === 'L') { const c = vadd(vadd(P, vmul(d, L / 2)), vmul(n, 12)); occupied.push(mkBox(c, d, L / 2 + 2.5, 7.5)); B.add(M.facadeApt, place(boxGeo(L + 4, 7.5, 14, 3, 2.9), c.x, 3.75, c.z, yawOf(d)), 0xe9e4da); B.add(M.roofFlat, place(new THREE.BoxGeometry(L + 4.4, 0.4, 14.4), c.x, 7.7, c.z, yawOf(d)), 0xffffff); }
+          if (side === 'L') {
+            const c = vadd(vadd(P, vmul(d, L / 2)), vmul(n, 12)); occupied.push(mkBox(c, d, L / 2 + 2.5, 7.5));
+            if (TER.on) { const { mn, mx } = slopeOf(c, d, L + 4, 14), bh = mx - mn + 0.6; B.anchor = mx; B.add(M.conc, place(boxGeo(L + 4.1, bh, 14.1, 2, 2), c.x, 0.05 - bh / 2, c.z, yawOf(d)), 0x8e8a82); }
+            B.add(M.facadeApt, place(boxGeo(L + 4, 7.5, 14, 3, 2.9), c.x, 3.75, c.z, yawOf(d)), 0xe9e4da); B.add(M.roofFlat, place(new THREE.BoxGeometry(L + 4.4, 0.4, 14.4), c.x, 7.7, c.z, yawOf(d)), 0xffffff);
+            B.anchor = null;
+          }
         }
       }
     }
@@ -1988,10 +2141,9 @@ function buildWorld(idx) {
   const WALLC = [0xf3efe6, 0xe9e0cf, 0xdcd8d0, 0xf5f1e8, 0xd3c9b7, 0xe3ddd4, 0xc9c3b8];
   const ROOFC = [0x5a6470, 0x3a3d43, 0x6b5546, 0x7b838c, 0x4f6478, 0x44484f];
   const building = (c, d, w, dp, type, row) => {
-    if (TER.on) { // 坂：一番低い角に合わせて置き、下に基礎をつける
-      const o2 = leftOf(d); let mn = Infinity;
-      for (const [a, b2] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) mn = Math.min(mn, TER.f(c.x + d.x * a * w / 2 + o2.x * b2 * dp / 2, c.z + d.z * a * w / 2 + o2.z * b2 * dp / 2));
-      B.anchor = mn; B.add(M.conc, place(boxGeo(w + 0.1, 2.6, dp + 0.1, 2, 2), c.x, -1.25, c.z, yawOf(d)), 0x8e8a82);
+    if (TER.on) { // 坂：一番高い角に床を合わせ、低い側は土台（石垣）で支える。家が地面に埋まらないように
+      const { mn, mx } = slopeOf(c, d, w, dp), bh = mx - mn + 0.6;
+      B.anchor = mx; B.add(bh > 1.2 ? M.pave : M.conc, place(boxGeo(w + 0.1, bh, dp + 0.1, 1.2, 1.2), c.x, 0.05 - bh / 2, c.z, yawOf(d)), bh > 1.2 ? 0xb4ad9f : 0x8e8a82);
     }
     buildingIn(c, d, w, dp, type, row); B.anchor = null;
   };
@@ -2058,16 +2210,27 @@ function buildWorld(idx) {
       const inward = vmul(f.n, 1); // 建物の奥向き
       const bd = { x: inward.z * -1, z: inward.x }; // leftOf(bd) = inward になる向き
       const poly = mkBox(c, bd, w / 2 + 0.25, dp / 2 + 0.25);
-      if (footOk(poly)) {
+      const steepOk = (cc, ww, dd) => { if (!TER.on) return true; const q = slopeOf(cc, bd, ww, dd); return q.mx - q.mn <= BASE_MAX; };
+      if (footOk(poly) && steepOk(c, w, dp)) {
         occupied.push(poly); building(c, bd, w, dp, f.type, 0);
         if (f.type !== 'wood') {
           const w2 = 6 + rng() * 4, dp2 = 7 + rng() * 3, c2 = vadd(c, vmul(f.n, dp / 2 + 1.5 + dp2 / 2)), p2 = mkBox(c2, bd, w2 / 2 + 0.25, dp2 / 2 + 0.25);
-          if (footOk(p2)) { occupied.push(p2); building(c2, bd, w2, dp2, f.type === 'shop' && rng() < 0.5 ? 'shop' : 'block', 1); }
+          if (footOk(p2) && steepOk(c2, w2, dp2)) { occupied.push(p2); building(c2, bd, w2, dp2, f.type === 'shop' && rng() < 0.5 ? 'shop' : 'block', 1); }
         }
         u += w + (f.type === 'block' ? 0.8 + rng() * 1.4 : 0.15);
       } else u += 1.2;
     }
   }
+  // --- 木：家の中・壁の中・道の上になる木は置かない ---
+  const wallsT = DECOR.walls.filter((w) => w.thick >= 0.3 && w.h >= 1);
+  for (const t of TREE_Q) {
+    const p = { x: t.x, z: t.z }, k = 0.6 * t.s;
+    if ([[0, 0], [k, 0], [-k, 0], [0, k], [0, -k]].some(([a, b]) => occupied.some((o) => pointInPoly({ x: p.x + a, z: p.z + b }, o.pts)))) continue;
+    if (wallsT.some((w) => segDist(p, w.a, w.b) - w.thick / 2 < 0.25 + k)) continue;
+    if ([[0, 0], [1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].some(([a, b]) => pointInPoly({ x: p.x + a, z: p.z + b }, R.poly))) continue;
+    t.put();
+  }
+  TREE_Q = null;
   // --- 道に置く物 ---
   const poleTops = { L: [], R: [] };
   const coneMeshes = [];
@@ -2168,8 +2331,8 @@ function buildWorld(idx) {
   const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.9, 4), new THREE.MeshBasicMaterial({ color: 0x3dff8a }));
   arrow.rotation.x = Math.PI; arrow.visible = false; group.add(arrow);
   const agentGroup = new THREE.Group(); group.add(agentGroup);
-  TER.on = false;
-  WORLD = { group, R, S, def, idx, line: buildRacingLine(R, def.ap), ghost, gfill, arrow, agentGroup, coneMeshes, stopPoles,
+  TER.on = false; if (TER.cache) { TER.cache.clear(); TER.cache = null; }
+  WORLD = { group, R, S, def, idx, line: buildRacingLine(R, def.ap), ghost, gfill, arrow, agentGroup, coneMeshes, stopPoles, occ: occupied, decor: DECOR,
     bounds: { mnX: mnX - 15, mxX: mxX + 15, mnZ: mnZ - 15, mxZ: mxZ + 15 } };
   applyLight(def.light);
   M.lampGlow.opacity = def.light === 'dusk' ? 0.75 : 0;
@@ -3379,7 +3542,7 @@ async function boot() {
 }
 
 // ===== [SEC:TEST] =====
-let TEST_ROUTE = (() => { try { return clamp(+new URLSearchParams(location.search).get('testroute') || 0, 0, 2); } catch (e) { return 0; } })();
+let TEST_ROUTE = (() => { try { return clamp(+new URLSearchParams(location.search).get('testroute') || 0, 0, ROUTES.length - 1); } catch (e) { return 0; } })();
 window.__TEST__ = {
   keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'],
   randomInput(r) { INPUT.test = { throttle: r > 0.22 && r < 0.88, reverse: r < 0.14, wheel: (((r * 7.13) % 1) - 0.5) * 2 * CONFIG.WHEEL_LOCK_DEG }; },
@@ -3429,6 +3592,53 @@ window.__TEST__ = {
   crash() { accident({ kind: 'test' }, { x: G.bus.x, z: G.bus.z }); },
   info() { renderer.render(scene, camera); return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }; },
   dbg() { return { pedal: +INPUT.pedal.toFixed(2), view: VIEW, cab: Math.round(cabRatio() * 100), wheel: G.bus ? Math.round(G.bus.wheel) : 0, v: G.bus ? +G.bus.v.toFixed(2) : 0, back: INPUT.back, grab: INPUT.grab, state: GAME_STATE, ag: WORLD.agentGroup.children.length, sc: scene.children.length, pops: document.querySelectorAll('.pop').length }; },
+  // 見た目のありえない置き方を探す（道の真ん中の鉢植え・道や家にめりこむ木や壁・地面の段差・埋まった家）
+  sanity() {
+    const P = [], W = WORLD, R = W.R, D = W.decor, edges = [];
+    for (const pts of [R.left, R.right]) for (let i = 0; i < pts.length - 1; i++) edges.push([pts[i], pts[i + 1]]);
+    const dEdge = (p) => { let m = Infinity; for (const [a, b] of edges) m = Math.min(m, segDist(p, a, b)); return m; };
+    const inRoad = (p) => pointInPoly(p, R.poly), sOf = (p) => Math.round(projectRoute(R, p).s);
+    const add = (type, p, det) => P.push({ type, s: sOf(p), x: +p.x.toFixed(1), z: +p.z.toFixed(1), det });
+    const wallD = (w, p) => segDist(p, w.a, w.b) - w.thick / 2;
+    const thick = D.walls.filter((w) => w.thick >= 0.3 && w.h >= 1);
+    for (const o of W.S) {   // 道に置く物は道のはしにあること
+      if (o.corner || o.kind === 'barrier') continue;
+      const lim = o.kind === 'park' ? 1.8 : 1.2;
+      if (inRoad(o.c) && dEdge(o.c) > lim) add('item-in-road', o.c, o.kind + ' ' + dEdge(o.c).toFixed(1) + 'm');
+      for (const q of W.S) if (q !== o && !q.corner && q.kind !== 'barrier' && q.kind !== 'cone' && o.kind !== 'cone' && vlen(vsub(q.c, o.c)) < 0.9) add('items-overlap', o.c, o.kind + '+' + q.kind);
+    }
+    for (const t of D.trees) {   // 木
+      const p = { x: t.x, z: t.z };
+      if (inRoad(p) || dEdge(p) < 1.3) add('tree-on-road', p, '');
+      if (W.occ.some((o) => pointInPoly(p, o.pts))) add('tree-in-building', p, '');
+      if (thick.some((w) => wallD(w, p) < 0.25 + 0.6 * t.s)) add('tree-in-wall', p, '');
+    }
+    for (const w of D.walls) {   // 壁・柵
+      const L = vlen(vsub(w.b, w.a));
+      for (let u = 0.25; u < L; u += 0.5) { const p = vlerp(w.a, w.b, u / L); if (inRoad(p) && dEdge(p) > 0.2) { add('wall-in-road', p, 'h' + w.h); break; } }
+      const deepIn = (p, o) => pointInPoly(p, o.pts) && o.pts.every((a, i) => segDist(p, a, o.pts[(i + 1) % o.pts.length]) > 0.8);   // 角を少しかすめるだけのものは見えないので数えない
+      if (w.thick >= 0.3 && w.h >= 1) for (let u = 0.25; u < L; u += 0.5) { const p = vlerp(w.a, w.b, u / L); if (W.occ.some((o) => deepIn(p, o))) { add('wall-in-building', p, 'h' + w.h); break; } }
+    }
+    if (R.hasSlope && TER.f) {
+      for (const o of W.occ) {   // 家の下の地面の高さの差（大きいと家が地面に埋まる）
+        const hs = o.pts.concat([centroid(o.pts)]).map((p) => TER.f(p.x, p.z)), rg = Math.max(...hs) - Math.min(...hs);
+        if (rg > 3.8) add('building-steep', centroid(o.pts), rg.toFixed(1) + 'm');
+      }
+      const st = 1.5, b = W.bounds, seen = new Set();   // 地面の急な段差（道から40mまで）
+      for (let x = b.mnX; x < b.mxX; x += st) for (let z = b.mnZ; z < b.mxZ; z += st) {
+        const p = { x, z }, de = dEdge(p); if (de < 2.5 || de > 40 || inRoad(p)) continue;
+        const h0 = TER.f(x, z);
+        for (const [dx, dz] of [[st, 0], [0, st]]) {
+          const q = { x: x + dx, z: z + dz }; if (dEdge(q) < 2.5 || inRoad(q)) continue;
+          const dh = Math.abs(TER.f(q.x, q.z) - h0);
+          let cliff = false;   // 急な所は細かく見て、0.15mで1.2m以上変わる（ほぼ垂直の段・地面の切れ目）ものだけ数える。山の急な斜面は数えない
+          if (dh > 3.0) { let pv = h0; for (let t = 1; t <= 10; t++) { const v = TER.f(x + dx * t / 10, z + dz * t / 10); if (Math.abs(v - pv) > 1.2) cliff = true; pv = v; } }
+          if (cliff) { const k = Math.round(x / 12) + ',' + Math.round(z / 12); if (!seen.has(k)) { seen.add(k); add('terrain-step', p, dh.toFixed(1) + 'm'); } }
+        }
+      }
+    }
+    return P;
+  },
   ready: false,
 };
 boot();
