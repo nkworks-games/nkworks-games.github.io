@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>ホットケーキフリップ | N.K. Works</title>
+<meta name="description" content="ホットケーキが乗ったフライパンが次々に流れてきます。持ち手をつかんで振り、形も大きさも厚さもバラバラなホットケーキを何枚連続でひっくり返せるかを競う3Dゲーム。大きくて厚いほど重いので、見た目と感覚で振る強さを決めよう。">
+<meta property="og:title" content="ホットケーキフリップ">
+<meta property="og:description" content="大きさも厚さもバラバラのホットケーキ、何枚連続でひっくり返せる？">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nkworks-games.com/hotcake-flip/">
+<meta property="og:image" content="https://nkworks-games.com/hotcake-flip/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://nkworks-games.com/hotcake-flip/card.png">
+<meta name="google-adsense-account" content="ca-pub-2073267239630350">
+<link rel="canonical" href="https://nkworks-games.com/hotcake-flip/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#3a2414">
+<script>
+(function(){ if (/(^|\.)nkworks-games\.com$/.test(location.hostname)) { var s=document.createElement('script'); s.async=true; s.crossOrigin='anonymous'; s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2073267239630350'; document.head.appendChild(s); } })();
+</script>
+<style>
+/* ===== [SEC:BASE-FONT] ===== */
+html{font-family:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+html:lang(ko){font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+html:lang(zh-CN){font-family:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+/* ===== [SEC:NKW-UI-CSS] ===== */
+.nkw-bar{position:fixed;z-index:9000;display:flex;gap:6px;top:max(8px,env(safe-area-inset-top))}
+#nkw-left{left:max(8px,env(safe-area-inset-left))}
+#nkw-right{right:max(8px,env(safe-area-inset-right))}
+.nkw-btn{font:inherit;font-size:14px;line-height:1;color:#fff;background:rgba(40,20,8,.5);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nkw-btn:hover{background:rgba(40,20,8,.7)}
+.nkw-btn[hidden]{display:none}
+select.nkw-btn{appearance:none;-webkit-appearance:none;padding-right:12px}
+select.nkw-btn option{color:#000}
+#nkw-confirm{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+#nkw-confirm[hidden]{display:none}
+.nkw-box{background:#fff;color:#222;border-radius:14px;padding:20px;width:min(86vw,340px);text-align:center}
+.nkw-box p{margin:0 0 16px;font-size:16px;line-height:1.5}
+.nkw-box button{font:inherit;font-size:15px;border:0;border-radius:999px;padding:10px 22px;margin:0 6px;cursor:pointer}
+#nkw-yes{background:#e24;color:#fff}
+#nkw-no{background:#ddd;color:#222}
+/* ===== [SEC:GAME-CSS] ===== */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#2b1b10;color:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hide{display:none!important}
+#loading{position:fixed;inset:0;z-index:9800;background:#2b1b10;display:flex;align-items:center;justify-content:center;font-weight:800;transition:opacity .5s}
+#loading.out{opacity:0;pointer-events:none}
+#hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;z-index:20;width:min(52vw,320px)}
+#hCount{font-size:44px;font-weight:900;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.35),0 0 14px rgba(0,0,0,.45);display:inline-block}
+#hCount.bump{animation:bump .3s ease-out}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+@media (max-width:600px){#hud{top:calc(max(8px,env(safe-area-inset-top)) + 42px)}#hCount{font-size:38px}}
+#hBest{font-size:12px;font-weight:700;margin-top:4px;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.6)}
+#hint{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 21vh);transform:translateX(-50%);z-index:20;pointer-events:none;background:rgba(30,16,8,.66);padding:9px 16px;border-radius:999px;font-size:15px;font-weight:800;text-align:center;max-width:92vw}
+#popup{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);z-index:25;pointer-events:none;font-size:40px;font-weight:900;color:#ffe27a;text-shadow:0 3px 0 #7a3d12,0 0 18px rgba(0,0,0,.5);opacity:0;white-space:nowrap}
+#popup.show{animation:pop .9s ease-out forwards}
+#popup.bad{color:#ffc2b0;text-shadow:0 3px 0 #6b1f12,0 0 18px rgba(0,0,0,.5);font-size:32px}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}30%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-85%) scale(1)}}
+.ov{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:64px 14px calc(76px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(20,10,4,0) 35%,rgba(20,10,4,.55) 100%)}
+.logo{margin:4vh auto auto;font-size:clamp(30px,9vw,46px);font-weight:900;color:#ffe9a8;text-shadow:0 3px 0 #8a4a1a,0 6px 18px rgba(0,0,0,.45);text-align:center;line-height:1.1;letter-spacing:.02em}
+.card{width:min(440px,100%);background:rgba(255,248,235,.97);color:#3a2414;border-radius:20px;padding:16px 16px 12px;box-shadow:0 10px 30px rgba(0,0,0,.35);text-align:center;max-height:calc(100% - 20px);overflow:auto}
+.card .sub{font-size:16px;font-weight:900;line-height:1.4;margin:0 0 8px}
+.card ol{text-align:left;margin:0 0 6px;padding-left:1.3em;font-size:13px;line-height:1.5}
+.card .bestl{font-size:13px;font-weight:800;color:#8a4a1a;margin-top:4px}
+.btn{font:inherit;font-weight:900;font-size:18px;border:0;border-radius:999px;padding:13px 20px;cursor:pointer;background:linear-gradient(180deg,#ffcf5a,#f0a12a);color:#4a2508;box-shadow:0 4px 0 #b46a14;width:100%;margin-top:10px;display:block;text-align:center;text-decoration:none}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #b46a14}
+.btn.sub2{background:#efe3cf;color:#5a3a1e;box-shadow:0 3px 0 #c9b08c;font-size:15px;padding:11px 14px}
+.btn.x{background:#111;color:#fff;box-shadow:0 3px 0 #555;font-size:15px;padding:11px 14px}
+.row{display:flex;gap:8px}
+.row .btn{flex:1}
+.sups{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.sup{display:block;border-radius:12px;padding:10px 6px;font-size:13px;font-weight:900;text-decoration:none;text-align:center}
+.sup[data-k="follow"]{background:#111;color:#fff}
+.sup[data-k="ofuse"]{background:#ffd400;color:#3a2a10}
+.rc{font-size:40px;font-weight:900;color:#b5541a;line-height:1.1;margin:2px 0}
+.nb{display:inline-block;background:#e8402a;color:#fff;font-size:13px;font-weight:900;border-radius:999px;padding:4px 12px;margin-bottom:4px}
+.why{font-size:15px;font-weight:800;margin:6px 0 2px}
+#hNext{font-size:12px;font-weight:800;margin-top:3px;color:#ffe08a;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.6)}
+#guide{position:fixed;inset:0;width:100%;height:100%;z-index:15;pointer-events:none;overflow:visible}
+.rtop{display:flex;gap:12px;align-items:center;text-align:left}
+.rph{width:112px;height:112px;border-radius:12px;object-fit:cover;background:#e9dcc6;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.rtx{flex:1;min-width:0}
+.rtx .rc{font-size:32px}
+.chb{background:#e8402a;color:#fff;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:900;margin:6px 0 2px}
+.chr{font-size:15px;font-weight:900;color:#e8402a;margin:6px 0 0}
+.rk{display:inline-block;background:linear-gradient(180deg,#ffe27a,#f0b43a);color:#5a2e08;font-size:14px;font-weight:900;border-radius:8px;padding:3px 10px;margin:2px 0}
+</style>
+</head>
+<body>
+<!-- ===== [SEC:NKW-UI-HTML] ===== -->
+<div id="nkw-left" class="nkw-bar">
+  <button id="nkw-home" class="nkw-btn" type="button">🏠 <span data-i18n="home">ホーム</span></button>
+  <button id="nkw-restart" class="nkw-btn" type="button">↻ <span data-i18n="restart">やり直す</span></button>
+</div>
+<div id="nkw-right" class="nkw-bar">
+  <select id="nkw-lang" class="nkw-btn" aria-label="Language">
+    <option value="ja">🌐 日本語</option>
+    <option value="en">🌐 English</option>
+    <option value="ko">🌐 한국어</option>
+    <option value="zh">🌐 简体中文</option>
+  </select>
+</div>
+<div id="nkw-confirm" hidden>
+  <div class="nkw-box">
+    <p id="nkw-msg"></p>
+    <button id="nkw-yes" type="button" data-i18n="yes">はい</button>
+    <button id="nkw-no" type="button" data-i18n="no">いいえ</button>
+  </div>
+</div>
+<!-- ===== [SEC:GAME-HTML] ===== -->
+<canvas id="cv"></canvas>
+<div id="loading" data-i18n="loading">読み込み中…</div>
+<div id="hud" class="hide"><div id="hCount">0</div><div id="hBest"></div><div id="hNext"></div></div>
+<svg id="guide" class="hide" aria-hidden="true"><defs><marker id="gArw" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#fff"/></marker></defs>
+  <path id="gPath" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="5" stroke-dasharray="1 10" stroke-linecap="round" marker-end="url(#gArw)"/>
+  <circle id="gRing" r="24" fill="none" stroke="#fff" stroke-width="3"/><circle id="gDot" r="14" fill="rgba(255,255,255,.92)" stroke="rgba(90,40,10,.6)" stroke-width="2"/></svg>
+<div id="hint" class="hide"></div>
+<div id="popup"></div>
+<div id="title" class="ov hide">
+  <div class="logo" data-i18n="title">ホットケーキフリップ</div>
+  <div class="card">
+    <p class="sub" data-i18n="sub">大きさも厚さもバラバラのホットケーキ、何枚連続でひっくり返せる？</p>
+    <ol><li data-i18n="how1"></li><li data-i18n="how2"></li><li data-i18n="how3"></li><li data-i18n="how4"></li></ol>
+    <div class="bestl" id="tBest"></div>
+    <div class="chb hide" id="tCh"></div>
+    <button class="btn" id="tStart" type="button" data-i18n="start">はじめる</button>
+  </div>
+  <div class="nk-ad" data-nk-ad></div>
+</div>
+<div id="result" class="ov hide"><div class="card" id="sheet"></div><div class="nk-ad" data-nk-ad="result"></div></div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// ===== [SEC:CONFIG] =====
+const CONFIG = {
+  HOME_URL: 'https://nkworks-games.com/',
+  PORTAL: false,          // 配信サイト版(Playgama等)は true → ホームボタンを消す
+  LANGS: ['ja', 'en', 'ko', 'zh'],
+  FALLBACK_LANG: 'en',    // 4言語以外の人には英語
+  GAME_URL: 'https://nkworks-games.com/hotcake-flip/',
+  FOLLOW_URL: 'https://x.com/intent/follow?screen_name=vyaPudzd1E54661',
+  OFUSE_URL: 'https://ofuse.me/nkworks_games',
+  BEST_KEY: 'hotcake-flip-best',
+  FIXED: 1 / 120,         // 物理の刻み(秒)
+  MAX_FRAME: 0.1,         // 1フレームで進める最大(秒)
+  // --- 物理（単位 m・秒。横から見た面の中で計算） ---
+  GRAVITY: 8.5,           // 重力（本物は9.8。少しだけ弱くして見やすく）
+  MU: 0.3, MU_EXP: 1.6,   // すべりにくさ（摩擦）＝ MU × 重さ^MU_EXP（重いほどフライパンにくっつく）
+  W_EXP: 0.3,             // 生地の量 → 重さの感じ方
+  DOME: 0.12,             // 上の面のふくらみ（厚さに対する割合）
+  CONTACT_DAMP: 4,        // フライパンにふれている間、回転がおさまる速さ
+  ITERS: 6,               // ぶつかりの計算のくり返し回数
+  SUB_LEN: 0.0015,        // 1回の小さな刻みで動いてよい距離(m)（すり抜け防止）
+  SUB_MAX: 60,            // 1フレームの刻みの上限
+  SLOP: 0.0006,           // めり込みの許し(m)
+  // --- 手で持ち手を持つ ---
+  GRAB_PX: 56, GRAB_FRAC: 0.1,   // 持ち手をつかめる範囲（px と、画面の短い辺に対する割合の大きい方）
+  HAND_GAIN: 1.0,         // 指の動き → フライパンの動き（1 = 画面の上でぴったり同じだけ動く）
+  PAN_Y_MAX: 0.25, PAN_Z_MAX: 0.45,  // フライパンを動かせる範囲(m)（上・左右）
+  HAND_FOLLOW: 45,        // フライパンが指についてくる速さ
+  PAN_V_MAX: 4,           // フライパンを動かせる一番速い速さ(m/s)
+  PAN_RETURN: 10,         // 手を離した時、台に戻る速さ
+  TILT_VY: 0.3, TILT_VZ: 0.35,       // 手首：持ち上げる・手前（左）に引く勢いで、奥のふちが上がる量
+  TILT_MAX: 0.5, TILT_RATE: 30, TILT_BACK: 5,   // 傾きの上限(rad)・返す速さ・戻す速さ
+  // --- 判定 ---
+  AIR_TIME: 0.05, AIR_H: 0.06,       // 何秒・何m浮いたら「投げた」とみなすか（小さく跳ねただけでは投げたことにしない）
+  REST_V: 0.08, REST_W: 1.0, REST_TIME: 0.25,  // 止まったとみなす速さ・時間
+  PERFECT_OFF: 0.025,     // パーフェクト：フライパンの中心からのずれ(m)
+  IN_PAN: 0.8,            // 中心がフライパンの底のこの割合より内側で止まれば「受け止めた」
+  RIM_WAIT: 1.5,          // ふちに引っかかって止まった時、ゆすって中に入れるのを待つ時間(秒)
+  // --- 大きさ・厚さ（ランダム） ---
+  SIZES_CM: [8, 12, 16, 20, 24],   // 直径(cm)：ミニ・小・中・大・特大
+  THICK_MM: [7, 12, 18, 26],       // 厚さ(mm)：うすい・ふつう・厚い・分厚い
+  // --- フライパン ---
+  PAN_R: 0.14,            // 平らな底の半径(m)
+  // --- 時間（秒） ---
+  T_CONV: 0.5,            // フライパンが入れかわる時間
+  CONV_DELAY: 0.15,       // 奥へ運び始めてから、次のフライパンが動き出すまで
+  T_JUDGE: 0.35, T_SERVE: 0.45, T_FALL: 0.9, T_OVER: 0.6,
+  PAN_ENTER: 1.0,         // フライパンが入ってくる距離(m)（右から入って左へ出る）
+  TOWER_X: -0.45,         // 奥のお皿の位置(m)
+  MAX_R: 0.12,            // ホットケーキの一番出っぱった所までの半径の上限(m)（フライパン・お皿に入る大きさ）
+  TOWER_MAX_H: 0.32,      // 1つのお皿に積む高さ(m)。こえたら横に新しいお皿
+  DEMO_WAIT: 1.2,         // タイトル画面のお手本が始まるまで(秒)
+  DEMO_MOVE: [[0, 0, 0], [0.25, -0.1, 0.02], [0.35, 0.05, 0.1]],   // お手本の手の動き（秒, 左右, 高さ）。このあとは落ちてくる所へ運んで受け止める   // お手本の手の動き（秒, 左右, 高さ）
+  // --- カメラ ---
+  CAM_FOV: 38, CAM_FOV_PORT: 44,       // 画角（横長・縦長）
+  CAM_NEED_H: 0.58, CAM_NEED_H_PORT: 0.6, // 縦に必ず入れる高さ(m)
+  CAM_NEED_W: 0.95, CAM_NEED_W_PORT: 0.5, // 横に必ず入れる幅(m)
+  CAM_TY: 0.12, CAM_TY_PORT: 0.16,     // カメラが見る高さ(m)
+  CAM_TZ: 0.08, CAM_TZ_PORT: 0.06,     // カメラが見る左右の位置(m)（持ち手のぶん左寄り）
+  CAM_DIR: [1, 0.6, 0], CAM_DIR_PORT: [1, 0.6, 0],  // カメラの向き（横から、少し上から）
+  CAM_FOLLOW_FROM: 0.3,                // この高さ(m)より上に飛んだらカメラが追いかける
+  CAM_FOLLOW_Z: 0.4, CAM_FOLLOW_Z_PORT: 0.8,   // フライパンを左右に動かした時、カメラがついていく割合
+  // --- 手応え・ごほうび ---
+  HITSTOP: 0.07,          // 焼き色の面でフライパンに落ちた瞬間、止める時間(秒)
+  SHAKE: 0.005, SHAKE_PERFECT: 0.009, SHAKE_FAIL: 0.008,   // 画面の揺れ(m)
+  SQUASH: 0.3,            // 落ちた時に、ぷるんとつぶれる量
+  SPECIAL_EVERY: 10,      // 何枚ごとに特製ホットケーキ（裏に焼き印）
+  RANKS: [0, 1, 3, 6, 10, 15, 25, 40],   // 称号が上がる枚数
+  PHOTO: 1080, PHOTO_H: 760,             // 記念写真の大きさ(px)と、写真部分の高さ
+};
+
+// ===== [SEC:I18N] =====
+const I18N = {
+  ja: { title: 'ホットケーキフリップ', home: 'ホーム', restart: 'やり直す', yes: 'はい', no: 'いいえ',
+        confirmHome: 'ゲームをやめて、ホームに戻りますか？', confirmRestart: '最初からやり直しますか？',
+        loading: '読み込み中…',
+        sub: '大きさも厚さもバラバラのホットケーキ、何枚連続でひっくり返せる？',
+        how1: '持ち手をつかむと、フライパンが指の動きどおりに動く',
+        how2: 'フライパンを右へ押し出してから左上へシュッと引き上げるとひっくり返る。落ちてくる所へ運んで受け止めよう',
+        how3: '大きくて厚いほど重く、すべりにくい',
+        how4: '焼き色の面を上にしてフライパンで受け止めたら成功。生の面のまま止まるか、落としたら終わり',
+        start: 'はじめる', best: 'ベスト {n}枚', count: '{n}枚',
+        hint: '持ち手をつかんで：右へ押す → 左上へシュッ → 受け止める', grabMiss: '持ち手を持ってね',
+        nice: 'ナイス！', perfect: 'パーフェクト！', oneHalf: '1回転半！', miss: 'しっぱい…', plateFull: '1皿完成！',
+        failWeak: '回りきらなかった… もっと勢いよく引き上げよう', failStrong: '回りすぎた… もう少しやさしく',
+        failSide: 'フライパンから落ちた… フライパンで受け止めよう',
+        rCount: '{n}枚 連続！', newBest: '自己ベスト更新！',
+        again: 'もう一回', toTitle: 'タイトルへ', share: '𝕏 でシェア',
+        shareText: 'ホットケーキフリップで{n}枚連続ひっくり返した！🥞 称号「{rank}」・高さ{h}cm', hashtag: 'ホットケーキフリップ',
+        follow: '𝕏 作者をフォロー', ofuse: '作者を応援する（100円〜）',
+        special: '特製ホットケーキ！', specialOk: '{n}枚達成！', toSpecial: '特製まであと{n}枚', specialNow: '★ 特製！裏に焼き印',
+        chBanner: '友だちの記録は {n}枚。こえられる？', bestCh: 'ベスト {n}枚 ・ 友だち {c}枚', chPass: '友だちの記録をこえた！',
+        chWin: '友だちの{n}枚をこえた！', chTie: '友だちと同じ{n}枚！', chLose: '友だちの{n}枚まで あと{d}枚',
+        perfectN: 'パーフェクト×{n}！', rankLine: '称号「{rank}」', height: '積んだ高さ {h}cm', photo: '📷 写真でシェア',
+        rank0: 'フライパン初心者', rank1: '見習いコック', rank2: '朝ごはん係', rank3: '喫茶店のマスター',
+        rank4: 'ホットケーキ職人', rank5: 'フライパンの魔術師', rank6: '伝説のシェフ', rank7: 'ホットケーキの神' },
+  en: { title: 'Hotcake Flip', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
+        confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?',
+        loading: 'Loading…',
+        sub: 'Hotcakes of every size and thickness. How many can you flip in a row?',
+        how1: 'Grab the handle and the pan follows your finger.',
+        how2: 'Push the pan right, then snap it up-left to flip. Move under it to catch.',
+        how3: 'Bigger and thicker = heavier and less slippery.',
+        how4: 'Catch it golden side up to score. Raw side up or dropped = game over.',
+        start: 'Start', best: 'Best: {n}', count: '{n} flips',
+        hint: 'Grab the handle: push right → snap up-left → catch it', grabMiss: 'Grab the handle!',
+        nice: 'Nice!', perfect: 'Perfect!', oneHalf: '1.5 spins!', miss: 'Miss…', plateFull: 'Plate full!',
+        failWeak: 'Didn\'t turn over. Snap it up harder!', failStrong: 'Spun too far. A bit gentler!',
+        failSide: 'Dropped it. Catch it with the pan!',
+        rCount: '{n} in a row!', newBest: 'New best!',
+        again: 'Play again', toTitle: 'Title', share: 'Share on 𝕏',
+        shareText: 'Flipped {n} hotcakes in a row in Hotcake Flip! 🥞 Rank: {rank} / {h} cm stack', hashtag: 'HotcakeFlip',
+        follow: '𝕏 Follow the dev', ofuse: 'Support the dev (from ¥100)',
+        special: 'Special hotcake!', specialOk: '{n} flips!', toSpecial: 'Special in {n}', specialNow: '★ Special: stamped!',
+        chBanner: 'Your friend flipped {n}. Can you beat it?', bestCh: 'Best {n} · Friend {c}', chPass: 'Past your friend!',
+        chWin: 'You beat your friend’s {n}!', chTie: 'Tied with your friend at {n}!', chLose: '{d} short of your friend’s {n}',
+        perfectN: 'Perfect ×{n}!', rankLine: 'Rank: {rank}', height: 'Stack height: {h} cm', photo: '📷 Share photo',
+        rank0: 'Pan Newbie', rank1: 'Kitchen Rookie', rank2: 'Breakfast Helper', rank3: 'Diner Cook',
+        rank4: 'Hotcake Artisan', rank5: 'Pan Wizard', rank6: 'Legendary Chef', rank7: 'Hotcake God' },
+  ko: { title: '핫케이크 플립', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
+        confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?',
+        loading: '불러오는 중…',
+        sub: '크기도 두께도 제각각인 핫케이크, 몇 장 연속으로 뒤집을 수 있을까요?',
+        how1: '손잡이를 잡으면 프라이팬이 손가락을 따라 움직여요',
+        how2: '프라이팬을 오른쪽으로 밀었다가 왼쪽 위로 휙 당기면 뒤집혀요. 떨어지는 곳으로 옮겨서 받아요',
+        how3: '크고 두꺼울수록 무겁고 잘 미끄러지지 않아요',
+        how4: '구운 면이 위로 오게 프라이팬으로 받으면 성공. 안 구운 면이 위거나 떨어뜨리면 끝나요',
+        start: '시작', best: '최고 {n}장', count: '{n}장',
+        hint: '손잡이를 잡고: 오른쪽으로 밀기 → 왼쪽 위로 휙 → 받기', grabMiss: '손잡이를 잡아요!',
+        nice: '나이스!', perfect: '퍼펙트!', oneHalf: '한 바퀴 반!', miss: '실패…', plateFull: '한 접시 완성!',
+        failWeak: '덜 돌았어요… 더 세게 당겨 올려요!', failStrong: '너무 많이 돌았어요… 조금 더 살살!',
+        failSide: '떨어뜨렸어요… 프라이팬으로 받아요',
+        rCount: '{n}장 연속!', newBest: '최고 기록 갱신!',
+        again: '한 번 더', toTitle: '타이틀로', share: '𝕏에 공유',
+        shareText: '핫케이크 플립에서 {n}장 연속으로 뒤집었어요! 🥞 칭호: {rank} · 높이 {h}cm', hashtag: '핫케이크플립',
+        follow: '𝕏 제작자 팔로우', ofuse: '제작자 응원하기 (100엔부터)',
+        special: '특제 핫케이크!', specialOk: '{n}장 달성!', toSpecial: '특제까지 {n}장', specialNow: '★ 특제! 뒷면에 낙인',
+        chBanner: '친구 기록은 {n}장. 넘을 수 있을까요?', bestCh: '최고 {n}장 · 친구 {c}장', chPass: '친구 기록 돌파!',
+        chWin: '친구의 {n}장을 넘었어요!', chTie: '친구와 같은 {n}장!', chLose: '친구의 {n}장까지 {d}장 남았어요',
+        perfectN: '퍼펙트 ×{n}!', rankLine: '칭호: {rank}', height: '쌓은 높이 {h}cm', photo: '📷 사진 공유',
+        rank0: '프라이팬 초보', rank1: '견습 요리사', rank2: '아침밥 담당', rank3: '카페 마스터',
+        rank4: '핫케이크 장인', rank5: '프라이팬 마법사', rank6: '전설의 셰프', rank7: '핫케이크의 신' },
+  zh: { title: '热香饼翻翻乐', home: '主页', restart: '重新开始', yes: '是', no: '否',
+        confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？',
+        loading: '加载中…',
+        sub: '大小厚薄各不相同的热香饼，你能连续翻几张？',
+        how1: '抓住锅柄，锅会跟着手指移动',
+        how2: '把锅往右推，再往左上一甩，就能翻面。移到落点把它接住',
+        how3: '越大越厚就越重，越不容易滑动',
+        how4: '让金黄面朝上落回锅里就成功。生面朝上停下或掉出锅外就结束',
+        start: '开始', best: '最佳 {n} 张', count: '{n} 张',
+        hint: '抓住锅柄：往右推 → 往左上一甩 → 接住', grabMiss: '要抓住锅柄哦！',
+        nice: '漂亮！', perfect: '完美！', oneHalf: '一圈半！', miss: '失手了……', plateFull: '装满一盘！',
+        failWeak: '没翻过来……再用力往上甩！', failStrong: '翻过头了……再轻一点！',
+        failSide: '掉出锅外了……要用锅接住！',
+        rCount: '连续 {n} 张！', newBest: '刷新最佳纪录！',
+        again: '再来一次', toTitle: '返回标题', share: '分享到 𝕏',
+        shareText: '我在《热香饼翻翻乐》里连续翻了 {n} 张！🥞 称号：{rank}，叠了 {h} 厘米高', hashtag: '热香饼翻翻乐',
+        follow: '𝕏 关注作者', ofuse: '支持作者（100日元起）',
+        special: '特制热香饼！', specialOk: '达成 {n} 张！', toSpecial: '距特制还差 {n} 张', specialNow: '★ 特制！背面有烙印',
+        chBanner: '朋友的纪录是 {n} 张。你能超过吗？', bestCh: '最佳 {n} 张 · 朋友 {c} 张', chPass: '超过朋友了！',
+        chWin: '超过了朋友的 {n} 张！', chTie: '和朋友一样，都是 {n} 张！', chLose: '离朋友的 {n} 张还差 {d} 张',
+        perfectN: '完美 ×{n}！', rankLine: '称号：{rank}', height: '叠起高度 {h} 厘米', photo: '📷 分享照片',
+        rank0: '平底锅新手', rank1: '见习厨师', rank2: '早餐担当', rank3: '咖啡馆老板',
+        rank4: '热香饼匠人', rank5: '平底锅魔术师', rank6: '传奇主厨', rank7: '热香饼之神' },
+};
+
+// ===== [SEC:NKW-UI-JS] =====
+let LANG = 'ja';
+let GAME_STATE = 'title';   // 'title' | 'play' | 'result' — ゲーム側で必ず更新する
+let PAUSED = false;         // 確認ダイアログ中は true（ゲームループで止める）
+const HTML_LANG = { ja: 'ja', en: 'en', ko: 'ko', zh: 'zh-CN' };
+
+function t(key, vars) {
+  let s = I18N[LANG]?.[key] ?? I18N[CONFIG.FALLBACK_LANG]?.[key] ?? I18N.ja[key] ?? key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+  return s;
+}
+function nkwNormLang(s) {
+  s = String(s || '').toLowerCase();
+  return s.startsWith('zh') ? 'zh' : s.slice(0, 2);
+}
+function nkwDetectLang() {
+  const ok = (l) => (CONFIG.LANGS.includes(l) ? l : null);
+  try { const q = ok(nkwNormLang(new URLSearchParams(location.search).get('lang'))); if (q) return q; } catch (e) {}
+  try { const s = ok(localStorage.getItem('nkw_lang')); if (s) return s; } catch (e) {}
+  try { const b = ok(nkwNormLang(window.bridge?.platform?.language)); if (b) return b; } catch (e) {}
+  for (const l of (navigator.languages || [navigator.language])) { const n = ok(nkwNormLang(l)); if (n) return n; }
+  return CONFIG.FALLBACK_LANG;
+}
+function setLang(l, save) {
+  if (!CONFIG.LANGS.includes(l)) l = CONFIG.FALLBACK_LANG;
+  LANG = l;
+  if (save) { try { localStorage.setItem('nkw_lang', l); } catch (e) {} }
+  document.documentElement.lang = HTML_LANG[l];
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  document.getElementById('nkw-home').setAttribute('aria-label', t('home'));
+  document.getElementById('nkw-restart').setAttribute('aria-label', t('restart'));
+  document.getElementById('nkw-lang').value = l;
+  if (typeof onLangChange === 'function') onLangChange();   // canvas/3Dの文字を描き直す
+}
+function nkwFont(px, weight = 'bold') {   // canvas/3Dの文字用（今の言語に合うフォント）
+  return `${weight} ${px}px ${getComputedStyle(document.documentElement).fontFamily}`;
+}
+function nkwIsPortal() {
+  if (CONFIG.PORTAL) return true;
+  try { return window.top !== window.self; } catch (e) { return true; }   // iframe内(配信サイト・itch.io)
+}
+function nkwConfirm(msg, onYes) {
+  const box = document.getElementById('nkw-confirm');
+  const wasPaused = PAUSED;
+  PAUSED = true;
+  document.getElementById('nkw-msg').textContent = msg;
+  box.hidden = false;
+  const close = (yes) => {
+    box.hidden = true;
+    document.getElementById('nkw-yes').onclick = null;
+    document.getElementById('nkw-no').onclick = null;
+    PAUSED = wasPaused;
+    if (yes) onYes();
+  };
+  document.getElementById('nkw-yes').onclick = () => close(true);
+  document.getElementById('nkw-no').onclick = () => close(false);
+}
+function nkwGoHome() {
+  const go = () => { location.href = CONFIG.HOME_URL; };
+  GAME_STATE === 'play' ? nkwConfirm(t('confirmHome'), go) : go();
+}
+function nkwRestart() {
+  GAME_STATE === 'play' ? nkwConfirm(t('confirmRestart'), restartGame) : restartGame();
+}
+function nkwUpdateUI() {   // GAME_STATE を変えたら必ず呼ぶ
+  document.getElementById('nkw-home').hidden = nkwIsPortal();
+  document.getElementById('nkw-restart').hidden = (GAME_STATE === 'title');
+}
+function nkwInitUI() {
+  ['nkw-left', 'nkw-right', 'nkw-confirm'].forEach((id) => {
+    const el = document.getElementById(id);
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'wheel'].forEach((ev) =>
+      el.addEventListener(ev, (e) => e.stopPropagation()));
+    el.addEventListener('keydown', (e) => e.stopPropagation());
+  });
+  document.getElementById('nkw-home').addEventListener('click', nkwGoHome);
+  document.getElementById('nkw-restart').addEventListener('click', nkwRestart);
+  const sel = document.getElementById('nkw-lang');
+  sel.addEventListener('change', () => { setLang(sel.value, true); sel.blur(); });
+  setLang(nkwDetectLang(), false);
+  nkwUpdateUI();
+}
+
+// ===== [SEC:UTIL] =====
+const $ = (id) => document.getElementById(id);
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const easeOut = (k) => 1 - Math.pow(1 - k, 3);
+const easeInOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const mod = (a, n) => ((a % n) + n) % n;
+function mulberry32(a) {
+  return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+}
+function loadBest() { try { return Math.max(0, parseInt(localStorage.getItem(CONFIG.BEST_KEY) || '0', 10) || 0); } catch (e) { return 0; } }
+function saveBest(n) { try { localStorage.setItem(CONFIG.BEST_KEY, String(n)); } catch (e) {} }
+const CH = (() => { try { const v = parseInt(new URLSearchParams(location.search).get('c'), 10); return v > 0 && v < 1000 ? v : 0; } catch (e) { return 0; } })();   // 挑戦状リンク（?c=友だちの枚数）
+
+// ===== [SEC:AUDIO] =====
+const AU = { ctx: null, sizzle: null, sizzleGain: null, noise: null };
+function ensureAudio() {
+  if (AU.ctx) { if (AU.ctx.state === 'suspended' && !PAUSED) AU.ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  const ctx = new AC(); AU.ctx = ctx;
+  const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  AU.noise = buf;
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3200;
+  const g = ctx.createGain(); g.gain.value = 0;
+  src.connect(hp); hp.connect(g); g.connect(ctx.destination); src.start();
+  AU.sizzleGain = g;
+}
+function setSizzle(v) { if (AU.ctx && AU.sizzleGain) AU.sizzleGain.gain.setTargetAtTime(v, AU.ctx.currentTime, 0.15); }
+function tone(f0, f1, dur, vol, type = 'sine', delay = 0) {
+  if (!AU.ctx) return; const c = AU.ctx, t0 = c.currentTime + delay;
+  const o = c.createOscillator(), g = c.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function noiseHit(dur, vol, type, freq, delay = 0) {
+  if (!AU.ctx || !AU.noise) return; const c = AU.ctx, t0 = c.currentTime + delay;
+  const s = c.createBufferSource(); s.buffer = AU.noise;
+  const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+  const g = c.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  s.connect(f); f.connect(g); g.connect(c.destination); s.start(t0, Math.random()); s.stop(t0 + dur + 0.02);
+}
+const SFX = {
+  slide() { noiseHit(0.4, 0.035, 'lowpass', 380); },
+  toss(e) { noiseHit(0.18, 0.12 * clamp(e, 0.3, 1.5), 'bandpass', 700 + 500 * e); tone(220, 120, 0.08, 0.08, 'triangle'); },
+  land() { tone(150, 60, 0.14, 0.25); noiseHit(0.08, 0.08, 'lowpass', 600); },
+  good() { tone(880, 880, 0.09, 0.12, 'triangle'); tone(1320, 1320, 0.14, 0.12, 'triangle', 0.08); },
+  perfect() { tone(880, 880, 0.08, 0.12, 'triangle'); tone(1175, 1175, 0.08, 0.12, 'triangle', 0.07); tone(1760, 1760, 0.2, 0.12, 'triangle', 0.14); },
+  fail() { noiseHit(0.25, 0.2, 'lowpass', 500); tone(300, 90, 0.4, 0.12, 'sawtooth', 0.05); },
+  serve() { tone(520, 640, 0.07, 0.05, 'sine'); },
+  sizzle(e) { noiseHit(0.5, 0.1 + 0.08 * e, 'highpass', 2600); noiseHit(0.12, 0.08 * e, 'bandpass', 1100); },   // ジュッ
+  fanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, i === 3 ? 0.4 : 0.12, 0.12, 'triangle', i * 0.09)); },
+};
+
+// ===== [SEC:SCENE] =====
+const canvas = $('cv');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x3a2618);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 30);
+const CAM = { dir: new THREE.Vector3(1, 0.6, 0).normalize(), tx: 0, ty: 0.15, tz: 0.08, dist: 1, followY: 0, followD: 0, followZ: 0, zk: 0.5, shake: 0 };
+
+scene.add(new THREE.HemisphereLight(0xfff1dc, 0x4a2c18, 0.7));
+const sun = new THREE.DirectionalLight(0xfff0d8, 2.4);
+sun.position.set(0.9, 1.6, 0.6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -1.0, right: 1.0, top: 1.0, bottom: -0.8, near: 0.2, far: 5 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.01;
+scene.add(sun);
+const fill = new THREE.PointLight(0xffb070, 0.6, 3); fill.position.set(0.7, 0.5, -0.4); scene.add(fill);
+
+// 高さの基準：フライパンの内側の底 = 0。横から見る：画面の左右 = z（左がプラス）、奥行き = x（奥がマイナス）
+const PAN_OUT_BOTTOM = -0.006;           // フライパンの外側の底
+const Y_CT = PAN_OUT_BOTTOM - 0.0005;    // 調理台の上面（フライパンは台の上を流れてくる）
+const RIM_TOP = 0.036, RIM_R = 0.167, PAN_OUT_R = 0.172;
+const WALL = [[0.14, 0], [0.152, 0.006], [0.162, 0.022], [0.167, 0.036]];
+const PLATE = { r: 0.14, top: Y_CT + 0.012, flat: 0.125 };
+const HANDLE = { y0: 0.036, z0: 0.165, len: 0.24, tilt: 0.08, r: 0.014 };   // 持ち手（根元の高さ・位置・長さ・上向きの角度・太さ）
+const TOWER_SLOTS = [-0.24, 0.36, 0.06, -0.56, 0.68];   // 奥のお皿を並べる位置（画面の左右）
+
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+  if (repeat) { tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(repeat[0], repeat[1]); }
+  return tx;
+}
+const rnd0 = mulberry32(7);
+const TEX = {
+  gold: canvasTex(512, 512, (g, w, h) => {   // 焼き色の面：きつね色、ふちは明るく、細かいムラ
+    const c = w / 2, gr = g.createRadialGradient(c, c, 0, c, c, c);
+    gr.addColorStop(0, '#9a531f'); gr.addColorStop(0.55, '#a85f24'); gr.addColorStop(0.8, '#b77030'); gr.addColorStop(0.92, '#cf9350'); gr.addColorStop(1, '#e6c286');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { const a = rnd0() * TAU, r = Math.sqrt(rnd0()) * c * 0.94, x = c + Math.cos(a) * r, y = c + Math.sin(a) * r, s = 3 + rnd0() * 14;
+      g.fillStyle = rnd0() < 0.55 ? `rgba(110,52,14,${0.025 + rnd0() * 0.05})` : `rgba(232,178,104,${0.03 + rnd0() * 0.05})`;
+      g.beginPath(); g.arc(x, y, s, 0, TAU); g.fill(); }
+    for (let i = 0; i < 900; i++) { const a = rnd0() * TAU, r = Math.sqrt(rnd0()) * c * 0.9, x = c + Math.cos(a) * r, y = c + Math.sin(a) * r;
+      g.fillStyle = `rgba(80,36,8,${0.08 + rnd0() * 0.1})`; g.beginPath(); g.arc(x, y, 0.8 + rnd0() * 1.6, 0, TAU); g.fill(); }
+  }),
+  raw: canvasTex(512, 512, (g, w, h) => {   // 焼く前の面：うすい黄色に、ぷつぷつの穴
+    const c = w / 2, gr = g.createRadialGradient(c, c, 0, c, c, c);
+    gr.addColorStop(0, '#efcf8c'); gr.addColorStop(0.75, '#ebc87f'); gr.addColorStop(0.93, '#e0b16a'); gr.addColorStop(1, '#d39d55');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 700; i++) { const a = rnd0() * TAU, r = Math.sqrt(rnd0()) * c * 0.9, x = c + Math.cos(a) * r, y = c + Math.sin(a) * r;
+      g.fillStyle = `rgba(255,248,222,${0.04 + rnd0() * 0.06})`; g.beginPath(); g.arc(x, y, 4 + rnd0() * 12, 0, TAU); g.fill(); }
+    for (let i = 0; i < 260; i++) { const a = rnd0() * TAU, r = Math.sqrt(rnd0()) * c * 0.86, x = c + Math.cos(a) * r, y = c + Math.sin(a) * r, s = 1.5 + rnd0() * 3.5;
+      g.fillStyle = 'rgba(176,128,62,.6)'; g.beginPath(); g.arc(x, y, s, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(120,80,30,.55)'; g.beginPath(); g.arc(x, y, s * 0.55, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(255,246,215,.7)'; g.lineWidth = 1; g.beginPath(); g.arc(x - s * 0.15, y - s * 0.15, s * 1.05, Math.PI * 0.9, Math.PI * 1.6); g.stroke(); }
+  }),
+  tile: canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#d8d0c3'; g.fillRect(0, 0, w, h);
+    const tw = 128, th = 64;
+    for (let row = 0; row < h / th; row++) for (let col = -1; col < w / tw + 1; col++) {
+      const x = col * tw + (row % 2 ? tw / 2 : 0), y = row * th;
+      const gr = g.createLinearGradient(0, y, 0, y + th); gr.addColorStop(0, '#fbf8f2'); gr.addColorStop(1, '#ebe5da');
+      g.fillStyle = gr; g.fillRect(x + 3, y + 3, tw - 6, th - 6);
+    }
+  }, [3, 2]),
+  wood: canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#c8955e'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) { const y = rnd0() * h; g.strokeStyle = rnd0() < 0.5 ? `rgba(120,70,30,${0.08 + rnd0() * 0.15})` : `rgba(240,200,150,${0.08 + rnd0() * 0.12})`;
+      g.lineWidth = 1 + rnd0() * 4; g.beginPath(); g.moveTo(0, y);
+      for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x * 0.02 + i) * 4); g.stroke(); }
+  }, [2, 1]),
+  steam: canvasTex(64, 64, (g) => {
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  }),
+  shade: canvasTex(64, 64, (g) => {   // 落ちてくる所の影
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(40,18,4,.8)'); gr.addColorStop(0.65, 'rgba(40,18,4,.55)'); gr.addColorStop(1, 'rgba(40,18,4,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  }),
+};
+
+const MAT = {
+  gold: new THREE.MeshStandardMaterial({ map: TEX.gold, bumpMap: TEX.gold, bumpScale: 1.2, roughness: 0.72 }),
+  raw: new THREE.MeshStandardMaterial({ map: TEX.raw, bumpMap: TEX.raw, bumpScale: 1.5, roughness: 0.55, color: 0xeed2a0 }),
+  side: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }),
+  pan: new THREE.MeshStandardMaterial({ color: 0x232327, roughness: 0.42, metalness: 0.55, side: THREE.DoubleSide }),
+  handle: new THREE.MeshStandardMaterial({ color: 0x1a1412, roughness: 0.6 }),
+  wood: new THREE.MeshStandardMaterial({ map: TEX.wood, roughness: 0.7 }),
+  tile: new THREE.MeshStandardMaterial({ map: TEX.tile, roughness: 0.4 }),
+  plate: new THREE.MeshStandardMaterial({ color: 0xfbfaf6, roughness: 0.22, metalness: 0.0, side: THREE.DoubleSide }),
+  skin: new THREE.MeshStandardMaterial({ color: 0xe9b896, roughness: 0.55 }),
+  sleeve: new THREE.MeshStandardMaterial({ color: 0xf4f2ee, roughness: 0.8 }),
+};
+
+// 調理台・壁
+const counter = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 3.6), MAT.wood);
+counter.position.set(-0.2, Y_CT - 0.45, 0); counter.receiveShadow = true; scene.add(counter);
+TEX.wood.center.set(0.5, 0.5); TEX.wood.rotation = Math.PI / 2; TEX.wood.repeat.set(5, 1.6);   // 板目を画面の左右に
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.8), MAT.tile);
+wall.rotation.y = Math.PI / 2; wall.position.set(-0.9, Y_CT + 0.9, 0); wall.receiveShadow = true; scene.add(wall);
+
+// フライパン（2つを交互に使う。持ち手は画面の左＝+z）
+const PAN_GEO = new THREE.LatheGeometry([[0, 0], [0.14, 0], [0.152, 0.006], [0.162, 0.022], [0.167, 0.036], [0.172, 0.036], [0.168, 0.02], [0.157, -0.003], [0.14, PAN_OUT_BOTTOM], [0, PAN_OUT_BOTTOM]]
+  .map(([x, y]) => new THREE.Vector2(x, y)), 72);
+const HANDLE_GEO = new THREE.CylinderGeometry(0.011, HANDLE.r, HANDLE.len, 16);
+function makePan() {
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(PAN_GEO, MAT.pan); m.castShadow = true; m.receiveShadow = true; g.add(m);
+  const hl = new THREE.Mesh(HANDLE_GEO, MAT.handle);
+  hl.rotation.x = Math.PI / 2 - HANDLE.tilt;
+  hl.position.set(0, HANDLE.y0 + Math.sin(HANDLE.tilt) * HANDLE.len / 2, HANDLE.z0 + Math.cos(HANDLE.tilt) * HANDLE.len / 2);
+  hl.castShadow = true; g.add(hl);
+  g.visible = false; scene.add(g); return g;
+}
+const PANS = [makePan(), makePan()];
+function wallH(rho) {   // フライパンの内側の高さ（中心からの距離 → 高さ）
+  if (rho <= WALL[0][0]) return 0;
+  for (let i = 1; i < WALL.length; i++) if (rho <= WALL[i][0]) {
+    const [r0, h0] = WALL[i - 1], [r1, h1] = WALL[i]; return h0 + (h1 - h0) * (rho - r0) / (r1 - r0);
+  }
+  return RIM_TOP;
+}
+const INNER = [[0.14, 0], [0.152, 0.006], [0.162, 0.022], [0.167, 0.036]];             // 内側の坂（中心からの距離, 高さ）
+const OUTER = [[0.14, PAN_OUT_BOTTOM], [0.157, -0.003], [0.168, 0.02], [0.172, 0.036]];  // 外側
+function wallAt(tab, y) {   // その高さでの壁の位置と、壁の向き（ rho, 法線nr, 法線ny ）
+  let i = 1; while (i < tab.length - 1 && y > tab[i][1]) i++;
+  const [r0, y0] = tab[i - 1], [r1, y1] = tab[i], k = clamp((y - y0) / (y1 - y0), 0, 1), dr = r1 - r0, dy = y1 - y0, L = Math.hypot(dr, dy);
+  return { rho: r0 + dr * k, nr: dy / L, ny: -dr / L };   // 外向き（rhoが大きい方）の法線
+}
+function panHit(x, z, y) {   // フライパンの座標で、点がフライパン（本体・持ち手）にめり込んでいたら、深さと押し出す向き（z, y）を返す
+  let best = null;
+  const cand = (d, nz, ny) => { if (d > 0 && (!best || d < best.d)) best = { d, nz, ny }; };
+  const rho = Math.hypot(x, z), uz = rho > 1e-6 ? z / rho : 0;
+  if (y < RIM_TOP && y > PAN_OUT_BOTTOM && rho < PAN_OUT_R) {
+    const wi = wallAt(INNER, y), wo = wallAt(OUTER, y);
+    if (rho <= CONFIG.PAN_R && y < 0) cand(-y, 0, 1);                           // 底
+    else if (rho > Math.min(wi.rho, CONFIG.PAN_R) && rho < wo.rho && !(y >= 0 && rho < wi.rho)) {   // 壁の中
+      cand(RIM_TOP - y, 0, 1);                                                  // ふちの上へ
+      if (y >= 0) cand((rho - wi.rho) * Math.abs(wi.nr), -wi.nr * uz, -wi.ny);   // 内側へ
+      else cand(wallH(rho) - y, 0, 1);                                          // 底の高さより下：上へ
+      cand((wo.rho - rho) * Math.abs(wo.nr), wo.nr * uz, wo.ny);                // 外側へ
+    }
+  }
+  // 持ち手（まるい棒）
+  const hz = z - HANDLE.z0, hy = y - HANDLE.y0, ca = Math.cos(HANDLE.tilt), sa = Math.sin(HANDLE.tilt);
+  const s = clamp(hz * ca + hy * sa, 0, HANDLE.len), cz = s * ca, cy = s * sa;
+  const ex = x, ez = hz - cz, ey = hy - cy, dist = Math.hypot(ex, ez, ey);
+  if (dist < HANDLE.r) { const L2 = Math.hypot(ez, ey); cand(HANDLE.r - dist, L2 > 1e-6 ? ez / L2 : 0, L2 > 1e-6 ? ey / L2 : 1); }
+  return best;
+}
+
+// 手（持ち手を握る。形を組み合わせて作る。腕は左上から）
+function makeHand() {
+  const hand = new THREE.Group();          // フライパンの座標で、持ち手の根元に置く
+  hand.position.set(0, HANDLE.y0, HANDLE.z0); hand.rotation.x = -HANDLE.tilt;   // ここから +z が持ち手の向き
+  const add = (geo, mat, pos, rot, sc) => { const m = new THREE.Mesh(geo, mat); m.position.set(...pos); if (rot) m.rotation.set(...rot); if (sc) m.scale.set(...sc); m.castShadow = true; hand.add(m); return m; };
+  const gz = 0.2;                           // 握る位置（根元からの距離）
+  [[-0.028, 0.0088], [-0.009, 0.0092], [0.01, 0.009], [0.028, 0.0078]].forEach(([dz, tube]) => {   // 指4本：持ち手の下を回りこむ
+    add(new THREE.TorusGeometry(0.0128 + tube, tube, 10, 20, Math.PI * 1.32), MAT.skin, [0, 0, gz + dz], [0, 0, Math.PI * 0.86]);
+  });
+  add(new THREE.CapsuleGeometry(0.026, 0.055, 6, 14), MAT.skin, [0.022, 0.024, gz + 0.006], [Math.PI / 2, 0, -0.55], [1.3, 1, 0.75]);   // 手の甲
+  add(new THREE.CapsuleGeometry(0.0095, 0.03, 6, 10), MAT.skin, [-0.014, 0.019, gz - 0.034], [Math.PI / 2 + 0.1, 0, 0]);             // 親指
+  const armDir = new THREE.Vector3(0.1, 0.5, 1).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), armDir);
+  const wrist = new THREE.Vector3(0.026, 0.024, gz + 0.045);
+  const fore = add(new THREE.CylinderGeometry(0.022, 0.026, 0.14, 16), MAT.skin, wrist.clone().addScaledVector(armDir, 0.07).toArray());
+  fore.quaternion.copy(q);
+  const sl = add(new THREE.CylinderGeometry(0.036, 0.042, 0.4, 18), MAT.sleeve, wrist.clone().addScaledVector(armDir, 0.33).toArray());
+  sl.quaternion.copy(q);
+  hand.visible = false; return hand;
+}
+const HAND_OBJ = makeHand();
+
+// 奥のお皿（積み上げ場所）
+const PLATE_GEO = new THREE.LatheGeometry([[0, PLATE.top - Y_CT], [PLATE.flat, PLATE.top - Y_CT], [0.135, PLATE.top - Y_CT + 0.004], [0.14, PLATE.top - Y_CT + 0.005], [0.141, PLATE.top - Y_CT + 0.002], [0.11, 0.005], [0.09, 0.0], [0, 0]]
+  .map(([x, y]) => new THREE.Vector2(x, y)), 64);
+function makeTower(slot) {
+  const m = new THREE.Mesh(PLATE_GEO, MAT.plate); m.castShadow = true; m.receiveShadow = true;
+  const g = new THREE.Group(); g.add(m); g.position.set(CONFIG.TOWER_X, Y_CT, TOWER_SLOTS[slot]); scene.add(g);
+  return { g, items: [], topY: PLATE.top, slot, x: CONFIG.TOWER_X, z: TOWER_SLOTS[slot], growT: 0 };
+}
+
+// 湯気（ゆらゆら立つ湯気と、落ちた瞬間にぶわっと出る湯気）
+const steam = [];
+const steamMat = new THREE.SpriteMaterial({ map: TEX.steam, transparent: true, depthWrite: false, opacity: 0 });
+for (let i = 0; i < 28; i++) { const s = new THREE.Sprite(steamMat.clone()); s.visible = false; s.userData.life = -1; scene.add(s); steam.push(s); }
+function puff(x, y, z, vx, vy, vz, dur, s0, s1, op) {
+  const s = steam.find((q) => q.userData.life < 0); if (!s) return;
+  Object.assign(s.userData, { life: 0, x, y, z, vx, vy, vz, dur, s0, s1, op }); s.visible = true;
+}
+// 落ちてくる所の影（空中のホットケーキの真下に出る目印）
+const dropMark = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ map: TEX.shade, transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+dropMark.visible = false; dropMark.renderOrder = 2; scene.add(dropMark);
+
+// ===== [SEC:PANCAKE] =====
+const SHAPES = (() => {   // 形の輪郭（画面の横幅方向の半分 = 1 にそろえる）。u = 奥行き、v = 画面の横
+  const N = 96;
+  const fix = (pts) => {
+    let A = 0, cx = 0, cy = 0;
+    for (let i = 0; i < pts.length; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length], c = x0 * y1 - x1 * y0; A += c; cx += (x0 + x1) * c; cy += (y0 + y1) * c; }
+    A /= 2; cx /= 6 * A; cy /= 6 * A;
+    let mv = 0; const q = pts.map(([x, y]) => { mv = Math.max(mv, Math.abs(y - cy)); return [x - cx, y - cy]; });
+    const out = q.map(([u, v]) => [u / mv, v / mv]);
+    let area = 0, iv = 0, maxR = 0, maxU = 0;
+    for (let i = 0; i < out.length; i++) {
+      const [x0, y0] = out[i], [x1, y1] = out[(i + 1) % out.length], c = x0 * y1 - x1 * y0;
+      area += c; iv += c * (y0 * y0 + y0 * y1 + y1 * y1); maxR = Math.max(maxR, Math.hypot(x0, y0)); maxU = Math.max(maxU, Math.abs(x0));
+    }
+    if (area < 0) out.reverse();
+    return { pts: out, area: Math.abs(area) / 2, iv: Math.abs(iv) / 12, maxR, maxU };   // iv：横方向の広がり（回りにくさ）
+  };
+  const polar = (f) => fix(Array.from({ length: N }, (_, i) => { const a = i / N * TAU, r = f(a); return [r * Math.cos(a), r * Math.sin(a)]; }));
+  const star = () => { const pts = []; for (let k = 0; k < 10; k++) { const a0 = k / 10 * TAU + Math.PI / 2, a1 = (k + 1) / 10 * TAU + Math.PI / 2, r0 = k % 2 ? 0.48 : 1, r1 = k % 2 ? 1 : 0.48;
+    for (let j = 0; j < 8; j++) { const s = j / 8; pts.push([lerp(r0 * Math.cos(a0), r1 * Math.cos(a1), s), lerp(r0 * Math.sin(a0), r1 * Math.sin(a1), s)]); } } return fix(pts); };
+  return {
+    circle: polar(() => 1),
+    oval: fix(Array.from({ length: N }, (_, i) => { const a = i / N * TAU; return [0.64 * Math.cos(a), Math.sin(a)]; })),
+    square: polar((a) => 1 / Math.pow(Math.abs(Math.cos(a)) ** 8 + Math.abs(Math.sin(a)) ** 8, 1 / 8)),
+    heart: fix(Array.from({ length: N }, (_, i) => { const a = i / N * TAU; return [16 * Math.sin(a) ** 3, 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)]; })),
+    star: star(),
+    flower: polar((a) => 0.78 + 0.22 * Math.cos(6 * a)),
+  };
+})();
+const SHAPE_KEYS = ['circle', 'oval', 'square', 'heart', 'star', 'flower'];
+function fits(sk, si) { return CONFIG.SIZES_CM[si] / 200 * SHAPES[sk].maxR <= CONFIG.MAX_R; }   // フライパン・お皿に入る大きさか
+function pancakeBody(S, R, h, sub) {   // ホットケーキの形（ふちが丸く、上が少しふくらむ）と、その形をなぞる点
+  const rr = h / 2, dome = h * CONFIG.DOME, Rm = R * S.maxR;
+  const ring = [];
+  for (let i = 0; i < S.pts.length; i += sub) { const [u, v] = S.pts[i], L = Math.hypot(u, v) || 1e-6; ring.push([u / L, v / L, Math.max(L * R, rr + 0.002)]); }
+  const prof = [];
+  for (const t of [0.3, 0.6, 0.85, 1]) prof.push((rho) => [t * (rho - rr), h / 2 + dome * (1 - t * t)]);   // 上の面
+  for (let k = 1; k < 8; k++) { const a = Math.PI / 2 - Math.PI * k / 8; prof.push((rho) => [rho - rr + rr * Math.cos(a), rr * Math.sin(a)]); }   // まるいふち
+  for (const t of [1, 0.7, 0.4]) prof.push((rho) => [t * (rho - rr), -h / 2]);                       // 下の面
+  return { ring, prof, rr, dome, Rm };
+}
+function makePancakeGeo(S, R, h) {
+  const B = pancakeBody(S, R, h, Math.max(1, Math.round(S.pts.length / 72))), N = B.ring.length, P = B.prof.length;
+  const pos = [], col = [], uv = [], idx = [];
+  const cTop = new THREE.Color(0xf0d398), cBot = new THREE.Color(0xb8762f), cc = new THREE.Color();
+  const put = (x, y, z) => { pos.push(x, y, z); uv.push(x / (2 * B.Rm) + 0.5, z / (2 * B.Rm) + 0.5); cc.copy(cTop).lerp(cBot, clamp(0.5 - y / h, 0, 1) ** 1.6); col.push(cc.r, cc.g, cc.b); };
+  put(0, h / 2 + B.dome, 0);                                               // 0：上のまん中
+  for (let k = 0; k < P; k++) for (const [dx, dz, rho] of B.ring) { const [r, y] = B.prof[k](rho); put(dx * r, y, dz * r); }
+  put(0, -h / 2, 0);                                                       // 最後：下のまん中
+  const V = (k, i) => 1 + k * N + ((i + N) % N), last = 1 + P * N;
+  const groups = [[], [], []];   // 0：上の面（焼く前）、1：ふち、2：下の面（焼き色）
+  for (let i = 0; i < N; i++) groups[0].push(0, V(0, i), V(0, i + 1));
+  for (let k = 0; k < P - 1; k++) { const g = k < 3 ? 0 : k < 3 + 8 ? 1 : 2;
+    for (let i = 0; i < N; i++) groups[g].push(V(k, i), V(k + 1, i), V(k + 1, i + 1), V(k, i), V(k + 1, i + 1), V(k, i + 1)); }
+  for (let i = 0; i < N; i++) groups[2].push(last, V(P - 1, i + 1), V(P - 1, i));
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  let start = 0; groups.forEach((g, m) => { idx.push(...g); geo.addGroup(start, g.length, m); start += g.length; });
+  geo.setIndex(idx); geo.computeVertexNormals();
+  if (geo.attributes.normal.getY(0) < 0) { for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; } geo.setIndex(idx); geo.computeVertexNormals(); }
+  return geo;
+}
+function stampTex(n) {   // 特製：焼き色の面に、数字の焼き印
+  return canvasTex(512, 512, (g, w) => {
+    g.drawImage(TEX.gold.image, 0, 0, w, w);
+    g.setTransform(0, -1, 1, 0, w / 2, w / 2);   // ひっくり返して横から見た時に、まっすぐ読める向き
+    g.strokeStyle = 'rgba(70,28,4,.8)'; g.fillStyle = 'rgba(70,28,4,.85)';
+    g.lineWidth = w * 0.03; g.beginPath(); g.arc(0, 0, w * 0.35, 0, TAU); g.stroke();
+    g.lineWidth = w * 0.012; g.beginPath(); g.arc(0, 0, w * 0.29, 0, TAU); g.stroke();
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.beginPath(); g.arc(Math.cos(a) * w * 0.42, Math.sin(a) * w * 0.42, w * 0.012, 0, TAU); g.fill(); }
+    g.font = `900 ${w * (String(n).length > 2 ? 0.19 : 0.25)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(String(n), 0, w * 0.015);
+  });
+}
+function makePancake(sk, si, ti, sp = 0) {   // 形 sk・大きさ si・厚さ ti から作る（sp：特製の焼き印の数字）
+  const S = SHAPES[sk], R = CONFIG.SIZES_CM[si] / 200, h = CONFIG.THICK_MM[ti] / 1000;
+  const geo = makePancakeGeo(S, R, h);
+  const obj = new THREE.Group(), flip = new THREE.Group(); obj.add(flip);
+  let mats = [MAT.raw, MAT.side, MAT.gold], own = null;
+  if (sp) {   // 特製：焼き色の面に焼き印、生の面はキラッと光る
+    const tex = stampTex(sp), gold = MAT.gold.clone(), raw = MAT.raw.clone();
+    gold.map = tex; gold.bumpMap = tex; raw.emissive = new THREE.Color(0xffb030); raw.emissiveIntensity = 0.2;
+    mats = [raw, MAT.side, gold]; own = { tex, gold, raw };
+  }
+  const mesh = new THREE.Mesh(geo, mats); mesh.castShadow = true; mesh.receiveShadow = true; flip.add(mesh);
+  scene.add(obj);
+  const mass = (S.area * R * R) / (Math.PI * 0.08 * 0.08) * (h / 0.012);   // 「丸・中・ふつう」を1とした生地の量
+  const wt = Math.pow(mass, CONFIG.W_EXP);
+  const B = pancakeBody(S, R, h, Math.max(1, Math.round(S.pts.length / 24))), pts = [[0, h / 2 + B.dome, 0], [0, -h / 2, 0]];   // ぶつかりを調べる点（見た目の形をなぞる）
+  const keep = [3, 5, 7, 9, 11];   // 上の面のふち・ななめ上・まん横・ななめ下・下の面のふち
+  for (const [dx, dz, rho] of B.ring) for (const k of keep) { const [r, y] = B.prof[k](rho); pts.push([dx * r, y, dz * r]); }
+  let cz0 = 0, cz1 = 0;   // 真ん中（奥行き0）で切った時の左右のはし
+  for (let i = 0; i < S.pts.length; i++) { const [u0, v0] = S.pts[i], [u1, v1] = S.pts[(i + 1) % S.pts.length];
+    if ((u0 <= 0 && u1 >= 0) || (u0 >= 0 && u1 <= 0)) { const v = u1 === u0 ? v0 : v0 + (v1 - v0) * (-u0) / (u1 - u0); cz0 = Math.min(cz0, v * R); cz1 = Math.max(cz1, v * R); } }
+  return { obj, flip, mesh, sk, si, ti, R, h, dome: h * CONFIG.DOME, rmax: R * S.maxR, rx: R * S.maxU, wt, pts, cz0, cz1,
+    I: R * R * S.iv / S.area + h * h / 12,                                  // 回りにくさ（重さ1あたり）
+    mu: clamp(CONFIG.MU * Math.pow(wt, CONFIG.MU_EXP), 0.05, 1.2),          // 重いほどくっつく
+    x: 0, y: h / 2, z: 0, vz: 0, vy: 0, w: 0, th: 0, air: false, airT: 0, restT: 0, th0: 0, touch: false,
+    special: sp, own, sqT: -1, sqA: 0, landN: 0 };
+}
+function removePancake(p) { if (!p) return; scene.remove(p.obj); p.mesh.geometry.dispose(); if (p.own) { p.own.tex.dispose(); p.own.gold.dispose(); p.own.raw.dispose(); } }
+function syncPancake(p) {
+  if (!p) return;
+  p.obj.position.set(p.x, p.y, p.z);
+  p.flip.rotation.x = -p.th;
+  const s = p.sqT >= 0 ? p.sqA * Math.exp(-p.sqT * 13) * Math.cos(p.sqT * 36) : 0;   // 落ちた時に、ぷるんとつぶれて戻る（見た目だけ）
+  p.mesh.scale.set(1 + s * 0.35, 1 - s, 1 + s * 0.35);
+}
+
+// ===== [SEC:PHYSICS] =====
+// ホットケーキは横から見た面（z が左右、y が上下）の中で、本物の物理で動く（すべる・ふちに当たる・回る）
+const PAN = { z: 0, y: 0, b: 0, pz: 0, py: 0, pb: 0, vz: 0, vy: 0, w: 0 };   // 今のフライパン：位置・傾き（奥のふちが上がる向きが -）・速さ
+function stepPhysics(p, dt) {
+  const info = { pan: false, counter: false, impact: 0 };
+  const sp = Math.hypot(p.vz - PAN.vz, p.vy - PAN.vy) + Math.abs(p.w) * p.rmax + Math.abs(PAN.w) * 0.3 + Math.hypot(PAN.vz, PAN.vy);
+  const n = clamp(Math.ceil(sp * dt / CONFIG.SUB_LEN), 1, CONFIG.SUB_MAX), h = dt / n;
+  for (let i = 1; i <= n; i++) {
+    const k = i / n;
+    p.vy -= CONFIG.GRAVITY * h;
+    p.z += p.vz * h; p.y += p.vy * h; p.th += p.w * h;
+    solveContacts(p, lerp(PAN.pz, PAN.z, k), lerp(PAN.py, PAN.y, k), lerp(PAN.pb, PAN.b, k), h, info);
+  }
+  return info;
+}
+const PAN_EDGES = (() => {   // フライパンのとがった所（ふち・底の角・持ち手）：ホットケーキの面に刺さらないように調べる（フライパンの座標で z, y）
+  const f = [];
+  for (const sg of [-1, 1]) f.push([sg * 0.167, RIM_TOP], [sg * 0.1695, RIM_TOP], [sg * 0.172, RIM_TOP], [sg * 0.168, 0.02], [sg * 0.157, -0.003], [sg * 0.14, PAN_OUT_BOTTOM]);
+  const ca = Math.cos(HANDLE.tilt), sa = Math.sin(HANDLE.tilt);
+  for (let k = 0; k <= 8; k++) { const s = HANDLE.len * k / 8;
+    f.push([HANDLE.z0 + s * ca - HANDLE.r * sa, HANDLE.y0 + s * sa + HANDLE.r * ca], [HANDLE.z0 + s * ca + HANDLE.r * sa, HANDLE.y0 + s * sa - HANDLE.r * ca]); }
+  f.push([HANDLE.z0 + HANDLE.len * ca + HANDLE.r * 0.7, HANDLE.y0 + HANDLE.len * sa]);
+  return f;
+})();
+function edgeInCake(p, wz, wy) {   // フライパンの角（世界座標）がホットケーキの中に入っていたら、深さと押し出す向き
+  const ct = Math.cos(p.th), st = Math.sin(p.th), rz = wz - p.z, ry = wy - p.y;
+  const lz = rz * ct + ry * st, ly = -rz * st + ry * ct;
+  if (lz <= p.cz0 || lz >= p.cz1 || Math.abs(ly) >= p.h / 2) return null;
+  let d = p.h / 2 + ly, nz = -st, ny = ct;                                  // 下の面から入った：ホットケーキを上へ
+  if (p.h / 2 - ly < d) { d = p.h / 2 - ly; nz = st; ny = -ct; }           // 上の面から：下へ
+  if (p.cz1 - lz < d) { d = p.cz1 - lz; nz = -ct; ny = -st; }               // はしから
+  if (lz - p.cz0 < d) { d = lz - p.cz0; nz = ct; ny = st; }
+  return { d, nz, ny, rz, ry };
+}
+const _cs = [];
+function solveContacts(p, pz, py, pb, h, info) {
+  const cb = Math.cos(pb), sb = Math.sin(pb), ct = Math.cos(p.th), st = Math.sin(p.th);
+  _cs.length = 0;
+  for (const [lx, ly, lz] of p.pts) {
+    const rz = lz * ct - ly * st, ry = lz * st + ly * ct, wz = p.z + rz, wy = p.y + ry;
+    if (wy < Y_CT) { _cs.push({ rz, ry, nz: 0, ny: 1, d: Y_CT - wy, pan: false, dz: 0, dy: 0, jn: 0, jt: 0 }); info.counter = true; }
+    if (!G.pan) continue;
+    const dz = wz - pz, dy = wy - py, zl = dz * cb + dy * sb, yl = -dz * sb + dy * cb;
+    const hit = panHit(lx, zl, yl);
+    if (hit) { _cs.push({ rz, ry, nz: hit.nz * cb - hit.ny * sb, ny: hit.nz * sb + hit.ny * cb, d: hit.d, pan: true, dz, dy, jn: 0, jt: 0 }); info.pan = true; }
+  }
+  if (G.pan) for (const [fz, fy] of PAN_EDGES) {   // フライパンの角がホットケーキに刺さっていないか
+    const wz = pz + fz * cb - fy * sb, wy = py + fz * sb + fy * cb, e = edgeInCake(p, wz, wy);
+    if (e) { _cs.push({ rz: e.rz, ry: e.ry, nz: e.nz, ny: e.ny, d: e.d, pan: true, dz: wz - pz, dy: wy - py, jn: 0, jt: 0 }); info.pan = true; }
+  }
+  if (!_cs.length) return;
+  for (let it = 0; it < CONFIG.ITERS; it++) for (const c of _cs) {   // ぶつかり：押し返す力と摩擦
+    const bz = c.pan ? PAN.vz - PAN.w * c.dy : 0, by = c.pan ? PAN.vy + PAN.w * c.dz : 0;
+    let vz = p.vz - p.w * c.ry - bz, vy = p.vy + p.w * c.rz - by;
+    const vn = vz * c.nz + vy * c.ny;
+    if (it === 0) info.impact = Math.max(info.impact, -vn);
+    const rn = c.rz * c.ny - c.ry * c.nz, kn = 1 + rn * rn / p.I;
+    const j0 = c.jn; c.jn = Math.max(0, j0 - vn / kn); const dj = c.jn - j0;
+    p.vz += dj * c.nz; p.vy += dj * c.ny; p.w += dj * rn / p.I;
+    const tz = -c.ny, ty = c.nz;
+    vz = p.vz - p.w * c.ry - bz; vy = p.vy + p.w * c.rz - by;
+    const vt = vz * tz + vy * ty, rt = c.rz * ty - c.ry * tz, kt = 1 + rt * rt / p.I, lim = (c.pan ? p.mu : 0.6) * c.jn;
+    const t0 = c.jt; c.jt = clamp(t0 - vt / kt, -lim, lim); const dt2 = c.jt - t0;
+    p.vz += dt2 * tz; p.vy += dt2 * ty; p.w += dt2 * rt / p.I;
+  }
+  let mz = 0, my = 0;                                                     // めり込みを押し戻す
+  for (let pass = 0; pass < 3; pass++) for (const c of _cs) {
+    const pen = c.d - (mz * c.nz + my * c.ny);
+    if (pen > CONFIG.SLOP) { mz += c.nz * (pen - CONFIG.SLOP) * 0.6; my += c.ny * (pen - CONFIG.SLOP) * 0.6; }
+  }
+  p.z += mz; p.y += my;
+  const pw = _cs.some((c) => c.pan) ? PAN.w : 0;                           // ふれている間は回転がおさまっていく
+  p.w = pw + (p.w - pw) * Math.exp(-CONFIG.CONTACT_DAMP * h);
+}
+
+// ===== [SEC:GAME] =====
+const G = { phase: 'none', t: 0, time: 0, count: 0, pc: null, serving: null, serve: null, pan: null, panOut: null, conv: null,
+  towers: [], towerCur: null, rng: Math.random, demo: false, recent: [], thrown: false, best: 0, newBest: false,
+  anim: null, failKind: null, hintKey: null, kind: null, stop: 0, pstreak: 0, stackH: 0, stackCm: '0.0', chPassed: false, photoBase: null, photoFile: null, photoURL: null, photoTok: 0 };
+const HAND = { holding: false, id: null, tz: 0, ty: 0, show: false, vis: 0, demo: null };
+
+function pickSpec() {   // 次のホットケーキの形・大きさ・厚さ（はじめは手加減）
+  if (G.demo || G.count === 0) return ['circle', 2, 1, 0];
+  const n = G.count, r = () => G.rng();
+  const kPool = n < 4 ? ['circle', 'oval', 'square'] : n < 8 ? ['circle', 'oval', 'square', 'heart', 'flower'] : SHAPE_KEYS;
+  const sPool = n < 4 ? [1, 2, 3] : n < 8 ? [0, 1, 1, 2, 2, 3, 3, 4] : [0, 1, 2, 3, 4];
+  const tPool = n < 4 ? [1, 2] : n < 8 ? [0, 1, 1, 2, 2, 3] : [0, 1, 2, 3];
+  if ((n + 1) % CONFIG.SPECIAL_EVERY === 0) {   // 特製：焼き印が読める丸い中・大
+    const si = r() < 0.5 ? 2 : 3, ti = tPool[Math.floor(r() * tPool.length)];
+    G.recent.push('circle' + si + ti); if (G.recent.length > 3) G.recent.shift();
+    return ['circle', si, ti, n + 1];
+  }
+  for (let g = 0; g < 60; g++) {
+    const sk = kPool[Math.floor(r() * kPool.length)], si = sPool[Math.floor(r() * sPool.length)], ti = tPool[Math.floor(r() * tPool.length)];
+    const key = sk + si + ti;
+    if (!fits(sk, si) || (G.recent.length && G.recent[G.recent.length - 1] === key)) continue;
+    G.recent.push(key); if (G.recent.length > 3) G.recent.shift();
+    return [sk, si, ti, 0];
+  }
+  return ['circle', 2, 1, 0];
+}
+function setPanPose(z, y, b) { Object.assign(PAN, { z, y, b, pz: z, py: y, pb: b, vz: 0, vy: 0, w: 0 }); }
+function clearWorld() {
+  removePancake(G.pc); removePancake(G.serving); G.pc = G.serving = null;
+  for (const tw of G.towers) { tw.items.forEach(removePancake); scene.remove(tw.g); }
+  G.towers = []; G.towerCur = null;
+  PANS.forEach((pg) => { pg.visible = false; pg.position.set(0, 0, 0); pg.rotation.set(0, 0, 0); });
+  G.pan = G.panOut = null; G.conv = G.serve = null; setPanPose(0, 0, 0);
+  releaseHand(); HAND.vis = 0; HAND.demo = null; HAND_OBJ.visible = false;
+  G.count = 0; G.recent = []; G.thrown = false; G.anim = null;
+  G.failKind = null; G.kind = null; G.newBest = false; acc = 0;
+  G.stop = 0; G.pstreak = 0; G.stackH = 0; G.chPassed = false; G.photoBase = null; G.photoFile = null; G.photoTok++;
+  if (G.photoURL) { URL.revokeObjectURL(G.photoURL); G.photoURL = null; }
+  CAM.followY = 0; CAM.followD = 0; CAM.followZ = 0; CAM.shake = 0;
+  steam.forEach((s) => { s.visible = false; s.userData.life = -1; }); dropMark.visible = false;
+}
+function resetWorld(seed, demo) {
+  clearWorld();
+  G.rng = mulberry32(seed >>> 0); G.demo = !!demo;
+  G.towerCur = addTower(); G.towerCur.growT = 1; G.towerCur.g.scale.setScalar(1);   // 最初のお皿は最初から置いておく
+  if (demo) {
+    G.pan = PANS[0]; G.pan.visible = true;
+    G.pc = makePancake(...pickSpec()); startLive();
+    setSizzle(0);
+  } else {
+    G.phase = 'next'; G.t = 0; setSizzle(0.03);
+  }
+  updateHUD();
+}
+function addTower() {
+  const used = new Set(G.towers.map((tw) => tw.slot));
+  let slot = TOWER_SLOTS.findIndex((_, i) => !used.has(i));
+  if (slot < 0) { const old = G.towers.shift(); old.items.forEach(removePancake); scene.remove(old.g); slot = old.slot; }
+  const tw = makeTower(slot); tw.g.scale.setScalar(0.001); G.towers.push(tw); return tw;
+}
+function startConveyor() {   // 次のフライパンが右から入り、今のフライパンは左へ出ていく
+  releaseHand();
+  const inPan = G.pan === PANS[0] ? PANS[1] : PANS[0];
+  G.panOut = G.pan; G.pan = inPan;
+  inPan.visible = true; inPan.position.set(0, 0, -CONFIG.PAN_ENTER); inPan.rotation.set(0, 0, 0);
+  G.pc = makePancake(...pickSpec()); G.pc.z = -CONFIG.PAN_ENTER;
+  G.conv = { t: 0, outZ: PAN.z, outY: PAN.y, outB: PAN.b };
+  if (!G.demo) SFX.slide();
+}
+function tickConveyor(dt) {
+  const c = G.conv; c.t += dt;
+  const k = clamp(c.t / CONFIG.T_CONV, 0, 1), e = easeInOut(k);
+  G.pan.position.set(0, 0, lerp(-CONFIG.PAN_ENTER, 0, e));
+  if (G.panOut) { G.panOut.position.set(0, lerp(c.outY, 0, e), lerp(c.outZ, CONFIG.PAN_ENTER, e)); G.panOut.rotation.x = -lerp(c.outB, 0, e); }
+  G.pc.x = 0; G.pc.z = G.pan.position.z; G.pc.y = G.pc.h / 2; G.pc.th = 0;
+  if (k < 1) return;
+  if (G.panOut) { G.panOut.visible = false; G.panOut = null; }
+  G.conv = null;
+}
+function tickNext(dt) {
+  if (G.serve) tickServe(dt);
+  const st = G.serve ? G.serve.t : Infinity;
+  if (!G.pc && st >= CONFIG.CONV_DELAY) startConveyor();
+  if (G.conv) tickConveyor(dt);
+  if (G.pc && !G.conv && !G.serve) startLive();
+}
+function startLive() {   // フライパンが目の前に止まった：ここから物理で動く
+  setPanPose(0, 0, 0);
+  const p = G.pc; Object.assign(p, { x: 0, z: 0, y: p.h / 2, vz: 0, vy: 0, w: 0, th: 0, air: false, airT: 0, restT: 0, th0: 0, touch: true });
+  G.phase = 'ready'; G.t = 0; G.kind = null;
+  onReady();
+}
+
+function tickLive(dt) {   // 物理で動かして、飛んだ・止まった・落ちたを見張る
+  const p = G.pc, info = stepPhysics(p, dt);
+  if (info.pan && !p.touch && info.impact > 0.25) { SFX.land(); if (p.air) onLand(p, info.impact); }
+  p.touch = info.pan;
+  if (G.phase !== 'ready') return info;
+  if (info.counter) { fail('side'); return info; }
+  const lifted = p.y - PAN.y > p.h / 2 + CONFIG.AIR_H;
+  if (!info.pan && lifted) { p.airT += dt; if (!p.air && p.airT >= CONFIG.AIR_TIME) { p.air = true; G.thrown = true; showHint(null); } }
+  else if (info.pan) p.airT = 0;
+  if (p.air && info.pan) {
+    const rest = Math.hypot(p.vz - PAN.vz, p.vy - PAN.vy) < CONFIG.REST_V && Math.abs(p.w - PAN.w) < CONFIG.REST_W;
+    p.restT = rest ? p.restT + dt : 0;
+    if (p.restT >= CONFIG.REST_TIME) judge();
+  }
+  return info;
+}
+function onLand(p, imp) {   // 投げたホットケーキがフライパンに落ちた瞬間：止め・ぷるん・ジュッ・湯気
+  const first = p.landN++ === 0, e = clamp(imp / 1.5, 0.3, 1);
+  p.sqT = 0; p.sqA = CONFIG.SQUASH * e * (first ? 1 : 0.5);
+  if (!first) return;
+  const gold = Math.cos(p.th - PAN.b) < -0.5, n = gold ? 10 : 5;   // 焼き色の面が上
+  if (gold) { G.stop = CONFIG.HITSTOP; if (!G.demo) { SFX.sizzle(e); CAM.shake = Math.max(CAM.shake, CONFIG.SHAKE * e); } }
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + Math.random() * 0.5, v = 0.16 + Math.random() * 0.14;
+    puff(Math.cos(a) * p.rx * 0.8, p.y, p.z + Math.sin(a) * p.R * 0.8, Math.cos(a) * v, 0.16 + Math.random() * 0.14, Math.sin(a) * v, 0.8, 0.06, 0.22, gold ? 0.75 : 0.35); }
+}
+function judge() {   // 止まった向きで判定（焼き色の面が上なら成功）
+  if (G.demo) { G.phase = 'demoEnd'; return; }
+  const p = G.pc, c = Math.cos(p.th - PAN.b);
+  if (Math.abs(c) < 0.5) return;                      // 立っている途中：もう少し待つ
+  const turns = Math.abs(p.th - p.th0) / Math.PI;     // 何回、半回転したか
+  const zr = (p.z - PAN.z) * Math.cos(PAN.b) + (p.y - PAN.y) * Math.sin(PAN.b);   // フライパンの中心からのずれ
+  if (Math.abs(zr) > CONFIG.PAN_R * CONFIG.IN_PAN) { if (p.restT >= CONFIG.RIM_WAIT) fail('side'); return; }   // ふちや持ち手の上：少し待って、中にすべり込まなければ失敗
+  if (c < 0) {
+    G.count++; updateHUD(true);
+    G.kind = turns >= 2.5 ? 'oneHalf' : (Math.abs(p.z - PAN.z) <= CONFIG.PERFECT_OFF ? 'perfect' : 'nice');
+    G.pstreak = G.kind === 'perfect' ? G.pstreak + 1 : 0;
+    if (CH && !G.chPassed && G.count > CH) { G.chPassed = true; showPopup(t('chPass'), false); SFX.fanfare(); CAM.shake = Math.max(CAM.shake, CONFIG.SHAKE_PERFECT); }   // 挑戦状の友だちをこえた
+    else if (p.special) { showPopup(t('specialOk', { n: G.count }), false); SFX.fanfare(); CAM.shake = Math.max(CAM.shake, CONFIG.SHAKE_PERFECT); }
+    else {
+      showPopup(G.pstreak >= 2 ? t('perfectN', { n: G.pstreak }) : t(G.kind), false);
+      if (G.kind === 'nice') SFX.good(); else { SFX.perfect(); CAM.shake = Math.max(CAM.shake, CONFIG.SHAKE_PERFECT); }
+    }
+    G.phase = 'judge'; G.t = 0;
+  } else fail(turns < 1 ? 'weak' : 'strong');
+}
+function fail(kind) {
+  if (G.demo) { G.phase = 'demoEnd'; return; }
+  G.failKind = kind; G.phase = 'fall'; G.t = 0; G.pstreak = 0;
+  showPopup(t('miss'), true); SFX.fail(); setSizzle(0); CAM.shake = Math.max(CAM.shake, CONFIG.SHAKE_FAIL);
+}
+
+function startServe() {   // ひっくり返したホットケーキを奥のお皿へ
+  const p = G.pc;
+  if (G.towerCur.topY - PLATE.top + p.h + p.dome > CONFIG.TOWER_MAX_H) G.towerCur = addTower();
+  const tw = G.towerCur, first = tw.items.length === 0;
+  const ox = first ? 0 : (G.rng() - 0.5) * 0.016, oz = first ? 0 : (G.rng() - 0.5) * 0.016;
+  const y1 = tw.topY + p.h / 2 + p.dome, maxTop = Math.max(...G.towers.map((x) => x.topY));
+  const th1 = Math.PI * (2 * Math.round((p.th - Math.PI) / TAU) + 1);
+  G.serve = { t: 0, tw, x0: p.x, y0: p.y, z0: p.z, x1: tw.x + ox, z1: tw.z + oz, y1, th0: p.th, th1,
+    H: Math.max(0.14, maxTop + 0.06 - Math.min(p.y, y1)) };
+  G.serving = p; G.pc = null; releaseHand(); p.sqT = -1;
+  G.phase = 'next'; G.t = 0; SFX.serve();
+}
+function tickServe(dt) {
+  const S = G.serve, p = G.serving; S.t += dt;
+  const k = clamp(S.t / CONFIG.T_SERVE, 0, 1), e = easeInOut(k);
+  p.x = lerp(S.x0, S.x1, e); p.z = lerp(S.z0, S.z1, e); p.th = lerp(S.th0, S.th1, Math.min(1, e * 1.6));
+  p.y = lerp(S.y0, S.y1, e) + S.H * Math.sin(Math.PI * e);
+  if (k < 1) return;
+  p.x = S.x1; p.z = S.z1; p.y = S.y1; p.th = S.th1;
+  S.tw.items.push(p); S.tw.topY += p.h + p.dome; G.stackH += p.h + p.dome;   // 裏返したので、ふくらみの分だけ下にすき間
+  G.serving = null; G.serve = null;
+}
+
+function tickPan(dt) {   // フライパンは手（指）の動きどおりに動く。勢いで手首が返る（奥のふちが上がる）
+  if (!G.pan || G.conv) return;
+  PAN.pz = PAN.z; PAN.py = PAN.y; PAN.pb = PAN.b;
+  const live = G.phase === 'ready' || G.phase === 'judge' || G.phase === 'fall';
+  const hold = live && (HAND.holding || HAND.demo);
+  const tz = hold ? HAND.tz : 0, ty = hold ? HAND.ty : 0;
+  const k = 1 - Math.exp(-dt * (hold ? CONFIG.HAND_FOLLOW : CONFIG.PAN_RETURN));
+  const mz = (tz - PAN.z) * k, my = (ty - PAN.y) * k, md = Math.hypot(mz, my), cap = CONFIG.PAN_V_MAX * dt;   // 人の腕で出せる速さまで
+  const f = md > cap ? cap / md : 1;
+  PAN.z += mz * f; PAN.y = Math.max(0, PAN.y + my * f);
+  const vz = (PAN.z - PAN.pz) / dt, vy = (PAN.y - PAN.py) / dt;
+  const lim = Math.min(CONFIG.TILT_MAX, PAN.y / 0.18);   // 台の近くでは傾けない（台にめり込まない）
+  const bt = clamp(-(CONFIG.TILT_VY * vy + CONFIG.TILT_VZ * vz), -lim, lim);
+  const rate = Math.abs(bt) > Math.abs(PAN.b) || bt * PAN.b < 0 ? CONFIG.TILT_RATE : CONFIG.TILT_BACK;   // 返す時は速く、戻す時はゆっくり
+  PAN.b += (bt - PAN.b) * (1 - Math.exp(-dt * rate));
+  PAN.b = clamp(PAN.b, -lim, lim);
+  PAN.vz = vz; PAN.vy = vy; PAN.w = (PAN.b - PAN.pb) / dt;
+  G.pan.position.set(0, PAN.y, PAN.z); G.pan.rotation.x = -PAN.b;
+  HAND.vis = clamp(HAND.vis + (HAND.show ? dt : -dt) / 0.08, 0, 1);   // 手：つかんでいる間だけ（すっと握る）
+  if (HAND_OBJ.parent !== G.pan) G.pan.add(HAND_OBJ);
+  HAND_OBJ.visible = HAND.vis > 0.01;
+  HAND_OBJ.scale.setScalar(0.85 + 0.15 * easeOut(HAND.vis));
+}
+function tickDemo(dt) {   // タイトル画面のお手本：手が持ち手を握って、右へ押してから左上へ引き上げる
+  const D = CONFIG.DEMO_MOVE, t0 = G.t - CONFIG.DEMO_WAIT;
+  if (t0 < -0.4) { HAND.show = false; HAND.demo = null; return; }
+  HAND.show = true; HAND.demo = true;
+  let z = 0, y = 0;
+  for (let i = 1; i < D.length; i++) if (t0 <= D[i][0]) { const [a, z0, y0] = D[i - 1], [b, z1, y1] = D[i], k = clamp((t0 - a) / (b - a), 0, 1); z = lerp(z0, z1, k); y = lerp(y0, y1, k); break; }
+  if (t0 > D[D.length - 1][0]) { z = D[D.length - 1][1]; y = D[D.length - 1][2]; }
+  const p = G.pc;
+  if (p && p.air) { z = clamp(p.z + (p.z - PAN.z) * 0.3, -CONFIG.PAN_Z_MAX, CONFIG.PAN_Z_MAX); y = 0.03; }   // 落ちてくる所へ
+  HAND.tz = z; HAND.ty = y;
+}
+function tickFx(dt) {
+  const p = G.pc, hot = p && !G.demo && G.phase === 'ready' && p.touch;
+  if (hot && Math.random() < dt * 3) { const a = Math.random() * TAU, r = Math.random() * p.R * 0.6;   // ゆらゆら立つ湯気
+    puff(Math.cos(a) * r, PAN.y + 0.03, p.z + Math.sin(a) * r, 0, 0.1, 0, 1.6, 0.04, 0.12, 0.4); }
+  const dr = Math.exp(-dt * 4);
+  for (const s of steam) {
+    const u = s.userData; if (u.life < 0) continue;
+    u.life += dt; const L = u.life / u.dur;
+    if (L >= 1) { u.life = -1; s.visible = false; continue; }
+    u.x += u.vx * dt; u.y += u.vy * dt; u.z += u.vz * dt; u.vx *= dr; u.vz *= dr;
+    s.position.set(u.x, u.y, u.z);
+    const sc = lerp(u.s0, u.s1, L); s.scale.set(sc, sc, sc);
+    s.material.opacity = u.op * Math.min(1, L * 6) * (1 - L);
+  }
+  if (p && p.sqT >= 0 && G.stop <= 0) { p.sqT += dt; if (p.sqT > 0.45) p.sqT = -1; }   // 止めている間は、つぶれた形のまま
+  if (p && p.own) p.own.raw.emissiveIntensity = 0.12 + 0.12 * Math.sin(G.time * 7);       // 特製：キラッ
+  CAM.shake *= Math.exp(-dt * 10); if (CAM.shake < 1e-4) CAM.shake = 0;
+  for (const tw of G.towers) if (tw.growT < 1) { tw.growT = Math.min(1, tw.growT + dt / 0.35); tw.g.scale.setScalar(Math.max(0.001, easeOut(tw.growT))); }
+}
+
+function tick(dt) {
+  G.time += dt;
+  if (G.stop > 0) { G.stop -= dt; tickFx(dt); return; }   // ヒットストップ：ほんの一瞬だけ止める（湯気は動く）
+  tickPan(dt);
+  switch (G.phase) {
+    case 'ready':
+      G.t += dt;
+      if (G.demo) {
+        tickDemo(dt); tickLive(dt);
+        const p = G.pc;   // お手本は失敗しても置き直してくり返す
+        if (G.phase !== 'ready' || (p.air && p.restT > 0.2) || G.t > CONFIG.DEMO_WAIT + 4) { HAND.demo = null; HAND.show = false; G.pc.th = 0; startLive(); }
+      } else tickLive(dt);
+      break;
+    case 'judge': G.t += dt; tickLive(dt); if (G.t >= CONFIG.T_JUDGE) startServe(); break;
+    case 'next': tickNext(dt); break;
+    case 'fall': G.t += dt; tickLive(dt); if (G.t >= CONFIG.T_FALL) { G.phase = 'over'; G.t = 0; } break;
+    case 'over': G.t += dt; if (G.t >= CONFIG.T_OVER && GAME_STATE === 'play') showResult(); break;
+  }
+  // カメラ：高く飛んだら少し追いかける
+  const py = G.pc && G.pc.air && G.phase === 'ready' ? G.pc.y : 0;
+  const ex = Math.max(0, py - CONFIG.CAM_FOLLOW_FROM);
+  const kk = 1 - Math.exp(-dt * 6);
+  CAM.followY += (ex * 0.9 - CAM.followY) * kk; CAM.followD += (ex * 0.6 - CAM.followD) * kk;
+  const fz = G.pan && !G.conv ? PAN.z * CAM.zk : 0;   // フライパンを左右に動かしたら、カメラも少しついていく
+  CAM.followZ += (fz - CAM.followZ) * (1 - Math.exp(-dt * 4));
+  tickFx(dt);
+}
+function onReady() {
+  if (G.demo) return;
+  if (!G.thrown && G.count === 0) showHint('hint');
+  if (G.pc.special) { showPopup(t('special'), false); SFX.fanfare(); }
+}
+
+// ===== [SEC:INPUT] =====
+const _hv = new THREE.Vector3();
+function handleScreen() {   // 持ち手の根元から先（手と腕のぶんも少し）までの、画面上の位置
+  if (!G.pan) return null;
+  G.pan.updateMatrixWorld(true);
+  const pt = (d) => { _hv.set(0, HANDLE.y0 + Math.sin(HANDLE.tilt) * d, HANDLE.z0 + Math.cos(HANDLE.tilt) * d).applyMatrix4(G.pan.matrixWorld).project(camera);
+    return { x: (_hv.x + 1) / 2 * window.innerWidth, y: (1 - _hv.y) / 2 * window.innerHeight }; };
+  return { a: pt(0.02), b: pt(HANDLE.len + 0.12) };
+}
+function distSeg(px, py, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy || 1, k = clamp(((px - a.x) * dx + (py - a.y) * dy) / L, 0, 1);
+  return Math.hypot(px - a.x - dx * k, py - a.y - dy * k);
+}
+function onHandle(x, y) {
+  const hs = handleScreen(); if (!hs) return false;
+  return distSeg(x, y, hs.a, hs.b) <= Math.max(CONFIG.GRAB_PX, CONFIG.GRAB_FRAC * Math.min(window.innerWidth, window.innerHeight));
+}
+function releaseHand() { Object.assign(HAND, { holding: false, id: null, show: false }); }
+function metersPerPx() {   // フライパンのあたりで、画面1pxが何mか（指とフライパンがぴったり同じだけ動くように）
+  _hv.set(0, PAN.y, PAN.z);
+  const d = camera.position.distanceTo(_hv), elev = Math.atan2(CAM.dir.y, Math.hypot(CAM.dir.x, CAM.dir.z));
+  const k = 2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(1, window.innerHeight) * CONFIG.HAND_GAIN;
+  return { kz: k, ky: k / Math.max(0.5, Math.cos(elev)) };
+}
+canvas.addEventListener('pointerdown', (e) => {
+  ensureAudio();
+  if (GAME_STATE !== 'play' || PAUSED || HAND.holding || G.phase !== 'ready') return;
+  if (!onHandle(e.clientX, e.clientY)) { showHint('grabMiss'); return; }
+  const k = metersPerPx();
+  Object.assign(HAND, { holding: true, id: e.pointerId, show: true, x0: e.clientX, y0: e.clientY, z0: PAN.z, h0: PAN.y, kz: k.kz, ky: k.ky, tz: PAN.z, ty: PAN.y });
+  if (G.hintKey === 'grabMiss') showHint(G.thrown ? null : 'hint');
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+});
+canvas.addEventListener('pointermove', (e) => {   // フライパンを指の動きどおりに（画面の右 = -z）
+  if (!HAND.holding || e.pointerId !== HAND.id || PAUSED) return;
+  HAND.tz = clamp(HAND.z0 - (e.clientX - HAND.x0) * HAND.kz, -CONFIG.PAN_Z_MAX, CONFIG.PAN_Z_MAX);
+  HAND.ty = clamp(HAND.h0 + (HAND.y0 - e.clientY) * HAND.ky, 0, CONFIG.PAN_Y_MAX);
+});
+function endHand(e) { if (HAND.holding && e.pointerId === HAND.id) releaseHand(); }
+canvas.addEventListener('pointerup', endHand);
+canvas.addEventListener('pointercancel', endHand);
+
+// ===== [SEC:UI] =====
+function updateHUD(bump) {
+  $('hCount').textContent = t('count', { n: G.count });
+  $('hBest').textContent = CH ? t('bestCh', { n: Math.max(G.best, G.count), c: CH }) : t('best', { n: Math.max(G.best, G.count) });
+  const rem = CONFIG.SPECIAL_EVERY - (G.count % CONFIG.SPECIAL_EVERY);   // 次の特製まで（目の前のごほうび）
+  $('hNext').textContent = rem === 1 ? t('specialNow') : t('toSpecial', { n: rem });
+  if (bump) { const el = $('hCount'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+}
+function showHint(key) {
+  G.hintKey = key; const el = $('hint');
+  if (!key || GAME_STATE !== 'play') { el.classList.add('hide'); return; }
+  el.textContent = t(key); el.classList.remove('hide');
+}
+function showPopup(text, bad) {
+  const el = $('popup'); el.textContent = text; el.className = ''; void el.offsetWidth;
+  el.className = 'show' + (bad ? ' bad' : '');
+}
+function showTitle() {
+  GAME_STATE = 'title'; nkwUpdateUI();
+  $('result').classList.add('hide'); $('hud').classList.add('hide'); showHint(null);
+  $('title').classList.remove('hide');
+  $('tBest').textContent = t('best', { n: G.best }); renderCh();
+  resetWorld(Date.now() & 0xffff, true);
+}
+function startGame() {
+  ensureAudio();
+  $('title').classList.add('hide'); $('result').classList.add('hide'); $('hud').classList.remove('hide');
+  GAME_STATE = 'play'; nkwUpdateUI();
+  resetWorld((Date.now() ^ (Math.random() * 1e9)) >>> 0, false);
+}
+function restartGame() { startGame(); }
+function renderCh() { const el = $('tCh'); el.classList.toggle('hide', !CH); if (CH) el.textContent = t('chBanner', { n: CH }); }
+function chLine() { if (!CH) return ''; const a = G.count; return a > CH ? t('chWin', { n: CH }) : a === CH ? t('chTie', { n: CH }) : t('chLose', { n: CH, d: CH - a }); }
+function shareLink() { return CONFIG.GAME_URL + (G.count > 0 ? '?c=' + G.count : ''); }   // 挑戦状リンク：見た人に自分の枚数を見せる
+function rankOf(n) { let i = 0; CONFIG.RANKS.forEach((v, k) => { if (n >= v) i = k; }); return i; }   // 称号（枚数で上がる）
+function shareText() { return t('shareText', { n: G.count, rank: t('rank' + rankOf(G.count)), h: G.stackCm }) + '\n#' + t('hashtag'); }
+function showResult() {
+  GAME_STATE = 'result'; nkwUpdateUI(); setSizzle(0); showHint(null); releaseHand();
+  G.newBest = G.count > G.best;
+  if (G.newBest) { G.best = G.count; saveBest(G.best); }
+  G.stackCm = (G.stackH * 100).toFixed(1);
+  $('hud').classList.add('hide');
+  capturePhoto();
+  renderResult(); $('result').classList.remove('hide');
+}
+function renderResult() {
+  const why = { weak: 'failWeak', strong: 'failStrong', side: 'failSide' }[G.failKind] || 'failWeak';
+  const share = 'https://x.com/intent/post?text=' + encodeURIComponent(shareText()) + '&url=' + encodeURIComponent(shareLink());
+  $('sheet').innerHTML =
+    `<div class="rtop"><img class="rph" id="rPhoto" alt=""${G.photoURL ? ` src="${G.photoURL}"` : ''}><div class="rtx">` +
+    (G.newBest && G.count > 0 ? `<div class="nb">${t('newBest')}</div>` : '') +
+    `<div class="rk">${t('rank' + rankOf(G.count))}</div>` +
+    `<div class="rc">${t('rCount', { n: G.count })}</div>` +
+    `<div class="bestl">${t('height', { h: G.stackCm })}<br>${t('best', { n: G.best })}</div></div></div>` +
+    (CH ? `<div class="chr">${chLine()}</div>` : '') +
+    `<div class="why">${t(why)}</div>` +
+    `<div class="row"><button class="btn" id="rAgain" type="button">${t('again')}</button></div>` +
+    `<div class="row"><a class="btn x" href="${share}" target="_blank" rel="noopener">${t('share')}</a><button class="btn sub2" id="rPhotoBtn" type="button">${t('photo')}</button></div>` +
+    `<div class="row"><button class="btn sub2" id="rTitle" type="button">${t('toTitle')}</button></div>` +
+    `<div class="sups"><a class="sup" data-k="follow" href="${CONFIG.FOLLOW_URL}" target="_blank" rel="noopener">${t('follow')}</a><a class="sup" data-k="ofuse" href="${CONFIG.OFUSE_URL}" target="_blank" rel="noopener">${t('ofuse')}</a></div>`;
+  $('rAgain').onclick = restartGame; $('rTitle').onclick = showTitle; $('rPhotoBtn').onclick = sharePhoto;
+  updatePhoto();
+}
+
+// 記念写真：積んだホットケーキを3Dの画面から写して、枚数・称号を入れた画像にする（シェア・保存用）
+const photoCam = new THREE.PerspectiveCamera(30, 1, 0.01, 30);
+function capturePhoto() {
+  const W = renderer.domElement.width, H = renderer.domElement.height, PW = CONFIG.PHOTO, PH = CONFIG.PHOTO_H, pa = PW / PH;
+  if (!W || !H) return;
+  let z0 = Infinity, z1 = -Infinity, top = PLATE.top;
+  for (const tw of G.towers) { if (!tw.items.length && tw !== G.towerCur) continue;
+    const r = Math.max(PLATE.r, ...tw.items.map((it) => it.rmax)); z0 = Math.min(z0, tw.z - r); z1 = Math.max(z1, tw.z + r); top = Math.max(top, tw.topY); }
+  if (!(z1 > z0)) { z0 = -0.2; z1 = 0.2; }
+  const cz = (z0 + z1) / 2, cy = (Y_CT + top) / 2 + 0.01;
+  const halfH = Math.max((top - Y_CT) / 2, (z1 - z0) / 2 / pa) * 1.22 + 0.02;
+  const crop = W / H > pa ? [H * pa, H] : [W, W / pa], tanC = Math.tan(THREE.MathUtils.degToRad(13));
+  photoCam.aspect = W / H; photoCam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(tanC * H / crop[1])); photoCam.updateProjectionMatrix();
+  const d = halfH / tanC, dir = new THREE.Vector3(1, 0.38, 0).normalize();
+  photoCam.position.set(CONFIG.TOWER_X + dir.x * d, cy + dir.y * d, cz + dir.z * d); photoCam.lookAt(CONFIG.TOWER_X, cy, cz);
+  const hidden = [...PANS, dropMark, ...steam, G.pc && G.pc.obj, G.serving && G.serving.obj].filter((o) => o && o.visible);
+  hidden.forEach((o) => { o.visible = false; });
+  syncAll(); renderer.render(scene, photoCam);
+  const c = document.createElement('canvas'); c.width = PW; c.height = PH;
+  c.getContext('2d').drawImage(renderer.domElement, (W - crop[0]) / 2, (H - crop[1]) / 2, crop[0], crop[1], 0, 0, PW, PH);   // 描いた直後なら読み取れる
+  hidden.forEach((o) => { o.visible = true; });
+  render();
+  G.photoBase = c;
+}
+function composePhoto() {
+  const S = CONFIG.PHOTO, PH = CONFIG.PHOTO_H, c = document.createElement('canvas'); c.width = S; c.height = S;
+  const g = c.getContext('2d'), fam = getComputedStyle(document.documentElement).fontFamily;
+  const fit = (txt, size, w, wt = 900) => { let z = size; do { g.font = `${wt} ${z}px ${fam}`; } while (g.measureText(txt).width > w && (z -= 2) > 10); };
+  g.drawImage(G.photoBase, 0, 0);
+  g.fillStyle = '#fff6e6'; g.fillRect(0, PH, S, S - PH); g.fillStyle = '#f0a12a'; g.fillRect(0, PH, S, 10);
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  const cnt = t('rCount', { n: G.count }), rk = t('rankLine', { rank: t('rank' + rankOf(G.count)) }), hh = t('height', { h: G.stackCm });
+  fit(cnt, 104, S - 80); g.fillStyle = '#b5541a'; g.fillText(cnt, 40, PH + 122);
+  fit(rk, 46, S - 80); g.fillStyle = '#5a2e08'; g.fillText(rk, 40, PH + 190);
+  fit(hh, 36, S * 0.5); g.fillStyle = '#8a4a1a'; g.fillText(hh, 40, PH + 250);
+  g.textAlign = 'right';
+  fit(t('title'), 34, S * 0.42); g.fillStyle = '#3a2414'; g.fillText(t('title'), S - 40, PH + 250);
+  g.font = `700 24px ${fam}`; g.fillStyle = '#8a6a4a'; g.fillText('nkworks-games.com/hotcake-flip', S - 40, PH + 292);
+  if (G.newBest && G.count > 0) {   // 写真の左上に「自己ベスト更新！」
+    g.textAlign = 'left'; fit(t('newBest'), 40, S - 120); const w = g.measureText(t('newBest')).width;
+    g.fillStyle = '#e8402a'; g.beginPath(); if (g.roundRect) g.roundRect(30, 30, w + 48, 64, 32); else g.rect(30, 30, w + 48, 64); g.fill(); g.fillStyle = '#fff'; g.fillText(t('newBest'), 54, 76);
+  }
+  return c;
+}
+function updatePhoto() {   // 言語を変えたら文字を入れ直す
+  if (!G.photoBase) return;
+  const tok = ++G.photoTok, c = composePhoto();
+  c.toBlob((b) => {
+    if (!b || tok !== G.photoTok) return;
+    if (G.photoURL) URL.revokeObjectURL(G.photoURL);
+    G.photoURL = URL.createObjectURL(b); G.photoFile = new File([b], 'hotcake-flip.jpg', { type: 'image/jpeg' });
+    const img = $('rPhoto'); if (img) img.src = G.photoURL;
+  }, 'image/jpeg', 0.9);
+}
+async function sharePhoto() {   // スマホ：画像つきで共有（Xなどを選べる）／パソコン：画像を保存
+  const f = G.photoFile; if (!f) return;
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: shareText() + '\n' + shareLink() }); return; } }
+  catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = G.photoURL; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+}
+
+// 最初の1枚：指の動かし方を画面の上に見せる（持つ → 右へ押す → 左上へシュッ）
+const _gp = new THREE.Vector3();
+function updateGuide() {
+  const el = $('guide');
+  const on = GAME_STATE === 'play' && !PAUSED && G.phase === 'ready' && !G.thrown && G.count === 0 && !HAND.holding && G.pan && !G.conv;
+  if (!on) { el.classList.add('hide'); return; }
+  el.classList.remove('hide');
+  G.pan.updateMatrixWorld(true);
+  let x0 = 0, y0 = 0;
+  for (let gs = 0.2; gs >= 0.03; gs -= 0.01) {   // 持ち手の、画面に見えている所をつかむ
+    _gp.set(0, HANDLE.y0 + Math.sin(HANDLE.tilt) * gs, HANDLE.z0 + Math.cos(HANDLE.tilt) * gs).applyMatrix4(G.pan.matrixWorld).project(camera);
+    x0 = (_gp.x + 1) / 2 * window.innerWidth; y0 = (1 - _gp.y) / 2 * window.innerHeight;
+    if (x0 >= 44) break;
+  }
+  const k = metersPerPx();
+  let P = CONFIG.DEMO_MOVE.map(([, z, y]) => [-z / k.kz, -y / k.ky]);
+  const m = 18, f = Math.min(1, ...P.map(([dx, dy]) => Math.min(dx < 0 ? (x0 - m) / -dx : 9, dx > 0 ? (window.innerWidth - m - x0) / dx : 9, dy < 0 ? (y0 - m) / -dy : 9)));
+  P = P.map(([dx, dy]) => [x0 + dx * Math.max(0.3, f), y0 + dy * Math.max(0.3, f)]);   // 画面からはみ出す時は、形を保ったまま小さく
+  $('gPath').setAttribute('d', `M${P[0][0]},${P[0][1]} L${P[1][0]},${P[1][1]} L${P[2][0]},${P[2][1]}`);
+  const T = G.time % 2.2, mix = (a, b, e) => [lerp(a[0], b[0], e), lerp(a[1], b[1], e)];
+  let q = P[2], op = clamp(1 - (T - 1.25) / 0.6, 0, 1), ring = -1;
+  if (T < 0.35) { q = P[0]; op = 1; ring = T / 0.35; }
+  else if (T < 1.0) { q = mix(P[0], P[1], easeInOut((T - 0.35) / 0.65)); op = 1; }
+  else if (T < 1.25) { q = mix(P[1], P[2], easeOut((T - 1.0) / 0.25)); op = 1; }
+  const dot = $('gDot'), rg = $('gRing');
+  dot.setAttribute('cx', q[0]); dot.setAttribute('cy', q[1]); dot.style.opacity = op;
+  rg.setAttribute('cx', P[0][0]); rg.setAttribute('cy', P[0][1]); rg.setAttribute('r', 14 + 22 * Math.max(0, ring)); rg.style.opacity = ring < 0 ? 0 : 1 - ring;
+}
+function onLangChange() {
+  updateHUD(false);
+  if (G.hintKey) showHint(G.hintKey);
+  $('tBest').textContent = t('best', { n: G.best }); renderCh();
+  if (GAME_STATE === 'result') renderResult();
+}
+$('tStart').addEventListener('click', startGame);
+
+// ===== [SEC:LOOP] =====
+let acc = 0, last = performance.now(), manual = false, hiddenPause = false;
+function update(frameDt) {
+  if (PAUSED || hiddenPause) return;
+  acc += Math.min(frameDt, CONFIG.MAX_FRAME);
+  while (acc >= CONFIG.FIXED) { tick(CONFIG.FIXED); acc -= CONFIG.FIXED; }
+}
+function fitCamera() {
+  const w = window.innerWidth, h = window.innerHeight, a = w / h;
+  const port = a < 0.8;
+  camera.aspect = a; camera.fov = port ? CONFIG.CAM_FOV_PORT : CONFIG.CAM_FOV;
+  const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const needH = port ? CONFIG.CAM_NEED_H_PORT : CONFIG.CAM_NEED_H, needW = port ? CONFIG.CAM_NEED_W_PORT : CONFIG.CAM_NEED_W;
+  CAM.dist = Math.max(needH / (2 * tanV), needW / (2 * tanV * a));
+  CAM.ty = port ? CONFIG.CAM_TY_PORT : CONFIG.CAM_TY; CAM.zk = port ? CONFIG.CAM_FOLLOW_Z_PORT : CONFIG.CAM_FOLLOW_Z; CAM.tz = port ? CONFIG.CAM_TZ_PORT : CONFIG.CAM_TZ;
+  CAM.dir.set(...(port ? CONFIG.CAM_DIR_PORT : CONFIG.CAM_DIR)).normalize();
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+}
+function syncAll() {
+  syncPancake(G.pc); syncPancake(G.serving);
+  for (const tw of G.towers) tw.items.forEach(syncPancake);
+  const sh = CAM.shake, sy = sh * Math.sin(G.time * 73 + 1.3), sz = sh * Math.sin(G.time * 91);   // 画面の揺れ（見た目だけ）
+  const ty = CAM.ty + CAM.followY + sy, tz = CAM.tz + CAM.followZ + sz, d = CAM.dist + CAM.followD;
+  camera.position.set(CAM.tx + CAM.dir.x * d, ty + CAM.dir.y * d, tz + CAM.dir.z * d);
+  camera.lookAt(CAM.tx, ty, tz);
+  syncDrop();
+}
+function syncDrop() {   // 落ちてくる所の影：空中のホットケーキの真下（フライパンの底か台の上）
+  const p = G.pc;
+  if (!p || !p.air || G.phase !== 'ready' || !G.pan || G.conv) { dropMark.visible = false; return; }
+  const cb = Math.cos(PAN.b), zl = (p.z - PAN.z) / cb, onPan = Math.abs(zl) < RIM_R;
+  const sy = onPan ? PAN.y + zl * Math.sin(PAN.b) + 0.0015 : Y_CT + 0.001;
+  const half = (p.cz1 - p.cz0) / 2, gap = p.y - p.h / 2 - Math.abs(Math.sin(p.th)) * half - sy;
+  const op = clamp((gap - 0.015) / 0.05, 0, 1) * 0.6;
+  dropMark.visible = op > 0.01; if (!dropMark.visible) return;
+  dropMark.material.opacity = op;
+  dropMark.position.set(0, sy, p.z);
+  dropMark.rotation.set(-Math.PI / 2 - (onPan ? PAN.b : 0), 0, 0);
+  dropMark.scale.set(p.rx, Math.max(Math.abs(Math.cos(p.th)) * half, p.h), 1);
+}
+function render() { syncAll(); renderer.render(scene, camera); updateGuide(); }
+function frame(now) {
+  const dt = (now - last) / 1000; last = now;
+  if (!manual) update(dt);
+  if (AU.ctx) { if ((PAUSED || hiddenPause) && AU.ctx.state === 'running') AU.ctx.suspend(); else if (!PAUSED && !hiddenPause && AU.ctx.state === 'suspended') AU.ctx.resume(); }
+  render(); requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange', () => { hiddenPause = document.hidden; last = performance.now(); });
+window.addEventListener('resize', fitCamera);
+
+// ===== [SEC:TEST] =====
+const _v = new THREE.Vector3();
+function rimPoints(p) {   // ホットケーキのぶつかりの点（世界座標。今の状態から計算）
+  const ct = Math.cos(p.th), st = Math.sin(p.th);
+  return p.pts.map(([lx, ly, lz]) => [p.x + lx, p.y + lz * st + ly * ct, p.z + lz * ct - ly * st]);
+}
+let _lastCount = 0;
+window.__TEST__ = {
+  keys: [],
+  randomInput(r) {   // 持ち手を持って、フライパンをでたらめに動かす
+    if (GAME_STATE !== 'play' || G.phase !== 'ready') { if (G.phase !== 'ready') releaseHand(); return; }
+    Object.assign(HAND, { holding: true, show: true, tz: (r - 0.5) * 2 * CONFIG.PAN_Z_MAX * 0.8, ty: ((r * 7.31) % 1) * CONFIG.PAN_Y_MAX * 0.8 });
+  },
+  hand(z, y) { Object.assign(HAND, { holding: true, show: true, tz: z, ty: y }); },
+  run(sec, frameDt) { for (let tt = 0; tt < sec - 1e-9; tt += frameDt) update(frameDt); },   // 描画なしで進める（テスト用）
+  release() { releaseHand(); },
+  lose() { if (G.phase === 'ready') fail('weak'); },
+  win() { const p = G.pc; if (!p || G.phase !== 'ready') return false; p.th = Math.PI; p.air = true; judge(); return true; },   // 成功の流れ（運ぶ・積む）を試す用
+  cfg(o) { Object.assign(CONFIG, o); },
+  force(sk, si, ti) { removePancake(G.pc); G.pc = makePancake(sk, si, ti); startLive(); },
+  handleScreen() { render(); return handleScreen(); },
+  reset(seed) { manual = true; PAUSED = false; startGame(); G.rng = mulberry32(seed); _lastCount = 0; },
+  manualOff() { manual = false; last = performance.now(); },
+  step(sec, frameDt) { for (let tt = 0; tt < sec - 1e-9; tt += frameDt) update(frameDt); render(); },
+  state() { const p = G.pc; return { st: GAME_STATE, ph: G.phase, n: G.count, towers: G.towers.map((tw) => tw.items.length).join(','),
+    sk: p && p.sk, si: p && p.si, ti: p && p.ti, z: p && +p.z.toFixed(3), x: p && +p.x.toFixed(3), y: p && +p.y.toFixed(3), th: p && +p.th.toFixed(2), time: +G.time.toFixed(3), kids: scene.children.length,
+    hand: HAND.holding, panY: +PAN.y.toFixed(3), panZ: +PAN.z.toFixed(3), panB: +PAN.b.toFixed(3), air: !!(p && p.air), w: p && +p.w.toFixed(2), fail: G.failKind, kind: G.kind, hint: G.hintKey,
+    lang: LANG, home: !$('nkw-home').hidden, restart: !$('nkw-restart').hidden, confirm: !$('nkw-confirm').hidden, over: GAME_STATE === 'result',
+    sp: p ? p.special : 0, stop: +G.stop.toFixed(3), stackCm: G.stackCm, rank: rankOf(G.count), photo: !!G.photoFile, guide: !$('guide').classList.contains('hide'), drop: dropMark.visible }; },
+  check() {
+    const v = [], p = G.pc;
+    if (G.count < 0) v.push('count<0');
+    if (G.stop > CONFIG.HITSTOP + 1e-6) v.push('hitstop too long');
+    if (CAM.shake > 0.02) v.push('shake too big');
+    if (GAME_STATE === 'play' && G.count < _lastCount) v.push('count decreased');
+    _lastCount = GAME_STATE === 'play' ? G.count : 0;
+    if (GAME_STATE === 'play' && !p && G.phase !== 'next') v.push('no pancake in play');
+    if (G.pan && !G.conv && (PAN.y < -1e-6 || PAN.y > CONFIG.PAN_Y_MAX + 1e-6 || Math.abs(PAN.z) > CONFIG.PAN_Z_MAX + 1e-4)) v.push('pan out of range');
+    if (G.pan && !G.conv && Math.abs(PAN.b) > Math.min(CONFIG.TILT_MAX, PAN.y / 0.18) + 1e-6) v.push('pan tilt out of range');
+    if (p && p.rmax > CONFIG.MAX_R + 1e-6) v.push('pancake too big for pan');
+    for (const q of [p, G.serving]) if (q) {
+      for (const k of ['x', 'y', 'z', 'vz', 'vy', 'w', 'th']) if (!Number.isFinite(q[k])) v.push('NaN ' + k);
+      if (Math.hypot(q.vz, q.vy) > 8) v.push('too fast ' + Math.hypot(q.vz, q.vy).toFixed(2));
+      for (const [x, y, z] of rimPoints(q)) {
+        if (y < Y_CT - 0.003) v.push(`below counter y=${y.toFixed(3)} ph=${G.phase}`);
+        for (const pg of [G.pan, G.panOut]) if (pg && pg.visible) {   // フライパン（本体・持ち手）にめり込まない
+          pg.updateMatrixWorld(true); _v.set(x, y, z); pg.worldToLocal(_v);
+          const hit = panHit(_v.x, _v.z, _v.y);
+          if (hit && hit.d > 0.003) v.push(`into pan d=${hit.d.toFixed(4)} z=${_v.z.toFixed(3)} y=${_v.y.toFixed(4)} ph=${G.phase}`);
+        }
+        for (const tw of G.towers) {   // 奥のお皿・積んだ山にめり込まない（運んでいる途中も）
+          const dp = Math.hypot(x - tw.x, z - tw.z);
+          if (dp < PLATE.r - 0.002 && y < PLATE.top - 0.002) v.push('into plate');
+          if (q === G.serving && tw.items.length && dp < Math.max(...tw.items.map((it) => it.rmax)) * 0.6 && y < tw.topY - 0.003 && y > PLATE.top)
+            v.push(`serve into tower y=${y.toFixed(3)} top=${tw.topY.toFixed(3)}`);
+        }
+      }
+    }
+    for (const q of [p, G.serving]) if (q && Math.abs(q.x) < 0.01) for (const pg of [G.pan, G.panOut]) if (pg && pg.visible) {   // フライパンの角がホットケーキに刺さっていない（同じ奥行きにある時）
+      pg.updateMatrixWorld(true);
+      for (const [fz, fy] of PAN_EDGES) { _v.set(0, fy, fz).applyMatrix4(pg.matrixWorld); const e = edgeInCake(q, _v.z, _v.y);
+        if (e && e.d > 0.003) { v.push(`pan edge into pancake d=${e.d.toFixed(4)} ph=${G.phase}`); break; } }
+    }
+    for (const tw of G.towers) {
+      let prevTop = PLATE.top;
+      tw.items.forEach((it, i) => {
+        const bottom = it.y - it.h / 2 - it.dome;
+        if (Math.abs(bottom - prevTop) > 0.002) v.push(`stack gap/overlap #${i} ${(bottom - prevTop).toFixed(4)}`);
+        prevTop = it.y + it.h / 2;
+        if (i === 0 && Math.hypot(it.x - tw.x, it.z - tw.z) + it.rmax > PLATE.flat + 0.001) v.push('first pancake on plate rim');
+      });
+      if (prevTop - PLATE.top > CONFIG.TOWER_MAX_H + 0.001) v.push('tower too tall');
+    }
+    return v;
+  },
+  ready: false,
+};
+
+// ===== [SEC:BOOT] =====
+G.best = loadBest();
+fitCamera();
+nkwInitUI();
+showTitle();
+requestAnimationFrame((now) => { last = now; requestAnimationFrame(frame); });
+requestAnimationFrame(() => $('loading').classList.add('out'));
+window.__TEST__.ready = true;
+</script>
+<script src="/assets/nk-ads.js" data-published="2026-12-09" defer></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "747b6a03970a41c9aae7804501eb411a"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
