@@ -198,7 +198,7 @@ const CONFIG = {
   HITSTOP: [0.05, 0.1], HIT_SHAKE: 0.012, JUICE: [14, 40],   // かじった時（ふつう／ラスト一口）：見た目だけ止める秒数・スイカの揺れ・しぶきの数。時計とかじる入力は止めない
   TARGET_TIME: 30,   // 目標クリアタイム（秒）。お手本プレイ（5回平均）：うまい人＝約31秒、ふつうの人（迷い0.3秒・1秒に5回ペッ）＝約41秒。うまい人がもう少し詰めたらクリア
   RANKS: [25, 30, 35, 40, 45, 55, 1e9],   // 早食い番付（この秒数以内）。名前は I18N の rank0〜rank6（横綱・大関・関脇・小結・前頭・十両・幕下）。目標クリア＝大関以上
-  AD: { CLIENT: 'ca-pub-2073267239630350', SLOT_RECT: '' },   // 失敗した時だけ結果カードに出す四角い広告（300×250）。SLOT_RECT は AdSense で300×250の広告ユニットを作ったら入れる（空の間、nkworks-games.com では出さず、ほかの場所では灰色の仮の枠）
+  AD: { CLIENT: 'ca-pub-2073267239630350', SLOT_RECT: '6315304826' },   // 失敗した時だけ結果カードに出す四角い広告（300×250）。SLOT_RECT＝AdSense の広告ユニット「ゲーム失敗画面 300x250」（nkworks-games.com 以外では灰色の仮の枠）
   CUP: {   // 大会モード：自分＋CPU2人で3切れの早さを競い、1位なら次の試合へ（負けたら予選から）。試合名・CPUの名前は I18N の round0〜2・cpu0〜5
     RIVAL_TIMES: [[43, 40], [36, 33], [31, 28]],   // CPUが3切れ食べ終わる秒数（試合ごと）。お手本プレイ：ふつうの人＝約41秒、うまい人＝約31秒
     JITTER: 1.5, SPLITS: [0.18, 0.52],             // CPUのタイムのばらつき（±秒）／1・2切れ目を食べ終わる時間の割合
@@ -1148,6 +1148,7 @@ function loadBest() { try { const v = parseFloat(localStorage.getItem('nkw_suika
 function saveBest(v) { try { localStorage.setItem('nkw_suika_hayagui_best', String(v)); } catch (e) { } }
 function showResult() {
   setState('result'); showMsg(''); showSub('');
+  try { window.dispatchEvent(new Event('nk-ad-played')); } catch (e) { }   // サイト共通の広告に「結果画面まで来た」を知らせる（失敗して四角い広告だけの時も、タイトルにバナーが出るように）
   let failed;
   if (G.mode === 'cup') { failed = !G.cup.result.win; if (!failed) sClear(); renderCupResult(); }
   else {
@@ -1177,7 +1178,7 @@ function placeAds(failed) {
   if (rect && !live) box.innerHTML = `<div class="adTest">${t('adTest')}</div>`;   // 確認用の灰色の仮の枠
   else if (rect) {
     if (!document.querySelector('script[src*="adsbygoogle.js"]')) { const sc = document.createElement('script'); sc.async = true; sc.crossOrigin = 'anonymous'; sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + CONFIG.AD.CLIENT; document.head.appendChild(sc); }
-    box.innerHTML = `<ins class="adsbygoogle" style="display:inline-block;width:300px;height:250px" data-ad-client="${CONFIG.AD.CLIENT}" data-ad-slot="${CONFIG.AD.SLOT_RECT}" data-full-width-responsive="false"></ins>`;
+    box.innerHTML = `<ins class="adsbygoogle" style="display:inline-block;width:300px;height:250px" data-ad-client="${CONFIG.AD.CLIENT}" data-ad-slot="${CONFIG.AD.SLOT_RECT}"></ins>`;
     try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { }
   }
   let b = $('result').querySelector('[data-nk-ad]');
