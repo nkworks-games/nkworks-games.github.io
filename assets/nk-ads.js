@@ -13,6 +13,8 @@
  *   （ページの下に余白をあけるので、下の方のボタンもスクロールすれば押せる。隠れる判定はしない）
  * ・結果画面の枠は data-nk-ad="result" にする（新作も公開日から出す。data-published は今は使っていない）
  * ・出したあとも nk-ad-guard.js が見張り、ボタンやリンクにかぶったら広告を取りのぞく（その画面を閉じるまで入れ直さない）
+ * ・結果画面にこの枠ではない自前の広告だけを出すゲームは、結果画面で window.dispatchEvent(new Event('nk-ad-played')) を送る
+ *   （結果画面まで来たことになり、そのあとタイトル画面に戻った時にバナーが出る）
  */
 (function () {
   'use strict';
@@ -22,6 +24,7 @@
   var TEST = !LIVE && /[?&]nkadtest\b/.test(location.search);
   if (window.__nkAds) return; window.__nkAds = true;
   var played = false;   // 結果画面を1回でも見たか（見るまではタイトル画面に広告を出さない）
+  window.addEventListener('nk-ad-played', function () { played = true; });
 
   var css = document.createElement('style');
   css.textContent =
