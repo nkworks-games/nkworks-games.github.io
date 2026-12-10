@@ -181,6 +181,7 @@ const CONFIG = {
   // かじる
   BITE_RX: 0.1, BITE_RY: 0.065, BITE_TIME: 0.2, BITE_HIT_AT: 0.085,
   TOP_LIP: 1.0, TOP_COLS: 2, SLIVER_PX: 4, RED_MIN: 0.03,   // 上からかじるルール：口の幅の5か所のうち TOP_COLS か所で、口の上ふち（口の高さ×TOP_LIP）より上が空いていればかじれる。うすい切れはし（SLIVER_PX未満）は数えない
+  TOP_ASSIST: 1.5,                        // 口が「かじれる高さ」より少し深くても（口の高さの半分×1.5まで）、かむ時に自動で持ち上げてかじる。「上から！」が出るのはそれより深い時だけ
   GLOW: [0.28, 0.12],                      // かじれる所を光らせる明るさ（基本、ゆらぎ）
   ISLAND_EAT: 1.5,                         // 小さく切れたかけら（口の大きさ×1.5まで）はそのまま口に入る
   GARI_STUN: 0.4, MUGU_STUN: 0.12,          // 皮をかんだ時／真ん中にかぶりついた時に止まる秒数
@@ -544,8 +545,8 @@ class Slice {
     let center = 'air'; const ix = Math.floor(cx), iy = Math.floor(cy);
     if (ix >= 0 && iy >= 0 && ix < W && iy < H) { const p = iy * W + ix; if (this.alpha[p] >= 128) center = this.type[p] === 2 ? 'rind' : 'red'; }
     // 口の真上（上くちびるより上）にスイカが残っていないか
-    const clearAbove = ix < 0 || ix >= W || cy <= this.maxCY(ix);
-    tot = tot || 1; return { air: air / tot, red: red / tot, rind: rind / tot, center, clearAbove };
+    const lim = ix < 0 || ix >= W ? 1e9 : this.maxCY(ix), clearAbove = cy <= lim + CONFIG.TOP_ASSIST * ry, lift = Math.max(0, cy - lim) / KM;   // lift＝かむ時に持ち上げる量
+    tot = tot || 1; return { air: air / tot, red: red / tot, rind: rind / tot, center, clearAbove, lift };
   }
   bite(u, v) {
     const g = this.g, W = g.W, H = g.H, N = W * H, c = this.mctx, before = this.alpha.slice();
@@ -572,12 +573,15 @@ class Slice {
       n = p + W; if (n < N && !seen[n] && d[n * 4 + 3] >= 128) { seen[n] = 1; q[qt++] = n; }
     }
     let island = 0; for (let p = 0; p < N; p++) if (d[p * 4 + 3] >= 128 && !seen[p]) island++;
-    let bigIsland = false;
+    const bigIsland = false;
     if (island > 0) {
       if (island <= CONFIG.ISLAND_EAT * Math.PI * rx * ry) {
         for (let p = 0; p < N; p++) { const a = d[p * 4 + 3]; if (a > 0 && !seen[p] && (a >= 128 || !((p % W > 0 && seen[p - 1]) || (p % W < W - 1 && seen[p + 1]) || (p >= W && seen[p - W]) || (p + W < N && seen[p + W])))) d[p * 4 + 3] = 0; }
         c.putImageData(img, 0, 0);
-      } else bigIsland = true;
+      } else {   // 大きなかたまりが切れて落ちるかみ方（下からかじって上を落とす）は取り消して「上から！」にする
+        for (let p = 0; p < N; p++) { const i = p * 4; d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = before[p]; }
+        c.putImageData(img, 0, 0); return { eaten: 0, seeds: 0, bigIsland: false, rejected: true };
+      }
     }
     let eaten = 0, seeds = 0;
     for (let p = 0; p < N; p++) if (before[p] >= 128 && d[p * 4 + 3] < 128 && this.type[p] === 1) eaten++;
@@ -592,7 +596,8 @@ class Slice {
     const g = this.g, W = g.W, H = g.H, SOL = CONFIG.SLIVER_PX, sky = this.sky || (this.sky = new Float32Array(W));
     for (let x = 0; x < W; x++) { let run = 0, found = H; for (let y = 0; y < H; y++) { const p = y * W + x; if (this.alpha[p] >= 128 && this.type[p] !== 0) { if (++run >= SOL) { found = y - SOL + 1; break; } } else run = 0; } sky[x] = found; }
     const img = this.hlctx.createImageData(W, H), d = img.data;
-    for (let x = 0; x < W; x++) { const my = this.maxCY(x); for (let y = 0; y < H && y + 0.5 <= my; y++) { const p = y * W + x; if (this.type[p] === 1 && this.alpha[p] >= 128) { d[p * 4] = 255; d[p * 4 + 1] = 248; d[p * 4 + 2] = 205; d[p * 4 + 3] = 255; } } }
+    const asst = CONFIG.TOP_ASSIST * CONFIG.BITE_RY * KM;
+    for (let x = 0; x < W; x++) { const my = this.maxCY(x) + asst; for (let y = 0; y < H && y + 0.5 <= my; y++) { const p = y * W + x; if (this.type[p] === 1 && this.alpha[p] >= 128) { d[p * 4] = 255; d[p * 4 + 1] = 248; d[p * 4 + 2] = 205; d[p * 4 + 3] = 255; } } }
     this.hlctx.putImageData(img, 0, 0); this.hlTex.needsUpdate = true;
   }
   // 口の中心をこの高さ（ピクセルの行）より上に置けばかじれる
@@ -867,7 +872,7 @@ function resetGame(seed, skipCount) {
   for (const p of particles) { p.life = 0; p.m.visible = false; }
   const rnd = rng(seed); G.fxRnd = rng(seed * 7 + 3);
   for (let i = 0; i < CONFIG.SLICES; i++) { const s = new Slice(i, rnd); s.pivot.position.copy(s.handPose); s.pivot.visible = i === 0; scene.add(s.pivot); G.slices.push(s); }
-  Object.assign(G, { sliceIdx: 0, time: 0, seedsInMouth: 0, biteT: -1, hitDone: false, queued: false, stun: 0, shakeT: 0, lunge: 0, mouthOpen: 0, pe: 0, cheek: 0, leftovers: 0, lastCount: -1, lastCheckTime: 0, bigIsland: false, toss: null, hitStop: 0, hitShakeT: 0, splits: [], bestSplits: loadSplits(), inputs: 0 });
+  Object.assign(G, { sliceIdx: 0, time: 0, seedsInMouth: 0, biteT: -1, hitDone: false, queued: false, stun: 0, shakeT: 0, lunge: 0, mouthOpen: 0, pe: 0, cheek: 0, leftovers: 0, lastCount: -1, lastCheckTime: 0, bigIsland: false, deepBite: false, toss: null, hitStop: 0, hitShakeT: 0, splits: [], bestSplits: loadSplits(), inputs: 0 });
   G.mouth.u = G.target.u = CONFIG.MOUTH_START.u; G.mouth.v = G.target.v = CONFIG.MOUTH_START.v;
   G.camW = camHalfW(); showDelta(false);
   G.countT = CONFIG.COUNTDOWN; setState(skipCount ? 'play' : 'count');
@@ -884,11 +889,19 @@ function startBite() { G.biteT = 0; G.hitDone = false; }
 function mouthWorld() { return rig ? rig.mouth.g.getWorldPosition(new V3()) : new V3(G.mouth.u, CONFIG.APEX_Y + G.mouth.v, SLAB_BACK); }
 function doBite() {
   const s = cur(); if (!s || G.state !== 'play') return;
-  const smp = s.sample(G.mouth.u, G.mouth.v), wp = new V3(G.mouth.u, CONFIG.APEX_Y + G.mouth.v, SLAB_FRONT + 0.02);
+  let smp = s.sample(G.mouth.u, G.mouth.v);
+  if (smp.clearAbove && smp.lift > 0) {   // 少し深い：口を上ふちまで持ち上げてかじる（スイカの形は上からかじった時と同じ）
+    G.mouth.v = Math.min(reach().vMax, G.mouth.v + smp.lift + 1e-4); G.target.v = Math.max(G.target.v, G.mouth.v);
+    smp = s.sample(G.mouth.u, G.mouth.v);
+  }
+  const wp = new V3(G.mouth.u, CONFIG.APEX_Y + G.mouth.v, SLAB_FRONT + 0.02);
   if (smp.center === 'rind') { G.stun = CONFIG.GARI_STUN; G.shakeT = CONFIG.GARI_STUN; G.queued = false; sGari(); pop(t('gari'), wp, '#b5f08c'); return; }
   if (smp.red < CONFIG.RED_MIN) { pop(t('miss'), wp, '#e8e8e8'); return; }
   if (!smp.clearAbove) { G.stun = CONFIG.MUGU_STUN; G.queued = false; sMugu(); pop(t('fromTop'), wp, '#ffe066'); return; }
-  const res = s.bite(G.mouth.u, G.mouth.v), last = s.progress() >= CONFIG.EAT_GOAL;
+  if (smp.lift > 1e-6) G.deepBite = true;   // テスト用：上ふちより深い所をかじった（起きてはいけない）
+  const res = s.bite(G.mouth.u, G.mouth.v);
+  if (res.rejected) { G.stun = CONFIG.MUGU_STUN; G.queued = false; sMugu(); pop(t('fromTop'), wp, '#ffe066'); return; }
+  const last = s.progress() >= CONFIG.EAT_GOAL;
   G.seedsInMouth += res.seeds; G.bigIsland = G.bigIsland || res.bigIsland;
   // 手応え：見た目だけ一瞬止めて、スイカを揺らし、果汁を飛ばす（時計とかじる入力は止めない）
   G.hitStop = CONFIG.HITSTOP[last ? 1 : 0]; G.hsPose = { u: G.mouth.u, v: G.mouth.v, open: 1, lunge: 1 }; G.hitShakeT = 0.15;
@@ -1298,6 +1311,13 @@ function botStep(dt, spitRate, st) {   // お手本の操作を1回分（いち�
     aimTo(p.u, p.v); if (Math.hypot(p.u - G.mouth.u, p.v - G.mouth.v) < 0.01) { press(); st.wait = st.overhead; }
   } else if (G.state === 'spit') { if ((st.sw -= dt) <= 0) { press(); st.sw = 1 / spitRate; } }
 }
+function floatingPx(sl) {   // 皮とつながっていないスイカ（浮いたかけら）の画素数。かじった後は0のはず
+  const W = sl.g.W, N = W * sl.g.H, A = sl.alpha, seen = new Uint8Array(N), q = new Int32Array(N); let qh = 0, qt = 0, n = 0;
+  for (let p = 0; p < N; p++) if (sl.type[p] === 2 && A[p] >= 128) { seen[p] = 1; q[qt++] = p; }
+  while (qh < qt) { const p = q[qh++], x = p % W; for (const m of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) if (m >= 0 && m < N && !seen[m] && A[m] >= 128) { seen[m] = 1; q[qt++] = m; } }
+  for (let p = 0; p < N; p++) if (A[p] >= 128 && !seen[p]) n++;
+  return n;
+}
 window.__TEST__ = {
   keys: ['Space'],
   ui: { start: '#startBtn', retry: '#againBtn', touch: true, controls: ['#biteBtn'] },
@@ -1378,6 +1398,8 @@ window.__TEST__ = {
       const pv = playerVal(); if (!(pv >= 0 && pv <= 3)) v.push('bad player progress');
     }
     if (G.bigIsland) v.push('slice split into a big piece (gap in the bite-from-top rule)');
+    if (cur()) { const fl = floatingPx(cur()); if (fl > 0) v.push(`floating piece left on the slice (${fl}px)`); }
+    if (G.deepBite) v.push('bit below the allowed top line (assist did not lift the mouth)');
     if (s) { const p = s.progress(); if (!(p >= 0 && p <= 1)) v.push('bad eaten ratio'); if (s.redLeft + s.eatenRed !== s.redTotal) v.push(`uneaten red vanished (${s.redTotal - s.redLeft - s.eatenRed})`); if (G.state === 'play' && p >= CONFIG.EAT_GOAL) v.push('ate 90% but did not advance'); }
     if (G.sliceIdx < 0 || G.sliceIdx >= CONFIG.SLICES) v.push('slice index out of range');
     if (G.state === 'play' && (!s || !s.pivot.visible || s.pivot.position.distanceTo(s.handPose) > 1e-4 || Math.abs(s.pivot.scale.x - 1) > 1e-6)) v.push('playing but the slice is not in the hands');
