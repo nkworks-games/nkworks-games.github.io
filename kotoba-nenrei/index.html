@@ -43,6 +43,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-weight
 #app{height:100%;max-width:440px;margin:0 auto;box-sizing:border-box;padding:calc(52px + env(safe-area-inset-top)) 20px 18px;display:flex;flex-direction:column}
 .scr{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
 p,h1{margin:0} [hidden]{display:none!important}
+.nk-ad{display:none} /* 広告の枠。サイト（nkworks-games.com）で開いた時だけ、/assets/nk-ads.js が画面の下に出す（その時は nk-ads.js が後から足す決まりの方が勝つ）。ほかの場所では出ない */
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .big{height:58px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:900;font-size:20px;flex:none}
@@ -188,8 +189,8 @@ h1 mark{color:inherit;background:linear-gradient(transparent 58%,var(--mark) 58%
 .stepper output{font-family:var(--f-display);font-weight:var(--w-display);font-size:44px;line-height:1;min-width:2.2ch;text-align:center;font-variant-numeric:tabular-nums}
 .stepper button{width:56px;height:56px;border-radius:50%;background:var(--bg);font-size:28px;font-weight:900;line-height:1}
 #ageSlider{width:100%;height:32px;margin:0;accent-color:var(--ink)}
-#scrResult{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
-#scrResult>*{flex-shrink:0}
+#resScroll{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+#resScroll>*{flex-shrink:0}
 .gap-title{font-family:var(--f-display);font-weight:var(--w-display);font-size:30px;line-height:1.3;text-align:center;text-wrap:balance}
 .gap-title mark{color:inherit;background:linear-gradient(transparent 58%,var(--mark) 58%)}
 .gap-head{font-size:18px;font-weight:900;text-align:center}
@@ -226,6 +227,7 @@ h1 mark{color:inherit;background:linear-gradient(transparent 58%,var(--mark) 58%
 a.sub-btn{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box;color:inherit}
 </style>
 <section id="scrResult" class="scr on-result">
+  <div id="resScroll">
   <p class="remain" data-i18n="youAre">あなたは…</p>
   <p id="guess" class="guess">？</p>
   <div class="ruler"><div class="band"></div></div>
@@ -273,6 +275,8 @@ a.sub-btn{display:flex;align-items:center;justify-content:center;text-decoration
   </div>
   <div class="spacer"></div>
   <button id="retry" class="sub-btn" data-i18n="retry" hidden>もう一度</button>
+  </div>
+  <div class="nk-ad" data-nk-ad="result"></div>
 </section>
 
 </main>
@@ -1278,7 +1282,7 @@ const el = {
   sYes: $('stampYes'), sNo: $('stampNo'), sHeard: $('stampHeard'), hint: $('ask'), ghost: $('ghost'), gWord: $('ghostWord'), gStamp: $('ghostStamp'),
   guess: $('guess'), ask: $('askPanel'), gap: $('gapPanel'), retry: $('retry'), real: $('realAge'), slider: $('ageSlider'),
   gapHead: $('gapHead'), gapAges: $('gapAges'), gapDetail: $('gapDetail'), gapTitle: $('gapTitle'), gapVow: $('gapVow'),
-  share: $('sharePanel'), tane: $('tanePanel'), keyList: $('keyList'), chart: $('bandChart'), result: $('scrResult'),
+  share: $('sharePanel'), tane: $('tanePanel'), keyList: $('keyList'), chart: $('bandChart'), result: $('resScroll'),
   shareImg: $('shareImg'), showReal: $('showReal'), shareX: $('shareX'), shareSave: $('shareSave'), shareMsg: $('shareMsg'), shareCopy: $('shareCopy'), shareAlt: $('shareAlt'), shareLine: $('shareLine'), miss: $('missPanel'), missList: $('missList'), back: $('btnBack'),
 };
 const bandEls = document.querySelectorAll('.band');
@@ -1387,7 +1391,11 @@ function finishGame() { // 20語答えた：幅を1点にしぼって、年齢�
   hidePanels();
   setScreen('result');
   after(CONFIG.REVEAL_AGE, () => { resultPhase = 'age'; el.guess.textContent = t('guessN', { n: guess }); el.guess.classList.add('shown'); guessPop = 1; sfx.don(); });
-  after(CONFIG.REVEAL_ASK, () => { resultPhase = 'ask'; setReal(guess); el.ask.hidden = false; el.retry.hidden = false; });
+  after(CONFIG.REVEAL_ASK, () => { resultPhase = 'ask'; setReal(guess); el.ask.hidden = false; el.retry.hidden = false; showCheckBtn(); });
+}
+function showCheckBtn() { // 画面が低いスマホで「答え合わせ」ボタンが下に切れる時は、見える所まで少しだけ送る
+  const b = $('btnCheck').getBoundingClientRect(), s = el.result.getBoundingClientRect();
+  if (b.height > 0 && b.bottom > s.bottom - 8) el.result.scrollTop += b.bottom - s.bottom + 8;
 }
 function rankOf(d) { // ズレ（予想−本当）から、称号とひとことを決める
   const n = Math.abs(d);
@@ -1692,6 +1700,7 @@ window.__TEST__ = {
     if (WORDS.length < CONFIG.WORDS + CONFIG.PICK_TOP || WORDS !== PO_OWNER) v.push('言葉のデータが、いまの言語のものになっていない');
     if (document.documentElement.lang !== HTML_LANG[LANG] || el.range.textContent !== t('range', { lo: R.lo, hi: R.hi })) v.push('画面の言語がそろっていない');
     for (const id of ['ageMinus', 'agePlus', 'ageSlider', 'btnCheck', 'realAge']) if (!el.ask.contains($(id))) v.push('答え合わせの部品がなくなっている: ' + id);
+    if (!el.result.contains(el.retry) || !el.result.contains(el.share) || !$('scrResult').querySelector(':scope > .nk-ad[data-nk-ad="result"]') || el.result.querySelector('.nk-ad')) v.push('結果画面の広告の枠か、スクロールする箱の作りがおかしい');
     return v;
   },
   // 当たり具合の試算：その年齢の人が見立ての率どおりに答えたとして1回遊ぶ。
@@ -1731,6 +1740,7 @@ window.__TEST__ = {
 // ===== [SEC:BOOT] =====
 nkwInitUI(); // 言語を決めて、その国の言葉を読み込む（中で onLangChange が1回呼ばれる）
 </script>
+<script src="/assets/nk-ads.js" data-published="2026-12-12" defer></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "747b6a03970a41c9aae7804501eb411a"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
