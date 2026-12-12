@@ -45,7 +45,7 @@
       // 画面の下に出しっぱなしの枠（sticky）は、広告が入っている間だけ、画面の幅いっぱいの帯を後ろにしく
       // （文字だけの広告は後ろが透けるので、ページの文字が広告に重なって見えないように）
       '.nk-ad-band{display:none;position:fixed;left:0;right:0;bottom:0;height:calc(max(8px,env(safe-area-inset-bottom)) + 58px);background:var(--bg,#fbf7ed);border-top:1px solid var(--line,#e4dccb);z-index:29}' +
-      '.nk-ad.nk-ad-live+.nk-ad-band{display:block}' +
+      '.nk-ad.nk-ad-live.nk-ad-filled+.nk-ad-band{display:block}' +
       '.nk-ad-test{width:320px;height:50px;background:#8a8a8a;color:#fff;font:700 13px/50px sans-serif;text-align:center;opacity:.85}'
       : '');
   document.head.appendChild(css);
@@ -158,7 +158,7 @@
   function unfill(el) {
     el.innerHTML = '';
     el.removeAttribute('data-nk-done'); el.removeAttribute('data-nk-ad-blocked'); el.removeAttribute('data-nk-unfilled');
-    el.classList.remove('nk-ad-live', 'nk-ad-empty', 'nk-ad-skip', 'nk-ad-covered');
+    el.classList.remove('nk-ad-live', 'nk-ad-empty', 'nk-ad-skip', 'nk-ad-covered', 'nk-ad-filled');
     el.__nkSeen = 0;
   }
   function scan() {
@@ -173,6 +173,9 @@
         else { unfill(d); continue; }   // 画面が一瞬だけ閉じて取りのぞかれた → 見えたらまた入れる
       }
       d.classList.toggle('nk-ad-live', has && !d.classList.contains('nk-ad-skip') && visible(d));
+      // 後ろの帯は、広告が本当に入って見えている時だけ出す（広告ブロックで止められた・隠された時は、空の帯を出さない）
+      var ins = d.querySelector('ins.adsbygoogle');
+      d.classList.toggle('nk-ad-filled', !!d.querySelector('.nk-ad-test') || (!!ins && ins.getAttribute('data-ad-status') === 'filled' && ins.getBoundingClientRect().height > 0));
     }
     var list = document.querySelectorAll('[data-nk-ad]:not([data-nk-done])');
     for (var i = 0; i < list.length; i++) {
