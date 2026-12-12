@@ -799,9 +799,11 @@ function detect(h) {
     const dy = (a.lipX - b.lipX) * b.nx + (a.lipY - b.lipY) * b.ny;   // 彼の唇が、彼女の唇よりどれだけ上か
     kind = Math.abs(dy) <= C.ZONE_NOSE ? 'lips' : dy > C.ZONE_BROW ? 'herBrow' : dy > 0 ? 'herNose' : dy < -C.ZONE_BROW ? 'hisBrow' : 'hisNose';
     tx = b.lipX; ty = b.lipY;
-    if (kind === 'hisBrow' && herBody(a.lipX, a.lipY, _bd1).d < C.CHEST_NEAR) { kind = 'torso'; tx = _bd1.cx; ty = _bd1.cy; f = _bd1.f; }
+    if (kind === 'hisBrow' && herBody(a.lipX, a.lipY, _bd1).d < C.CHEST_NEAR) { if (_bd1.f <= 0) { kind = 'herChin'; tx = b.chx; ty = b.chy; } else { kind = 'torso'; tx = _bd1.cx; ty = _bd1.cy; f = _bd1.f; } }
   } else if (Math.hypot(a.lipX - b.chx, a.lipY - b.chy) < E.headR * 0.46 || (closestOnSeg(a.lipX, a.lipY, b.nbx, b.nby, b.gx, b.gy, _tmp) && Math.hypot(a.lipX - _tmp.x, a.lipY - _tmp.y) < 0.04)) { kind = 'herChin'; tx = b.chx; ty = b.chy; }   // 彼の唇が彼女のあごの下・首に
-  else if (herBody(a.lipX, a.lipY, _bd1).d < 0) { kind = 'torso'; tx = _bd1.cx; ty = _bd1.cy; f = _bd1.f; }   // 彼の唇が彼女の体（胸）に
+  else if (herBody(a.lipX, a.lipY, _bd1).d < 0) {   // 彼の唇が彼女の体に。首のつけ根より上（首）ならアゴの下、それより下なら胸
+    if (_bd1.f <= 0) { kind = 'herChin'; tx = b.chx; ty = b.chy; } else { kind = 'torso'; tx = _bd1.cx; ty = _bd1.cy; f = _bd1.f; }
+  }
   else if (Math.hypot(a.cx - b.gx, a.cy - b.gy) < M.headR + E.headR) { kind = 'bump'; tx = b.gx; ty = b.gy; }
   else {
     if (herBody(a.cx, a.cy, _bd2).d < M.headR) { kind = 'torso'; tx = _bd2.cx; ty = _bd2.cy; f = _bd2.f; }   // 頭から彼女の体に
@@ -886,10 +888,10 @@ function renderResult() {   // 結果画面の文字（言語を変えた時も�
   document.getElementById('resScore').textContent = t('score', { n: score });
   document.getElementById('resFound').textContent = t('found', { n: foundCount(), m: TITLE_COUNT });
   document.getElementById('resNew').hidden = !isNewTitle;
-  // シェア：中国語は微博、ほかは X。リンクを開くと、その言語でゲームが始まる
-  const url = CONFIG.SHARE_URL + (LANG === 'ja' ? '' : '?lang=' + LANG);
+  // シェア：中国語は微博、ほかは X。リンク先は称号ごとのページ（その称号の画像が出る）。開くと、その言語でゲームが始まる
+  const url = CONFIG.SHARE_URL + 's/' + LANG + '/' + resultId + '/', pic = CONFIG.SHARE_URL + 's/' + LANG + '/' + resultId + '.jpg';
   const tx = encodeURIComponent(t('shareA', { name: t('n_' + resultId), n: score }) + '\n' + t('shareTag') + ' ' + t('shareAuthor')), ux = encodeURIComponent(url);
-  document.getElementById('shareX').href = LANG === 'zh' ? 'https://service.weibo.com/share/share.php?title=' + tx + '&url=' + ux : 'https://twitter.com/intent/tweet?text=' + tx + '&url=' + ux;
+  document.getElementById('shareX').href = LANG === 'zh' ? 'https://service.weibo.com/share/share.php?title=' + tx + '&url=' + ux + '&pic=' + encodeURIComponent(pic) : 'https://twitter.com/intent/tweet?text=' + tx + '&url=' + ux;
 }
 // 称号図鑑：見つけた称号は名前と一言、まだの称号は「？？？」とヒント
 function renderZukan() {
