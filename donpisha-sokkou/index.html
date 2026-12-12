@@ -165,10 +165,13 @@ const CONFIG = {
   CAM_MOVE: [0.45, 1.85],        // カメラが横へ動き始める・動き終わる時刻（スパイクの何秒後か）
   DELTA_FIRST: 0.28,             // 手に届いてからスパイカーの最高点までの秒数（最初）
   DELTA_MIN: 0.18, DELTA_MAX: 0.42, DELTA_DOWN: 0.02, DELTA_UP: 0.02,
-  // 当たり方：打つ瞬間に、ボールが打点から上下に何mずれたかで決まる（ノーマルもハードも同じ決まり）
-  //   真ん中の幅より内側 → 決まる ／ 手が届く幅より内側 → 手の端に当たって、ずれた向きへ飛んでいく（ミス） ／ それより外 → 手に当たらない（ミス）
+  // 当たり方：打つ瞬間に、ボールが打点から上下に何mずれたかで決まる
+  //   真ん中の幅より内側 → 決まる（ドンピシャ・ナイス） ／ ギリギリの幅より内側 → 弱いスパイクで決まる（ノーマルだけ）
+  //   手が届く幅より内側 → 手の端に当たって、ずれた向きへ飛んでいく（ミス） ／ それより外 → 手に当たらない（ミス）
   CENTER_R: { normal: [0.225, 0.01, 0.11], hard: [0.16, 0.007, 0.077] },   // 真ん中の幅(m)：[最初, 1本決めるごとにせまくなる量, いちばんせまい時]
   REACH_R: 0.45,                 // 手が届く幅(m)。ずっと同じ
+  SAFE_RATE: { normal: [0.5, 0.03, 0.1], hard: [0, 0, 0] },   // ギリギリの幅：真ん中の幅から手が届く幅までの間の、内側どれだけを「ギリギリ」で決まることにするか（0＝なし、1＝手が届けば全部決まる）。[最初, 1本決めるごとに減る量, いちばん小さい時]
+  SAFE_SPIKE: 0.6,               // ギリギリの時の、スパイクの速さと手応えの倍率
   HIT_R_ALONG: 2.0,              // 進む方向（速さ・タイミング）のずれは、上下のずれの何倍まで許すか（速さは少し大ざっぱでよい）
   PERFECT: 0.66,                 // 真ん中の幅のうち「ドンピシャ」になる割合
   // スパイクと演出
@@ -205,11 +208,11 @@ const HIT_OFF = {};   // 体の傾きごとの打点 { 傾き: { dx: 足元か�
 const I18N = {
   ja: { title: 'ドンピシャ速攻', home: 'ホーム', restart: 'やり直す', yes: 'はい', no: 'いいえ',
     confirmHome: 'ゲームをやめて、ホームに戻りますか？', confirmRestart: '最初からやり直しますか？',
-    howto: 'ボールが手に来た瞬間に<br><b>白い印へ向かってスワイプ</b><br>向き ＝ トスの向き、速さ ＝ トスの速さ<br>黄色い輪の<b>真ん中</b>に届けば決まる<br>ずれると、手の端に当たって飛んでいく',
-    normal: 'ノーマル', hard: 'ハード', hardNote: '白い印なし。真ん中がもっとせまい',
+    howto: 'ボールが手に来た瞬間に<br><b>白い印へ向かってスワイプ</b><br>向き ＝ トスの向き、速さ ＝ トスの速さ<br>黄色い輪の<b>真ん中</b>に近いほど強く決まる<br>大きく外すと、手の端に当たって飛ぶ',
+    normal: 'ノーマル', hard: 'ハード', hardNote: '白い印なし。真ん中に届かないと決まらない',
     streak: '連続{n}本', goalRank: '{rank}まで あと{n}本', goalBest: 'ベストまで あと{n}本', goalTie: 'ベストに並んだ！ {rest}', goalNew: '新記録！ {rest}', goalTop: '{rank}！', goalHard: 'ハード　{rest}',
     hintMark: '手に来たら、白い印へ向かってスワイプ！', hintRing: '手に来たら、輪の少し上へスワイプ！',
-    perfect: 'ドンピシャ！', nice: 'ナイス！', quickLine: '{kind}クイック {v} km/h',
+    perfect: 'ドンピシャ！', nice: 'ナイス！', safe: 'ギリギリ！', quickLine: '{kind}クイック {v} km/h',
     rankUp: 'ランクアップ！ {rank}', rankUpRecord: 'ランクアップ！ {rank} ・ 新記録！', newRecord: '新記録！', perfectRun: 'ドンピシャ {n}連続！',
     blkLate: 'ブロックを置き去り！', blkOut: 'ブロックアウト！', blkDodge: 'ブロックをかわした！',
     early: '早すぎ！', earlySub: 'ボールが手に来てからスワイプ', lateHead: '出すのが遅い！', dropSub: 'ボールを落とした', lateSub: '最速のトスでも間に合わない',
@@ -222,11 +225,11 @@ const I18N = {
     rank0: '新入部員', rank1: '控えセッター', rank2: 'レギュラー', rank3: '県大会レベル', rank4: '全国大会レベル', rank5: '日本代表レベル', rank6: '世界一のセッター' },
   en: { title: 'Spot-On Quick Attack', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
     confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?',
-    howto: 'When the ball reaches your hands,<br><b>swipe toward the white dot</b><br>Direction = aim, speed = set speed<br>Reach the ring\'s <b>center</b> to score<br>Off-center sets fly off the hand',
-    normal: 'Normal', hard: 'Hard', hardNote: 'No white dot. Smaller sweet spot',
+    howto: 'When the ball reaches your hands,<br><b>swipe toward the white dot</b><br>Direction = aim, speed = set speed<br>Closer to the ring\'s <b>center</b> = harder hit<br>Way off? It flies off the hand',
+    normal: 'Normal', hard: 'Hard', hardNote: 'No white dot. Only the center scores',
     streak: '{n} in a row', goalRank: '{n} more to {rank}', goalBest: '{n} more to your best', goalTie: 'Tied your best! {rest}', goalNew: 'New record! {rest}', goalTop: '{rank}!', goalHard: 'Hard · {rest}',
     hintMark: 'When the ball reaches your hands, swipe to the white dot!', hintRing: 'When the ball reaches your hands, swipe just above the ring!',
-    perfect: 'SPOT ON!', nice: 'Nice!', quickLine: '{kind} quick · {v} km/h',
+    perfect: 'SPOT ON!', nice: 'Nice!', safe: 'Close call!', quickLine: '{kind} quick · {v} km/h',
     rankUp: 'Rank up! {rank}', rankUpRecord: 'Rank up! {rank} · New record!', newRecord: 'New record!', perfectRun: '{n} spot-ons in a row!',
     blkLate: 'Left the block behind!', blkOut: 'Off the block and out!', blkDodge: 'Slipped past the block!',
     early: 'Too early!', earlySub: 'Swipe after the ball reaches your hands', lateHead: 'Too late!', dropSub: 'You dropped the ball', lateSub: 'Even the fastest set can\'t make it',
@@ -239,11 +242,11 @@ const I18N = {
     rank0: 'Rookie', rank1: 'Bench Setter', rank2: 'Starter', rank3: 'Regional Level', rank4: 'National Level', rank5: 'National Team Level', rank6: 'World\'s Best Setter' },
   ko: { title: '칼타이밍 속공', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
     confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?',
-    howto: '공이 손에 온 순간<br><b>하얀 점을 향해 스와이프</b><br>방향 = 토스 방향, 빠르기 = 토스 속도<br>노란 원의 <b>한가운데</b>에 닿으면 성공<br>빗나가면 손끝에 맞고 튕겨 나가요',
-    normal: '노멀', hard: '하드', hardNote: '하얀 점 없음. 한가운데가 더 좁아요',
+    howto: '공이 손에 온 순간<br><b>하얀 점을 향해 스와이프</b><br>방향 = 토스 방향, 빠르기 = 토스 속도<br>노란 원의 <b>한가운데</b>에 가까울수록 세게 들어가요<br>크게 빗나가면 손끝에 맞고 튕겨 나가요',
+    normal: '노멀', hard: '하드', hardNote: '하얀 점 없음. 한가운데만 성공이에요',
     streak: '{n}연속', goalRank: '{rank}까지 {n}번 더', goalBest: '최고 기록까지 {n}번 더', goalTie: '최고 기록과 동률! {rest}', goalNew: '신기록! {rest}', goalTop: '{rank}!', goalHard: '하드 · {rest}',
     hintMark: '공이 손에 오면 하얀 점을 향해 스와이프!', hintRing: '공이 손에 오면 원보다 살짝 위로 스와이프!',
-    perfect: '칼타이밍!', nice: '나이스!', quickLine: '{kind}속공 {v} km/h',
+    perfect: '칼타이밍!', nice: '나이스!', safe: '아슬아슬!', quickLine: '{kind}속공 {v} km/h',
     rankUp: '랭크 업! {rank}', rankUpRecord: '랭크 업! {rank} · 신기록!', newRecord: '신기록!', perfectRun: '칼타이밍 {n}연속!',
     blkLate: '블로킹을 따돌렸어요!', blkOut: '블록 아웃!', blkDodge: '블로킹을 피했어요!',
     early: '너무 빨랐어요!', earlySub: '공이 손에 온 다음에 스와이프하세요', lateHead: '너무 늦었어요!', dropSub: '공을 떨어뜨렸어요', lateSub: '가장 빠른 토스로도 못 맞춰요',
@@ -256,11 +259,11 @@ const I18N = {
     rank0: '신입 부원', rank1: '후보 세터', rank2: '주전', rank3: '도 대회 수준', rank4: '전국 대회 수준', rank5: '국가대표 수준', rank6: '세계 최고의 세터' },
   zh: { title: '完美快攻', home: '主页', restart: '重新开始', yes: '是', no: '否',
     confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？',
-    howto: '球到手的瞬间<br><b>朝白点滑动</b><br>方向＝传球方向，速度＝传球速度<br>送到黄圈<b>正中</b>就能得分<br>偏了就会打在手边飞出去',
-    normal: '普通', hard: '困难', hardNote: '没有白点，正中范围更小',
+    howto: '球到手的瞬间<br><b>朝白点滑动</b><br>方向＝传球方向，速度＝传球速度<br>越接近黄圈<b>正中</b>，扣得越重<br>偏得太多就会打在手边飞出去',
+    normal: '普通', hard: '困难', hardNote: '没有白点，只有正中才算',
     streak: '连续{n}球', goalRank: '距{rank}还差{n}球', goalBest: '距最佳还差{n}球', goalTie: '平了最佳！ {rest}', goalNew: '新纪录！ {rest}', goalTop: '{rank}！', goalHard: '困难　{rest}',
     hintMark: '球到手后，朝白点滑动！', hintRing: '球到手后，朝圆圈稍上方滑动！',
-    perfect: '完美！', nice: '好球！', quickLine: '{kind}快攻 {v} km/h',
+    perfect: '完美！', nice: '好球！', safe: '好险！', quickLine: '{kind}快攻 {v} km/h',
     rankUp: '升级！{rank}', rankUpRecord: '升级！{rank} · 新纪录！', newRecord: '新纪录！', perfectRun: '完美{n}连！',
     blkLate: '甩开了拦网！', blkOut: '打手出界！', blkDodge: '躲过了拦网！',
     early: '太早了！', earlySub: '等球到手再滑动', lateHead: '出手太晚！', dropSub: '球掉了', lateSub: '最快的传球也来不及',
@@ -763,7 +766,7 @@ function pickQuick(prevX, prevKind, n, easy) {
   return { kind: prevX < SET_X ? (d < 1.25 ? 'A' : 'B') : (d < 1.5 ? 'C' : 'D'), x: prevX };   // 見つからなければ同じ場所
 }
 function makeRally(n, t0, prev) {
-  const C = CONFIG, CR = C.CENTER_R[MODE], easy = firstTime(), q = pickQuick(prev ? prev.H.x : null, prev ? prev.kind : null, n, easy), near = q.kind === 'A' || q.kind === 'C', hitX = q.x;
+  const C = CONFIG, CR = C.CENTER_R[MODE], SR = C.SAFE_RATE[MODE], easy = firstTime(), q = pickQuick(prev ? prev.H.x : null, prev ? prev.kind : null, n, easy), near = q.kind === 'A' || q.kind === 'C', hitX = q.x;
   const lo = Math.max(C.DELTA_MIN, C.DELTA_FIRST - C.DELTA_DOWN * n), hi = Math.min(C.DELTA_MAX, C.DELTA_FIRST + C.DELTA_UP * n);
   const delta = lerp(lo, hi, rnd()) * (near ? C.QUICK_NEAR_TEMPO : 1);
   const tSet = t0 + C.PASS_TIME, P = tSet + delta;
@@ -774,8 +777,8 @@ function makeRally(n, t0, prev) {
   const off = HIT_OFF[lean], camX = (Math.min(hitX - 0.45, SET_X - 0.2) + Math.max(hitX + 0.25, C.SETTER_X + 0.3)) / 2;   // セッターとスパイカーが両方入る、カメラの横位置
   return { n, easy, kind: q.kind, back: hitX > SET_X, camX, passX: lerp(SET_X, camX, 0.85) + C.PASS_FROM[0],
     t0, tSet, P, delta, tRun: P - C.JUMP_TIME - C.RUN_TIME, tJump: P - C.JUMP_TIME, tLand: P + C.JUMP_TIME, holdEnd: Math.min(tSet + C.LATE_WIN, P - 0.02),
-    hitR: easy ? C.FIRST_EASY.center : Math.max(CR[2], CR[0] - CR[1] * n), rootX: hitX - off.dx, H: new THREE.Vector3(hitX, off.y, off.z),   // hitR＝このラリーの「真ん中の幅」
-    lean, blk, side, landX, landZ, blockX: hitX - side * C.BLOCK_SIDE, blocker: null, edge: false, edgeDir: null, edgeR: 0, gap: null,
+    hitR: easy ? C.FIRST_EASY.center : Math.max(CR[2], CR[0] - CR[1] * n), safeRate: Math.max(SR[2], SR[0] - SR[1] * n), rootX: hitX - off.dx, H: new THREE.Vector3(hitX, off.y, off.z),   // hitR＝このラリーの「真ん中の幅」
+    lean, blk, side, landX, landZ, blockX: hitX - side * C.BLOCK_SIDE, blocker: null, safe: false, edge: false, edgeDir: null, edgeR: 0, gap: null,
     phase: 'wait', ok: false, perfect: false, reason: null, tJudge: 0, tEnd: 0, vUsed: 0, shot: null, next: null };
 }
 function spikeLandX(hx) {   // スパイクの落ちる横位置：コートの中で、セッターやスパイカーに隠れない側
@@ -839,9 +842,10 @@ function fire(sw) {
   const ex = (ax - ix) * tau, ey = (ay - iy) * tau, dl = Math.hypot(r.H.x - o.x, r.H.y - o.y), dx = (r.H.x - o.x) / dl, dy = (r.H.y - o.y) / dl;
   const along = ex * dx + ey * dy, perp = ex * dy - ey * dx, R = r.hitR, off = (perp / R) ** 2 + (along / (R * C.HIT_R_ALONG)) ** 2, reach = off * (R / C.REACH_R) ** 2;   // off＝真ん中の幅で測ったずれ、reach＝手が届く幅で測ったずれ（どちらも1以下なら内側）
   const late = vi * (1 - R * C.HIT_R_ALONG / dl) > C.SPEED_MAX;   // 持ちすぎて、最速のトスでも真ん中に届かない
-  r.ok = off <= 1; r.edge = !r.ok && reach <= 1; r.perfect = off <= C.PERFECT * C.PERFECT;
+  const safeR = R + (C.REACH_R - R) * r.safeRate;                // ギリギリで決まる幅(m)。ハードは真ん中の幅と同じ（＝ギリギリなし）
+  r.perfect = off <= C.PERFECT * C.PERFECT; r.safe = off > 1 && off * (R / safeR) ** 2 <= 1; r.ok = off <= 1 || r.safe; r.edge = !r.ok && reach <= 1;
   const shot = r.shot = { ox: o.x, oy: o.y, ax, ay, ix, iy, iz, tau, tReal: tau, v, vi, late, elevA: Math.atan2(ay, (r.back ? 1 : -1) * ax) / DEG, elevI: Math.atan2(iy, (r.back ? 1 : -1) * ix) / DEG };   // elev＝スパイカーの方へ向かって何度上か
-  if (r.ok) {                                                    // 真ん中：ぴったり届く軌道にそろえる
+  if (r.ok) {                                                    // 真ん中・ギリギリ：ぴったり届く軌道にそろえる
     r.reason = null; r.tJudge = r.P; r.vUsed = vi;
     b.o.copy(o); b.v0.set(ix, iy, iz); b.tf = gt; b.mode = 'set';             // 奥行きは自動で打点に合う（体を傾けた時は打点が少し前後する）
     if (manual) r.gap = pathGap(o, ix, iy, iz, tau);                          // 自動チェックの時だけ：通り道が腕や頭から離れているかを測っておく
@@ -869,13 +873,13 @@ function fire(sw) {
   sfx.set(clamp((v - C.SPEED_MIN) / (C.SPEED_MAX - C.SPEED_MIN), 0, 1));
   freeze = C.HITSTOP_SET; shake = 0.012; shakeKind = 0; fx.setT = clock; fx.setPos.copy(o);   // 出した瞬間も一瞬止めて、手元に小さな輪
 }
-function hit() {      // ドンピシャ：スパイク
+function hit() {      // スパイク（ドンピシャ・ナイス・ギリギリ）
   const r = rally, b = live, C = CONFIG;
   score++; topSpeed = Math.max(topSpeed, r.vUsed);
   b.pos.copy(r.H);
   syncView(); spiker.arms[1].palm.getWorldPosition(TMP); lastHitGap = TMP.distanceTo(r.H);   // 見た目の手のひらと打点のずれ（check 用）
   // 上手く打てたら必ず得点。決まり方は3つ：ブロックが間に合わない／体を傾けてかわす（ドンピシャ）／ブロックに当てて外へ出す（ナイス）
-  const power = clamp(r.vUsed / C.SPEED_MAX, 0.2, 1), sp = C.SPIKE_SPEED + r.vUsed * 0.3, out = r.blk === 'up' && !r.perfect;
+  const weak = r.safe ? C.SAFE_SPIKE : 1, power = clamp(r.vUsed / C.SPEED_MAX, 0.2, 1) * weak, sp = (C.SPIKE_SPEED + r.vUsed * 0.3) * weak, out = r.blk === 'up' && !r.perfect;   // ギリギリは、スパイクが遅く、手応えも小さい
   if (out) {
     r.blocker.f.arms[r.side > 0 ? 0 : 1].palm.getWorldPosition(TMP2); TMP2.x += r.side * 0.06; TMP2.y += 0.06; TMP2.z += 0.13;   // ブロッカーの、抜く側の手の外側
     const ts = TMP2.distanceTo(r.H) / sp; b.vel.copy(TMP2).sub(r.H).divideScalar(ts);
@@ -889,31 +893,32 @@ function hit() {      // ドンピシャ：スパイク
   const isRecord = bestAtStart > 0 && score === bestAtStart + 1, rk = rankOf(score);   // rk.up＝今の1本でランクが上がった
   // 手応え：止める長さは速いトス・ドンピシャほど長い。止まっている間、ボールは大きく・スパイカーは小さく震え、ボールはつぶれる
   freeze = C.HITSTOP * (0.8 + 0.8 * power) * (r.perfect ? 1.5 : 1); shake = C.SHAKE * (0.5 + power); shakeKind = r.perfect || power > 0.6 ? 2 : 1; flash = 0.12 + 0.25 * power;
-  fx.hitT = clock; fx.hitSize = r.perfect ? 0.85 : 0.6; fx.hitPos.copy(r.H); fx.shakeT = clock; fx.shakeDur = freeze + 0.05;
+  fx.hitT = clock; fx.hitSize = r.perfect ? 0.85 : r.safe ? 0.4 : 0.6; fx.hitPos.copy(r.H); fx.shakeT = clock; fx.shakeDur = freeze + 0.05;
   b.sqT = clock; b.sqAmt = 1; b.sqAxis.copy(b.v0); b.sqAxis.y -= C.GRAVITY * (gt - b.tf); b.sqAxis.normalize();
-  sfx.spike(power); sfx.cheer(rk.up ? 1 : r.perfect ? Math.min(1, 0.6 + 0.1 * perfectRun) : 0.25); if (isRecord || rk.up) sfx.record();
+  sfx.spike(power); sfx.cheer(rk.up ? 1 : r.perfect ? Math.min(1, 0.6 + 0.1 * perfectRun) : r.safe ? 0.12 : 0.25); if (isRecord || rk.up) sfx.record();
   const note = rk.up ? t(isRecord ? 'rankUpRecord' : 'rankUp', { rank: t(rk.name) }) : isRecord ? t('newRecord') : perfectRun >= 2 ? t('perfectRun', { n: perfectRun }) : t(r.blk === 'late' ? 'blkLate' : out ? 'blkOut' : 'blkDodge');
-  showJudge(t(r.perfect ? 'perfect' : 'nice'), t('quickLine', { kind: r.kind, v: kmh(r.vUsed) }) + '\n' + note, r.perfect ? '#ffd23f' : '#ffffff', rk.up ? 1.25 : 0.95, rk.up ? '#ffd23f' : '#fff');   // ランクが上がった時は、2行目を金色にして少し長く出す
+  // ギリギリの時は、種類と速さの代わりに「何がずれたか」を1つ言う（次に直せるように）
+  const line1 = r.safe ? (r.shot.late ? t('lateHead') : offCause(r.shot)) : t('quickLine', { kind: r.kind, v: kmh(r.vUsed) });
+  showJudge(t(r.perfect ? 'perfect' : r.safe ? 'safe' : 'nice'), line1 + '\n' + note, r.perfect ? '#ffd23f' : r.safe ? '#9fd8ff' : '#ffffff', rk.up ? 1.25 : 0.95, rk.up ? '#ffd23f' : '#fff');   // ランクが上がった時は、2行目を金色にして少し長く出す
   setStreak();
   r.phase = 'hit';
   r.next = makeRally(score, r.P + C.NEXT_WAIT, r); assignOpponents(r.next);                     // 次のラリー。スパイカーは着地したら次の場所へ動き、カメラも横へ動く
   camTo(r.next.camX, r.P + C.CAM_MOVE[0], r.P + C.CAM_MOVE[1]);
   spk.next = r.next; spk.moveT0 = r.tLand + LAND_REST; spk.moveT1 = r.next.tRun - 0.1;
 }
+function offCause(s) {   // 手の端・ギリギリの時に、何がずれたかを1つだけ言う：強さ（速さ）のずれか、向きのずれか（速さ14%のずれと、向き4°のずれが、同じくらい効く）
+  const dd = s.elevA - s.elevI, ad = Math.abs(dd), sp = Math.log(s.v / s.vi);
+  return Math.abs(sp) / 0.14 > ad / 4 ? t(sp < 0 ? 'edgeWeak' : 'edgeStrong', { v: kmh(s.v), vi: kmh(s.vi) }) : t(dd > 0 ? 'edgeHigh' : 'edgeLow', { d: ad < 0.95 ? ad.toFixed(1) : Math.round(ad) });
+}
 function missLines(m) {   // ミスの見出しと理由（今の言語で作る）
   if (m.reason === 'early') return [t('early'), t('earlySub')];
   if (m.reason === 'drop' || !m.shot) return [t('lateHead'), t('dropSub')];
   if (m.reason === 'late') return [t('lateHead'), t('lateSub')];
-  const s = m.shot, dd = s.elevA - s.elevI, d = Math.round(dd), ad = Math.abs(dd), sp = Math.log(s.v / s.vi), v = kmh(s.v), vi = kmh(s.vi);
-  // いちばん大きなずれを言う：強さ（速さ）のずれか、向きのずれか（速さ14%のずれと、向き4°のずれが、同じくらい効く）
-  const bySpeed = Math.abs(sp) / 0.14 > ad / 4;
-  if (m.reason === 'edge') {   // 手の端：どちらへ飛んだかは見ればわかるので、文字では「何を直せばよいか」を1つだけ言う
-    if (s.late) return [t('edgeHead'), t('edgeLate')];
-    return [t('edgeHead'), bySpeed ? t(sp < 0 ? 'edgeWeak' : 'edgeStrong', { v, vi }) : t(dd > 0 ? 'edgeHigh' : 'edgeLow', { d: ad < 0.95 ? ad.toFixed(1) : Math.round(ad) })];
-  }
+  const s = m.shot, dd = s.elevA - s.elevI, d = Math.round(dd), ad = Math.abs(dd), sp = Math.log(s.v / s.vi);
+  if (m.reason === 'edge') return [t('edgeHead'), s.late ? t('edgeLate') : offCause(s)];   // 手の端：どちらへ飛んだかは見ればわかるので、文字では「何を直せばよいか」を1つだけ言う
   const dir = Math.abs(d) > 90 ? t('dirReverse') : d === 0 ? t('dirExact') : t(d > 0 ? 'dirUp' : 'dirDown', { d: Math.abs(d) });
-  const head = ad > 90 ? t('headReverse') : bySpeed ? t(sp < 0 ? 'headWeak' : 'headStrong') : t(dd > 0 ? 'headHigh' : 'headLow');
-  return [head, t('missDetail', { dir, v, vi })];
+  const head = ad > 90 ? t('headReverse') : Math.abs(sp) / 0.14 > ad / 4 ? t(sp < 0 ? 'headWeak' : 'headStrong') : t(dd > 0 ? 'headHigh' : 'headLow');
+  return [head, t('missDetail', { dir, v: kmh(s.v), vi: kmh(s.vi) })];
 }
 function edgeHit() {   // 手の端に当たって、ずれた向きへ飛んでいく（ミス）
   const r = rally, b = live, C = CONFIG, [nx, ny] = r.edgeDir;
@@ -1205,7 +1210,7 @@ window.__TEST__ = {
   state() {
     const r2 = (n) => +n.toFixed(3);
     return { screen: GAME_STATE, time: r2(elapsed), score, inputs, over: GAME_STATE === 'result', mode: MODE, blk: rally ? rally.blk : null, gt: r2(gt), phase: rally ? rally.phase : null, miss: missInfo ? missInfo.reason : null,
-      ball: live ? [r2(live.pos.x), r2(live.pos.y), r2(live.pos.z), live.mode] : null, spiker: [r2(spk.px), r2(spk.py), r2(spk.pz)], hitGap: lastHitGap === null ? null : r2(lastHitGap), kind: rally ? rally.kind : null, easy: rally ? rally.easy : null, goal: $('goal').textContent, gap: rally && rally.gap !== null ? r2(rally.gap) : null, lean: rally ? rally.lean : null, cam: r2(camPosX(gt)), hit: rally ? [r2(rally.H.x), r2(rally.H.y), r2(rally.H.z), rally.hitR] : null, set: [r2(SET_X), r2(SET_Y), r2(SET_ROLL)] };
+      ball: live ? [r2(live.pos.x), r2(live.pos.y), r2(live.pos.z), live.mode] : null, spiker: [r2(spk.px), r2(spk.py), r2(spk.pz)], hitGap: lastHitGap === null ? null : r2(lastHitGap), kind: rally ? rally.kind : null, tier: rally && rally.shot ? (rally.perfect ? 'perfect' : rally.safe ? 'safe' : rally.ok ? 'nice' : rally.edge ? 'edge' : 'far') : null, easy: rally ? rally.easy : null, goal: $('goal').textContent, gap: rally && rally.gap !== null ? r2(rally.gap) : null, lean: rally ? rally.lean : null, cam: r2(camPosX(gt)), hit: rally ? [r2(rally.H.x), r2(rally.H.y), r2(rally.H.z), rally.hitR] : null, set: [r2(SET_X), r2(SET_Y), r2(SET_ROLL)] };
   },
   check() {
     const v = [...new Set(viol)], C = CONFIG, R = C.BALL_R, bad = (n) => !Number.isFinite(n);
