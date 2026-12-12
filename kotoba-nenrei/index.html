@@ -126,6 +126,11 @@ h1 mark{color:inherit;background:linear-gradient(transparent 58%,var(--mark) 58%
 
 <style>
 .remain{font-size:15px;font-weight:900;color:var(--sub);font-variant-numeric:tabular-nums}
+.play-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;flex:none}
+.back-btn{position:relative;height:32px;padding:0 12px;border-radius:999px;background:transparent;border:2px solid var(--sub);color:var(--sub);font-size:13.5px;font-weight:900;white-space:nowrap;flex:none}
+.back-btn::after{content:"";position:absolute;inset:-7px -6px} /* 押せる範囲を少し広げる */
+.back-btn:disabled{opacity:.3;cursor:default}
+.back-btn:active:not(:disabled){transform:translateY(2px)}
 .meter-label{font-size:12px;font-weight:700;color:var(--sub)}
 .range{font-family:var(--f-display);font-weight:var(--w-display);font-size:38px;line-height:1.15;font-variant-numeric:tabular-nums;transform-origin:left center;will-change:transform}
 .ruler{position:relative;height:46px;margin:6px 12px 0;flex:none}
@@ -150,7 +155,10 @@ h1 mark{color:inherit;background:linear-gradient(transparent 58%,var(--mark) 58%
 .ans.no{color:var(--no)} .ans.yes{color:var(--yes)} .ans.heard{color:var(--mid);font-size:13.5px}
 </style>
 <section id="scrPlay" class="scr on-play">
-  <p id="remain" class="remain"></p>
+  <div class="play-top">
+    <p id="remain" class="remain"></p>
+    <button id="btnBack" class="back-btn" type="button" disabled>↩ <span data-i18n="back">1問戻る</span></button>
+  </div>
   <div>
     <p class="meter-label" data-i18n="meter">いまの予想</p>
     <p id="rangeText" class="range"></p>
@@ -295,6 +303,7 @@ const CONFIG = {
   POP_RATE: 22,         // 次のカードが出てくる速さ（1秒あたり）
   FLY_SPEED: 1500,      // 答えたカードが飛んでいく速さ（px/秒）
   FLY_TIME: 0.22,       // 飛んでいくカードが消えるまで（秒）
+  BACK_FROM: 240,       // 1問戻る：戻ってくるカードが、どれだけ離れた所から入ってくるか（px）
   BAND_EASE: 14,        // 蛍光ペンの幅が狭まる速さ（1秒あたり）
   PULSE_FADE: 5,        // 「ギュッ」の強調が消える速さ（1秒あたり）
   REVEAL_AGE: 1.1,      // 結果画面で年齢が出るまで（秒）
@@ -319,7 +328,7 @@ const I18N = {
     h1: '言葉で<mark>年齢</mark>、<br>当てます。', lead: '出てくる言葉は20こ。<br>右・上・左の3つに振り分けるだけ。',
     demoWord: '写メ', demoHeard: '△ 聞いたことはある<br>↑', demoNo: '←<br>✕ 知らない', demoYes: '→<br>知ってる ○',
     vowQ: '言葉だけで、年齢バレると思う？', vowNo: 'バレるわけない', vowYes: 'バレそう…',
-    remain: 'あと{n}語', meter: 'いまの予想', range: '{lo}〜{hi}歳', ageN: '{n}歳', ageUnit: '歳',
+    remain: 'あと{n}語', back: '1問戻る', meter: 'いまの予想', range: '{lo}〜{hi}歳', ageN: '{n}歳', ageUnit: '歳',
     ansNo: '知らない', ansHeard: '聞いたことはある', ansYes: '知ってる',
     stampNo: '✕ 知らない', stampHeard: '△ 聞いたことはある', stampYes: '○ 知ってる',
     youAre: 'あなたは…', guessN: '{n}歳！', askTitle: '本当は何歳？',
@@ -351,7 +360,7 @@ const I18N = {
     h1: '단어로 <mark>나이</mark>,<br>맞혀요.', lead: '나오는 말은 20개.<br>오른쪽·위·왼쪽으로 넘기기만 하면 돼요.',
     demoWord: '삐삐', demoHeard: '△ 들어는 봤어요<br>↑', demoNo: '←<br>✕ 몰라요', demoYes: '→<br>알아요 ○',
     vowQ: '단어만으로 나이가 들킬까요?', vowNo: '들킬 리 없죠', vowYes: '들킬 것 같아요…',
-    remain: '{n}개 남음', meter: '지금 예상', range: '{lo}~{hi}살', ageN: '{n}살', ageUnit: '살',
+    remain: '{n}개 남음', back: '이전 단어', meter: '지금 예상', range: '{lo}~{hi}살', ageN: '{n}살', ageUnit: '살',
     ansNo: '몰라요', ansHeard: '들어는 봤어요', ansYes: '알아요',
     stampNo: '✕ 몰라요', stampHeard: '△ 들어는 봤어요', stampYes: '○ 알아요',
     youAre: '당신은…', guessN: '{n}살!', askTitle: '진짜 나이는요? (만 나이)',
@@ -383,7 +392,7 @@ const I18N = {
     h1: '看词<br>猜<mark>年龄</mark>', lead: '一共20个词。<br>往右、往上、往左划一划就行。',
     demoWord: 'BP机', demoHeard: '△ 听说过<br>↑', demoNo: '←<br>✕ 不知道', demoYes: '→<br>知道 ○',
     vowQ: '光凭几个词，年龄会暴露吗？', vowNo: '不可能暴露', vowYes: '好像会…',
-    remain: '还剩{n}个', meter: '目前的推测', range: '{lo}~{hi}岁', ageN: '{n}岁', ageUnit: '岁',
+    remain: '还剩{n}个', back: '上一个', meter: '目前的推测', range: '{lo}~{hi}岁', ageN: '{n}岁', ageUnit: '岁',
     ansNo: '不知道', ansHeard: '听说过', ansYes: '知道',
     stampNo: '✕ 不知道', stampHeard: '△ 听说过', stampYes: '○ 知道',
     youAre: '你是…', guessN: '{n}岁！', askTitle: '你的真实年龄？（周岁）',
@@ -415,7 +424,7 @@ const I18N = {
     h1: '看詞<br>猜<mark>年齡</mark>', lead: '一共20個詞。<br>往右、往上、往左滑一滑就好。',
     demoWord: '即時通', demoHeard: '△ 聽過<br>↑', demoNo: '←<br>✕ 不知道', demoYes: '→<br>知道 ○',
     vowQ: '光憑幾個詞，年齡會被看穿嗎？', vowNo: '不可能被看穿', vowYes: '好像會…',
-    remain: '還剩{n}個', meter: '目前的推測', range: '{lo}~{hi}歲', ageN: '{n}歲', ageUnit: '歲',
+    remain: '還剩{n}個', back: '上一個', meter: '目前的推測', range: '{lo}~{hi}歲', ageN: '{n}歲', ageUnit: '歲',
     ansNo: '不知道', ansHeard: '聽過', ansYes: '知道',
     stampNo: '✕ 不知道', stampHeard: '△ 聽過', stampYes: '○ 知道',
     youAre: '你是…', guessN: '{n}歲！', askTitle: '你的實際年齡？（實歲）',
@@ -1224,6 +1233,7 @@ const band = { lo: AGE_MIN, hi: AGE_MAX, pulse: 0 }, bandT = { lo: AGE_MIN, hi: 
 let guessPop = 0;
 let vow = 'no';                 // 始める前の宣言：'no'＝バレるわけない、'yes'＝バレそう
 let playLog = [], keyWords = []; // タネあかし用：答えの記録（言葉・答え・しぼれた量）と、決め手の3つ
+let undo = [], fwd = [];         // 1問戻る用：undo＝答える前の状態の控え（答えた数と同じ長さ）、fwd＝戻した時にめくってあった次の言葉
 function after(sec, fn) { timers.push({ at: elapsed + sec, fn }); } // ゲーム内の時間で予約する
 
 // ===== [SEC:AUDIO] =====
@@ -1256,6 +1266,7 @@ function noise(dur, vol, cutoff) {
 const sfx = {
   swipe() { noise(0.09, 0.16, 1800); },                      // シュッ
   squeeze() { tone('triangle', 330, 580, 0.09, 0.15, 0.05); }, // ギュッ
+  back() { noise(0.07, 0.12, 1800); tone('triangle', 580, 330, 0.1, 0.13, 0.03); }, // 戻る（ギュッの逆で、音が下がる）
   don() { tone('sine', 150, 46, 0.4, 0.5); noise(0.05, 0.2, 300); }, // ドン
   hit() { tone('triangle', 660, 990, 0.12, 0.18); tone('triangle', 990, 1480, 0.2, 0.16, 0.1); },
 };
@@ -1268,7 +1279,7 @@ const el = {
   guess: $('guess'), ask: $('askPanel'), gap: $('gapPanel'), retry: $('retry'), real: $('realAge'), slider: $('ageSlider'),
   gapHead: $('gapHead'), gapAges: $('gapAges'), gapDetail: $('gapDetail'), gapTitle: $('gapTitle'), gapVow: $('gapVow'),
   share: $('sharePanel'), tane: $('tanePanel'), keyList: $('keyList'), chart: $('bandChart'), result: $('scrResult'),
-  shareImg: $('shareImg'), showReal: $('showReal'), shareX: $('shareX'), shareSave: $('shareSave'), shareMsg: $('shareMsg'), shareCopy: $('shareCopy'), shareAlt: $('shareAlt'), shareLine: $('shareLine'), miss: $('missPanel'), missList: $('missList'),
+  shareImg: $('shareImg'), showReal: $('showReal'), shareX: $('shareX'), shareSave: $('shareSave'), shareMsg: $('shareMsg'), shareCopy: $('shareCopy'), shareAlt: $('shareAlt'), shareLine: $('shareLine'), miss: $('missPanel'), missList: $('missList'), back: $('btnBack'),
 };
 const bandEls = document.querySelectorAll('.band');
 (function buildRulers() { // ものさしの目盛り（10歳きざみ）
@@ -1286,11 +1297,12 @@ function setScreen(s) { GAME_STATE = s; document.body.dataset.screen = s; nkwUpd
 function paintStatic() { // 文字の表示（変わった時だけ呼ぶ）
   el.remain.textContent = t('remain', { n: CONFIG.WORDS - S.asked });
   el.range.textContent = t('range', { lo: R.lo, hi: R.hi });
+  el.back.disabled = !(GAME_STATE === 'play' && undo.length > 0); // 1語目と、プレイ中以外は押せない
 }
 function hidePanels() { el.ask.hidden = true; el.gap.hidden = true; el.share.hidden = true; el.tane.hidden = true; el.miss.hidden = true; el.retry.hidden = true; }
 function backToTitle() { // タイトルへ戻す（言語＝国を切り替えた時。言葉が入れ替わるので、途中のプレイは続けられない）
   S = newSession(); cur = -1; R = { lo: AGE_MIN, hi: AGE_MAX, w: SPAN }; widened = false; guess = null; realAge = null; resultPhase = '';
-  timers.length = 0; dragId = null; card.x = 0; card.y = 0; card.drag = false; ghost.on = false; playLog = []; keyWords = [];
+  timers.length = 0; dragId = null; card.x = 0; card.y = 0; card.drag = false; ghost.on = false; playLog = []; keyWords = []; undo = []; fwd = [];
   hidePanels(); setScreen('title');
 }
 function onLangChange() { // 標準UIが言語を変えるたびに呼ぶ：その国の言葉を読み込み、HTMLつき・数字つきの文を入れ直す
@@ -1318,15 +1330,14 @@ function restartGame(seed) { // スタート・もう一度・テストは全部
   elapsed = 0; timers.length = 0; acc = 0; dragId = null;
   card.x = 0; card.y = 0; card.scale = 1; card.drag = false; ghost.on = false;
   band.lo = bandT.lo = AGE_MIN; band.hi = bandT.hi = AGE_MAX; band.pulse = 0; guessPop = 0;
-  playLog = []; keyWords = []; hidePanels(); el.result.scrollTop = 0;
+  playLog = []; keyWords = []; undo = []; fwd = []; hidePanels(); el.result.scrollTop = 0;
   setScreen('play'); nextCard(); paintStatic();
 }
-function nextCard() {
-  cur = pickWord(S, rng);
+function showCard() { // いまの言葉（cur）をカードに出す
   const w = WORDS[cur][0];
   el.word.textContent = w; el.word.style.fontSize = fitSize(w) + 'px'; el.hint.textContent = WORD_ASK[cur];
-  card.scale = 0.86;
 }
+function nextCard() { cur = pickWord(S, rng); showCard(); card.scale = 0.86; }
 const ANS_MARK = ['✕', '△', '○'], ANS_STAMP = ['stampNo', 'stampHeard', 'stampYes'], ANS_NAME = ['ansNo', 'ansHeard', 'ansYes'], ANS_CLASS = ['no', 'heard', 'yes'];
 const ANS_DOT = ['🔴', '🟡', '🟢'], DOT_COLOR = ['#D6402A', '#E0A800', '#087F5B']; // 20語の答えの並びに使う色（知らない・聞いたことはある・知ってる）
 function marksRow() { // シェア文にのせる、20語の答えの並び（言葉は見せない）。10こずつ2行
@@ -1342,16 +1353,33 @@ function commitAnswer(ans) { // 答えを1つ受けつける（スワイプ・�
   el.gStamp.textContent = t(ANS_STAMP[ans]); el.gStamp.className = 'stamp ' + ANS_CLASS[ans]; el.gStamp.style.opacity = 1;
   card.x = 0; card.y = 0; card.drag = false; dragId = null;
   const h0 = entropy(S.post);
+  undo.push({ joint: S.joint.slice(), R, widened }); // 1問戻る用に、答える前の状態を控える
   applyAnswer(S, cur, ans);
   playLog.push({ i: cur, ans, gain: h0 - entropy(S.post) }); // その答えで、年齢のあいまいさがどれだけ減ったか
   const nr = rangeOf(S, R.w); if (nr.w > R.w) widened = true; R = nr;
   bandT.lo = R.lo; bandT.hi = R.hi; band.pulse = 1;
   sfx.swipe(); sfx.squeeze();
-  if (S.asked >= CONFIG.WORDS) finishGame(); else nextCard();
+  const f = fwd.pop();
+  if (S.asked >= CONFIG.WORDS) { fwd.length = 0; finishGame(); }
+  else if (f && f.ans === ans) { cur = f.next; S.used.add(cur); showCard(); card.scale = 0.86; } // 戻る前と同じ答えなら、めくってあった次の言葉をそのまま出す
+  else { fwd.length = 0; nextCard(); } // 答えを変えたら、次の言葉は選び直す
   paintStatic();
   return true;
 }
 function pressAnswer(ans) { if (canAnswer()) { inputs++; commitAnswer(ans); } } // ボタン・キー用
+function goBack() { // 1問戻る：直前の答えを取り消して、その言葉をもう一度出す（1語目まで何回でも戻れる）
+  if (!canAnswer() || !undo.length) return false;
+  const u = undo.pop(), k = playLog.pop();
+  S.used.delete(cur); fwd.push({ ans: k.ans, next: cur }); // いま出ていた言葉は山に戻す
+  S.joint.set(u.joint); ageMarginal(S); S.asked--;
+  R = u.R; widened = u.widened; cur = k.i;
+  bandT.lo = R.lo; bandT.hi = R.hi; band.pulse = 1;
+  dragId = null; card.drag = false; ghost.on = false;
+  card.x = (k.ans === ANS.YES ? 1 : k.ans === ANS.NO ? -1 : 0) * CONFIG.BACK_FROM; card.y = k.ans === ANS.HEARD ? -CONFIG.BACK_FROM : 0; card.scale = 1; // 飛んでいった方向から戻ってくる
+  showCard(); sfx.back(); paintStatic();
+  return true;
+}
+function pressBack() { if (canAnswer() && undo.length) { inputs++; goBack(); } } // ボタン・キー用
 function finishGame() { // 20語答えた：幅を1点にしぼって、年齢を言い切る
   cur = -1; guess = guessOf(S, R); resultPhase = 'reveal';
   bandT.lo = guess; bandT.hi = guess;
@@ -1528,9 +1556,10 @@ el.area.addEventListener('pointercancel', endDrag);
 $('btnYes').addEventListener('click', () => pressAnswer(ANS.YES));
 $('btnHeard').addEventListener('click', () => pressAnswer(ANS.HEARD));
 $('btnNo').addEventListener('click', () => pressAnswer(ANS.NO));
+el.back.addEventListener('click', pressBack);
 addEventListener('keydown', (e) => {
   if (e.repeat) return;
-  if (e.code === 'ArrowRight') pressAnswer(ANS.YES); else if (e.code === 'ArrowUp') pressAnswer(ANS.HEARD); else if (e.code === 'ArrowLeft') pressAnswer(ANS.NO);
+  if (e.code === 'ArrowRight') pressAnswer(ANS.YES); else if (e.code === 'ArrowUp') pressAnswer(ANS.HEARD); else if (e.code === 'ArrowLeft') pressAnswer(ANS.NO); else if (e.code === 'ArrowDown' || e.code === 'Backspace') pressBack();
 });
 $('start').addEventListener('click', () => { vow = 'no'; audioOn(); restartGame(); });
 $('start2').addEventListener('click', () => { vow = 'yes'; audioOn(); restartGame(); });
@@ -1607,15 +1636,15 @@ requestAnimationFrame(frame);
 
 // ===== [SEC:TEST] =====
 window.__TEST__ = {
-  keys: ['ArrowLeft', 'ArrowUp', 'ArrowRight'],
+  keys: ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'],
   ui: { start: '#start', retry: '#retry', touch: true },
   stages: 1,
   // お手本（autoplay）はなし：腕前のいらない診断のため
-  randomInput(r) { pressAnswer(Math.min(2, Math.floor(r * 3))); },
+  randomInput(r) { if (r < 0.15) pressBack(); else pressAnswer(Math.min(2, Math.floor((r - 0.15) / 0.85 * 3))); }, // 15%は「1問戻る」
   reset(seed) { manual = true; restartGame(seed); },
   finish() { let guard = 0; while (GAME_STATE === 'play' && guard++ < 100) commitAnswer(Math.floor(rng() * 3)); },
   step(sec, frameDt) { for (let s = 0; s < sec - 1e-9; s += frameDt) update(frameDt); render(); },
-  state() { return { screen: GAME_STATE, time: elapsed, score: S.asked, inputs, over: GAME_STATE === 'result', lo: R.lo, hi: R.hi, guess, realAge, phase: resultPhase, word: cur >= 0 ? WORDS[cur][0] : null, cardX: card.x, cardY: card.y, vow, lang: LANG, keys: keyWords.map((k) => WORDS[k.i][0]) }; },
+  state() { return { screen: GAME_STATE, time: elapsed, score: S.asked, inputs, over: GAME_STATE === 'result', lo: R.lo, hi: R.hi, guess, realAge, phase: resultPhase, word: cur >= 0 ? WORDS[cur][0] : null, cardX: card.x, cardY: card.y, vow, lang: LANG, canBack: undo.length > 0, backOff: el.back.disabled, sig: S.joint.reduce((a, x, k) => a + x * (k + 1), 0), keys: keyWords.map((k) => WORDS[k.i][0]) }; },
   check() {
     const v = []; let sum = 0;
     for (const p of S.post) { if (!Number.isFinite(p) || p < 0) v.push('年齢のありそうさが数字でない'); sum += p; }
@@ -1632,6 +1661,17 @@ window.__TEST__ = {
     if (![card.x, card.y, card.scale, band.lo, band.hi, elapsed].every(Number.isFinite)) v.push('位置や時間が数字でない');
     if (GAME_STATE === 'play' && el.remain.textContent !== t('remain', { n: CONFIG.WORDS - S.asked })) v.push('「あと◯語」の表示がずれている');
     if (playLog.length !== S.asked) v.push('答えの記録の数が、答えた数と合わない');
+    if (undo.length !== S.asked) v.push('「1問戻る」の控えの数が、答えた数と合わない');
+    if (fwd.some((f) => S.used.has(f.next)) || new Set(fwd.map((f) => f.next)).size !== fwd.length) v.push('戻した言葉が、出した言葉の中に残っている');
+    if (el.back.disabled !== !(GAME_STATE === 'play' && undo.length > 0)) v.push('「1問戻る」ボタンの押せる・押せないがずれている');
+    if (GAME_STATE === 'play' && cur >= 0 && el.word.textContent !== WORDS[cur][0]) v.push('カードの言葉が、いまの言葉と合っていない');
+    { // 戻るの取り消しがずれていないか：答えの記録から最初から計算し直して、いまの状態と比べる
+      const s2 = newSession(); let rr = { lo: AGE_MIN, hi: AGE_MAX, w: SPAN }, d = 0;
+      for (const k of playLog) { applyAnswer(s2, k.i, k.ans); rr = rangeOf(s2, rr.w); }
+      for (let k = 0; k < NA; k++) d = Math.max(d, Math.abs(s2.post[k] - S.post[k]));
+      if (d > 1e-9) v.push('年齢のありそうさが、答えの記録から計算し直したものとちがう');
+      if (rr.lo !== R.lo || rr.hi !== R.hi) v.push('いまの予想の幅が、答えの記録から計算し直したものとちがう: ' + R.lo + '〜' + R.hi + ' / ' + rr.lo + '〜' + rr.hi);
+    }
     if (resultPhase === 'gap') {
       if (el.keyList.children.length < 1 || el.keyList.children.length > 3) v.push('決め手の数がおかしい: ' + el.keyList.children.length);
       if (el.chart.querySelectorAll('.band-row').length !== CONFIG.WORDS) v.push('帯の図の行数が' + CONFIG.WORDS + 'でない');
