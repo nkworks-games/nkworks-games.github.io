@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ぶらぶらパンチ | N.K. Works</title>
+<meta name="description" content="ぶらぶらの腕でパンチングマシーンをなぐるゲーム。画面をなぞって体を動かすと、力の入らない腕が遅れて振れます。肘が伸びきった瞬間に的の真ん中へ当てれば高得点。3発勝負で最高999kgを目指します。スマホ・パソコンで無料で遊べます。">
+<meta property="og:title" content="ぶらぶらパンチ">
+<meta property="og:description" content="言うことを聞かない腕を振り回して、パンチングマシーンをなぐる。3発勝負、最高は999kg。">
+<meta property="og:url" content="https://nkworks-games.com/burabura-punch/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://nkworks-games.com/burabura-punch/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://nkworks-games.com/burabura-punch/card.png">
+<meta name="google-adsense-account" content="ca-pub-2073267239630350">
+<link rel="canonical" href="https://nkworks-games.com/burabura-punch/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#1b1035">
+<style>
+/* ===== [SEC:BASE-FONT] ===== */
+html{font-family:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+html:lang(ko){font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+html:lang(zh-CN){font-family:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+/* ===== [SEC:NKW-UI-CSS] ===== */
+.nkw-bar{position:fixed;z-index:9000;display:flex;gap:6px;top:max(8px,env(safe-area-inset-top))}
+#nkw-left{left:max(8px,env(safe-area-inset-left))}
+#nkw-right{right:max(8px,env(safe-area-inset-right))}
+.nkw-btn{font:inherit;font-size:14px;line-height:1;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nkw-btn:hover{background:rgba(0,0,0,.65)}
+.nkw-btn[hidden]{display:none}
+select.nkw-btn{appearance:none;-webkit-appearance:none;padding-right:12px}
+select.nkw-btn option{color:#000}
+#nkw-confirm{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+#nkw-confirm[hidden]{display:none}
+.nkw-box{background:#fff;color:#222;border-radius:14px;padding:20px;width:min(86vw,340px);text-align:center}
+.nkw-box p{margin:0 0 16px;font-size:16px;line-height:1.5}
+.nkw-box button{font:inherit;font-size:15px;border:0;border-radius:999px;padding:10px 22px;margin:0 6px;cursor:pointer}
+#nkw-yes{background:#e24;color:#fff}
+#nkw-no{background:#ddd;color:#222}
+/* ===== [SEC:GAME-CSS] ===== */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1035; overscroll-behavior: none; }
+  body { color: #fff;
+         -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  #stage { position: fixed; inset: 0; overflow: hidden; touch-action: none; }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .hud { position: absolute; pointer-events: none; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+  #stage.title #left, #stage.title #bestbox { visibility: hidden; }
+  #stage.result #punchInfo { display: none; }
+  #stage.result #left, #stage.result #bestbox { visibility: hidden; }
+  #left { left: 12px; top: 58px; font-size: 15px; font-weight: 700; }
+  #left .g { font-size: 20px; }
+  #left .g.used { opacity: .22; filter: grayscale(1); }
+  #bestbox { right: 12px; top: 60px; font-size: 14px; font-weight: 700; }
+  #punchInfo { left: 12px; top: 92px; width: 270px; opacity: 0; transition: opacity .15s; }
+  #punchInfo.on { opacity: 1; }
+  #punchInfo.old { opacity: .5; }
+  #pLabel { font-size: 22px; font-weight: 900; color: #ffe14d; min-height: 28px; }
+  #pNum { font-size: 60px; font-weight: 900; line-height: 1; letter-spacing: -1px; }
+  #pNum small { font-size: 22px; margin-left: 4px; }
+  #gauges { margin-top: 6px; font-size: 13px; font-weight: 700; visibility: hidden; }
+  #gauges.on { visibility: visible; }
+  .row { display: flex; align-items: center; margin: 3px 0; }
+  .row span { width: 76px; }
+  .bar { width: 110px; height: 10px; background: rgba(0,0,0,.45); border-radius: 5px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0%; background: #6fe38a; border-radius: 5px; }
+  .row.weak span { color: #ff8a7a; }
+  .row.weak .bar i { background: #ff6a55; }
+  #pWhy { margin-top: 4px; font-size: 14px; font-weight: 700; min-height: 20px; }
+  #hint { left: 0; right: 0; bottom: 9%; text-align: center; font-size: 16px; font-weight: 700; line-height: 1.5; padding: 0 16px; }
+  #notice { left: 0; right: 0; bottom: 20%; text-align: center; font-size: 18px; font-weight: 900; color: #ffd0c8; opacity: 0; transition: opacity .12s; }
+  #notice.on { opacity: 1; }
+  #flash { inset: 0; opacity: 0; background: #fff; }
+  .panel { position: absolute; left: 50%; transform: translateX(-50%); width: min(84vw, 340px); box-sizing: border-box;
+           background: rgba(24, 14, 52, .88); border: 3px solid #ffe14d; border-radius: 18px; padding: 18px 18px 20px; text-align: center; }
+  .panel[hidden] { display: none; }
+  #titlePanel { top: 58px; padding: 10px 14px 4px; }
+  #titlePanel p { margin: 6px 0 8px; font-size: 14px; }
+  #startWrap { bottom: 6%; width: auto; background: none; border: 0; padding: 0; }
+  .panel h1 { margin: 0 0 4px; font-size: clamp(22px, 7.4vw, 30px); letter-spacing: 1px; }
+  .panel .tag { display: inline-block; font-size: 12px; background: #ffe14d; color: #2a1850; border-radius: 8px; padding: 1px 8px; font-weight: 900; }
+  .panel p { margin: 10px 0 14px; font-size: 15px; line-height: 1.6; }
+  .panel button { font: inherit; font-size: 22px; font-weight: 900; color: #2a1850; background: #ffe14d; border: 0; border-radius: 14px;
+                  padding: 12px 34px; box-shadow: 0 5px 0 #b3960f; touch-action: manipulation; }
+  .panel button:active { transform: translateY(3px); box-shadow: 0 2px 0 #b3960f; }
+  #rBig { font-size: 64px; font-weight: 900; line-height: 1.05; }
+  #rBig small { font-size: 24px; margin-left: 4px; }
+  #rTitle { font-size: 22px; font-weight: 900; color: #ffe14d; margin: 2px 0 8px; }
+  #rList, #rBest { font-size: 14px; margin: 4px 0; }
+  #rNext { font-size: 13px; margin: 6px 0 0; color: #bfe9ff; font-weight: 700; }
+  #rBest b { color: #ffe14d; }
+  #resultScreen { position: absolute; inset: 0; }
+  #resultScreen[hidden] { display: none; }
+  .rhead { font-size: 15px; font-weight: 700; }
+  #resultPanel { top: 62px; padding: 14px 16px 16px; width: min(90vw, 340px); }
+  #rList { font-size: 13px; }
+  #resultPanel button { margin-top: 10px; }
+  .rrow { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .panel .mini { font: inherit; font-weight: 800; font-size: 15px; padding: 9px 18px; border-radius: 14px; background: rgba(255,255,255,.18); color: #fff; text-decoration: none; display: inline-block; cursor: pointer; }
+  .sups { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px -10px 0; }
+  .sup { display: flex; align-items: center; justify-content: center; min-height: 40px; box-sizing: border-box; border-radius: 12px; padding: 6px 4px; font-size: 11px; line-height: 1.25; font-weight: 900; text-decoration: none; text-align: center; }
+  .sup[data-k="follow"] { background: #111; color: #fff; }
+  .sup[data-k="ofuse"] { background: #ffd400; color: #3a2a10; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<!-- ===== [SEC:NKW-UI-HTML] ===== -->
+<div id="nkw-left" class="nkw-bar">
+  <button id="nkw-home" class="nkw-btn" type="button">🏠 <span data-i18n="home">ホーム</span></button>
+  <button id="nkw-restart" class="nkw-btn" type="button">↻ <span data-i18n="restart">やり直す</span></button>
+</div>
+<div id="nkw-right" class="nkw-bar">
+  <select id="nkw-lang" class="nkw-btn" aria-label="Language">
+    <option value="ja">🌐 日本語</option>
+    <option value="en">🌐 English</option>
+    <option value="ko">🌐 한국어</option>
+    <option value="zh">🌐 简体中文</option>
+  </select>
+</div>
+<div id="nkw-confirm" hidden>
+  <div class="nkw-box">
+    <p id="nkw-msg"></p>
+    <button id="nkw-yes" type="button" data-i18n="yes">はい</button>
+    <button id="nkw-no" type="button" data-i18n="no">いいえ</button>
+  </div>
+</div>
+<div id="stage" class="title">
+  <canvas id="view"></canvas>
+  <div id="left" class="hud"><span data-i18n="left">のこり</span> <span id="gloves"></span></div>
+  <div id="bestbox" class="hud"><span data-i18n="best">ベスト</span> <b id="best">0</b>kg</div>
+  <div id="punchInfo" class="hud">
+    <div id="pLabel"></div>
+    <div id="pNum"><span id="pVal">0</span><small>kg</small></div>
+    <div id="gauges">
+      <div class="row" id="gSpeed"><span data-i18n="gSpeed">はやさ</span><div class="bar"><i></i></div></div>
+      <div class="row" id="gStraight"><span data-i18n="gStraight">まっすぐ</span><div class="bar"><i></i></div></div>
+      <div class="row" id="gCenter"><span data-i18n="gCenter">まんなか</span><div class="bar"><i></i></div></div>
+    </div>
+    <div id="pWhy"></div>
+  </div>
+  <div id="flash" class="hud"></div>
+  <div id="notice" class="hud"></div>
+  <div id="hint" class="hud"></div>
+  <div id="titlePanel" class="panel">
+    <h1 data-i18n="title">ぶらぶらパンチ</h1>
+    <p id="howto"></p>
+  </div>
+  <div id="startWrap" class="panel"><button id="start" type="button" data-i18n="start">スタート</button></div>
+  <div id="resultScreen" hidden>
+  <div id="resultPanel" class="panel">
+    <div class="rhead" data-i18n="resHead">きろく（3発のベスト）</div>
+    <div id="rBig"><span id="rVal">0</span><small>kg</small></div>
+    <div id="rTitle"></div>
+    <div id="rList"></div>
+    <div id="rBest"></div>
+    <div id="rNext"></div>
+    <button id="retry" type="button" data-i18n="again">もう1回</button>
+    <div class="rrow"><a id="shareBtn" class="mini" target="_blank" rel="noopener" data-i18n="share">Xでシェア</a></div>
+    <div class="sups"><a class="sup" data-k="follow" target="_blank" rel="noopener" data-i18n="follow">𝕏 作者をフォロー</a><a class="sup" data-k="ofuse" target="_blank" rel="noopener" data-i18n="ofuse">作者を応援する（100円〜）</a></div>
+  </div>
+  <div class="nk-ad" data-nk-ad="result"></div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ===== [SEC:CONFIG] =====
+const CONFIG = {
+  // --- 標準UI・公開用 ---
+  HOME_URL: 'https://nkworks-games.com/',
+  PORTAL: false,          // 配信サイト版(Playgama等)は true → ホームボタンを消す
+  LANGS: ['ja', 'en', 'ko', 'zh'],
+  FALLBACK_LANG: 'en',    // 4言語以外の人には英語
+  SHARE_URL: 'https://nkworks-games.com/burabura-punch/',
+  FOLLOW_URL: 'https://x.com/intent/follow?screen_name=vyaPudzd1E54661',
+  OFUSE_URL: 'https://ofuse.me/nkworks_games',
+  // --- 時間 ---
+  FIXED: 1 / 120,          // 物理の刻み（秒）
+  MAX_FRAME: 0.1,          // 1フレームで進める上限（秒）
+  // --- 腕 ---
+  upperLen: 0.45,          // 二の腕の長さ（肩〜肘 m）
+  foreLen: 0.6,            // 前腕の長さ（肘〜こぶしの中心 m）
+  upperRadius: 0.085,      // 二の腕の太さ（半径 m）
+  armRadius: 0.07,         // 前腕の太さ（半径 m）
+  fistRadius: 0.19,        // こぶしの大きさ（半径 m）
+  elbowMass: 5,            // 二の腕（肘）の重さ。こぶしより重いほど、前腕がムチのようにしなる
+  fistMass: 1,             // 前腕＋こぶしの重さ
+  elbowMaxBend: 150,       // 肘が曲がる角度の上限（度。0＝まっすぐ。逆には曲がらない）
+  shoulderDamp: 0.5,       // 肩の関節のねばり（1秒あたり。大きいほど腕がぶらぶらしにくい）
+  elbowDamp: 1.5,          // 肘の関節のねばり（1秒あたり）
+  gravity: 14,             // 重力（m/秒²）
+  airDrag: 0.5,            // 空気のねばり（1秒あたり。大きいほど腕がすぐ止まる）
+  floorFriction: 5,        // 床でのすべりにくさ（1秒あたり）
+  bounce: 0.3,             // 的・床ではね返る強さ（0〜1）
+  solverIters: 14,         // 骨の長さ・肘の向きを保つ計算の回数
+  maxSpeed: 36,            // こぶし・腕の速さの上限（m/秒）
+  // --- 肩（指で動かす所）。的の面が x=0、床が y=0 ---
+  zoneMinX: -2.3, zoneMaxX: -1.0,     // 肩が動ける左右の範囲（m）
+  zoneMinY: 1.05,  zoneMaxY: 2.45,    // 肩が動ける上下の範囲（m）
+  homeX: -1.7, homeY: 1.75,           // 最初の肩の位置
+  shoulderMaxSpeed: 12,    // 肩が動く速さの上限（m/秒）
+  dragZoneFrac: 0.5,       // 指を画面幅のこの割合だけ動かすと、肩が左右の端から端まで動く
+  // --- マシーン ---
+  padCenterY: 1.7,         // 的の真ん中の高さ（m）
+  padHalfH: 0.45,          // 的の大きさ（半径 m）
+  padDepth: 0.25,          // 的がマシーンから出ている長さ（m）
+  wallX: 0.25,             // マシーンの左の面の位置（m）
+  towerW: 0.75, towerH: 4.3, towerD: 1.0,   // マシーンの大きさ（m）
+  padPushMax: 0.18,        // なぐられた的が引っこむ量の上限（m）
+  padInSpeed: 6,           // 的が引っこむ速さ（m/秒）
+  padOutSpeed: 1.0,        // 的が戻る速さ（m/秒）
+  // --- パンチの点数 ---
+  punches: 3,              // 1回の遊びでなぐれる回数
+  minPunchSpeed: 3,        // これより遅い当たりはパンチと数えない（m/秒）
+  fullPowerSpeed: 28,      // 「きいた速さ」（当たった速さ × まっすぐ × まんなか）がこの値で 999kg になる（m/秒）。小さくすると999が出やすい
+  powerCurve: 1.3,         // 数字の伸び方。1より大きいほど、強いパンチほど数字が大きく伸びる（弱いパンチは低めに出る）
+  edgeFactor: 0.5,         // 的のはしっこに当たった時の倍率（真ん中は1）
+  refSpeed: 22,            // 「はやさ」ゲージが満タンになる速さ（m/秒）
+  maxPower: 999,           // パンチ力の上限（kg）
+  meterMax: 999,           // マシーンのランプが全部つくパンチ力（kg）
+  fxFullPower: 600,        // このパンチ力以上で、止め・ゆれ・音・火花がいちばん強くなる（kg）
+  punchLabels: [[0, 'lab0'], [100, 'lab1'], [220, 'lab2'], [380, 'lab3'], [600, 'lab4'], [850, 'lab5'], [999, 'lab6']],   // 強さの区切り（kg）と、ひとことの文の名前（文は I18N にある）
+  titles: [[0, 'ttl0'], [1, 'ttl1'], [100, 'ttl2'], [220, 'ttl3'], [380, 'ttl4'], [550, 'ttl5'], [800, 'ttl6'], [999, 'ttl7']],   // 称号の区切り（kg）と、称号の文の名前
+  // --- 空振り（スカ）---
+  nearMiss: 0.05,          // こぶしが的のふちからこの距離以内を通りすぎたら「スカ」（0kgで1発へる）。それより遠い空振りは数えない（m）
+  // --- 演出 ---
+  showClimbMin: 0.35, showClimbMax: 1.1,   // 数字が上がりきるまでの時間（秒。弱い〜強い）
+  rearmTime: 0.6,          // なぐった後、次の1発を数えられるようになるまでの時間（秒）
+  missRearm: 0.5,          // スカの後、次の1発を数えられるようになるまでの時間（秒）
+  endHold: 1.0,            // 最後の1発を見せ終わってから、結果画面にするまでの時間（秒）
+  hitStopMin: 0.04, hitStopMax: 0.16,      // 当たった瞬間に止まる時間（秒。弱い〜強い）
+  hitShakeMin: 0.015, hitShakeMax: 0.085,  // 止まっている間に、的とマシーンがふるえる大きさ（m。弱い〜強い）。こぶしはこの0.3倍
+  hopTime: 0.34, hopHeight: 0.22,          // とても強いパンチでマシーンが跳ねる時間（秒）と高さ（m）
+  shakeMax: 0.22,          // 画面のゆれの大きさの上限（m）
+  shakeDecay: 9,           // ゆれがおさまる速さ（1秒あたり）
+  ledCount: 16,            // マシーンのランプの数
+  // --- カメラ ---
+  camFov: 28,              // カメラの画角（度）
+  viewMinX: -3.35, viewMaxX: 1.4,    // 画面に入れる左右の範囲（m）
+  viewMinH: 6.45,          // 画面に入れる高さの下限（m）
+  floorScreenFrac: 0.27,   // 床を画面の下からこの割合の高さに置く（下は指を動かす場所）
+  camSideX: -2.2, camSideY: 1.2,     // カメラを横・上へずらす量（立体に見せる）
+};
+
+// ===== [SEC:I18N] =====
+const I18N = {
+  ja: { title: 'ぶらぶらパンチ', home: 'ホーム', restart: 'やり直す', yes: 'はい', no: 'いいえ',
+        confirmHome: 'ゲームをやめて、ホームに戻りますか？', confirmRestart: '最初からやり直しますか？',
+        howto: '画面をなぞると体が動く。<br>ぶらぶらの腕を振り回して<br>赤い的をなぐれ！（3発勝負）<br>的をかすめた空振りは「スカ」で1発へる',
+        start: 'スタート', left: 'のこり', best: 'ベスト', gSpeed: 'はやさ', gStraight: 'まっすぐ', gCenter: 'まんなか',
+        hint: '画面をなぞって体を動かそう<br>腕を振って赤い的をなぐれ！',
+        farLow: '的はもっと下 ↓', farHigh: '的はもっと上 ↑', armTap: 'うでが当たった！ こぶしで当てよう',
+        whiff: 'スカッ…（1発へった）', whiffLow: '▲ おしい！ もう少し下 ↓', whiffHigh: '▲ おしい！ もう少し上 ↑',
+        whySpeed: '▲ いきおいが足りない', whyStraight: '▲ ななめに当たった', whyCenter: '▲ 的のはしっこだった',
+        moreSpeed: '▲ もっと速ければ、さらに上！', moreStraight: '▲ まっすぐなら、さらに上！', moreCenter: '▲ 真ん中なら、さらに上！',
+        maxed: 'これ以上は出ません。おめでとう！', allGood: 'ぜんぶ決まった！',
+        resHead: 'きろく（3発のベスト）', rankTitle: '称号：{name}', nth: '{n}発目 {v}', missWord: 'スカ',
+        newBest: '自己ベスト更新！', bestIs: '自己ベスト {n}kg', nextTitle: '次の称号「{name}」まで あと{n}kg', topTitle: 'いちばん上の称号です！',
+        again: 'もう1回', share: 'Xでシェア', follow: '𝕏 作者をフォロー', ofuse: '作者を応援する（100円〜）',
+        shareText: 'ぶらぶらの腕でパンチ力{n}kg！ 称号は「{name}」\n#ぶらぶらパンチ', shareText0: 'ぶらぶらの腕で3発ぜんぶスカッた… 0kg\n#ぶらぶらパンチ',
+        shareTextMax: 'ぶらぶらの腕でパンチ力999kg、カンスト！ マシーンが吹っ飛んだ\n#ぶらぶらパンチ',
+        lab0: 'ぺちっ…', lab1: 'ぽこっ', lab2: 'ドンッ！', lab3: 'ドゴォン！', lab4: '会心の一撃！！', lab5: '神の一撃！！！', lab6: '９９９！！！！',
+        ttl0: 'エア・ボクサー', ttl1: 'そよ風', ttl2: 'ねこパンチ', ttl3: 'ふつうの人', ttl4: '腕っぷし自慢', ttl5: 'ゲーセンの主', ttl6: '伝説のぶらぶら拳', ttl7: 'カンスト神拳' },
+  en: { title: 'Floppy Arm Punch', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
+        confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?',
+        howto: 'Drag anywhere to move your body.<br>Swing your floppy arm and<br>smash the red pad! (3 punches)<br>A near miss by the pad costs a punch',
+        start: 'Start', left: 'Punches', best: 'Best', gSpeed: 'Speed', gStraight: 'Straight', gCenter: 'Center',
+        hint: 'Drag to move your body<br>Swing your arm into the red pad!',
+        farLow: 'The pad is lower ↓', farHigh: 'The pad is higher ↑', armTap: 'That was your arm! Hit with the fist',
+        whiff: 'Whiff… (1 punch lost)', whiffLow: '▲ So close! A bit lower ↓', whiffHigh: '▲ So close! A bit higher ↑',
+        whySpeed: '▲ Not enough speed', whyStraight: '▲ Hit at an angle', whyCenter: '▲ Hit the edge of the pad',
+        moreSpeed: '▲ Faster = even higher!', moreStraight: '▲ Straighter = even higher!', moreCenter: '▲ Dead center = even higher!',
+        maxed: 'That\'s the max. Congrats!', allGood: 'Everything landed!',
+        resHead: 'Score (best of 3)', rankTitle: 'Rank: {name}', nth: '#{n} {v}', missWord: 'Whiff',
+        newBest: 'New personal best!', bestIs: 'Personal best {n}kg', nextTitle: '{n}kg to the next rank "{name}"', topTitle: 'This is the top rank!',
+        again: 'Play again', share: 'Share on X', follow: '𝕏 Follow the dev', ofuse: 'Support the dev (from ¥100)',
+        shareText: 'Punched {n}kg with a floppy arm! Rank: "{name}"\n#FloppyArmPunch', shareText0: 'Whiffed all 3 punches with a floppy arm... 0kg\n#FloppyArmPunch',
+        shareTextMax: 'Maxed out at 999kg with a floppy arm! The machine flew away\n#FloppyArmPunch',
+        lab0: 'Pat…', lab1: 'Bonk', lab2: 'Wham!', lab3: 'KABOOM!', lab4: 'Critical hit!!', lab5: 'Godlike punch!!!', lab6: '999!!!!',
+        ttl0: 'Air Boxer', ttl1: 'Gentle Breeze', ttl2: 'Cat Punch', ttl3: 'Average Joe', ttl4: 'Tough Guy', ttl5: 'Arcade Boss', ttl6: 'Floppy Fist Legend', ttl7: 'Maxed-Out God Fist' },
+  ko: { title: '덜렁덜렁 펀치', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
+        confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?',
+        howto: '화면을 문지르면 몸이 움직여요.<br>덜렁거리는 팔을 휘둘러서<br>빨간 표적을 때려요! (3번 승부)<br>표적을 스치는 헛스윙은 1번 줄어요',
+        start: '시작', left: '남은 횟수', best: '최고', gSpeed: '속도', gStraight: '똑바로', gCenter: '한가운데',
+        hint: '화면을 문질러 몸을 움직여요<br>팔을 휘둘러 빨간 표적을 때려요!',
+        farLow: '표적은 더 아래예요 ↓', farHigh: '표적은 더 위예요 ↑', armTap: '팔이 맞았어요! 주먹으로 때려요',
+        whiff: '헛스윙… (1번 줄었어요)', whiffLow: '▲ 아깝다! 조금만 더 아래 ↓', whiffHigh: '▲ 아깝다! 조금만 더 위 ↑',
+        whySpeed: '▲ 기세가 부족해요', whyStraight: '▲ 비스듬히 맞았어요', whyCenter: '▲ 표적 가장자리에 맞았어요',
+        moreSpeed: '▲ 더 빠르면 더 높아져요!', moreStraight: '▲ 똑바로 맞으면 더 높아져요!', moreCenter: '▲ 한가운데면 더 높아져요!',
+        maxed: '이보다 높게는 안 나와요. 축하해요!', allGood: '전부 완벽했어요!',
+        resHead: '기록 (3번 중 최고)', rankTitle: '칭호: {name}', nth: '{n}번째 {v}', missWord: '헛스윙',
+        newBest: '최고 기록 갱신!', bestIs: '최고 기록 {n}kg', nextTitle: '다음 칭호 "{name}"까지 {n}kg', topTitle: '가장 높은 칭호예요!',
+        again: '한 번 더', share: 'X에 공유', follow: '𝕏 제작자 팔로우', ofuse: '제작자 응원하기 (100엔부터)',
+        shareText: '덜렁거리는 팔로 펀치력 {n}kg! 칭호는 "{name}"\n#덜렁덜렁펀치', shareText0: '덜렁거리는 팔로 3번 다 헛스윙… 0kg\n#덜렁덜렁펀치',
+        shareTextMax: '덜렁거리는 팔로 펀치력 999kg, 만점! 기계가 날아갔어요\n#덜렁덜렁펀치',
+        lab0: '톡…', lab1: '퍽', lab2: '쾅!', lab3: '콰광!', lab4: '회심의 일격!!', lab5: '신의 일격!!!', lab6: '999!!!!',
+        ttl0: '에어 복서', ttl1: '산들바람', ttl2: '냥냥펀치', ttl3: '평범한 사람', ttl4: '힘자랑꾼', ttl5: '오락실의 주인', ttl6: '전설의 덜렁 주먹', ttl7: '만점 신권' },
+  zh: { title: '甩臂一拳', home: '主页', restart: '重新开始', yes: '是', no: '否',
+        confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？',
+        howto: '在屏幕上滑动，身体就会动。<br>甩起软绵绵的手臂，<br>打中红色的靶子！（共3拳）<br>擦着靶边挥空，也算掉1拳',
+        start: '开始', left: '剩余', best: '最高', gSpeed: '速度', gStraight: '打得正', gCenter: '正中心',
+        hint: '滑动屏幕来移动身体<br>甩起手臂，打中红色的靶子！',
+        farLow: '靶子在更下面 ↓', farHigh: '靶子在更上面 ↑', armTap: '打到的是手臂！要用拳头打',
+        whiff: '挥空…（少了1拳）', whiffLow: '▲ 可惜！再低一点 ↓', whiffHigh: '▲ 可惜！再高一点 ↑',
+        whySpeed: '▲ 力道不够', whyStraight: '▲ 打歪了', whyCenter: '▲ 打在靶子边上了',
+        moreSpeed: '▲ 再快一点，还能更高！', moreStraight: '▲ 打得更正，还能更高！', moreCenter: '▲ 打中正中心，还能更高！',
+        maxed: '已经是最高了。恭喜！', allGood: '全都打到位了！',
+        resHead: '成绩（3拳中的最高）', rankTitle: '称号：{name}', nth: '第{n}拳 {v}', missWord: '挥空',
+        newBest: '刷新个人最高纪录！', bestIs: '个人最高 {n}kg', nextTitle: '离下一个称号「{name}」还差{n}kg', topTitle: '已经是最高称号了！',
+        again: '再来一次', share: '分享到 X', follow: '𝕏 关注作者', ofuse: '支持作者（100日元起）',
+        shareText: '用软绵绵的手臂打出了{n}kg！称号是「{name}」\n#甩臂一拳', shareText0: '软绵绵的手臂，3拳全挥空了…0kg\n#甩臂一拳',
+        shareTextMax: '用软绵绵的手臂打出999kg，满分！机器都飞走了\n#甩臂一拳',
+        lab0: '啪嗒…', lab1: '砰', lab2: '咚！', lab3: '轰隆！', lab4: '会心一击！！', lab5: '神之一击！！！', lab6: '999！！！！',
+        ttl0: '空气拳手', ttl1: '微风', ttl2: '猫猫拳', ttl3: '普通人', ttl4: '大力士', ttl5: '游戏厅霸主', ttl6: '传说中的甩臂拳', ttl7: '满分神拳' },
+};
+
+// ===== [SEC:NKW-UI-JS] =====
+// GAME_STATE と PAUSED は [SEC:STATE] にある（ここでは作らない）
+let LANG = 'ja';
+const HTML_LANG = { ja: 'ja', en: 'en', ko: 'ko', zh: 'zh-CN' };
+
+function t(key, vars) {
+  let s = I18N[LANG]?.[key] ?? I18N[CONFIG.FALLBACK_LANG]?.[key] ?? I18N.ja[key] ?? key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+  return s;
+}
+function nkwNormLang(s) {
+  s = String(s || '').toLowerCase();
+  return s.startsWith('zh') ? 'zh' : s.slice(0, 2);
+}
+function nkwDetectLang() {
+  const ok = (l) => (CONFIG.LANGS.includes(l) ? l : null);
+  try { const q = ok(nkwNormLang(new URLSearchParams(location.search).get('lang'))); if (q) return q; } catch (e) {}
+  try { const s = ok(localStorage.getItem('nkw_lang')); if (s) return s; } catch (e) {}
+  try { const b = ok(nkwNormLang(window.bridge?.platform?.language)); if (b) return b; } catch (e) {}
+  for (const l of (navigator.languages || [navigator.language])) { const n = ok(nkwNormLang(l)); if (n) return n; }
+  return CONFIG.FALLBACK_LANG;
+}
+function setLang(l, save) {
+  if (!CONFIG.LANGS.includes(l)) l = CONFIG.FALLBACK_LANG;
+  LANG = l;
+  if (save) { try { localStorage.setItem('nkw_lang', l); } catch (e) {} }
+  document.documentElement.lang = HTML_LANG[l];
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  document.getElementById('nkw-home').setAttribute('aria-label', t('home'));
+  document.getElementById('nkw-restart').setAttribute('aria-label', t('restart'));
+  document.getElementById('nkw-lang').value = l;
+  if (typeof onLangChange === 'function') onLangChange();   // 言語で変わる文字を出し直す
+}
+function nkwIsPortal() {
+  if (CONFIG.PORTAL) return true;
+  try { return window.top !== window.self; } catch (e) { return true; }   // iframe内(配信サイト・itch.io)
+}
+function nkwConfirm(msg, onYes) {
+  const box = document.getElementById('nkw-confirm');
+  const wasPaused = PAUSED;
+  PAUSED = true;
+  document.getElementById('nkw-msg').textContent = msg;
+  box.hidden = false;
+  const close = (yes) => {
+    box.hidden = true;
+    document.getElementById('nkw-yes').onclick = null;
+    document.getElementById('nkw-no').onclick = null;
+    PAUSED = wasPaused;
+    if (yes) onYes();
+  };
+  document.getElementById('nkw-yes').onclick = () => close(true);
+  document.getElementById('nkw-no').onclick = () => close(false);
+}
+function nkwGoHome() {
+  const go = () => { location.href = CONFIG.HOME_URL; };
+  GAME_STATE === 'play' ? nkwConfirm(t('confirmHome'), go) : go();
+}
+function nkwRestart() {
+  GAME_STATE === 'play' ? nkwConfirm(t('confirmRestart'), restartGame) : restartGame();
+}
+function nkwUpdateUI() {   // GAME_STATE を変えたら必ず呼ぶ
+  document.getElementById('nkw-home').hidden = nkwIsPortal();
+  document.getElementById('nkw-restart').hidden = (GAME_STATE === 'title');
+}
+function nkwInitUI() {
+  // ボタンを押した時にゲーム側のタップ・クリックが反応しないようにする
+  ['nkw-left', 'nkw-right', 'nkw-confirm'].forEach((id) => {
+    const el = document.getElementById(id);
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'wheel'].forEach((ev) =>
+      el.addEventListener(ev, (e) => e.stopPropagation()));
+    el.addEventListener('keydown', (e) => e.stopPropagation());
+  });
+  document.getElementById('nkw-home').addEventListener('click', nkwGoHome);
+  document.getElementById('nkw-restart').addEventListener('click', nkwRestart);
+  const sel = document.getElementById('nkw-lang');
+  sel.addEventListener('change', () => { setLang(sel.value, true); sel.blur(); });
+  setLang(nkwDetectLang(), false);
+  nkwUpdateUI();
+}
+
+// ===== [SEC:UTIL] =====
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const clamp01 = (v) => clamp(v, 0, 1);
+const lerp = (a, b, k) => a + (b - a) * k;
+const easeOut = (k) => 1 - (1 - k) * (1 - k) * (1 - k);
+const $ = (id) => document.getElementById(id);
+let rngState = 1;
+function rand() { // seed 付きの乱数（0〜1）
+  rngState = (rngState + 0x6D2B79F5) | 0;
+  let r = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
+  r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+  return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+}
+function pick(list, value) { let out = list[0]; for (const e of list) if (value >= e[0]) out = e; return out; }
+
+// ===== [SEC:SOUND] =====
+const SFX = (() => {
+  let ac = null, master = null, noiseBuf = null, wGain = null, wFilter = null;
+  const safe = (fn) => (...a) => { try { return fn(...a); } catch (e) { /* 音が出なくても遊べるようにする */ } };
+  function unlock() {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      ac = new AC(); master = ac.createGain(); master.gain.value = 0.6; master.connect(ac.destination);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;   // 腕を振る音（ずっと鳴らして音量だけ変える）
+      wFilter = ac.createBiquadFilter(); wFilter.type = 'bandpass'; wFilter.frequency.value = 400; wFilter.Q.value = 0.9;
+      wGain = ac.createGain(); wGain.gain.value = 0; src.connect(wFilter); wFilter.connect(wGain); wGain.connect(master); src.start();
+    }
+    if (ac.state === 'suspended') ac.resume();
+  }
+  function tone(type, f0, f1, dur, vol, delay = 0) {
+    if (!ac) return; const t0 = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function burst(dur, vol, freq, q, delay = 0) {
+    if (!ac) return; const t0 = ac.currentTime + delay, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(Math.max(0.0002, vol), t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t0, Math.random() * 0.5); s.stop(t0 + dur + 0.05);
+  }
+  return {
+    unlock: safe(unlock),
+    touch: safe(() => tone('sine', 520, 380, 0.07, 0.12)),
+    whoosh: safe((speed) => { if (!ac) return; const k = clamp01((speed - 4) / 22);
+      wGain.gain.setTargetAtTime(k * k * 0.5, ac.currentTime, 0.04); wFilter.frequency.setTargetAtTime(300 + speed * 70, ac.currentTime, 0.04); }),
+    punch: safe((p) => { burst(0.014, 0.45 + 0.45 * p, 3400, 0.7); tone('square', 880, 180, 0.03, 0.12 + 0.2 * p);   // 出だしの「パシッ」を強く
+      tone('sine', 170, 36, 0.25 + 0.4 * p, 0.5 + 0.5 * p); burst(0.07 + 0.12 * p, 0.25 + 0.6 * p, 800 + 1600 * p, 0.8);
+      if (p > 0.45) { tone('triangle', 95, 28, 0.55, 0.6, 0.02); burst(0.35, 0.35, 260, 0.5, 0.01); } }),
+    cheer: safe((big) => { burst(big ? 1.5 : 0.9, 0.2, 1100, 0.5, 0.12); burst(big ? 1.3 : 0.8, 0.12, 2400, 0.8, 0.2); tone('sine', 1700, 2500, 0.22, 0.05, 0.3); if (big) tone('sine', 2000, 2900, 0.25, 0.05, 0.62); }),   // 歓声
+    whiff: safe(() => { burst(0.2, 0.32, 760, 0.9); tone('sine', 560, 170, 0.5, 0.13, 0.08); tone('triangle', 196, 123, 0.32, 0.1, 0.55); }),   // スカッ
+    launch: safe(() => { tone('sine', 260, 2600, 0.9, 0.13, 0.16); tone('triangle', 1568, 1568, 0.12, 0.14, 1.12); tone('triangle', 2093, 2093, 0.3, 0.14, 1.24); }),   // 吹っ飛ぶ
+    armTap: safe(() => burst(0.05, 0.18, 1300, 1.2)),
+    snap: safe(() => burst(0.03, 0.14, 2400, 2.5)),
+    floorTap: safe((v) => burst(0.06, Math.min(0.25, v * 0.02), 480, 0.7)),
+    led: safe((i) => tone('square', 392 * Math.pow(2, i / 12), 392 * Math.pow(2, i / 12), 0.05, 0.05)),
+    verdict: safe((rank) => { if (rank === 0) tone('sawtooth', 220, 105, 0.4, 0.1);
+      else for (let i = 0; i <= rank; i++) tone('square', 523 * Math.pow(2, [0, 4, 7, 12, 16, 19, 24][i] / 12), 523 * Math.pow(2, [0, 4, 7, 12, 16, 19, 24][i] / 12), 0.14, 0.08, i * 0.07); }),
+    ready: safe(() => tone('sine', 880, 880, 0.08, 0.1)),
+    result: safe((rank) => { for (let i = 0; i < 3 + Math.min(rank, 3); i++) tone('triangle', 392 * Math.pow(2, [0, 4, 7, 12, 16, 19][i] / 12), 392 * Math.pow(2, [0, 4, 7, 12, 16, 19][i] / 12), 0.22, 0.12, i * 0.09); }),
+    quiet: safe(() => { if (ac) wGain.gain.setTargetAtTime(0, ac.currentTime, 0.03); }),
+  };
+})();
+
+// ===== [SEC:SCENE] =====
+const canvas = $('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b1035);
+const camera = new THREE.PerspectiveCamera(CONFIG.camFov, 1, 0.5, 80);
+const camBase = new THREE.Vector3(), camLook = new THREE.Vector3();
+const ARM_Z = 0.42;                       // 腕・こぶし・的がある奥行きの位置（体の手前側）
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...o });
+function add(mesh, cast = true, receive = false) { mesh.castShadow = cast; mesh.receiveShadow = receive; scene.add(mesh); return mesh; }
+
+scene.add(new THREE.HemisphereLight(0xd6dcff, 0x3b2a55, 1.25));
+const sun = new THREE.DirectionalLight(0xfff0dc, 2.1); sun.position.set(-3.5, 7.5, 6.5); sun.target.position.set(-0.8, 1.2, 0);
+sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006;
+Object.assign(sun.shadow.camera, { left: -5, right: 4, top: 6, bottom: -2, near: 1, far: 22 }); scene.add(sun, sun.target);
+
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex; }
+
+// 床・奥の壁
+const floorMesh = add(new THREE.Mesh(new THREE.PlaneGeometry(60, 90), std(0x4a3878)), false, true); floorMesh.rotation.x = -Math.PI / 2;
+const matMesh = add(new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.5), std(0x2f9c8c)), false, true);
+matMesh.rotation.x = -Math.PI / 2; matMesh.position.set(-1.7, 0.004, 0.15);
+const wallTex = canvasTex(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#120a2a'); gr.addColorStop(0.6, '#2b1a55'); gr.addColorStop(1, '#3a2468'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const backWall = new THREE.Mesh(new THREE.PlaneGeometry(40, 18), new THREE.MeshBasicMaterial({ map: wallTex })); backWall.position.set(0, 9, -1.6); scene.add(backWall);
+// マシーン
+const towerMesh = add(new THREE.Mesh(new THREE.BoxGeometry(CONFIG.towerW, CONFIG.towerH, CONFIG.towerD), std(0x2c3c86)), true, true);
+towerMesh.position.set(CONFIG.wallX + CONFIG.towerW / 2, CONFIG.towerH / 2, ARM_Z);
+const PAD_LEN = CONFIG.padDepth + 0.3;    // 奥に引っこむ分だけ長く作る
+const padMesh = add(new THREE.Mesh(new THREE.CylinderGeometry(CONFIG.padHalfH, CONFIG.padHalfH, PAD_LEN, 28), std(0xe5393b, { roughness: 0.55 })));
+padMesh.rotation.z = Math.PI / 2; padMesh.position.set(CONFIG.wallX - CONFIG.padDepth + PAD_LEN / 2, CONFIG.padCenterY, ARM_Z);
+const padFace = new THREE.Mesh(new THREE.CircleGeometry(CONFIG.padHalfH * 0.98, 28), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (g) => {
+  g.fillStyle = '#e5393b'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#fff'; g.lineWidth = 9; g.beginPath(); g.arc(64, 64, 44, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 14, 0, 7); g.fill(); }) }));
+padFace.rotation.y = -Math.PI / 2; scene.add(padFace);
+const TOWER_FRONT = ARM_Z + CONFIG.towerD / 2, TOWER_CX = CONFIG.wallX + CONFIG.towerW / 2;
+const lampMat = new THREE.MeshBasicMaterial({ color: 0x3dff7a });
+const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), lampMat); lamp.position.set(TOWER_CX, 2.36, TOWER_FRONT + 0.02); scene.add(lamp);
+const leds = [];
+for (let i = 0; i < CONFIG.ledCount; i++) {
+  const col = new THREE.Color().setHSL(lerp(0.36, 0.0, i / (CONFIG.ledCount - 1)), 0.95, 0.55);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.062, 0.03), new THREE.MeshBasicMaterial({ color: 0x1a2148 }));
+  m.position.set(TOWER_CX, 2.54 + i * 0.084, TOWER_FRONT + 0.012); m.userData.on = col; scene.add(m); leds.push(m);
+}
+const dispCanvas = document.createElement('canvas'); dispCanvas.width = 256; dispCanvas.height = 96;
+const dispTex = new THREE.CanvasTexture(dispCanvas); dispTex.colorSpace = THREE.SRGBColorSpace;
+const dispMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.25), new THREE.MeshBasicMaterial({ map: dispTex })); dispMesh.position.set(TOWER_CX, 4.05, TOWER_FRONT + 0.012); scene.add(dispMesh);
+const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.3), new THREE.MeshBasicMaterial({ map: canvasTex(256, 116, (g) => {
+  g.fillStyle = '#ffe14d'; g.fillRect(0, 0, 256, 116); g.fillStyle = '#2a1850'; g.font = '900 64px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PUNCH', 128, 62); }) }));
+signMesh.position.set(TOWER_CX, 0.75, TOWER_FRONT + 0.012); scene.add(signMesh);
+const machine = new THREE.Group(); scene.add(machine);      // マシーン一式（なぐられた時に、見た目だけふるわせる・跳ねさせる・吹っ飛ばす）
+machine.add(towerMesh, padMesh, padFace, lamp, dispMesh, signMesh, ...leds);
+let dispShown = -1;
+function drawDisplay(value) { const g = dispCanvas.getContext('2d'); g.fillStyle = '#160a02'; g.fillRect(0, 0, 256, 96);
+  g.fillStyle = '#ffb21f'; g.font = '900 78px monospace'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(String(value), 236, 52); dispTex.needsUpdate = true; }
+
+// 人（単純な立体）
+const SKIN = 0xf3c9a2;
+const torso = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.4, 6, 16), std(0xf5f5f0)));
+const hipsM = add(new THREE.Mesh(new THREE.SphereGeometry(0.225, 18, 14), std(0x2f6fd9))); hipsM.scale.y = 0.8;
+const head = new THREE.Group(); scene.add(head); const eyes = [];
+{ const skull = new THREE.Mesh(new THREE.SphereGeometry(0.21, 22, 16), std(SKIN)); skull.castShadow = true; head.add(skull);
+  for (const z of [0.09, -0.09]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), new THREE.MeshBasicMaterial({ color: 0x20140f })); eye.position.set(0.185, 0.03, z); head.add(eye); eyes.push(eye); }
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.032, 8, 24), std(0xe5393b)); band.rotation.x = Math.PI / 2; band.position.y = 0.085; head.add(band); }
+const shoulderBall = add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), std(SKIN)));
+const farArm = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.42, 4, 10), std(SKIN)));
+const limbGeo = new THREE.CylinderGeometry(1, 1, 1, 12);
+const legs = [0.11, -0.11].map((z, i) => ({ z, footX: CONFIG.homeX - 0.05 + (i ? -0.15 : 0.15),
+  thigh: add(new THREE.Mesh(limbGeo, std(0x2f6fd9))), shin: add(new THREE.Mesh(limbGeo, std(SKIN))),
+  knee: add(new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), std(SKIN))), foot: add(new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.1, 0.14), std(0xd9342f))) }));
+for (const L of legs) L.foot.position.set(L.footX + 0.04, 0.05, L.z);
+const FOOT_CX = CONFIG.homeX - 0.05, LEG_L = 0.48, ANKLE_Y = 0.1, KNEE_MIN_Y = 0.1;
+
+// 腕（二の腕＋前腕。肘でつながる）とこぶし
+const N = 2;                                // 腕の点：0＝肩、1＝肘、2＝こぶし
+const BONE = [CONFIG.upperLen, CONFIG.foreLen];
+const upperMesh = add(new THREE.Mesh(new THREE.CapsuleGeometry(CONFIG.upperRadius, CONFIG.upperLen, 4, 12), std(SKIN)));
+const foreMesh = add(new THREE.Mesh(new THREE.CapsuleGeometry(CONFIG.armRadius, CONFIG.foreLen, 4, 12), std(SKIN)));
+const elbowMesh = add(new THREE.Mesh(new THREE.SphereGeometry(CONFIG.upperRadius, 14, 10), std(SKIN)));
+const boneMeshes = [upperMesh, foreMesh];
+const fistMesh = add(new THREE.Mesh(new THREE.SphereGeometry(CONFIG.fistRadius, 24, 18), std(0xe5393b, { roughness: 0.45 })));
+const armGroup = new THREE.Group(); scene.add(armGroup); armGroup.add(upperMesh, foreMesh, elbowMesh, fistMesh);   // 腕一式（止めの間に、見た目だけ小さくふるわせる）
+// 風切り（こぶしが通った跡の帯）
+const TRAIL_N = 14, trailPos = new Float32Array(TRAIL_N * 6), trailCol = new Float32Array(TRAIL_N * 8);
+const trailGeo = new THREE.BufferGeometry(); trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3)); trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 4));
+{ const idx = []; for (let i = 0; i < TRAIL_N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } trailGeo.setIndex(idx); }
+const trailMesh = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide })); trailMesh.frustumCulled = false; scene.add(trailMesh);
+// 当たりマーク（星形＋暗いふち＋衝撃の輪）。明るい所でも暗い所でも見えるように、暗い色を下に敷く
+function starGeo(outer, inner, n) { const sh = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const r = i % 2 ? inner : outer, a = i / (n * 2) * Math.PI * 2 + Math.PI / 2; if (i) sh.lineTo(Math.cos(a) * r, Math.sin(a) * r); else sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); } sh.closePath(); return new THREE.ShapeGeometry(sh); }
+const flatMat = (color) => new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+const markGroup = new THREE.Group(); markGroup.visible = false; scene.add(markGroup);
+const markRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 40), flatMat(0xffffff)), markDark = new THREE.Mesh(starGeo(1.2, 0.62, 8), flatMat(0x1a1030));
+const markStar = new THREE.Mesh(starGeo(1, 0.5, 8), flatMat(0xffe14d)), markCore = new THREE.Mesh(starGeo(0.56, 0.27, 8), flatMat(0xffffff));
+[markRing, markDark, markStar, markCore].forEach((m, i) => { m.renderOrder = 10 + i; markGroup.add(m); });
+// けむり（とても強いパンチの後、マシーンの上から出る）
+const smokes = []; for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0x8d86a6, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); smokes.push({ mesh: m, x: 0, y: 0, z: 0, life: 0 }); }
+const sparks = []; for (let i = 0; i < 26; i++) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.06), new THREE.MeshBasicMaterial({ color: 0xffe14d })); s.visible = false; scene.add(s); sparks.push({ mesh: s, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0 }); }
+
+function fitCamera() {
+  const r = canvas.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  const visH = Math.max(CONFIG.viewMinH, (CONFIG.viewMaxX - CONFIG.viewMinX) / camera.aspect);
+  const dist = visH / (2 * Math.tan(THREE.MathUtils.degToRad(CONFIG.camFov) / 2));
+  const cx = (CONFIG.viewMinX + CONFIG.viewMaxX) / 2, cy = visH * (0.5 - CONFIG.floorScreenFrac);
+  camLook.set(cx, cy, ARM_Z * 0.5); camBase.set(cx + CONFIG.camSideX, cy + CONFIG.camSideY, ARM_Z * 0.5 + dist);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', fitCamera); fitCamera();
+
+// ===== [SEC:STATE] =====
+let GAME_STATE = 'title';   // 'title' | 'play' | 'result'。画面の状態はこの1つだけ
+let PAUSED = false;         // 一時停止はこの1つだけ
+let elapsed = 0, score = 0, inputs = 0, idleClock = 0;
+let punchesLeft = CONFIG.punches, punches = [];
+let bestRecord = 0; try { bestRecord = Math.max(0, Number(localStorage.getItem('burabura_best')) || 0); } catch (e) {}
+let hintDone = false, newBest = false, resultCalls = 0;   // resultCalls：結果画面にする処理が呼ばれた回数（1回だけのはず）
+// 肩（sx,sy）と、指が決める目標（tx,ty）
+let sx = CONFIG.homeX, sy = CONFIG.homeY, tx = sx, ty = sy;
+let dragging = false, activePointer = null, lastPX = 0, lastPY = 0, bodyPulse = 0;
+// 腕の点（0＝肩、1＝肘、2＝こぶし）
+const px = new Float64Array(N + 1), py = new Float64Array(N + 1), vx = new Float64Array(N + 1), vy = new Float64Array(N + 1);
+const qx = new Float64Array(N + 1), qy = new Float64Array(N + 1), cnx = new Float64Array(N + 1), cny = new Float64Array(N + 1);
+const cHit = new Uint8Array(N + 1), rad = new Float64Array(N + 1), wInv = new Float64Array(N + 1);
+wInv[0] = 0; wInv[1] = 1 / CONFIG.elbowMass; wInv[2] = 1 / CONFIG.fistMass;
+rad[1] = elbowMesh.geometry.parameters.radius; rad[2] = fistMesh.geometry.parameters.radius;      // 当たり判定の大きさは見た目から取る
+const BONE_R = [upperMesh.geometry.parameters.radius, foreMesh.geometry.parameters.radius];      // 骨の太さ（半径）
+const BONE_STEPS = 8;                                                                             // 骨の途中を何か所で調べるか
+// 肘がいちばん曲がった時の、肩〜こぶしの距離（これより近づかない）
+const ELBOW_MIN_DIST = Math.sqrt(BONE[0] * BONE[0] + BONE[1] * BONE[1] + 2 * BONE[0] * BONE[1] * Math.cos(CONFIG.elbowMaxBend * Math.PI / 180));
+let elbowLocked = false, snapCool = 0;
+// 当たり判定の形（見た目から測る）
+const boxTmp = new THREE.Box3();
+const FLOOR_Y = boxTmp.setFromObject(floorMesh).max.y;
+const WALL_X = boxTmp.setFromObject(towerMesh).min.x;
+boxTmp.setFromObject(padMesh);
+const PAD_REST_X = boxTmp.min.x, PAD_Y0 = boxTmp.min.y, PAD_Y1 = boxTmp.max.y, PAD_CY = (PAD_Y0 + PAD_Y1) / 2, PAD_HH = (PAD_Y1 - PAD_Y0) / 2;
+const PAD_MESH_X0 = padMesh.position.x;
+// 的とパンチの流れ
+let padState = 'ready';     // 'ready'（なぐれる）| 'busy'（なぐった直後・スカの直後の短い待ち）
+let busyT = 0, endT = -1;   // busyT：次をなぐれるまでの残り時間／endT：結果画面にするまでの残り時間（-1＝まだ数えていない）
+let padOffset = 0, padPush = 0, padGone = false;   // padGone：999でマシーンが吹っ飛んだ後（的も壁もない）
+let rollOn = false, rollT = 0, rollClimb = 1, rollPower = 0, rollDone = false, shownValue = 0, ledLit = 0, ledDrawn = -1;   // 数字が上がっていく表示
+let punchCand = null, armTapCand = false, whiffCand = null, fistBeyond = false, noticeT = 0, warnCool = 0, floorCool = 0;
+// 演出（見た目だけ。当たり判定は動かさない）
+let hitStopT = 0, hitStopLen = 1, fxClock = 0, vibFlip = 1, shake = 0, shakeKind = 0, camKick = 0, flash = 0, screenFlash = 0, screenFlashLen = 1, screenFlashDark = false;
+let markT = 0, markLen = 1, markX = 0, markY = 0, markSize = 0.4, mShake = 0, mHopT = -1, mSmokeT = 0, mSmokeNext = 0, mLaunchT = -1, faceT = 0, sadT = 0;
+const trailX = new Float64Array(TRAIL_N), trailY = new Float64Array(TRAIL_N); let trailTick = 0;
+
+// ===== [SEC:INPUT] =====
+// 本物のタッチも、テストの操作も、この3つの関数を通る
+function inputDown() { if (GAME_STATE !== 'play' || PAUSED) return false; dragging = true; inputs++; bodyPulse = 1; SFX.touch(); return true; }
+function inputDrag(dxm, dym) { if (!dragging || GAME_STATE !== 'play') return;
+  tx = clamp(tx + dxm, CONFIG.zoneMinX, CONFIG.zoneMaxX); ty = clamp(ty + dym, CONFIG.zoneMinY, CONFIG.zoneMaxY); }
+function inputUp() { dragging = false; }
+function metersPerPx() { const r = canvas.getBoundingClientRect(); return (CONFIG.zoneMaxX - CONFIG.zoneMinX) / (Math.max(1, r.width) * CONFIG.dragZoneFrac); }
+canvas.addEventListener('pointerdown', (e) => {
+  SFX.unlock(); if (activePointer !== null) return; if (!inputDown()) return;
+  activePointer = e.pointerId; lastPX = e.clientX; lastPY = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault();
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== activePointer) return; const m = metersPerPx();
+  inputDrag((e.clientX - lastPX) * m, -(e.clientY - lastPY) * m); lastPX = e.clientX; lastPY = e.clientY;
+});
+const endPointer = (e) => { if (e.pointerId !== activePointer) return; activePointer = null; inputUp(); };
+canvas.addEventListener('pointerup', endPointer); canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });     // スマホで画面ごと動かないようにする（ボタンの上では何もしない）
+$('start').addEventListener('click', () => { SFX.unlock(); restartGame(); });
+$('retry').addEventListener('click', () => { SFX.unlock(); restartGame(); });
+
+// ===== [SEC:PHYS] =====
+// 腕は「肩(0) → 肘(1) → こぶし(2)」の3点を、骨2本でつないだもの。関節に力は入らず、体の動きで振れるだけ。
+// 肘は前にだけ曲がる（まっすぐ〜CONFIG.elbowMaxBend 度）。
+function padFaceX() { return PAD_REST_X + padOffset; }
+let RX = 0, RY = 0, RNX = 0, RNY = 0, RHIT = 0;
+function resolvePoint(x, y, r) { // 点(x,y)・半径r の重なりを、いちばん浅い向きへ押し戻した位置を RX,RY に入れる（RHIT：1=床 2=マシーン 4=的）
+  RHIT = 0; RNX = 0; RNY = 0;
+  if (y < FLOOR_Y + r) { y = FLOOR_Y + r; RNX = 0; RNY = 1; RHIT |= 1; }
+  if (padGone) { RX = x; RY = y; return; }      // マシーンが吹っ飛んだ後は、床だけ
+  if (x > WALL_X - r) { x = WALL_X - r; RNX = -1; RNY = 0; RHIT |= 2; }
+  const fx = padFaceX(), bx = Math.max(x, fx), by = clamp(y, PAD_Y0, PAD_Y1), dx = x - bx, dy = y - by, d2 = dx * dx + dy * dy;   // 的（奥はマシーンにつながる箱）
+  if (d2 < r * r) {
+    if (d2 > 1e-12) { const d = Math.sqrt(d2); RNX = dx / d; RNY = dy / d; x += RNX * (r - d); y += RNY * (r - d); }
+    else { // 中心が箱の中：左・上・下のうち、いちばん近い面から出す
+      const dl = x - fx, du = PAD_Y1 - y, db = y - PAD_Y0;
+      if (dl <= du && dl <= db) { RNX = -1; RNY = 0; x = fx - r; } else if (du <= db) { RNX = 0; RNY = 1; y = PAD_Y1 + r; } else { RNX = 0; RNY = -1; y = PAD_Y0 - r; }
+    }
+    RHIT |= 4;
+  }
+  RX = x; RY = y;
+}
+function collideNode(i) { // 肘・こぶしの重なりを押し戻す
+  resolvePoint(px[i], py[i], rad[i]); if (!RHIT) return;
+  px[i] = RX; py[i] = RY; cnx[i] = RNX; cny[i] = RNY; cHit[i] |= RHIT;
+  if ((RHIT & 4) && RNX < -0.7 && vx[i] >= CONFIG.minPunchSpeed) { // 的の面に、右向きの勢いで当たった
+    if (i === N) { if (!punchCand) punchCand = { speed: Math.hypot(vx[i], vy[i]), vn: vx[i], y: py[i] }; } else armTapCand = true;
+  }
+}
+function collideBone(b) { // 骨（b=0 二の腕、1 前腕）の途中の重なりを、両はしの点を動かして押し戻す
+  const r = BONE_R[b], wa0 = wInv[b], wb0 = wInv[b + 1];
+  for (let s = 1; s < BONE_STEPS; s++) {
+    const k = s / BONE_STEPS, x = lerp(px[b], px[b + 1], k), y = lerp(py[b], py[b + 1], k);
+    resolvePoint(x, y, r); if (!RHIT) continue;
+    const dx = RX - x, dy = RY - y, wa = wa0 * (1 - k), wb = wb0 * k, den = wa * (1 - k) + wb * k;
+    if (den <= 0) continue;
+    px[b] += dx * wa / den; py[b] += dy * wa / den; px[b + 1] += dx * wb / den; py[b + 1] += dy * wb / den;
+    if ((RHIT & 4) && RNX < -0.7 && lerp(vx[b], vx[b + 1], k) >= CONFIG.minPunchSpeed) armTapCand = true;
+  }
+}
+function elbowLimits(first) { // 肘の向きを守る
+  const ux = px[1] - px[0], uy = py[1] - py[0], fx = px[2] - px[1], fy = py[2] - py[1];
+  const c = ux * fy - uy * fx;                      // 0より小さい＝逆に曲がっている
+  if (c < 0) {
+    const gFx = -uy, gFy = ux, gEx = uy + fy, gEy = -ux - fx;        // こぶし・肘を動かす向き（肩は動かない）
+    const den = wInv[1] * (gEx * gEx + gEy * gEy) + wInv[2] * (gFx * gFx + gFy * gFy);
+    if (den > 1e-12) { const lam = -c / den; px[1] += lam * wInv[1] * gEx; py[1] += lam * wInv[1] * gEy; px[2] += lam * wInv[2] * gFx; py[2] += lam * wInv[2] * gFy; }
+    if (first) elbowLocked = true;
+  } else if (c < 1e-4 && Math.hypot(px[2] - px[0], py[2] - py[0]) < BONE[0] + BONE[1] - 1e-4) {
+    // まっすぐな腕が縦に押しつぶされそうな時（床に押しつけた時など）：つっかえ棒にならないよう、肘を曲がる側へ少し逃がす
+    const gx = uy + fy, gy = -ux - fx, g = Math.hypot(gx, gy);
+    if (g > 1e-9) { px[1] += gx / g * 0.002; py[1] += gy / g * 0.002; }
+  }
+  const dx = px[2] - px[0], dy = py[2] - py[0], d = Math.hypot(dx, dy);   // 曲がりすぎ：こぶしが肩に近づきすぎない
+  if (d < ELBOW_MIN_DIST) {
+    if (d > 1e-9) { const k = (ELBOW_MIN_DIST - d) / d; px[2] += dx * k; py[2] += dy * k; }
+    else { px[2] += ELBOW_MIN_DIST; }
+  }
+}
+function repairBones() { // 骨の長さが合っていない時の最後の手当て：肩とこぶしの位置から、肘を正しい位置（曲がる側）へ置き直す
+  let bad = false;
+  for (let i = 0; i < N; i++) if (Math.abs(Math.hypot(px[i + 1] - px[i], py[i + 1] - py[i]) - BONE[i]) > BONE[i] * 0.02) bad = true;
+  if (!bad) return;
+  const a = BONE[0], b = BONE[1];
+  let dx = px[2] - px[0], dy = py[2] - py[0], d = Math.hypot(dx, dy);
+  if (d < 1e-9) { dx = 1; dy = 0; d = 1; }
+  const ex = dx / d, ey = dy / d, dc = clamp(d, ELBOW_MIN_DIST, a + b);
+  const nfx = px[0] + ex * dc, nfy = py[0] + ey * dc;                         // こぶし：届く範囲の中へ
+  const along = (a * a - b * b + dc * dc) / (2 * dc), side = Math.sqrt(Math.max(0, a * a - along * along));
+  const nex = px[0] + ex * along + ey * side, ney = py[0] + ey * along - ex * side;   // 肘：曲がる側の交点
+  qx[1] += nex - px[1]; qy[1] += ney - py[1]; qx[2] += nfx - px[2]; qy[2] += nfy - py[2];   // 置き直した分は「速さ」に数えない
+  px[1] = nex; py[1] = ney; px[2] = nfx; py[2] = nfy;
+}
+function jointDamp(h, svx, svy) { // 関節のねばり（力が入っていなくても、少しだけ動きにくい）
+  const ux = px[1] - px[0], uy = py[1] - py[0], u2 = ux * ux + uy * uy, fx = px[2] - px[1], fy = py[2] - py[1], f2 = fx * fx + fy * fy;
+  if (u2 < 1e-9 || f2 < 1e-9) return 0;
+  const wu = (ux * (vy[1] - svy) - uy * (vx[1] - svx)) / u2;                      // 二の腕が肩のまわりを回る速さ
+  const dU = -wu * Math.min(1, CONFIG.shoulderDamp * h);                          // 肩：腕全体の回りをゆるめる
+  vx[1] += -uy * dU; vy[1] += ux * dU; vx[2] += -(py[2] - py[0]) * dU; vy[2] += (px[2] - px[0]) * dU;
+  const rel = (fx * (vy[2] - vy[1]) - fy * (vx[2] - vx[1])) / f2 - (wu + dU);     // 二の腕に対して前腕が回る速さ
+  const dF = -rel * Math.min(1, CONFIG.elbowDamp * h);                            // 肘：前腕の回りをゆるめる
+  vx[2] += -fy * dF; vy[2] += fx * dF;
+  return rel + dF;
+}
+function physStep(h) {
+  // 1) 肩を指の目標へ動かす（速さに上限）
+  const ox = sx, oy = sy, mx = tx - sx, my = ty - sy, md = Math.hypot(mx, my);
+  if (md > 1e-9) { const k = Math.min(md, CONFIG.shoulderMaxSpeed * h) / md; sx += mx * k; sy += my * k; }
+  // 2) 重力・空気・関節のねばり → 動かす
+  const keep = Math.max(0, 1 - CONFIG.airDrag * h);
+  for (let i = 1; i <= N; i++) { vy[i] -= CONFIG.gravity * h; vx[i] *= keep; vy[i] *= keep; }
+  const elbowSpin = jointDamp(h, (sx - ox) / h, (sy - oy) / h);
+  for (let i = 1; i <= N; i++) { qx[i] = px[i]; qy[i] = py[i]; px[i] += vx[i] * h; py[i] += vy[i] * h; cHit[i] = 0; }
+  px[0] = sx; py[0] = sy;
+  // 3) 骨の長さを保つ → 肘の向きを守る → 重なりを押し戻す
+  const wasLocked = elbowLocked; elbowLocked = false;
+  for (let it = 0; it < CONFIG.solverIters; it++) {
+    for (let i = 0; i < N; i++) {
+      const dx = px[i + 1] - px[i], dy = py[i + 1] - py[i], d = Math.hypot(dx, dy), ws = wInv[i] + wInv[i + 1];
+      if (d < 1e-9 || ws <= 0) continue;
+      const c = (d - BONE[i]) / d / ws;
+      px[i] += dx * c * wInv[i]; py[i] += dy * c * wInv[i]; px[i + 1] -= dx * c * wInv[i + 1]; py[i + 1] -= dy * c * wInv[i + 1];
+    }
+    elbowLimits(it === 0);
+    for (let b = 0; b < N; b++) collideBone(b);
+    for (let i = 1; i <= N; i++) collideNode(i);
+  }
+  repairBones();
+  if (elbowLocked && !wasLocked && elbowSpin < -8 && snapCool <= 0) { snapCool = 0.2; SFX.snap(); }   // 肘が伸びきった「カクッ」
+  // こぶしが的の面より奥へ入った瞬間（＝的に当たらず、上か下を通りすぎた）を見つける
+  const beyond = !padGone && px[N] > padFaceX() - rad[N] + 0.01;
+  if (beyond && !fistBeyond && !whiffCand && vx[N] >= CONFIG.minPunchSpeed)
+    whiffCand = { y: py[N], gap: py[N] > PAD_CY ? py[N] - PAD_Y1 - rad[N] : PAD_Y0 - rad[N] - py[N] };   // gap：的のふちとこぶしのすき間（0以下＝ふちをかすった）
+  fistBeyond = beyond;
+  // 4) 速さを作り直す（当たった向きの速さは、はね返す）
+  for (let i = 1; i <= N; i++) {
+    let nvx = (px[i] - qx[i]) / h, nvy = (py[i] - qy[i]) / h;
+    if (cHit[i]) {
+      const pre = vx[i] * cnx[i] + vy[i] * cny[i];
+      if (pre < 0) { const want = -CONFIG.bounce * pre, now = nvx * cnx[i] + nvy * cny[i]; if (now < want) { nvx += (want - now) * cnx[i]; nvy += (want - now) * cny[i]; } }
+      if (cHit[i] & 1) { nvx *= Math.max(0, 1 - CONFIG.floorFriction * h); if (i === N && vy[i] < -5 && floorCool <= 0) { floorCool = 0.25; SFX.floorTap(-vy[i]); } }
+    }
+    const sp = Math.hypot(nvx, nvy); if (sp > CONFIG.maxSpeed) { nvx *= CONFIG.maxSpeed / sp; nvy *= CONFIG.maxSpeed / sp; }
+    vx[i] = nvx; vy[i] = nvy;
+  }
+}
+function placeArm() { // 腕を肩からまっすぐ下げて置く。置いた後に重なりを直す
+  px[0] = sx; py[0] = sy;
+  for (let i = 1; i <= N; i++) { px[i] = sx; py[i] = py[i - 1] - BONE[i - 1]; }
+  for (let i = 0; i <= N; i++) { vx[i] = 0; vy[i] = 0; qx[i] = px[i]; qy[i] = py[i]; cHit[i] = 0; }
+  for (let i = 1; i <= N; i++) collideNode(i);
+  punchCand = null; armTapCand = false; whiffCand = null; fistBeyond = false; elbowLocked = false;
+}
+
+// ===== [SEC:GAME] =====
+function isLive() { return GAME_STATE === 'play' && padState === 'ready' && punchesLeft > 0; }   // いま、1発として数えられるか
+function onPunch(speed, vn, hitY) { // こぶしが的に当たった時（パンチ1発）
+  if (!isLive()) return;
+  const straight = clamp01(vn / Math.max(speed, 1e-6));
+  const center = clamp01(1 - Math.abs(hitY - PAD_CY) / (PAD_HH + rad[N]));
+  const eff = vn * lerp(CONFIG.edgeFactor, 1, center);          // きいた速さ（m/秒）
+  const power = Math.min(CONFIG.maxPower, Math.max(1, Math.round(CONFIG.maxPower * Math.pow(clamp01(eff / CONFIG.fullPowerSpeed), CONFIG.powerCurve))));
+  const p01 = clamp01(power / CONFIG.fxFullPower);              // 演出の強さ（0〜1）
+  const tier = CONFIG.punchLabels.indexOf(pick(CONFIG.punchLabels, power));   // 強さの段階（0＝ぺちっ … 6＝999）
+  punchesLeft--; punches.push({ power, fast: clamp01(speed / CONFIG.refSpeed), straight, center }); score = Math.max(score, power);
+  // 数字の表示と、次をなぐれるまでの短い待ち
+  rollOn = true; rollT = 0; rollDone = false; rollPower = power; shownValue = 0; ledLit = 0; rollClimb = lerp(CONFIG.showClimbMin, CONFIG.showClimbMax, p01);
+  padState = 'busy'; busyT = CONFIG.rearmTime; padPush = lerp(0.06, CONFIG.padPushMax, p01); endT = -1;
+  // 手応え：一瞬の止め・ふるえ・当たりマーク・画面のゆれ・光
+  hitStopLen = hitStopT = lerp(CONFIG.hitStopMin, CONFIG.hitStopMax, p01);
+  shake = lerp(0.03, CONFIG.shakeMax, p01); shakeKind = tier <= 1 ? 0 : tier <= 3 ? 1 : 2; camKick = tier >= 4 ? 1 : 0; flash = 1;
+  if (tier >= 3) { screenFlashLen = screenFlash = tier >= 4 ? 0.17 : 0.09; screenFlashDark = tier >= 4; }
+  markLen = markT = lerp(0.2, 0.34, p01); markX = padFaceX() - 0.03; markY = hitY; markSize = lerp(0.2, 0.46, p01);
+  puff(padFaceX(), hitY, Math.round(lerp(6, sparks.length, p01)), p01); faceT = 0.45; sadT = 0;
+  // マシーンの反応（強いほど大げさに）：ゆれる → 跳ねる → けむり → 999で吹っ飛ぶ
+  if (tier >= 2) mShake = lerp(0.02, 0.075, p01);
+  if (tier >= 4) mHopT = 0;
+  if (tier === 5) { mSmokeT = 1.6; mSmokeNext = 0; }
+  if (power >= CONFIG.maxPower) { mLaunchT = 0; padGone = true; punchesLeft = 0; }   // 999：マシーンが吹っ飛んで、その場で終わり
+  SFX.punch(p01); if (tier >= 4) SFX.cheer(tier >= 5); if (padGone) SFX.launch();
+  hintDone = true; uiPunchStart();
+}
+function onWhiff(hitY) { // おしい空振り（こぶしが的のふちをかすめて通りすぎた）：0kgで1発へる
+  if (!isLive()) return;
+  punchesLeft--; punches.push({ power: 0, miss: true });
+  padState = 'busy'; busyT = CONFIG.missRearm; padPush = 0; endT = -1; rollOn = false; shownValue = 0; ledLit = 0;
+  shake = 0.035; shakeKind = 0; sadT = 0.9; faceT = 0;
+  SFX.whiff(); hintDone = true; uiWhiff(hitY > PAD_CY);
+}
+function warn(text, sec = 1.1) { warnCool = 0.8; noticeT = sec; $('notice').textContent = text; $('notice').classList.add('on'); }
+function puff(x, y, count, power = 0.3) { // 当たった所から火花を飛ばす
+  for (let i = 0; i < sparks.length; i++) { const s = sparks[i]; if (i >= count) { s.life = 0; continue; }
+    const a = lerp(-1.3, 1.3, rand()), v = lerp(2, 7, rand()) * (0.5 + power);
+    s.x = x - 0.05; s.y = y; s.z = ARM_Z + lerp(-0.2, 0.2, rand()); s.vx = -Math.cos(a) * v; s.vy = Math.sin(a) * v + 1.5; s.vz = lerp(-1.5, 1.5, rand()); s.life = lerp(0.35, 0.7, rand()); }
+}
+function toResult() {
+  resultCalls++;
+  GAME_STATE = 'result'; dragging = false; activePointer = null; SFX.quiet();
+  newBest = score > bestRecord;
+  if (newBest) { bestRecord = score; try { localStorage.setItem('burabura_best', String(bestRecord)); } catch (e) {} }
+  SFX.result(CONFIG.titles.indexOf(pick(CONFIG.titles, score))); nkwUpdateUI(); uiResult();
+}
+function stepFlow(dt) { // ゲームの時間で進むもの（当たった瞬間の止めの間は止まる）
+  if (GAME_STATE === 'play') {
+    if (rollOn) { // 数字が上がっていく
+      rollT += dt;
+      const k = clamp01(rollT / rollClimb), val = Math.round(rollPower * easeOut(k));
+      if (val !== shownValue) { shownValue = val; $('pVal').textContent = val; }
+      const lit = Math.floor(clamp01(val / CONFIG.meterMax) * CONFIG.ledCount + 1e-6);
+      if (lit > ledLit) { ledLit = lit; SFX.led(lit); }
+      if (!rollDone && k >= 1) { rollDone = true; infoKind = 'punch'; SFX.verdict(CONFIG.punchLabels.indexOf(pick(CONFIG.punchLabels, rollPower))); uiPunchDone(); }
+    }
+    if (padState === 'busy') { busyT -= dt; if (busyT <= 0 && punchesLeft > 0) { padState = 'ready'; SFX.ready(); } }   // 短い待ちが終わったら、すぐ次をなぐれる
+    if (punchesLeft === 0 && (!rollOn || rollDone)) { // 最後の1発を見せ終わったら、少し待って結果画面へ（1回だけ）
+      if (endT < 0) endT = padGone ? CONFIG.endHold + 0.3 : CONFIG.endHold;
+      endT -= dt; if (endT <= 0) toResult();
+    }
+  }
+  const target = padState === 'busy' ? padPush : 0;                       // 的は、なぐられた直後だけ引っこむ
+  padOffset += clamp(target - padOffset, -CONFIG.padOutSpeed * dt, CONFIG.padInSpeed * dt);
+  if (noticeT > 0) { noticeT -= dt; if (noticeT <= 0) $('notice').classList.remove('on'); }
+  warnCool = Math.max(0, warnCool - dt); floorCool = Math.max(0, floorCool - dt); snapCool = Math.max(0, snapCool - dt);
+  if (++trailTick >= 2) { trailTick = 0; for (let k = TRAIL_N - 1; k > 0; k--) { trailX[k] = trailX[k - 1]; trailY[k] = trailY[k - 1]; } trailX[0] = px[N]; trailY[0] = py[N]; }
+}
+function stepFx(d) { // 見た目の演出を進める（当たった瞬間の止めの間も動かし続ける）
+  fxClock += d; vibFlip = -vibFlip;
+  shake *= Math.max(0, 1 - CONFIG.shakeDecay * d); if (shake < 0.001) shake = 0;
+  mShake *= Math.max(0, 1 - 6 * d); if (mShake < 0.002) mShake = 0;
+  camKick = Math.max(0, camKick - d * 5); flash = Math.max(0, flash - d * 5); screenFlash = Math.max(0, screenFlash - d);
+  markT = Math.max(0, markT - d); faceT = Math.max(0, faceT - d); sadT = Math.max(0, sadT - d); bodyPulse = Math.max(0, bodyPulse - d * 8);
+  if (hitStopT <= 0) { // 跳ねる・吹っ飛ぶのは、止めが終わってから
+    if (mHopT >= 0) { mHopT += d; if (mHopT >= CONFIG.hopTime) mHopT = -1; }
+    if (mLaunchT >= 0) mLaunchT += d;
+  }
+  if (mSmokeT > 0) { mSmokeT -= d; mSmokeNext -= d;
+    if (mSmokeNext <= 0) { mSmokeNext = 0.14; const s = smokes.find(q => q.life <= 0);
+      if (s) { s.x = TOWER_CX + lerp(-0.25, 0.25, rand()); s.y = CONFIG.towerH + 0.05; s.z = ARM_Z + lerp(-0.25, 0.25, rand()); s.life = 1; } } }
+  for (const s of smokes) if (s.life > 0) { s.life -= d * 0.9; s.y += d * 0.9; s.x += d * 0.15; }
+  for (const s of sparks) { if (s.life <= 0) continue; s.life -= d; s.vy -= 12 * d; s.x += s.vx * d; s.y += s.vy * d; s.z += s.vz * d; if (s.y < 0.05) s.life = 0; }
+}
+function tick(dt) { // 1刻みぶん進める
+  if (GAME_STATE === 'play') elapsed += dt;
+  if (GAME_STATE === 'title') { idleClock += dt; tx = CONFIG.homeX + Math.sin(idleClock * 2.4) * 0.16; ty = CONFIG.homeY + Math.sin(idleClock * 4.8) * 0.05; }
+  // 速い時は刻みをさらに分ける（1回の移動を、いちばん小さい半径の半分までにする）
+  let vmax = Math.min(Math.hypot(tx - sx, ty - sy) / dt, CONFIG.shoulderMaxSpeed);
+  for (let i = 1; i <= N; i++) vmax = Math.max(vmax, Math.hypot(vx[i], vy[i]));
+  const n = clamp(Math.ceil(vmax * dt / (CONFIG.armRadius * 0.5)), 1, 12);
+  for (let s = 0; s < n; s++) physStep(dt / n);
+  const live = isLive();
+  if (punchCand) onPunch(punchCand.speed, punchCand.vn, punchCand.y);
+  else if (whiffCand && live) { // 的に当たらず通りすぎた：ふちをかすめるほど近い時だけ「スカ」。遠い時はヒントだけ
+    if (whiffCand.gap <= CONFIG.nearMiss) onWhiff(whiffCand.y);
+    else if (warnCool <= 0) warn(t(whiffCand.y > PAD_CY ? 'farLow' : 'farHigh'));
+  } else if (armTapCand && live && warnCool <= 0) { warn(t('armTap')); SFX.armTap(); }
+  punchCand = null; armTapCand = false; whiffCand = null;
+  stepFlow(dt);
+}
+function restartGame(seed) { // 最初に戻す処理はこれ1つ（スタート・もう1回・テストが全部これを呼ぶ）
+  rngState = (seed === undefined ? Math.floor(Math.random() * 1e9) : seed) | 0;
+  GAME_STATE = 'play'; PAUSED = false; elapsed = 0; score = 0; acc = 0; nkwUpdateUI();
+  punchesLeft = CONFIG.punches; punches = []; newBest = false; resultCalls = 0;
+  padState = 'ready'; busyT = 0; endT = -1; padOffset = 0; padPush = 0; padGone = false;
+  rollOn = false; rollT = 0; rollPower = 0; rollDone = false; shownValue = 0; ledLit = 0;
+  hitStopT = 0; shake = 0; camKick = 0; flash = 0; screenFlash = 0; markT = 0; mShake = 0; mHopT = -1; mSmokeT = 0; mLaunchT = -1; faceT = 0; sadT = 0;
+  noticeT = 0; warnCool = 0; floorCool = 0; bodyPulse = 0;
+  dragging = false; activePointer = null; sx = tx = CONFIG.homeX; sy = ty = CONFIG.homeY;
+  placeArm(); trailX.fill(px[N]); trailY.fill(py[N]);
+  for (const s of sparks) s.life = 0; for (const s of smokes) s.life = 0;
+  SFX.quiet(); uiReset();
+}
+
+// ===== [SEC:UI] =====
+let infoKind = '', infoAbove = false;   // 左上に出している表示の種類（''＝なし、'roll'＝数字が上がっている途中、'punch'＝ひとこと、'whiff'＝スカ）
+function uiGloves() { let h = ''; for (let i = 0; i < CONFIG.punches; i++) h += `<span class="g${i < punchesLeft ? '' : ' used'}">🥊</span>`; $('gloves').innerHTML = h; }
+function uiHint() { $('hint').innerHTML = GAME_STATE === 'play' && !hintDone ? t('hint') : ''; }
+function uiReset() {
+  $('stage').className = ''; $('titlePanel').hidden = true; $('startWrap').hidden = true; $('resultScreen').hidden = true; $('notice').classList.remove('on');
+  $('punchInfo').classList.remove('on'); $('gauges').classList.remove('on'); $('pLabel').textContent = ''; $('pWhy').textContent = ''; $('pVal').textContent = '0';
+  infoKind = ''; uiHint(); $('best').textContent = bestRecord; uiGloves();
+}
+function uiPunchStart() { infoKind = 'roll'; uiHint(); $('punchInfo').classList.add('on'); $('gauges').classList.remove('on'); $('pLabel').textContent = ''; $('pWhy').textContent = ''; $('pVal').textContent = '0'; uiGloves(); }
+function uiWhiff(above) { // スカ：1発へったことと、どっちへずれたかを見せる
+  infoKind = 'whiff'; infoAbove = above; uiHint(); $('punchInfo').classList.add('on'); $('gauges').classList.remove('on');
+  $('pLabel').textContent = t('whiff'); $('pVal').textContent = '0'; $('pWhy').textContent = t(above ? 'whiffLow' : 'whiffHigh'); uiGloves();
+  $('notice').classList.remove('on'); noticeT = 0; warnCool = 0.8;
+}
+function uiPunchDone() { // 数字が上がりきった：ひとことと、なぜその強さだったかを見せる
+  const p = punches[punches.length - 1]; if (!p || p.miss) return;
+  $('pLabel').textContent = t(pick(CONFIG.punchLabels, p.power)[1]);
+  const strong = p.power >= CONFIG.punchLabels[3][0];   // 強いパンチには「あと少し」の言い方にする
+  const rows = [['gSpeed', p.fast, strong ? 'moreSpeed' : 'whySpeed'], ['gStraight', p.straight, strong ? 'moreStraight' : 'whyStraight'], ['gCenter', p.center, strong ? 'moreCenter' : 'whyCenter']];
+  let weak = rows[0]; for (const r of rows) if (r[1] < weak[1]) weak = r;
+  for (const r of rows) { const el = $(r[0]); el.querySelector('i').style.width = Math.round(r[1] * 100) + '%'; el.classList.toggle('weak', r === weak && weak[1] < 0.8); }
+  $('gauges').classList.add('on');
+  if (p.power >= CONFIG.maxPower) { for (const r of rows) $(r[0]).classList.remove('weak'); $('pWhy').textContent = t('maxed'); }
+  else $('pWhy').textContent = weak[1] < 0.8 ? t(weak[2]) : t('allGood');
+}
+function uiResult() {
+  const name = t(pick(CONFIG.titles, score)[1]);
+  $('rVal').textContent = score; $('rTitle').textContent = t('rankTitle', { name });
+  $('rList').textContent = punches.map((p, i) => t('nth', { n: i + 1, v: p.miss ? t('missWord') : p.power + 'kg' })).join(' / ');
+  $('rBest').innerHTML = ''; const b = document.createElement(newBest ? 'b' : 'span'); b.textContent = newBest ? t('newBest') : t('bestIs', { n: bestRecord }); $('rBest').appendChild(b);
+  const next = CONFIG.titles.find(e => e[0] > score);     // 目標を目の前に出す
+  $('rNext').textContent = next ? t('nextTitle', { name: t(next[1]), n: next[0] - score }) : t('topTitle');
+  const text = score >= CONFIG.maxPower ? t('shareTextMax') : score > 0 ? t('shareText', { n: score, name }) : t('shareText0');
+  $('shareBtn').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(CONFIG.SHARE_URL);
+  $('best').textContent = bestRecord; $('stage').className = 'result'; $('notice').classList.remove('on'); $('resultScreen').hidden = false;
+}
+function onLangChange() { // 言語を切りかえた時（標準UIから呼ばれる）：言語で変わる文字を出し直す
+  $('howto').innerHTML = t('howto'); uiHint(); $('notice').classList.remove('on'); noticeT = 0;
+  if (infoKind === 'punch') uiPunchDone(); else if (infoKind === 'whiff') { $('pLabel').textContent = t('whiff'); $('pWhy').textContent = t(infoAbove ? 'whiffLow' : 'whiffHigh'); }
+  if (GAME_STATE === 'result') uiResult();
+}
+document.querySelector('.sup[data-k="follow"]').href = CONFIG.FOLLOW_URL; document.querySelector('.sup[data-k="ofuse"]').href = CONFIG.OFUSE_URL;
+
+// ===== [SEC:RENDER] =====
+const flashEl = $('flash');
+function setLimb(mesh, ax, ay, bx, by, z, r) { const dx = bx - ax, dy = by - ay, len = Math.max(1e-4, Math.hypot(dx, dy));
+  mesh.position.set((ax + bx) / 2, (ay + by) / 2, z); mesh.rotation.z = Math.atan2(dy, dx) - Math.PI / 2; mesh.scale.set(r, len, r); }
+function syncVisuals() { // 物理の位置 → 見た目へのコピーはここだけ
+  // 腕（二の腕・前腕・肘）とこぶし
+  for (let i = 0; i < N; i++) { const m = boneMeshes[i]; m.position.set((px[i] + px[i + 1]) / 2, (py[i] + py[i + 1]) / 2, ARM_Z); m.rotation.z = Math.atan2(py[i + 1] - py[i], px[i + 1] - px[i]) - Math.PI / 2; }
+  elbowMesh.position.set(px[1], py[1], ARM_Z); fistMesh.position.set(px[N], py[N], ARM_Z);
+  // 風切り：こぶしが通った跡を、先が細くなる帯で見せる（速い時だけ）
+  const sp = Math.hypot(vx[N], vy[N]), tOn = clamp01((sp - 6) / 10); let wx = 0, wy = 1;
+  for (let k = 0; k < TRAIL_N; k++) {
+    const x = k ? trailX[k - 1] : px[N], y = k ? trailY[k - 1] : py[N], x2 = k < TRAIL_N - 1 ? trailX[k] : x, y2 = k < TRAIL_N - 1 ? trailY[k] : y;
+    const dx = x - x2, dy = y - y2, dl = Math.hypot(dx, dy); if (dl > 1e-6) { wx = -dy / dl; wy = dx / dl; }
+    const fade = 1 - k / (TRAIL_N - 1), w = rad[N] * 0.95 * fade, o = k * 6, c = k * 8;
+    trailPos[o] = x + wx * w; trailPos[o + 1] = y + wy * w; trailPos[o + 2] = ARM_Z - 0.03; trailPos[o + 3] = x - wx * w; trailPos[o + 4] = y - wy * w; trailPos[o + 5] = ARM_Z - 0.03;
+    for (let j = 0; j < 8; j += 4) { trailCol[c + j] = 1; trailCol[c + j + 1] = 0.93; trailCol[c + j + 2] = 0.75; trailCol[c + j + 3] = tOn * 0.5 * fade; }
+  }
+  trailGeo.attributes.position.needsUpdate = true; trailGeo.attributes.color.needsUpdate = true; trailMesh.visible = tOn > 0.02;
+  // 体（肩の位置から決まる。足は床に置いたまま）
+  const a = clamp((sx - FOOT_CX) * 0.55, -0.5, 0.5), ux = Math.sin(a), uy = Math.cos(a);   // 体の傾き
+  const nx = sx, ny = sy + 0.08, pulse = 1 + bodyPulse * 0.05;
+  torso.position.set(nx - ux * 0.38, ny - uy * 0.38, 0); torso.rotation.z = -a; torso.scale.set(pulse, 1, pulse);
+  head.position.set(nx + ux * 0.24, ny + uy * 0.24, 0); head.rotation.z = -a - (sadT > 0 ? 0.35 * Math.min(1, sadT * 4) : 0);   // スカの後は、しょんぼり下を向く
+  for (const e of eyes) e.scale.set(1, faceT > 0 ? 0.3 : 1, faceT > 0 ? 1.7 : 1);                                               // 当たった瞬間は、目をぎゅっと
+  shoulderBall.position.set(sx, sy, 0.3);
+  farArm.position.set(nx - ux * 0.3 - 0.02, ny - uy * 0.3, -0.29); farArm.rotation.z = -a + 0.12;
+  const hx = nx - ux * 0.78, hy = ny - uy * 0.78; hipsM.position.set(hx, hy, 0);
+  for (const L of legs) {
+    const ax = hx, ay = hy - 0.04, bx = L.footX, by = ANKLE_Y, dx = bx - ax, dy = by - ay, d = Math.max(1e-4, Math.hypot(dx, dy));
+    let kx = ax + dx / 2, ky = ay + dy / 2;
+    if (d < 2 * LEG_L) { const hgt = Math.sqrt(LEG_L * LEG_L - d * d / 4); let px2 = -dy / d, py2 = dx / d; if (px2 < 0) { px2 = -px2; py2 = -py2; }
+      if (ky + py2 * hgt < KNEE_MIN_Y) { px2 = -px2; py2 = -py2; }      // ひざが床に入る向きなら、反対へ曲げる
+      kx += px2 * hgt; ky += py2 * hgt; }
+    ky = Math.max(ky, KNEE_MIN_Y);
+    setLimb(L.thigh, ax, ay, kx, ky, L.z, 0.095); setLimb(L.shin, kx, ky, bx, by, L.z, 0.08); L.knee.position.set(kx, ky, L.z);
+  }
+  // マシーン（引っこむ的・光・ランプ・数字）
+  padMesh.position.x = PAD_MESH_X0 + padOffset; padFace.position.set(padFaceX() - 0.003, PAD_CY, ARM_Z);
+  padMesh.material.emissive.setRGB(flash * 0.9, flash * 0.6, flash * 0.3);
+  lampMat.color.setHex(GAME_STATE === 'play' && padState === 'ready' ? 0x3dff7a : 0x5a2030);
+  if (ledDrawn !== ledLit) { ledDrawn = ledLit; for (let i = 0; i < leds.length; i++) leds[i].material.color.copy(i < ledLit ? leds[i].userData.on : new THREE.Color(0x1a2148)); }
+  if (dispShown !== shownValue) { dispShown = shownValue; drawDisplay(shownValue); }
+  // マシーンと腕の「見た目だけ」の動き：止めの間のふるえ（受けた側は大きく、与えた側は小さく。横だけ・大→小）、ゆれ、跳ね、吹っ飛び
+  const vib = hitStopT > 0 ? vibFlip * lerp(CONFIG.hitShakeMin, CONFIG.hitShakeMax, clamp01(rollPower / CONFIG.fxFullPower)) * (hitStopT / hitStopLen) : 0;
+  let mx = vib + Math.sin(fxClock * 85) * mShake, my = 0, mrot = 0, msy = 1;
+  if (mHopT >= 0) { const k = mHopT / CONFIG.hopTime; my = Math.sin(Math.PI * k) * CONFIG.hopHeight; msy = 1 + 0.05 * Math.sin(Math.PI * k); }
+  if (mLaunchT >= 0) { const u = mLaunchT; mx += 1.6 * u; my = 7 * u + 7 * u * u; mrot = -3.5 * u; }
+  machine.position.set(mx, my, 0); machine.rotation.z = mrot; machine.scale.set(1, msy, 1); machine.visible = mLaunchT < 0.9;
+  armGroup.position.set(-vib * 0.3, 0, 0);
+  // 当たりマーク（止めの間も動く。すぐ消える）
+  markGroup.visible = markT > 0;
+  if (markT > 0) {
+    const k = 1 - markT / markLen, pop = k < 0.25 ? lerp(0.5, 1.2, k / 0.25) : lerp(1.2, 1, (k - 0.25) / 0.75), fade = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+    markGroup.position.set(markX, markY, ARM_Z - 0.2); markGroup.rotation.z = k * 0.5;      // こぶしのすぐ後ろ
+    for (const m of [markDark, markStar, markCore]) { m.scale.setScalar(markSize * pop); m.material.opacity = fade; }
+    markRing.scale.setScalar(markSize * lerp(0.6, 1.8, k)); markRing.material.opacity = (1 - k) * 0.9;
+  } else if (mLaunchT > 0.95 && mLaunchT < 1.55) { // 999：吹っ飛んだ先で「キラーン」
+    const k = (mLaunchT - 0.95) / 0.6, sc = Math.sin(Math.PI * k) * 0.3;
+    markGroup.visible = true; markGroup.position.set(0.95, 4.25, ARM_Z); markGroup.rotation.z = k * 2;
+    for (const m of [markDark, markStar, markCore]) { m.scale.setScalar(Math.max(0.001, sc)); m.material.opacity = 1; }
+    markRing.scale.setScalar(0.001); markRing.material.opacity = 0;
+  }
+  for (const s of sparks) { s.mesh.visible = s.life > 0; if (s.life > 0) { s.mesh.position.set(s.x, s.y, s.z); s.mesh.scale.setScalar(clamp01(s.life * 3)); s.mesh.rotation.set(s.life * 9, s.life * 7, 0); } }
+  for (const s of smokes) { s.mesh.visible = s.life > 0; if (s.life > 0) { s.mesh.position.set(s.x, s.y, s.z); s.mesh.scale.setScalar(lerp(1.9, 0.7, s.life)); s.mesh.material.opacity = 0.55 * Math.min(1, s.life * 2); } }
+  // カメラ：ゆれ方は強さで変える（弱＝たてだけ、中＝よこも、強＝細かいゆれも重ねる）。強いパンチでは一瞬寄る
+  const sv = Math.sin(fxClock * 71) * shake, sh = shakeKind >= 1 ? Math.sin(fxClock * 97) * shake * 0.8 : 0, sj = shakeKind >= 2 ? Math.sin(fxClock * 173) * shake * 0.35 : 0;
+  camera.position.set(camBase.x + sh + sj, camBase.y + sv - sj, camBase.z - camKick * 1.1); camera.lookAt(camLook);
+  // 画面の光：強いパンチは「白 → 暗」と明暗を入れかえる
+  if (screenFlash > 0) {
+    const k = 1 - screenFlash / screenFlashLen, dark = screenFlashDark && k >= 0.5;
+    flashEl.style.background = dark ? '#000' : '#fff';
+    flashEl.style.opacity = String(dark ? 0.2 * (1 - (k - 0.5) * 2) : screenFlashDark ? 0.34 * (1 - k) : 0.2 * (1 - k));
+  } else if (flashEl.style.opacity !== '0') flashEl.style.opacity = '0';
+  SFX.whoosh(GAME_STATE === 'play' ? sp : 0);
+}
+function render() { syncVisuals(); renderer.render(scene, camera); }
+
+// ===== [SEC:LOOP] =====
+let acc = 0, last = performance.now(), manual = false;
+function update(frameDt) { // 本番もテストもこの関数だけを使う
+  if (PAUSED || document.hidden) return;
+  let d = Math.min(frameDt, CONFIG.MAX_FRAME);
+  stepFx(d);                                                                              // 見た目の演出は、止めの間も進める
+  if (hitStopT > 0) { const use = Math.min(hitStopT, d); hitStopT -= use; d -= use; }   // 当たった瞬間の一瞬の止め
+  acc += d;
+  while (acc >= CONFIG.FIXED) { tick(CONFIG.FIXED); acc -= CONFIG.FIXED; if (hitStopT > 0) { acc = 0; break; } }
+}
+function frame(now) { if (!manual) { update((now - last) / 1000); render(); } last = now; requestAnimationFrame(frame); }
+placeArm(); uiGloves(); $('best').textContent = bestRecord; drawDisplay(0);
+requestAnimationFrame(frame);
+
+// ===== [SEC:TEST] =====
+function elbowBend() { const ux = px[1] - px[0], uy = py[1] - py[0], fx = px[2] - px[1], fy = py[2] - py[1]; return Math.atan2(ux * fy - uy * fx, ux * fx + uy * fy) * 180 / Math.PI; }   // 肘の曲がり（度。前が＋）
+const BOT = { phase: 0, until: 0, windX: CONFIG.zoneMinX, windY: 1.3, windWait: 0.15, hitX: CONFIG.zoneMaxX, hitY: 1.05 };
+function botAim(x, y, maxStep) { // 肩の目標を決める（本物と同じ入口を通る）。maxStep があれば少しずつ動かす
+  if (!dragging && !inputDown()) return 9;
+  let dx = x - tx, dy = y - ty; const d = Math.hypot(dx, dy);
+  if (maxStep && d > maxStep) { dx *= maxStep / d; dy *= maxStep / d; }
+  inputDrag(dx, dy); return Math.hypot(x - tx, y - ty);
+}
+window.__TEST__ = {
+  keys: [],
+  ui: { start: '#start', retry: '#retry', touch: true },
+  stages: 1,
+  CONFIG,
+  BOT,
+  aim(x, y) { botAim(x, y); },
+  autoplay() { // お手本：体を下げて腕のゆれを止める → 持ち上げる → 低く後ろへ引く → すぐ前へ突く（腕が上から回って、肘が伸びきって当たる）
+    if (GAME_STATE !== 'play') return;
+    const B = BOT, fv = Math.hypot(vx[N], vy[N]);
+    if (padState !== 'ready') { B.phase = 0; B.until = elapsed + 0.3; botAim(CONFIG.homeX, CONFIG.zoneMinY, 0.15); return; }
+    if (B.phase === 0) { const left = botAim(CONFIG.homeX, CONFIG.zoneMinY, 0.15); if (left < 0.01 && elapsed >= B.until && fv < 0.4) B.phase = 1; }
+    else if (B.phase === 1) { const left = botAim(CONFIG.homeX, CONFIG.homeY, 0.06); if (left < 0.01) { B.phase = 2; B.until = elapsed + 0.45; } }
+    else if (B.phase === 2) { if (elapsed >= B.until && fv < 1.2) { B.phase = 3; B.until = elapsed + B.windWait; } }
+    else if (B.phase === 3) { botAim(B.windX, B.windY); if (elapsed >= B.until - 1e-6) { B.phase = 4; B.until = elapsed + 1.2; } }
+    else { botAim(B.hitX, B.hitY); if (elapsed >= B.until) { B.phase = 0; B.until = elapsed + 0.3; } }
+  },
+  randomInput(r) { // でたらめな向き・強さで1回なぞる
+    const ang = r * Math.PI * 2, mag = 0.2 + ((r * 7919) % 1) * 1.0;
+    if (!inputDown()) return; inputDrag(Math.cos(ang) * mag, Math.sin(ang) * mag); inputUp();
+  },
+  reset(seed) { manual = true; BOT.phase = 0; BOT.until = 0; restartGame(seed); },
+  finish() { // 残り1発にして、こぶしが的に当たった時と同じ処理を通す（数字を見せ終わると結果画面になる）
+    if (GAME_STATE !== 'play') return;
+    if (padState === 'ready') { punchesLeft = 1; onPunch(6, 6, PAD_CY); } else punchesLeft = 0;
+  },
+  step(sec, frameDt, skipDraw) { for (let s = 0; s < sec - 1e-9; s += frameDt) update(frameDt); if (!skipDraw) render(); },   // skipDraw は調整用（絵を描かずに進めるだけ）
+  state() { return { screen: GAME_STATE, time: elapsed, score, inputs, over: GAME_STATE === 'result', left: punchesLeft, pad: padState,
+    sx: +sx.toFixed(3), sy: +sy.toFixed(3), fx: +px[N].toFixed(3), fy: +py[N].toFixed(3), fvx: +vx[N].toFixed(2), fvy: +vy[N].toFixed(2), ex: +px[1].toFixed(3), ey: +py[1].toFixed(3), bend: +elbowBend().toFixed(1), punches: punches.map(p => p.power) }; },
+  check() {
+    const v = [], TOL = 0.02, fx = padFaceX();
+    if (![sx, sy, tx, ty, elapsed, padOffset, shake].every(Number.isFinite)) v.push('shoulder, time or pad is not a number');
+    const pen = (x, y, r) => { const bx = Math.max(x, fx), by = clamp(y, PAD_Y0, PAD_Y1);   // 床・マシーン・的への、いちばん深いめり込み
+      return padGone ? FLOOR_Y + r - y : Math.max(FLOOR_Y + r - y, x - (WALL_X - r), r - Math.hypot(x - bx, y - by)); };
+    for (let i = 0; i <= N; i++) {
+      if (![px[i], py[i], vx[i], vy[i]].every(Number.isFinite)) { v.push(`arm point ${i}: position or speed is not a number`); continue; }
+      if (i > 0) {
+        const name = i === N ? 'fist' : 'elbow', d = pen(px[i], py[i], rad[i]);
+        if (d > TOL) v.push(`${name} is inside the floor, machine or pad (${d.toFixed(3)}m)`);
+        if (Math.hypot(vx[i], vy[i]) > CONFIG.maxSpeed * 1.5) v.push(`${name} is too fast (${Math.hypot(vx[i], vy[i]).toFixed(1)}m/s)`);
+        const len = Math.hypot(px[i] - px[i - 1], py[i] - py[i - 1]);
+        if (Math.abs(len - BONE[i - 1]) > BONE[i - 1] * 0.08) v.push(`${i === 1 ? 'upper arm' : 'forearm'} length changed (x${(len / BONE[i - 1]).toFixed(2)})`);
+      }
+    }
+    if (v.length === 0) {
+      for (let b = 0; b < N; b++) for (let s = 1; s < BONE_STEPS; s++) { const k = s / BONE_STEPS, d = pen(lerp(px[b], px[b + 1], k), lerp(py[b], py[b + 1], k), BONE_R[b]);
+        if (d > TOL) { v.push(`middle of the ${b ? 'forearm' : 'upper arm'} is inside something (${d.toFixed(3)}m)`); break; } }
+      const bend = elbowBend();
+      if (bend < -4) v.push(`elbow bent backwards (${bend.toFixed(1)}deg)`);
+      if (bend > CONFIG.elbowMaxBend + 5) v.push(`elbow bent too far (${bend.toFixed(1)}deg)`);
+    }
+    if (sx < CONFIG.zoneMinX - 1e-6 || sx > CONFIG.zoneMaxX + 1e-6 || sy < CONFIG.zoneMinY - 1e-6 || sy > CONFIG.zoneMaxY + 1e-6) v.push('shoulder left its zone');
+    if (Math.hypot(px[0] - sx, py[0] - sy) > 1e-6) v.push('arm root is off the shoulder');
+    if (padOffset < -1e-9 || padOffset > CONFIG.padPushMax + 1e-9) v.push('pad moved out of its range');
+    // 見た目と当たり判定の大きさ
+    const fr = fistMesh.geometry.parameters.radius * fistMesh.scale.x; if (Math.abs(fr - rad[N]) > rad[N] * 0.1) v.push('fist: visual size and hit size differ');
+    for (let b = 0; b < N; b++) { const g = boneMeshes[b].geometry.parameters; if (Math.abs(g.radius * boneMeshes[b].scale.x - BONE_R[b]) > BONE_R[b] * 0.1 || Math.abs(g.length * boneMeshes[b].scale.y - BONE[b]) > BONE[b] * 0.1) v.push('arm: visual size and hit size differ'); }
+    if (Math.hypot(elbowMesh.position.x - px[1], elbowMesh.position.y - py[1]) > 0.001) v.push('elbow: visual is off the physics position');
+    const pr = padMesh.geometry.parameters.radiusTop * padMesh.scale.x, pl = padMesh.geometry.parameters.height * padMesh.scale.y;   // 的そのものの大きさと位置（マシーン全体のゆれは入れない）
+    if (Math.abs(padMesh.position.x - pl / 2 - fx) > 0.02 || Math.abs(padMesh.position.y - pr - PAD_Y0) > 0.02 || Math.abs(padMesh.position.y + pr - PAD_Y1) > 0.02) v.push('pad: visual is off the hit box');
+    const fxOn = hitStopT > 0 || mShake > 0 || mHopT >= 0 || mLaunchT >= 0;
+    if (!fxOn && (Math.hypot(machine.position.x, machine.position.y) > 1e-6 || Math.abs(machine.rotation.z) > 1e-6 || Math.abs(machine.scale.y - 1) > 1e-6 || Math.abs(armGroup.position.x) > 1e-6)) v.push('effects ended but the machine or arm visual is still displaced');
+    if (padGone && score < CONFIG.maxPower) v.push('machine vanished without a 999');
+    if (punches.some(q => q.miss && q.power !== 0)) v.push('a whiff has points');
+    if (Math.hypot(fistMesh.position.x - px[N], fistMesh.position.y - py[N]) > 0.001) v.push('fist: visual is off the physics position');
+    for (const L of legs) if (L.knee.position.y < 0.085 - TOL) v.push('knee is inside the floor');
+    if (hipsM.position.y - 0.18 < -TOL || head.position.y - 0.21 < -TOL) v.push('body is inside the floor');
+    // ゲームの決まり
+    if (punchesLeft < 0 || punchesLeft > CONFIG.punches) v.push('punches left is wrong: ' + punchesLeft);
+    if (punches.length > CONFIG.punches) v.push('more punches than allowed');
+    if (score < 0 || score > CONFIG.maxPower) v.push('score is wrong: ' + score);
+    if (score !== punches.reduce((m, p) => Math.max(m, p.power), 0)) v.push('score is not the best of the punches');
+    if (GAME_STATE === 'result' && punchesLeft !== 0) v.push('result screen while punches remain');
+    if (resultCalls > 1) v.push(`toResult was called ${resultCalls} times (must be once)`);
+    if (GAME_STATE === 'play' && padState === 'ready' && punchesLeft === 0) v.push('no punches left but still ready');
+    return v;
+  },
+  ready: true,
+};
+nkwInitUI();
+</script>
+<script src="/assets/nk-ads.js" data-published="2026-12-12" defer></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "747b6a03970a41c9aae7804501eb411a"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
