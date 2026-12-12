@@ -11,6 +11,7 @@
  * ・確認用：URL に ?nkadtest を付けると、どこで開いても灰色の仮の枠を出す
  * ・トップなどスクロールするページで画面の下に出しっぱなしにする枠は data-nk-ad="sticky" にする
  *   （ページの下に余白をあけるので、下の方のボタンもスクロールすれば押せる。隠れる判定はしない）
+ *   広告が入っている間は、後ろに画面の幅いっぱいの帯（.nk-ad-band）をしいて、ページの文字が透けないようにする
  * ・結果画面の枠は data-nk-ad="result" にする（新作も公開日から出す。data-published は今は使っていない）
  * ・出したあとも nk-ad-guard.js が見張り、ボタンやリンクにかぶったら広告を取りのぞく（その画面を閉じるまで入れ直さない）
  * ・結果画面にこの枠ではない自前の広告だけを出すゲームは、結果画面で window.dispatchEvent(new Event('nk-ad-played')) を送る
@@ -41,10 +42,22 @@
       '.nk-ad{pointer-events:none}' +
       '.nk-ad.nk-ad-live{pointer-events:auto}' +
       '.nk-ad.nk-ad-empty,.nk-ad.nk-ad-skip{display:none}' +
+      // 画面の下に出しっぱなしの枠（sticky）は、広告が入っている間だけ、画面の幅いっぱいの帯を後ろにしく
+      // （文字だけの広告は後ろが透けるので、ページの文字が広告に重なって見えないように）
+      '.nk-ad-band{display:none;position:fixed;left:0;right:0;bottom:0;height:calc(max(8px,env(safe-area-inset-bottom)) + 58px);background:var(--bg,#fbf7ed);border-top:1px solid var(--line,#e4dccb);z-index:29}' +
+      '.nk-ad.nk-ad-live+.nk-ad-band{display:block}' +
       '.nk-ad-test{width:320px;height:50px;background:#8a8a8a;color:#fff;font:700 13px/50px sans-serif;text-align:center;opacity:.85}'
       : '');
   document.head.appendChild(css);
   if (!LIVE && !TEST) return;
+  // sticky の枠のすぐ後ろに帯を1つ置く（出すかどうかは上の CSS で決める）
+  var stk = document.querySelectorAll('[data-nk-ad="sticky"]');
+  for (var b = 0; b < stk.length; b++) {
+    var nx = stk[b].nextElementSibling;
+    if (nx && nx.classList.contains('nk-ad-band')) continue;
+    var band = document.createElement('div'); band.className = 'nk-ad-band';
+    stk[b].parentNode.insertBefore(band, stk[b].nextSibling);
+  }
   // 広告がボタンにかぶっていないか・閉じた画面に残っていないかを、ずっと見張る（かくさずに取りのぞく）
   if (!document.querySelector('script[src*="nk-ad-guard.js"]')) { var g = document.createElement('script'); g.src = '/assets/nk-ad-guard.js'; g.defer = true; document.head.appendChild(g); }
 
