@@ -45,17 +45,17 @@ select.nkw-btn option{color:#000}
 .nk-ad{display:none} /* 広告の枠。サイト（nkworks-games.com）で開いた時だけ /assets/nk-ads.js が結果画面の下に出す */
 body{position:fixed;inset:0;color:#fff;font-family:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;pointer-events:none;padding:58px 18px 24px;box-sizing:border-box;text-align:center;text-shadow:0 1px 8px rgba(20,6,30,.75)}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;pointer-events:none;padding:calc(max(8px,env(safe-area-inset-top)) + 50px) 18px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box;text-align:center;text-shadow:0 1px 8px rgba(20,6,30,.75)}
 .ov[hidden]{display:none}
 .mincho{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif}
 .ov button{pointer-events:auto;border:0;border-radius:999px;background:rgba(255,246,238,.95);color:#3a1238;font:700 17px/1 inherit;font-family:inherit;padding:15px 46px;box-shadow:0 6px 18px rgba(20,6,30,.45);touch-action:manipulation;cursor:pointer}
 .ov .sbtn{pointer-events:auto;cursor:pointer;touch-action:manipulation;border-radius:999px;font-weight:700;line-height:1;display:inline-block;font-size:14px;padding:10px 18px;margin:0 4px 12px;background:rgba(255,246,238,.18);color:#fff;border:1px solid rgba(255,255,255,.55);box-shadow:none;text-decoration:none}
 .ov .sbtn.x{background:#000;border-color:rgba(255,255,255,.35);color:#fff}
-#gameSub .gold{font-size:12px;color:#ffd98a}
+#gameSub .gold{font-size:12px;color:#ffd98a;text-shadow:0 0 3px rgba(40,10,40,.95),0 0 8px rgba(40,10,40,.8)}
 #resNew{display:inline-block;font-size:12px;font-weight:700;color:#3a1238;background:#ffd98a;border-radius:999px;padding:3px 10px;margin:0 0 6px}
 #resNew[hidden]{display:none}
 /* 称号図鑑 */
-#zukan{position:fixed;inset:0;z-index:8500;background:rgba(12,4,24,.86);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:60px 14px 24px;box-sizing:border-box}
+#zukan{position:fixed;inset:0;z-index:8500;background:rgba(12,4,24,.86);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(max(8px,env(safe-area-inset-top)) + 52px) 14px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box}
 #zukan[hidden]{display:none}
 .zbox{width:min(100%,420px);text-align:center}
 .zbox h2{font-size:22px;margin:0 0 2px}
@@ -1229,9 +1229,9 @@ function render() {
     fg.addColorStop(0, (flashKind === 'golden' ? 'rgba(255,226,150,' : 'rgba(255,190,215,') + a.toFixed(3) + ')'); fg.addColorStop(1, 'rgba(255,150,190,0)');
     ctx.fillStyle = fg; ctx.fillRect(0, 0, w, hgt);
   }
-  // 表示：夕日が沈むまで（上から52pxより下に置く）
+  // 表示：夕日が沈むまで（上のボタンの段より下に置く。X内のブラウザなどでは段が下に下がる）
   if (GAME_STATE === 'play') {
-    const bw = Math.min(210, w * 0.5), bx = w / 2 - bw / 2 + 12, by = 70, left = 1 - u;
+    const bw = Math.min(210, w * 0.5), bx = w / 2 - bw / 2 + 12, by = Math.max(70, uiBottom() + 30), left = 1 - u;
     const gr = goldenRange(), gx0 = bx + bw * (1 - gr[1]), gx1 = bx + bw * (1 - gr[0]);   // 夕焼けタイムの場所（残りの時間で見て）
     ctx.textAlign = 'center';
     if (gold && phase === 'aim') { ctx.font = fpx(13, 700); ctx.fillStyle = 'rgba(255,217,138,' + (0.8 + 0.2 * Math.sin(fxTime * 8)) + ')'; ctx.fillText(t('hudGold'), w / 2, by - 13); }
@@ -1259,6 +1259,11 @@ function render() {
     }
   }
   if (DEBUG) drawDebug();
+}
+function uiBottom() {   // 上のボタンの段の下の端（画面の上からのpx）
+  let b = 0;
+  for (const id of ['nkw-left', 'nkw-right']) { const r = document.getElementById(id).getBoundingClientRect(); if (r.height > 0) b = Math.max(b, r.bottom); }
+  return b - cv.getBoundingClientRect().top;
 }
 const DEBUG = location.hash === '#debug';
 function drawDebug() {   // 当たり判定の形を重ねて見る（#debug を付けて開いた時だけ）
