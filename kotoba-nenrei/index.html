@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>言葉で年齢、当てます。｜N.K. Works</title>
+<meta name="description" content="知ってる言葉を答えるだけで、年齢を1歳単位で当てます。出てくる言葉は20こ。右・上・左にスワイプして「知ってる」「聞いたことはある」「知らない」に振り分けると、年齢の幅がだんだん狭まっていきます。日本語・韓国語・中国語（簡体字・繁体字）で遊べ、言語を切り替えるとその国の世代の言葉が出ます。">
+<meta property="og:title" content="言葉で年齢、当てます。">
+<meta property="og:description" content="知ってる・知らないを答えるだけ。20語で、年齢がバレる。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nkworks-games.com/kotoba-nenrei/">
+<meta property="og:site_name" content="N.K. Works">
+<meta property="og:image" content="https://nkworks-games.com/kotoba-nenrei/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://nkworks-games.com/kotoba-nenrei/og.png">
+<meta name="google-adsense-account" content="ca-pub-2073267239630350">
+<link rel="canonical" href="https://nkworks-games.com/kotoba-nenrei/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#E6ECF4">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{ /* 単語カードを蛍光ペンでしぼっていく。1画面・縦積み・上の52pxは空けておく */
+  --bg:#E6ECF4; --ink:#18233B; --sub:#55617C; --card:#FFFFFF; --line:#C3CEE0;
+  --mark:#FFE03D; --yes:#087F5B; --no:#D6402A; --mid:#7A5A00;
+  --f-display:"Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif;
+  --f-body:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
+  --w-display:400;
+  color-scheme:light;
+}
+/* 韓国語・中国語は、その言語の文字がそろったフォントに切り替える（太さで見出しらしくする） */
+:root:lang(ko){--f-display:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;--f-body:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;--w-display:900}
+:root:lang(zh-CN){--f-display:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;--f-body:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;--w-display:900}
+:root:lang(zh-TW){--f-display:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;--f-body:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;--w-display:900}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121826;--ink:#EEF2FB;--sub:#9DA9C4;--card:#232D44;--line:#3B4865;--mark:#B8960A;--yes:#3BD3A2;--no:#FF8A70;--mid:#F2CF1D;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121826;--ink:#EEF2FB;--sub:#9DA9C4;--card:#232D44;--line:#3B4865;--mark:#B8960A;--yes:#3BD3A2;--no:#FF8A70;--mid:#F2CF1D;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-weight:500;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#app{height:100%;max-width:440px;margin:0 auto;box-sizing:border-box;padding:calc(52px + env(safe-area-inset-top)) 20px 18px;display:flex;flex-direction:column}
+.scr{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+p,h1{margin:0} [hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.big{height:58px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:900;font-size:20px;flex:none}
+.big:active,.ans:active,.sub-btn:active{transform:translateY(2px)}
+body:not([data-screen="title"]) .on-title,body:not([data-screen="play"]) .on-play,body:not([data-screen="result"]) .on-result{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ===== [SEC:BASE-FONT] ===== */
+html{font-family:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+html:lang(ko){font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+html:lang(zh-CN){font-family:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+html:lang(zh-TW){font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+/* ===== [SEC:NKW-UI-CSS] ===== */
+.nkw-bar{position:fixed;z-index:9000;display:flex;gap:6px;top:max(8px,env(safe-area-inset-top))}
+#nkw-left{left:max(8px,env(safe-area-inset-left))}
+#nkw-right{right:max(8px,env(safe-area-inset-right))}
+.nkw-btn{font:inherit;font-size:14px;line-height:1;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nkw-btn:hover{background:rgba(0,0,0,.65)}
+.nkw-btn[hidden]{display:none}
+select.nkw-btn{appearance:none;-webkit-appearance:none;padding-right:12px}
+select.nkw-btn option{color:#000}
+#nkw-confirm{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+#nkw-confirm[hidden]{display:none}
+.nkw-box{background:#fff;color:#222;border-radius:14px;padding:20px;width:min(86vw,340px);text-align:center}
+.nkw-box p{margin:0 0 16px;font-size:16px;line-height:1.5}
+.nkw-box button{font:inherit;font-size:15px;border:0;border-radius:999px;padding:10px 22px;margin:0 6px;cursor:pointer}
+#nkw-yes{background:#e24;color:#fff}
+#nkw-no{background:#ddd;color:#222}
+</style>
+</head>
+<body data-screen="title">
+<!-- ===== [SEC:NKW-UI-HTML] ===== -->
+<div id="nkw-left" class="nkw-bar">
+  <button id="nkw-home" class="nkw-btn" type="button">🏠 <span data-i18n="home">ホーム</span></button>
+  <button id="nkw-restart" class="nkw-btn" type="button">↻ <span data-i18n="restart">やり直す</span></button>
+</div>
+<div id="nkw-right" class="nkw-bar">
+  <select id="nkw-lang" class="nkw-btn" aria-label="Language">
+    <option value="ja">🌐 日本語</option>
+    <option value="ko">🌐 한국어</option>
+    <option value="zh">🌐 简体中文</option>
+    <option value="tw">🌐 繁體中文</option>
+  </select>
+</div>
+<div id="nkw-confirm" hidden>
+  <div class="nkw-box">
+    <p id="nkw-msg"></p>
+    <button id="nkw-yes" type="button" data-i18n="yes">はい</button>
+    <button id="nkw-no" type="button" data-i18n="no">いいえ</button>
+  </div>
+</div>
+<main id="app">
+
+<style>
+.vow-q{font-size:15px;font-weight:900;text-align:center}
+.vows{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
+.vows .big{font-size:17px;padding:0 4px}
+.big.alt{background:var(--card);color:var(--ink);border:2.5px solid var(--ink)}
+h1{font-family:var(--f-display);font-weight:var(--w-display);font-size:34px;line-height:1.3;text-wrap:balance}
+h1 mark{color:inherit;background:linear-gradient(transparent 58%,var(--mark) 58%)}
+.lead{font-size:16px;line-height:1.7;color:var(--sub);font-weight:700}
+.demo{flex:1;min-height:0;display:grid;grid-template-columns:1fr auto 1fr;align-content:center;align-items:center;justify-items:center;gap:14px 10px}
+.demo .hint{font-size:14px;font-weight:900;text-align:center;line-height:1.4}
+.demo .hint.no{color:var(--no)} .demo .hint.yes{color:var(--yes)} .demo .hint.heard{color:var(--mid);grid-column:1/-1}
+.demo .mini{width:150px;height:104px;border-radius:14px;background:var(--card);box-shadow:0 8px 0 -3px var(--line),0 2px 10px rgba(24,35,59,.12);display:grid;place-items:center;font-size:36px;font-weight:900;transform:rotate(-5deg)}
+</style>
+<section id="scrTitle" class="scr on-title">
+  <h1 data-i18n-html="h1">言葉で<mark>年齢</mark>、<br>当てます。</h1>
+  <p class="lead" data-i18n-html="lead">出てくる言葉は20こ。<br>右・上・左の3つに振り分けるだけ。</p>
+  <div class="demo" aria-hidden="true">
+    <span class="hint heard" data-i18n-html="demoHeard">△ 聞いたことはある<br>↑</span>
+    <span class="hint no" data-i18n-html="demoNo">←<br>✕ 知らない</span>
+    <div class="mini"><span data-i18n="demoWord">写メ</span></div>
+    <span class="hint yes" data-i18n-html="demoYes">→<br>知ってる ○</span>
+  </div>
+  <p class="vow-q" data-i18n="vowQ">言葉だけで、年齢バレると思う？</p>
+  <div class="vows">
+    <button id="start" class="big" data-i18n="vowNo">バレるわけない</button>
+    <button id="start2" class="big alt" data-i18n="vowYes">バレそう…</button>
+  </div>
+</section>
+
+<style>
+.remain{font-size:15px;font-weight:900;color:var(--sub);font-variant-numeric:tabular-nums}
+.meter-label{font-size:12px;font-weight:700;color:var(--sub)}
+.range{font-family:var(--f-display);font-weight:var(--w-display);font-size:38px;line-height:1.15;font-variant-numeric:tabular-nums;transform-origin:left center;will-change:transform}
+.ruler{position:relative;height:46px;margin:6px 12px 0;flex:none}
+.ruler .band{position:absolute;top:0;height:22px;background:var(--mark);border-radius:5px;transform:skewX(-10deg)}
+.ruler::after{content:"";position:absolute;left:0;right:0;top:23px;height:2px;background:var(--ink)}
+.ruler .tick{position:absolute;top:23px;width:2px;height:8px;margin-left:-1px;background:var(--ink)}
+.ruler .tick span{position:absolute;top:10px;left:50%;transform:translateX(-50%);font-size:11px;font-style:normal;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
+#cardArea{flex:1;min-height:0;position:relative;touch-action:none}
+#cardArea::before,#cardArea::after{content:"";position:absolute;inset:0;margin:auto;width:min(320px,100%);height:210px;border-radius:18px;background:var(--card)}
+#cardArea::before{transform:translateY(18px) scale(.9);opacity:.45}
+#cardArea::after{transform:translateY(9px) scale(.95);opacity:.75}
+.card{position:absolute;inset:0;margin:auto;z-index:1;width:min(320px,100%);height:210px;box-sizing:border-box;padding:0 34px;border-radius:18px;background:var(--card);box-shadow:0 2px 14px rgba(24,35,59,.16);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;will-change:transform}
+.card::before{content:"";position:absolute;left:12px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--bg);box-shadow:inset 0 2px 0 rgba(24,35,59,.2)}
+#ghost{z-index:2;pointer-events:none}
+.word{font-weight:900;line-height:1.25;text-align:center;overflow-wrap:anywhere;text-wrap:balance}
+.ask{font-size:13px;font-weight:700;color:var(--sub)}
+.stamp{position:absolute;top:14px;padding:1px 10px;border:3px solid;border-radius:9px;font-size:17px;font-weight:900;opacity:0;white-space:nowrap}
+.stamp.yes{left:30px;color:var(--yes);transform:rotate(-9deg)} .stamp.no{right:16px;color:var(--no);transform:rotate(9deg)} .stamp.heard{left:50%;color:var(--mid);transform:translateX(-50%)}
+.controls{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;flex:none}
+.ans{height:68px;padding:0 2px;border-radius:16px;background:var(--card);border:2.5px solid;font-size:15px;font-weight:900;line-height:1.2;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.ans b{font-size:21px;line-height:1} .ans b i{font-style:normal;font-size:13px;opacity:.75;margin:0 4px;vertical-align:2px}
+.ans.no{color:var(--no)} .ans.yes{color:var(--yes)} .ans.heard{color:var(--mid);font-size:13.5px}
+</style>
+<section id="scrPlay" class="scr on-play">
+  <p id="remain" class="remain"></p>
+  <div>
+    <p class="meter-label" data-i18n="meter">いまの予想</p>
+    <p id="rangeText" class="range"></p>
+    <div class="ruler"><div class="band"></div></div>
+  </div>
+  <div id="cardArea">
+    <div id="ghost" class="card" aria-hidden="true" style="display:none"><span id="ghostStamp" class="stamp"></span><span id="ghostWord" class="word"></span></div>
+    <div id="card" class="card">
+      <span id="stampYes" class="stamp yes" data-i18n="stampYes">○ 知ってる</span><span id="stampHeard" class="stamp heard" data-i18n="stampHeard">△ 聞いたことはある</span><span id="stampNo" class="stamp no" data-i18n="stampNo">✕ 知らない</span>
+      <span id="word" class="word"></span>
+      <span id="ask" class="ask"></span>
+    </div>
+  </div>
+  <div class="controls">
+    <button id="btnNo" class="ans no"><b><i>←</i>✕</b><span data-i18n="ansNo">知らない</span></button>
+    <button id="btnHeard" class="ans heard"><b>△<i>↑</i></b><span data-i18n="ansHeard">聞いたことはある</span></button>
+    <button id="btnYes" class="ans yes"><b>○<i>→</i></b><span data-i18n="ansYes">知ってる</span></button>
+  </div>
+</section>
+
+<style>
+.guess{font-family:var(--f-display);font-weight:var(--w-display);font-size:84px;line-height:1.1;text-align:center;color:var(--sub);font-variant-numeric:tabular-nums;will-change:transform}
+.guess.shown{color:var(--ink)}
+.panel{background:var(--card);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel-title{font-size:16px;font-weight:900;text-align:center}
+.stepper{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:900;font-size:18px}
+.stepper output{font-family:var(--f-display);font-weight:var(--w-display);font-size:44px;line-height:1;min-width:2.2ch;text-align:center;font-variant-numeric:tabular-nums}
+.stepper button{width:56px;height:56px;border-radius:50%;background:var(--bg);font-size:28px;font-weight:900;line-height:1}
+#ageSlider{width:100%;height:32px;margin:0;accent-color:var(--ink)}
+#scrResult{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+#scrResult>*{flex-shrink:0}
+.gap-title{font-family:var(--f-display);font-weight:var(--w-display);font-size:30px;line-height:1.3;text-align:center;text-wrap:balance}
+.gap-title mark{color:inherit;background:linear-gradient(transparent 58%,var(--mark) 58%)}
+.gap-head{font-size:18px;font-weight:900;text-align:center}
+.gap-vow{font-size:13px;font-weight:700;line-height:1.6;text-align:center;color:var(--sub)}
+.share-img{display:block;width:100%;height:auto;border-radius:12px;border:1.5px solid var(--line);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.switch{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
+.switch input{width:22px;height:22px;margin:0;accent-color:var(--ink)}
+.share-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.share-btns .big,.share-btns .sub-btn{height:54px;font-size:16px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
+.share-msg{font-size:13px;font-weight:700;color:var(--sub);text-align:center;min-height:1.4em}
+.tane-lead{font-size:14px;font-weight:900;color:var(--sub)}
+.key-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+.key-list li{border-left:5px solid var(--mark);padding:1px 0 1px 12px;display:flex;flex-direction:column;gap:2px}
+.key-word{font-size:19px;font-weight:900;line-height:1.3}
+.key-why{font-size:14px;font-weight:700;line-height:1.5}
+.key-note{font-size:12.5px;font-weight:700;line-height:1.5;color:var(--sub)}
+.m-yes{color:var(--yes)} .m-no{color:var(--no)} .m-heard{color:var(--mid)}
+.band-chart{position:relative;display:flex;flex-direction:column;gap:3px}
+.band-row,.band-axis{display:grid;grid-template-columns:118px 1fr;gap:8px;align-items:center}
+.band-row{height:17px}
+.band-row .nm{font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band-row .tr{position:relative;height:9px;border-radius:5px;background:var(--bg)}
+.band-row .tr i{position:absolute;top:0;bottom:0;border-radius:5px;opacity:.85}
+.tr i.b-yes{background:var(--yes)} .tr i.b-no{background:var(--no)} .tr i.b-heard{background:var(--mid)}
+.band-line{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2.5px solid var(--ink);margin-left:-1px;pointer-events:none}
+.band-line.real{border-left-style:dashed;opacity:.55}
+.band-axis{font-size:11px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
+.band-axis div{display:flex;justify-content:space-between}
+.tane-note{font-size:12.5px;font-weight:700;line-height:1.6;color:var(--sub)}
+.gap-ages{font-size:15px;font-weight:900;text-align:center;color:var(--sub);font-variant-numeric:tabular-nums}
+.gap-detail{font-size:15px;font-weight:700;line-height:1.6;text-align:center;text-wrap:balance}
+.spacer{flex:1;min-height:0}
+.sub-btn{height:52px;border-radius:16px;background:transparent;border:2.5px solid var(--ink);font-size:18px;font-weight:900;flex:none}
+a.sub-btn{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box;color:inherit}
+</style>
+<section id="scrResult" class="scr on-result">
+  <p class="remain" data-i18n="youAre">あなたは…</p>
+  <p id="guess" class="guess">？</p>
+  <div class="ruler"><div class="band"></div></div>
+  <div id="askPanel" class="panel" hidden>
+    <p class="panel-title" data-i18n="askTitle">本当は何歳？</p>
+    <div class="stepper">
+      <button id="ageMinus" data-i18n-aria="ageMinus" aria-label="1歳下げる">−</button>
+      <output id="realAge" for="ageSlider">30</output><span data-i18n="ageUnit">歳</span>
+      <button id="agePlus" data-i18n-aria="agePlus" aria-label="1歳上げる">＋</button>
+    </div>
+    <input id="ageSlider" type="range" min="5" max="99" step="1" value="30" data-i18n-aria="ageSlider" aria-label="本当の年齢">
+    <button id="btnCheck" class="big" data-i18n="check">答え合わせ</button>
+  </div>
+  <div id="gapPanel" class="panel" hidden>
+    <p id="gapTitle" class="gap-title"></p>
+    <p id="gapHead" class="gap-head"></p>
+    <p id="gapAges" class="gap-ages"></p>
+    <p id="gapDetail" class="gap-detail"></p>
+    <p id="gapVow" class="gap-vow"></p>
+  </div>
+  <div id="sharePanel" class="panel" hidden>
+    <img id="shareImg" class="share-img" alt="">
+    <label class="switch"><input id="showReal" type="checkbox"><span data-i18n="showReal">本当の年齢とズレものせる</span></label>
+    <div class="share-btns">
+      <a id="shareX" class="big" target="_blank" rel="noopener" data-i18n="shareX">Xでシェア</a>
+      <button id="shareSave" class="sub-btn" data-i18n="shareSave">画像をシェア</button>
+    </div>
+    <a id="shareLine" class="sub-btn" target="_blank" rel="noopener" data-i18n="shareLine" hidden>LINEで送る</a>
+    <a id="shareAlt" class="sub-btn" target="_blank" rel="noopener" data-i18n="shareAlt" hidden>Xでもシェア</a>
+    <button id="shareCopy" class="sub-btn" data-i18n="shareCopy" hidden>文とリンクをコピー</button>
+    <p id="shareMsg" class="share-msg" role="status"></p>
+  </div>
+  <div id="tanePanel" class="panel" hidden>
+    <p class="panel-title" data-i18n="taneTitle">タネあかし</p>
+    <p class="tane-lead" data-i18n="taneKey">決め手になった言葉</p>
+    <ol id="keyList" class="key-list"></ol>
+    <p class="tane-lead" data-i18n="taneBand">20語の答えを重ねると</p>
+    <div id="bandChart" class="band-chart"></div>
+    <div class="band-axis"><span></span><div><span id="axLo">10歳</span><span id="axMid">45歳</span><span id="axHi">80歳</span></div></div>
+    <p class="tane-note" data-i18n="taneNote">色の帯は「その答えをする人が多い年齢」。帯が重なった所が予想です。実線＝予想、点線＝本当の年齢。</p>
+  </div>
+  <div id="missPanel" class="panel" hidden>
+    <p class="panel-title" data-i18n="missTitle">✕と△の言葉、答えはこれ</p>
+    <ol id="missList" class="key-list"></ol>
+  </div>
+  <div class="spacer"></div>
+  <button id="retry" class="sub-btn" data-i18n="retry" hidden>もう一度</button>
+</section>
+
+</main>
+<script>
+"use strict";
+// ===== [SEC:CONFIG] =====
+const CONFIG = {
+  FIXED: 1 / 120, MAX_FRAME: 0.1,
+  WORDS: 20,            // 1回に出す言葉の数
+  AGE_MIN: 10, AGE_MAX: 80, // 当てる年齢の範囲
+  TEMPER: 0.85,         // 答え1つをどれだけ信じるか（1でそのまま。小さいほど慎重）
+  PICK_TOP: 5,          // 手がかりの多い言葉の上位いくつから、次の言葉を選ぶか
+  CI: 0.8,              // 見せる年齢の幅に入れる確からしさ
+  END_WIDTH: 7,         // 20語目で見せる幅（歳）。ここまでは必ず狭まる
+  MIN_WIDTH: 3,         // 幅はこれより狭くしない（最後の1歳は結果まで隠す）
+  HEARD_SHIFT: 4,       // 「聞いたことはある」は「知ってる」より何年ぶん広い世代に届くか（年）
+  HEARD_SOFT: 1.4,      // その境目のぼやけ具合（「知ってる」の何倍か）
+  HEARD_FAME: 0.25,     // 言葉に指定がない時の「有名さ」（世代の外の人で、聞いたことはある人の上乗せ）
+  BREADTH_LEVELS: [-2, -1, 0, 1, 2],              // 物知り度の段階（0がふつう。＋は世代の外の言葉もよく知っている人）
+  BREADTH_PRIOR: [0.08, 0.24, 0.36, 0.24, 0.08],  // それぞれの段階の人の割合の見込み
+  BREADTH_IN: 0.35,     // 物知り度で、自分の世代の言葉の知ってる率がどれだけ動くか
+  BREADTH_OUT: 1.0,     // 物知り度で、世代の外の言葉の知ってる率がどれだけ動くか（大きいほど差がつく）
+  SWIPE_DIST: 0.22,     // 画面の幅のこの割合より動かして離すと答えになる（左右・上とも）
+  SWIPE_VEL: 500,       // はじく速さ（px/秒）。これより速ければ短くても答えになる
+  FLICK_MIN: 24,        // はじく時に最低これだけは動かす（px）
+  TILT: 0.05,           // カードの傾き（度/px）
+  CARD_SPRING: 18,      // 離したカードが戻る速さ（1秒あたり）
+  POP_RATE: 22,         // 次のカードが出てくる速さ（1秒あたり）
+  FLY_SPEED: 1500,      // 答えたカードが飛んでいく速さ（px/秒）
+  FLY_TIME: 0.22,       // 飛んでいくカードが消えるまで（秒）
+  BAND_EASE: 14,        // 蛍光ペンの幅が狭まる速さ（1秒あたり）
+  PULSE_FADE: 5,        // 「ギュッ」の強調が消える速さ（1秒あたり）
+  REVEAL_AGE: 1.1,      // 結果画面で年齢が出るまで（秒）
+  REVEAL_ASK: 1.9,      // 「本当は何歳？」が出るまで（秒）
+  REAL_MIN: 5, REAL_MAX: 99, // 答え合わせで入れられる年齢
+  TYPICAL: 0.6,         // タネあかしの帯：その答えをする率が、いちばん多い年齢の何割以上なら「多い年齢」に入れるか
+  HIT_GAP: 2,           // ズレがこの歳までなら「バレた」とする
+  SHARE_URL: 'https://nkworks-games.com/kotoba-nenrei/', // シェアにのせるリンク（日本語以外は、この後ろに r/ko/ などが付く）。タグと作者名は I18N
+  MISS_MAX: 8,          // 結果の「✕と△の言葉、答えはこれ」に出す言葉の数（多すぎると読まれない）
+  HOME_URL: 'https://nkworks-games.com/',
+  PORTAL: false,        // 配信サイト版(Playgama等)は true → ホームボタンを消す
+  LANGS: ['ja', 'ko', 'zh', 'tw'], // 言語＝国や地域（日本・韓国・中国本土・台湾）。言葉もそれぞれ入れ替わる。英語はなし
+  FALLBACK_LANG: 'ja',  // 3言語以外の人には日本語
+};
+
+// ===== [SEC:I18N] =====
+// 画面の文（日本語・韓国語・中国語の簡体字・台湾の繁体字）。言語＝国や地域なので、言葉カードは [SEC:WORDS] に国ごとに持つ
+const I18N = {
+  ja: {
+    title: '言葉で年齢、当てます。', home: 'ホーム', restart: 'やり直す', yes: 'はい', no: 'いいえ',
+    confirmHome: 'ゲームをやめて、ホームに戻りますか？', confirmRestart: '最初からやり直しますか？',
+    h1: '言葉で<mark>年齢</mark>、<br>当てます。', lead: '出てくる言葉は20こ。<br>右・上・左の3つに振り分けるだけ。',
+    demoWord: '写メ', demoHeard: '△ 聞いたことはある<br>↑', demoNo: '←<br>✕ 知らない', demoYes: '→<br>知ってる ○',
+    vowQ: '言葉だけで、年齢バレると思う？', vowNo: 'バレるわけない', vowYes: 'バレそう…',
+    remain: 'あと{n}語', meter: 'いまの予想', range: '{lo}〜{hi}歳', ageN: '{n}歳', ageUnit: '歳',
+    ansNo: '知らない', ansHeard: '聞いたことはある', ansYes: '知ってる',
+    stampNo: '✕ 知らない', stampHeard: '△ 聞いたことはある', stampYes: '○ 知ってる',
+    youAre: 'あなたは…', guessN: '{n}歳！', askTitle: '本当は何歳？',
+    ageMinus: '1歳下げる', agePlus: '1歳上げる', ageSlider: '本当の年齢', check: '答え合わせ',
+    rank0: 'ピタリ賞', rank0d: '言葉だけで、年齢がバレました。',
+    rank1: 'ほぼバレ', rank1d: 'ズレは{n}歳だけ。ほぼバレてます。',
+    rankUp2: '言葉の生き字引', rankUp2d: '実年齢よりずっと上の世代の言葉まで、よく知っています。',
+    rankUp1: '言葉だけ先輩', rankUp1d: '上の世代の言葉まで、よく知っているタイプ。',
+    rankDown2: '言葉だけ新入生', rankDown2d: '実年齢よりずっと若い言葉づかいです。',
+    rankDown1: '言葉は若手', rankDown1d: '若い言葉に、ちゃんとついていけているタイプ。',
+    gapZero: 'ズレ 0歳', gapUp: '言葉は実年齢より {n}歳 上', gapDown: '言葉は実年齢より {n}歳 下',
+    gapAges: '予想 {g}歳 ／ 本当 {r}歳',
+    vowNoHit: '「バレるわけない」と言っていましたが、バレました。', vowNoMiss: '宣言どおり、バレませんでした。',
+    vowYesHit: '宣言どおり、バレました。', vowYesMiss: '「バレそう…」と言っていましたが、バレませんでした。',
+    imgAlt: '結果のカード画像', showReal: '本当の年齢とズレものせる', shareX: 'Xでシェア', shareSave: '画像をシェア',
+    shareCopy: '文とリンクをコピー', shareAlt: 'Xでもシェア', shareLine: 'LINEで送る', missTitle: '✕と△の言葉、答えはこれ', copied: 'コピーしました。', saveHint: '上の画像を長押しすると保存できます。',
+    taneTitle: 'タネあかし', taneKey: '決め手になった言葉', taneBand: '20語の答えを重ねると',
+    taneNote: '色の帯は「その答えをする人が多い年齢」。帯が重なった所が予想です。実線＝予想、点線＝本当の年齢。',
+    keyWhy: '「{a}」は、{s}答え。', spanAll: 'どの年齢にもいる', spanBelow: '{n}歳より下に多い', spanAbove: '{n}歳より上に多い', spanMid: '{lo}〜{hi}歳に多い',
+    retry: 'もう一度',
+    shareA: '言葉だけで「{g}歳」と言われた。決め手は「{w}」。', shareB: '言葉だけで「{g}歳」と言われた（本当は{r}歳・{k}）。決め手は「{w}」。',
+    shareTag: '#言葉で年齢当てます', shareAuthor: '作者→@vyaPudzd1E54661',
+    imgSub: '知ってる言葉だけで、こう言われた', imgSecret: '本当の年齢は、ひみつ。',
+    imgReal0: '本当は{r}歳（ズレ0歳）', imgRealUp: '本当は{r}歳（言葉は{n}歳 上）', imgRealDown: '本当は{r}歳（言葉は{n}歳 下）',
+  },
+  ko: {
+    title: '단어로 나이, 맞혀요.', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
+    confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?',
+    h1: '단어로 <mark>나이</mark>,<br>맞혀요.', lead: '나오는 말은 20개.<br>오른쪽·위·왼쪽으로 넘기기만 하면 돼요.',
+    demoWord: '삐삐', demoHeard: '△ 들어는 봤어요<br>↑', demoNo: '←<br>✕ 몰라요', demoYes: '→<br>알아요 ○',
+    vowQ: '단어만으로 나이가 들킬까요?', vowNo: '들킬 리 없죠', vowYes: '들킬 것 같아요…',
+    remain: '{n}개 남음', meter: '지금 예상', range: '{lo}~{hi}살', ageN: '{n}살', ageUnit: '살',
+    ansNo: '몰라요', ansHeard: '들어는 봤어요', ansYes: '알아요',
+    stampNo: '✕ 몰라요', stampHeard: '△ 들어는 봤어요', stampYes: '○ 알아요',
+    youAre: '당신은…', guessN: '{n}살!', askTitle: '진짜 나이는요? (만 나이)',
+    ageMinus: '한 살 내리기', agePlus: '한 살 올리기', ageSlider: '진짜 나이', check: '정답 확인',
+    rank0: '딱 맞힘', rank0d: '단어만으로 나이를 들켰어요.',
+    rank1: '거의 들킴', rank1d: '차이는 {n}살뿐. 거의 들켰어요.',
+    rankUp2: '걸어 다니는 사전', rankUp2d: '실제 나이보다 훨씬 윗세대 말까지 잘 알아요.',
+    rankUp1: '말만 선배', rankUp1d: '윗세대 말까지 잘 아는 타입이에요.',
+    rankDown2: '말만 신입생', rankDown2d: '실제 나이보다 훨씬 젊은 말을 써요.',
+    rankDown1: '말은 젊은이', rankDown1d: '요즘 말도 잘 따라가는 타입이에요.',
+    gapZero: '차이 0살', gapUp: '말은 실제 나이보다 {n}살 위', gapDown: '말은 실제 나이보다 {n}살 아래',
+    gapAges: '예상 {g}살 / 진짜 {r}살',
+    vowNoHit: '"들킬 리 없다"고 했지만, 들켰어요.', vowNoMiss: '말한 대로, 안 들켰어요.',
+    vowYesHit: '말한 대로, 들켰어요.', vowYesMiss: '"들킬 것 같다"고 했지만, 안 들켰어요.',
+    imgAlt: '결과 카드 이미지', showReal: '진짜 나이와 차이도 넣기', shareX: 'X에 공유', shareSave: '이미지 공유',
+    shareCopy: '글과 링크 복사', shareAlt: 'X에도 공유', shareLine: 'LINE으로 보내기', missTitle: '✕와 △였던 말, 뜻은 이래요', copied: '복사했어요.', saveHint: '위 이미지를 길게 누르면 저장할 수 있어요.',
+    taneTitle: '비밀 공개', taneKey: '결정적이었던 말', taneBand: '20개의 답을 겹쳐 보면',
+    taneNote: '색 띠는 "그렇게 답하는 사람이 많은 나이"예요. 띠가 겹친 곳이 예상이에요. 실선=예상, 점선=진짜 나이.',
+    keyWhy: '"{a}"는 {s} 답이에요.', spanAll: '어느 나이에나 있는', spanBelow: '{n}살 아래에 많은', spanAbove: '{n}살 위에 많은', spanMid: '{lo}~{hi}살에 많은',
+    retry: '한 번 더',
+    shareA: '아는 단어만 보고 "{g}살"이래요. 결정적인 말은 "{w}".', shareB: '아는 단어만 보고 "{g}살"이래요(진짜는 {r}살 · {k}). 결정적인 말은 "{w}".',
+    shareTag: '#단어로나이맞히기', shareAuthor: '만든 사람→@vyaPudzd1E54661',
+    imgSub: '아는 단어만으로 이렇게 나왔어요', imgSecret: '진짜 나이는 비밀.',
+    imgReal0: '진짜는 {r}살 (차이 0살)', imgRealUp: '진짜는 {r}살 (말은 {n}살 위)', imgRealDown: '진짜는 {r}살 (말은 {n}살 아래)',
+  },
+  zh: {
+    title: '看词猜年龄', home: '主页', restart: '重新开始', yes: '是', no: '否',
+    confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？',
+    h1: '看词<br>猜<mark>年龄</mark>', lead: '一共20个词。<br>往右、往上、往左划一划就行。',
+    demoWord: 'BP机', demoHeard: '△ 听说过<br>↑', demoNo: '←<br>✕ 不知道', demoYes: '→<br>知道 ○',
+    vowQ: '光凭几个词，年龄会暴露吗？', vowNo: '不可能暴露', vowYes: '好像会…',
+    remain: '还剩{n}个', meter: '目前的推测', range: '{lo}~{hi}岁', ageN: '{n}岁', ageUnit: '岁',
+    ansNo: '不知道', ansHeard: '听说过', ansYes: '知道',
+    stampNo: '✕ 不知道', stampHeard: '△ 听说过', stampYes: '○ 知道',
+    youAre: '你是…', guessN: '{n}岁！', askTitle: '你的真实年龄？（周岁）',
+    ageMinus: '减一岁', agePlus: '加一岁', ageSlider: '真实年龄', check: '对答案',
+    rank0: '一岁不差', rank0d: '光凭几个词，年龄就暴露了。',
+    rank1: '基本暴露', rank1d: '只差{n}岁，基本暴露了。',
+    rankUp2: '活字典', rankUp2d: '比实际年龄大得多的那代人的词，你也很懂。',
+    rankUp1: '嘴上前辈', rankUp1d: '上一代人的词，你也懂不少。',
+    rankDown2: '嘴上新生', rankDown2d: '用词比实际年龄年轻得多。',
+    rankDown1: '用词年轻派', rankDown1d: '年轻人的词，你也跟得上。',
+    gapZero: '差距 0岁', gapUp: '用词比实际年龄大 {n}岁', gapDown: '用词比实际年龄小 {n}岁',
+    gapAges: '推测 {g}岁 ／ 真实 {r}岁',
+    vowNoHit: '你说“不可能暴露”，结果还是暴露了。', vowNoMiss: '如你所说，没有暴露。',
+    vowYesHit: '如你所说，暴露了。', vowYesMiss: '你说“好像会暴露”，结果没有暴露。',
+    imgAlt: '结果卡片', showReal: '把真实年龄和差距也放上去', shareX: '分享到微博', shareSave: '保存图片',
+    shareCopy: '复制文案和链接', shareAlt: '分享到 X', shareLine: '用 LINE 发送', missTitle: '✕和△的词，原来是这个意思', copied: '已复制。', saveHint: '长按上面的图片就能保存。',
+    taneTitle: '揭秘', taneKey: '关键的词', taneBand: '把20个回答叠在一起',
+    taneNote: '色带表示“这样回答的人多的年龄”。色带重叠的地方就是推测。实线＝推测，虚线＝真实年龄。',
+    keyWhy: '“{a}”是{s}回答。', spanAll: '各个年龄都有的', spanBelow: '{n}岁以下的人常有的', spanAbove: '{n}岁以上的人常有的', spanMid: '{lo}~{hi}岁的人常有的',
+    retry: '再来一次',
+    shareA: '光看我认识的词，就说我“{g}岁”。关键的词是“{w}”。', shareB: '光看我认识的词，就说我“{g}岁”（其实{r}岁·{k}）。关键的词是“{w}”。',
+    shareTag: '#看词猜年龄#', shareAuthor: '作者 N.K. Works',
+    imgSub: '光凭认识的词，就被这么说', imgSecret: '真实年龄，保密。',
+    imgReal0: '其实{r}岁（一岁不差）', imgRealUp: '其实{r}岁（用词大{n}岁）', imgRealDown: '其实{r}岁（用词小{n}岁）',
+  },
+  tw: {
+    title: '看詞猜年齡', home: '首頁', restart: '重新開始', yes: '是', no: '否',
+    confirmHome: '要結束遊戲並回到首頁嗎？', confirmRestart: '要從頭重新開始嗎？',
+    h1: '看詞<br>猜<mark>年齡</mark>', lead: '一共20個詞。<br>往右、往上、往左滑一滑就好。',
+    demoWord: '即時通', demoHeard: '△ 聽過<br>↑', demoNo: '←<br>✕ 不知道', demoYes: '→<br>知道 ○',
+    vowQ: '光憑幾個詞，年齡會被看穿嗎？', vowNo: '不可能被看穿', vowYes: '好像會…',
+    remain: '還剩{n}個', meter: '目前的推測', range: '{lo}~{hi}歲', ageN: '{n}歲', ageUnit: '歲',
+    ansNo: '不知道', ansHeard: '聽過', ansYes: '知道',
+    stampNo: '✕ 不知道', stampHeard: '△ 聽過', stampYes: '○ 知道',
+    youAre: '你是…', guessN: '{n}歲！', askTitle: '你的實際年齡？（實歲）',
+    ageMinus: '減一歲', agePlus: '加一歲', ageSlider: '實際年齡', check: '對答案',
+    rank0: '一歲不差', rank0d: '光憑幾個詞，年齡就被看穿了。',
+    rank1: '幾乎看穿', rank1d: '只差{n}歲，幾乎被看穿了。',
+    rankUp2: '活字典', rankUp2d: '比實際年齡大很多的那一代的詞，你也很懂。',
+    rankUp1: '嘴上前輩', rankUp1d: '上一代的詞，你也懂不少。',
+    rankDown2: '嘴上新生', rankDown2d: '用詞比實際年齡年輕很多。',
+    rankDown1: '用詞年輕派', rankDown1d: '年輕人的詞，你也跟得上。',
+    gapZero: '差距 0歲', gapUp: '用詞比實際年齡大 {n}歲', gapDown: '用詞比實際年齡小 {n}歲',
+    gapAges: '推測 {g}歲 ／ 實際 {r}歲',
+    vowNoHit: '你說「不可能被看穿」，結果還是被看穿了。', vowNoMiss: '如你所說，沒有被看穿。',
+    vowYesHit: '如你所說，被看穿了。', vowYesMiss: '你說「好像會被看穿」，結果沒有被看穿。',
+    imgAlt: '結果卡片', showReal: '把實際年齡和差距也放上去', shareX: '分享到 Threads', shareSave: '分享圖片',
+    shareCopy: '複製文字和連結', shareAlt: '分享到 X', shareLine: '用 LINE 傳給朋友', missTitle: '✕和△的詞，原來是這個意思', copied: '已複製。', saveHint: '長按上面的圖片就能儲存。',
+    taneTitle: '解密', taneKey: '關鍵的詞', taneBand: '把20個回答疊在一起',
+    taneNote: '色帶代表「這樣回答的人比較多的年齡」。色帶重疊的地方就是推測。實線＝推測，虛線＝實際年齡。',
+    keyWhy: '「{a}」是{s}回答。', spanAll: '各個年齡都有的', spanBelow: '{n}歲以下的人常有的', spanAbove: '{n}歲以上的人常有的', spanMid: '{lo}~{hi}歲的人常有的',
+    retry: '再玩一次',
+    shareA: '光看我認識的詞，就說我「{g}歲」。關鍵的詞是「{w}」。', shareB: '光看我認識的詞，就說我「{g}歲」（其實{r}歲·{k}）。關鍵的詞是「{w}」。',
+    shareTag: '#看詞猜年齡', shareAuthor: '作者 N.K. Works',
+    imgSub: '光憑認識的詞，就被這麼說', imgSecret: '實際年齡，保密。',
+    imgReal0: '其實{r}歲（一歲不差）', imgRealUp: '其實{r}歲（用詞大{n}歲）', imgRealDown: '其實{r}歲（用詞小{n}歲）',
+  },
+};
+
+// ===== [SEC:NKW-UI-JS] =====
+// 標準UI（ホーム・やり直し・言語）。GAME_STATE・PAUSED・restartGame はゲーム側のものをそのまま使う
+let LANG = 'ja';
+const HTML_LANG = { ja: 'ja', en: 'en', ko: 'ko', zh: 'zh-CN', tw: 'zh-TW' };
+
+function t(key, vars) {
+  let s = I18N[LANG]?.[key] ?? I18N[CONFIG.FALLBACK_LANG]?.[key] ?? I18N.ja[key] ?? key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+  return s;
+}
+function nkwNormLang(s) {
+  s = String(s || '').toLowerCase();
+  if (s === 'tw' || /^zh[-_](tw|hk|mo|hant)/.test(s)) return 'tw'; // 台湾・香港・マカオ（繁体字）は台湾版
+  return s.startsWith('zh') ? 'zh' : s.slice(0, 2);
+}
+function nkwDetectLang() {
+  const ok = (l) => (CONFIG.LANGS.includes(l) ? l : null);
+  try { const q = ok(nkwNormLang(new URLSearchParams(location.search).get('lang'))); if (q) return q; } catch (e) {}
+  try {
+    let s = ok(localStorage.getItem('nkw_lang'));
+    // ほかのゲーム（中国語は簡体字だけ）で「zh」を選んでいた繁体字のスマホの人には台湾版を出す。このゲームで简体中文を選んだ人はそのまま
+    if (s === 'zh' && localStorage.getItem('nkw_zh_kind') !== 'zh' && nkwNormLang((navigator.languages || [navigator.language]).find((l) => /^zh/i.test(l))) === 'tw') s = 'tw';
+    if (s) return s;
+  } catch (e) {}
+  try { const b = ok(nkwNormLang(window.bridge?.platform?.language)); if (b) return b; } catch (e) {}
+  for (const l of (navigator.languages || [navigator.language])) { const n = ok(nkwNormLang(l)); if (n) return n; }
+  return CONFIG.FALLBACK_LANG;
+}
+function setLang(l, save) {
+  if (!CONFIG.LANGS.includes(l)) l = CONFIG.FALLBACK_LANG;
+  LANG = l;
+  if (save) { try { localStorage.setItem('nkw_lang', l); if (l === 'zh' || l === 'tw') localStorage.setItem('nkw_zh_kind', l); } catch (e) {} }
+  document.documentElement.lang = HTML_LANG[l];
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  document.getElementById('nkw-home').setAttribute('aria-label', t('home'));
+  document.getElementById('nkw-restart').setAttribute('aria-label', t('restart'));
+  document.getElementById('nkw-lang').value = l;
+  if (typeof onLangChange === 'function') onLangChange();   // その国の言葉を読み込み、数字つきの文を入れ直す
+}
+function nkwFont(px, weight = 'bold') {   // canvas の文字用（今の言語に合うフォント）
+  return `${weight} ${px}px ${getComputedStyle(document.documentElement).fontFamily}`;
+}
+function nkwIsPortal() {
+  if (CONFIG.PORTAL) return true;
+  try { return window.top !== window.self; } catch (e) { return true; }   // iframe内(配信サイト・itch.io)
+}
+function nkwConfirm(msg, onYes) {
+  const box = document.getElementById('nkw-confirm');
+  const wasPaused = PAUSED;
+  PAUSED = true;
+  document.getElementById('nkw-msg').textContent = msg;
+  box.hidden = false;
+  const close = (yes) => {
+    box.hidden = true;
+    document.getElementById('nkw-yes').onclick = null;
+    document.getElementById('nkw-no').onclick = null;
+    PAUSED = wasPaused;
+    if (yes) onYes();
+  };
+  document.getElementById('nkw-yes').onclick = () => close(true);
+  document.getElementById('nkw-no').onclick = () => close(false);
+}
+function nkwGoHome() {
+  const go = () => { location.href = CONFIG.HOME_URL; };
+  GAME_STATE === 'play' ? nkwConfirm(t('confirmHome'), go) : go();
+}
+function nkwRestart() {
+  GAME_STATE === 'play' ? nkwConfirm(t('confirmRestart'), restartGame) : restartGame();
+}
+function nkwUpdateUI() {   // GAME_STATE を変えたら必ず呼ぶ
+  document.getElementById('nkw-home').hidden = nkwIsPortal();
+  document.getElementById('nkw-restart').hidden = (GAME_STATE === 'title');
+}
+function nkwInitUI() {
+  // ボタンを押した時にゲーム側のタップ・クリックが反応しないようにする
+  ['nkw-left', 'nkw-right', 'nkw-confirm'].forEach((id) => {
+    const el = document.getElementById(id);
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'wheel'].forEach((ev) =>
+      el.addEventListener(ev, (e) => e.stopPropagation()));
+    el.addEventListener('keydown', (e) => e.stopPropagation());
+  });
+  document.getElementById('nkw-home').addEventListener('click', nkwGoHome);
+  document.getElementById('nkw-restart').addEventListener('click', nkwRestart);
+  const sel = document.getElementById('nkw-lang');
+  sel.addEventListener('change', () => { setLang(sel.value, true); sel.blur(); });
+  setLang(nkwDetectLang(), false);
+  nkwUpdateUI();
+}
+
+// ===== [SEC:WORDS] =====
+// 2026年12月に調べ直した言葉データ（2回目の精査：まぎらわしい言葉を外し、30代以上・60代以上の手がかりを足した）。
+// [言葉, from年, fromのなだらかさ, to年, toのなだらかさ, 世代の中の率, 下の世代の率, 上の世代の率, (有名さ)]
+//   from年：この年より後に生まれた人が「その言葉の世代」。0＝上の世代はみんな世代の中
+//   to年  ：この年より前に生まれた人が「その言葉の世代」。0＝下の世代はみんな世代の中
+//   なだらかさ：数字が大きいほど、世代の境目がぼやける（年）
+//   世代の中の率／下の世代の率／上の世代の率：意味までわかる（＝「知ってる」と答える）人の割合
+//   有名さ：世代の外の人で「聞いたことはある」まで含めると何割ふえるか
+//   ひとこと（10個目）：タネあかしで、決め手の言葉に添える説明
+// 行の終わりに「調査」とある言葉は、世代別の調査の数字に合わせた。ほかは流行った年・使われた期間から決めた見立て。
+// ask＝カードの下に出す聞き方（ただの文に見える流行語を「言葉として意味がわかる」と答えてしまわないように、種類ごとに変える）
+// 言葉は国ごとに持つ：WORD_SETS[言語]。日本版の説明（上のコメント）は3か国に共通
+const WORD_SETS = {
+// ----- 日本版 -----
+ja: [
+  { ask: 'この流行語・ギャグ、知ってる？', list: [
+    // 流行った年に小学生以上だった人が知っている（to年＝流行った年−5 が目安）
+    ['アマビエ', 0, 0, 2014.5, 2, .9, .3, 0, .3, '2020年に広まった言葉'],                     // 2020
+    ['TT兄弟', 1958, 8, 2014, 2, .85, .2, .35, .25, '2019年のギャグ'],                 // 2019
+    ['ラッスンゴレライ', 1958, 8, 2010, 2, .93, .12, .35, .3, '2015年のギャグ'],         // 2015
+    ['ダンソン', 1962, 7, 2010, 2, .78, .1, .25, .2, '2015年のギャグ'],                 // 2015
+    ['あったかいんだからぁ', 1955, 8, 2010, 2, .9, .15, .45, .3, '2015年の流行語'],      // 2015
+    ['ダメよ〜ダメダメ', 0, 0, 2009, 2, .95, .15, 0, .35, '2014年の流行語'],             // 2014
+    ['じぇじぇじぇ', 0, 0, 2007, 2.5, .96, .15, 0, .35, '2013年の流行語'],              // 2013
+    ['激おこぷんぷん丸', 1962, 7, 2006, 3, .92, .25, .4, .35, '2013年ごろの若者言葉'],         // 2013
+    ['ワイルドだろぉ', 0, 0, 2006.5, 2, .95, .2, 0, .35, '2012年の流行語'],               // 2012
+    ['ポポポポーン', 1950, 8, 2005.5, 2.5, .95, .2, .6, .3, '2011年のCMの言葉'],          // 2011
+    ['ルネッサーンス', 1952, 8, 2003, 2.5, .93, .38, .55, .35, '2008年のギャグ'],       // 2008
+    ['ラララライ体操', 1962, 7, 2002, 2, .9, .15, .3, .25, '2007年のギャグ'],           // 2007
+    ['欧米か！', 1955, 8, 2001, 2, .95, .28, .5, .3, '2006年のギャグ'],                 // 2006
+    ['あるある探検隊', 1955, 8, 1998.5, 2.5, .88, .15, .3, .25, '2004年ごろのギャグ'],      // 2004
+    ['へぇボタン', 1950, 8, 1998, 2.5, .93, .12, .5, .25, '2002〜2006年の番組の小道具'],            // 2002〜2006
+    ['だっちゅーの', 0, 0, 1993, 2.5, .95, .22, 0, .35, '1998年の流行語'],              // 1998
+    ['ダッダーン！ボヨヨン', 0, 0, 1986, 3, .75, .08, 0, .15, '1991年のCMの言葉'],        // 1991
+    ['じゃあ〜りませんか', 0, 0, 1986, 2.5, .8, .1, 0, .2, '1991年の流行語'],           // 1991
+    ['24時間戦えますか', 0, 0, 1983, 3, .92, .15, 0, .3, '1989年のCMの言葉'],             // 1989
+    ['オバタリアン', 0, 0, 1982, 3, .9, .08, 0, .2, '1989年の流行語'],                  // 1989
+    ['カラスの勝手でしょ', 0, 0, 1975, 2.5, .92, .12, 0, .25, '1980年ごろのギャグ'],        // 1980
+    ['なんちゅうか本中華', 0, 0, 1973, 3, .8, .06, 0, .12, '1980年ごろのCMの言葉'],           // 1979
+    ['ちかれたびー', 0, 0, 1969, 2.5, .85, .06, 0, .1, '1975年のCMの言葉'],               // 1975
+    ['ナハナハ', 0, 0, 1968, 3.5, .82, .12, 0, .15, '1970年代のギャグ'],                  // 1970年代
+    ['うーん、マンダム', 0, 0, 1965, 4, .85, .12, 0, .2, '1970年のCMの言葉'],             // 1970
+    ['アッと驚くタメゴロー', 0, 0, 1963.5, 2.5, .9, .1, 0, .2, '1969年のギャグ'],       // 1969
+    ['オー！モーレツ', 0, 0, 1963, 3, .88, .15, 0, .2, '1969年のCMの言葉'],               // 1969
+    ['ハヤシもあるでよ', 0, 0, 1963, 3, .8, .05, 0, .1, '1969年ごろのCMの言葉'],              // 1969
+    ['あたり前田のクラッカー', 0, 0, 1972, 6, .93, .15, 0, .3, '1960年代のCMの言葉'],
+    ['ガチョーン', 0, 0, 1975, 7, .92, .15, 0, .3, '1960年代のギャグ'],
+  ] },
+  { ask: 'これ、何のことかわかる？', list: [
+    // 物・サービス・学校：その世代だけが通ったもの（境目がはっきり出る）
+    ['MDプレーヤー', 0, 0, 1999, 3, .95, .09, 0, .15, '高校生で知っている人は9.1%（2026年の調査）'],                // 調査：高校生で知っているのは9.1%
+    ['PHS（ピッチ）', 0, 0, 1996, 4.5, .93, .25, 0, .2, '1990年代後半に広まったケータイの仲間'],              // 調査
+    ['バリ3', 1962, 7, 1996, 4, .85, .2, .45, .15, '電波のアンテナが3本立つこと'],                   // 調査
+    ['赤電話', 0, 0, 1993, 6, .92, .4, 0, .25, '店先にあった赤い公衆電話'],                       // 調査
+    ['センター問い合わせ', 1962, 6, 1997, 3, .85, .04, .3, .1, 'ガラケーで、届いていないメールを確かめる機能'],
+    ['パケ死', 1968, 5, 1994.5, 3, .8, .05, .2, .12, '通信料が高くなりすぎること（2000年代前半）'],
+    ['デコメ', 1958, 7, 1999.5, 3, .92, .1, .4, .2, 'ガラケーの、絵や色で飾ったメール'],
+    ['着うた', 1958, 7, 1999.5, 3, .93, .12, .5, .2, '2002年に始まった、曲がそのまま鳴る着信音'],
+    ['ワンセグ', 1948, 8, 2003, 3.5, .93, .12, .55, .2, '2006年に始まった、ケータイで見るテレビ'],
+    ['逆パカ', 1975, 5, 1998, 3, .7, .06, .1, .1, '折りたたみケータイを逆に折ること'],
+    ['前略プロフ', 1985, 3, 1997.5, 2, .85, .05, .12, .12, '2004〜2016年のプロフィールサービス'],         // 2004〜2016年のサービス
+    ['ホムペ', 1985.5, 3, 1997.5, 2, .8, .05, .1, .1, '「ホームページ」の略（2000年代後半の中高生）'],
+    ['マイミク', 1970, 5, 1995.5, 3, .88, .05, .25, .12, '2004年に始まったSNSの「友だち」'],
+    ['モバゲー', 1965, 7, 2000.5, 3.5, .93, .2, .4, .25, '2006年に始まったケータイのゲームサービス'],
+    ['アメーバピグ', 1972, 6, 2003.5, 3, .85, .08, .25, .15, '2009年に始まったアバターのサービス'],
+    ['うごメモ', 1994, 2.5, 2006, 2.5, .78, .06, .05, .08, '2008年に出た、ゲーム機でパラパラ漫画を作るソフト'],
+    ['すれちがい通信', 1965, 8, 2010, 3, .93, .3, .2, .2, 'ゲーム機を持って歩くとデータを交換する機能'],
+    ['Vine', 1988, 4, 2003.5, 2.5, .78, .08, .15, .12, '2013〜2017年の6秒動画アプリ'],
+    ['ミクチャ', 1994, 3, 2004.5, 3, .78, .12, .06, .1, '2014年ごろ中高生に流行った動画アプリ'],
+    ['ひま部', 1997, 2.5, 2005.5, 2.5, .55, .03, .02, .05, '2010年代後半の学生向けアプリ'],
+    ['Zenly', 1990, 5, 2011, 2.5, .92, .15, .12, .15, '2023年に終わった位置共有アプリ'],
+    ['whoo', 2000, 3.5, 2014, 3, .8, .25, .12, .12, 'Zenlyのあとに広まった位置共有アプリ'],                  // 調査：世代の差が大きい
+    ['BeReal', 1994, 4.5, 2014, 3, .93, .35, .35, .2, '若い世代と上の世代で、知っている人の差が大きいSNS'],                // 調査：世代の差がいちばん大きい
+    ['iモード', 0, 0, 1999, 4, .95, .2, 0, .25, '1999年に始まったケータイのネットサービス'],
+    ['ダイヤルアップ', 1948, 7, 1993, 4, .85, .15, .45, .2, '電話回線でつなぐ昔のインターネット'],
+    ['テレホーダイ', 1960, 5, 1986, 3.5, .7, .05, .25, .1, '1995年に始まった、夜だけ電話かけ放題のサービス'],
+    ['ダイヤルQ2', 1950, 6, 1982, 4, .88, .06, .5, .15, '1989年に始まった電話の情報サービス'],
+    ['ベル友', 1966, 4, 1985, 3, .8, .05, .2, .12, 'ポケベルでやりとりする友だち（1990年代半ば）'],
+    ['バトルえんぴつ', 1982.5, 3, 1998, 3.5, .85, .15, .15, .15, '1990年代に小学生に流行った、転がして遊ぶえんぴつ'],
+    ['キン消し', 1958, 6, 1983, 4, .9, .2, .4, .2, '1980年代半ばに流行った消しゴム人形'],
+    ['なめ猫', 0, 0, 1976, 4, .9, .18, 0, .2, '1980年ごろに流行った猫のグッズ'],
+    ['スーパーカー消しゴム', 1958, 5, 1973, 3.5, .85, .12, .3, .15, '1970年代後半に流行った消しゴム'],
+    ['ローラースルーGOGO', 1955, 4, 1969, 3, .8, .05, .2, .08, '1970年代半ばに流行った乗り物のおもちゃ'],
+    ['アメリカンクラッカー', 0, 0, 1966, 4, .85, .2, 0, .15, '1971年に流行ったおもちゃ'],
+    ['ダッコちゃん', 0, 0, 1962, 6, .92, .12, 0, .2, '1960年に流行った人形'],
+    ['ミゼット', 0, 0, 1960, 5, .9, .12, 0, .15, '1957年に出た小さい三輪の車'],
+    ['Gコード', 0, 0, 1992.5, 4, .85, .05, 0, .1, 'ビデオの録画予約に使った番号（1990年代）'],
+    ['3倍録画', 0, 0, 1992, 4, .85, .06, 0, .15, 'ビデオテープに長く録画するやり方'],
+    ['オレンジカード', 0, 0, 1990, 4.5, .85, .06, 0, .12, '1985年に始まった、きっぷを買うカード'],
+    ['カーステ', 0, 0, 1989, 4.5, .9, .12, 0, .2, '車で音楽を聞く機械の呼び名'],
+    ['レーザーディスク', 0, 0, 1988, 5, .93, .12, 0, .2, '1980〜90年代の大きな映像ディスク'],
+    ['ベータマックス', 0, 0, 1976, 5, .9, .1, 0, .15, '1975年に出たビデオの方式'],
+    ['8トラ', 0, 0, 1966, 5, .8, .05, 0, .1, '1960〜70年代の音楽テープ'],
+    ['ソノシート', 0, 0, 1974, 5, .88, .08, 0, .12, 'うすくて曲がるレコード'],
+    ['OHP', 0, 0, 1995, 4.5, .88, .08, 0, .12, '教室で使った、透明シートを映す機械'],
+    ['わら半紙', 0, 0, 1994, 6, .95, .3, 0, .25, '昔の学校のプリントの紙'],
+    ['ガリ版', 0, 0, 1970, 5, .9, .1, 0, .2, '昔の学校で使った手作りの印刷'],
+    ['歌声喫茶', 0, 0, 1955, 5, .88, .12, 0, .2, 'みんなで歌う喫茶店（1950〜60年代）'],
+    ['半ドン', 0, 0, 1985, 5, .93, .15, 0, .25, '土曜日が午前だけの学校や仕事'],                      // 調査：20代に通じない言葉4位
+    ['共通一次', 0, 0, 1975, 4.5, .93, .15, 0, .25, '1979〜1989年の大学入試'],
+    ['ぎょう虫検査', 0, 0, 2009.5, 2, .95, .3, 0, .3, '学校では2015年度が最後'],                // 2016年度から学校の健康診断でなくなった
+    ['歴史総合', 2005.8, .7, 2011, 1.2, .93, .1, .2, .2, '2022年度の高校1年生から習う科目'],             // 2022年度の高校1年生から必ず習う
+    ['情報Ⅰ', 2005.8, .7, 2011, 1.2, .95, .12, .3, .3, '2022年度の高校1年生から習う科目'],              // 同上（共通テストは2025年から）
+    ['ロイロノート', 2003, 2.5, 0, 0, .6, 0, .1, .1, '学校のタブレットで使うアプリ'],
+    ['Kahoot!', 2002, 3, 0, 0, .7, 0, .12, .1, '授業で使うクイズのアプリ'],
+    ['ミライシード', 2007, 2.5, 0, 0, .45, 0, .05, .05, '学校のタブレットで使う学習ソフト'],
+  ] },
+  { ask: 'この言葉、意味わかる？', list: [
+    // 若い世代の言葉：広まった言葉は上の世代も知っているので、新しい言葉・せまい言葉を中心に
+    ['サードーガーシーマ', 2011, 3, 0, 0, .6, 0, .1, .08, '2026年の小学生の流行語'],            // 2026年の小学生の流行語
+    ['イタリアンブレインロット', 2003, 5, 0, 0, .92, 0, .15, .25, '2025年に小学生に流行'],    // 2025年の小学生の流行語
+    ['スキビディ', 2005, 4, 0, 0, .8, 0, .06, .1, '2023〜24年に子どもに広まった言葉'],
+    ['ドパガキ', 1998, 5, 0, 0, .85, 0, .08, .12, '2026年のZ世代の流行語1位'],                    // 2026年のZ世代・小学生の流行語
+    ['メロい', 1993, 5, 0, 0, .92, 0, .15, .2, '2026年のZ世代の流行語4位'],
+    ['ノンデリ', 1994, 4.5, 0, 0, .88, 0, .1, .15, '「ノンデリカシー」の略'],
+    ['えぐいて', 1990, 5, 0, 0, .9, 0, .2, .2, '「すごい」の意味の若者言葉'],
+    ['レベチ', 1986, 6, 0, 0, .92, 0, .25, .25, '「レベルが違う」の略'],
+    ['メンブレ', 1994, 3, 0, 0, .76, 0, .33, .2, '「メンタルブレイク」の略'],                     // 調査
+    ['すきぴ', 1992, 6, 0, 0, .92, 0, .45, .2, '「好きな人」のこと'],                       // 調査
+    ['あざまる水産', 1988, 5, 0, 0, .78, 0, .3, .2, '60代以上の約4分の3が意味を知らない（調査）'],                  // 調査
+    ['そマ？', 1994, 6, 0, 0, .85, 0, .2, .15, '「それマジ？」の略'],                       // 調査（「ま？」）
+    ['りょ', 1985, 6, 0, 0, .92, 0, .15, .2, '「了解」の略'],
+    ['バ先', 1996, 4, 2011.5, 2.5, .88, .15, .06, .1, '「バイト先」の略'],
+    ['スタ連', 1994, 5, 0, 0, .85, 0, .15, .12, '「スタンプ連打」の略'],
+    ['ネッ友', 1996, 5, 0, 0, .88, 0, .1, .15, '「ネットの友だち」の略'],
+    ['リアコ', 1992, 5, 0, 0, .82, 0, .06, .1, '推し活の言葉（リアルに恋してる）'],
+    ['同担拒否', 1986, 6, 2014, 3, .88, .3, .1, .15, '推し活の言葉'],
+    ['イツメン', 1988, 5, 0, 0, .9, 0, .1, .15, '「いつものメンバー」の略'],
+    ['鍵垢', 1982, 6, 2014, 3, .93, .4, .12, .15, '見られる人をしぼったSNSのアカウント'],
+    ['とりま', 1984, 6, 0, 0, .9, 0, .2, .2, '「とりあえず、まあ」の略'],                         // 調査：上の世代に通じにくい言葉
+    ['〜しか勝たん', 1963, 4, 0, 0, .9, 0, .45, .25, '50代でも知らない人は14%だけ（調査）'],                 // 調査：50代まではほぼ知っている
+    ['ワンチャンある', 1975, 7, 0, 0, .97, 0, .25, .25, '「もしかしたらいける」の意味'],
+    ['エゴサ', 1972, 7, 0, 0, .95, 0, .2, .25, '自分の名前を検索すること'],
+    ['ディスる', 1968, 7, 0, 0, .96, 0, .3, .25, 'けなすこと（2010年代に広まった）'],
+    ['なるはや', 1962, 7, 0, 0, .97, 0, .3, .25, '「なるべく早く」の略'],                     // 調査：使う人は年が上がるほど少ない
+    ['既読スルー', 1962, 8, 0, 0, .98, 0, .4, .3, '読んだのに返事をしないこと'],
+    ['ググる', 1958, 8, 0, 0, .98, 0, .4, .3, 'ネットで検索すること'],
+  ] },
+  { ask: 'この言葉、意味わかる？', list: [
+    // 上の世代の言葉：言い回しは若い人も3〜4割は知っているので弱め。流行やファッションの呼び名は境目が出やすい
+    ['午前様', 0, 0, 1996, 7, .98, .3, 0, .25, '10代で意味を知っている人は約4割（調査）'],                       // 調査
+    ['ツーカーの仲', 0, 0, 1996, 7, .97, .32, 0, .25, '使う人は10代で3.6%、60代以上は6割超（文化庁の調査）'],                // 調査
+    ['ほの字', 0, 0, 1997, 4.5, .93, .33, 0, .2, '「ほれている」の古い言い方'],                     // 調査
+    ['おのぼりさん', 0, 0, 2001, 6, .9, .25, 0, .25, '都会に出てきた人を言う古い言い方'],                 // 調査
+    ['アベック', 0, 0, 1993, 4.5, .96, .3, 0, .3, '「カップル」の古い言い方'],                    // 調査：20代に通じない言葉1位
+    ['イタ飯', 0, 0, 1992, 4, .93, .2, 0, .25, '「イタリア料理」のこと（1980年代後半）'],                       // 調査：20代以下と30代以上に壁
+    ['ドロンします', 0, 0, 1988, 6, .88, .28, 0, .25, '14〜20歳でわかる人は約3割（2025年の調査）'],                // 調査：14〜20歳でわかるのは30.9%
+    ['MK5', 1965, 6, 1989, 4, .7, .1, .08, .12, '「マジでキレる5秒前」（1990年代後半）'],
+    ['チーマー', 0, 0, 1986, 4.5, .9, .12, 0, .2, '1990年前後に渋谷などに集まった若者'],
+    ['ソバージュ', 0, 0, 1985, 5, .92, .18, 0, .2, '1980年代に流行った髪型'],
+    ['ワンレン', 0, 0, 1983, 4.5, .92, .15, 0, .2, '1980年代後半に流行った髪型'],
+    ['アッシーくん', 0, 0, 1981, 5, .9, .15, 0, .25, '車で送り迎えをする人（1990年ごろ）'],
+    ['紺ブレ', 1955, 6, 1978, 4, .85, .25, .5, .15, '紺色のブレザー（1990年ごろに流行）'],
+    ['渋カジ', 1955, 6, 1977, 3, .85, .1, .4, .15, '「渋谷カジュアル」の略（1990年ごろ）'],
+    ['カウチポテト', 0, 0, 1979, 4.5, .85, .12, 0, .15, '家でごろごろ映像を見ること（1980年代後半）'],
+    ['DCブランド', 0, 0, 1976, 4, .88, .08, 0, .12, '1980年代半ばに流行った服のブランド'],
+    ['E電', 0, 0, 1975, 4.5, .7, .04, 0, .08, '1987年に付けられた、電車の呼び名'],
+    ['竹の子族', 0, 0, 1974, 5, .92, .2, 0, .25, '1980年ごろ原宿で踊っていた若者'],
+    ['グループサウンズ', 0, 0, 1966, 6, .95, .1, 0, .2, '1960年代後半のバンドのブーム'],
+    ['ノンポリ', 0, 0, 1964, 5, .88, .06, 0, .1, '政治に関心がない人（1960〜70年代）'],
+    ['アンノン族', 0, 0, 1963, 4.5, .85, .05, 0, .1, '1970年代に、雑誌を手に旅をした若い女性'],
+    ['ゲバ棒', 0, 0, 1959, 5, .85, .06, 0, .1, '1960年代後半の学生運動の言葉'],
+    ['ゴーゴー喫茶', 0, 0, 1958, 5, .85, .08, 0, .15, '音楽で踊る店（1960年代後半）'],
+    ['カミナリ族', 0, 0, 1955, 6, .82, .08, 0, .12, '1950年代後半の、バイクで走る若者'],
+    ['みゆき族', 0, 0, 1954, 5, .8, .05, 0, .08, '1964年に銀座に集まった若者'],
+  ] },
+],
+// ----- 韓国版（2026年12月に調べて作った。調査の数字に合わせたのは「점메추」だけで、ほかは流行った年・使われた期間からの見立て） -----
+ko: [
+  { ask: '이 유행어, 알아요?', list: [
+    // 流行った年に小学生以上だった人が知っている（to年＝流行った年−5〜6 が目安）
+    ['지구를 떠나거라', 0, 0, 1976, 3, .85, .06, 0, .12, '1980년대 초 개그 유행어'],
+    ['숭구리당당 숭당당', 0, 0, 1980, 3.5, .8, .1, 0, .15, '1980년대 개그 유행어'],
+    ['음메 기죽어', 0, 0, 1982, 3, .85, .08, 0, .15, '1980년대 후반 개그 유행어'],
+    ['영구 없다', 0, 0, 1982.5, 3, .95, .25, 0, .3, '1980년대 후반 개그 유행어'],
+    ['산소 같은 여자', 0, 0, 1985, 3.5, .9, .2, 0, .25, '1990년대 화장품 광고 문구'],
+    ['나 떨고 있니', 0, 0, 1987, 3, .9, .25, 0, .3, '1995년 드라마에서 나온 유행어'],
+    ['니들이 게맛을 알어?', 0, 0, 1996, 2.5, .93, .25, 0, .3, '2002년 광고 유행어'],
+    ['그까이꺼 대충', 1955, 8, 1998.5, 2.5, .9, .2, .5, .3, '2005년 무렵 개그 유행어'],
+    ['빵꾸똥꾸', 1958, 8, 2003.5, 2.5, .92, .2, .4, .3, '2009~2010년 시트콤 유행어'],
+    ['고뤠?', 1955, 8, 2005.5, 2.5, .93, .15, .5, .3, '2011~2012년 개그 유행어'],
+    ['느낌 아니까', 1955, 8, 2007, 2.5, .9, .15, .45, .3, '2013년 개그 유행어'],
+    ['히트다 히트', 1962, 7, 2009.5, 2.5, .85, .15, .3, .25, '2016년 예능 유행어'],
+    ['무야호', 1972, 6, 2013, 3, .9, .4, .25, .3, '2021년에 크게 퍼진 밈'],
+  ] },
+  { ask: '이게 뭔지 알아요?', list: [
+    // 物・サービス・学校：その世代だけが通ったもの
+    ['무즙 파동', 0, 0, 1957, 4, .65, .08, 0, .1, '1964년 중학교 입시 문제로 일어난 소동'],
+    ['백색전화', 0, 0, 1960, 4.5, .7, .04, 0, .08, '1970년대, 사고팔 수 있던 전화'],
+    ['고고장', 0, 0, 1962, 4.5, .9, .15, 0, .2, '1970년대 젊은이들이 춤추던 곳'],
+    ['예비고사', 0, 0, 1965, 4.5, .9, .12, 0, .2, '1969~1981학년도 대입 시험'],
+    ['옥수수빵 급식', 0, 0, 1966, 4, .8, .08, 0, .12, '1960~70년대 국민학교 급식'],
+    ['음악다방', 0, 0, 1967, 5, .92, .2, 0, .25, 'DJ가 신청곡을 틀어 주던 다방'],
+    ['혼식 검사', 0, 0, 1968.5, 3.5, .85, .1, 0, .15, '도시락에 잡곡을 섞었는지 보던 검사'],
+    ['빽판', 0, 0, 1970, 4.5, .8, .08, 0, .1, '몰래 찍어 팔던 복제 음반'],
+    ['가리방', 0, 0, 1972, 4.5, .85, .06, 0, .1, '철필로 긁어 찍던 등사 인쇄'],
+    ['못난이 인형', 0, 0, 1975, 4.5, .85, .15, 0, .2, '1970년대에 유행한 인형'],
+    ['곤로', 0, 0, 1975, 4.5, .9, .12, 0, .15, '석유로 불을 피우던 조리 기구'],
+    ['DDD 전화', 0, 0, 1976, 4, .85, .05, 0, .1, '교환원 없이 걸던 시외전화'],
+    ['전축', 0, 0, 1977, 5, .93, .25, 0, .25, '레코드판을 틀던 오디오'],
+    ['도끼빗', 0, 0, 1977, 4, .8, .12, 0, .12, '뒷주머니에 꽂고 다니던 손잡이 빗'],
+    ['조개탄 난로', 0, 0, 1977, 5, .88, .1, 0, .15, '옛날 교실의 난로'],
+    ['롤러장', 0, 0, 1978, 4, .92, .3, 0, .3, '1980년대에 유행한 롤러스케이트장'],
+    ['교련', 0, 0, 1978.5, 3.5, .93, .15, 0, .2, '고등학교에서 하던 군사 훈련 수업'],
+    ['체력장', 0, 0, 1979, 3.5, .93, .2, 0, .25, '입시에 점수가 들어가던 체력 검사'],
+    ['학력고사', 0, 0, 1980, 5, .95, .35, 0, .35, '1982~1993학년도 대입 시험'],
+    ['특차', 1972.5, 3, 1983, 2.5, .8, .05, .3, .1, '1994~2001학년도 대입 전형'],
+    ['마이마이', 1955, 6, 1983.5, 3.5, .88, .1, .5, .15, '1980~90년대 휴대용 카세트'],
+    ['아이러브스쿨', 1958, 5, 1984, 3, .85, .08, .3, .12, '2000년 무렵의 동창 찾기 사이트'],
+    ['회수권', 0, 0, 1984.5, 3, .92, .1, 0, .15, '학생이 버스 탈 때 내던 종이 표'],
+    ['채변 봉투', 0, 0, 1986, 3.5, .9, .3, 0, .3, '학교에서 걷던 기생충 검사 봉투'],
+    ['시티폰', 1960, 6, 1986, 3, .8, .05, .4, .1, '1997년에 나온, 걸기만 되던 휴대전화'],
+    ['PC통신', 1955, 7, 1987, 3.5, .9, .15, .5, .25, '전화선으로 하던 1990년대 온라인'],
+    ['버스 토큰', 0, 0, 1988, 4, .93, .2, 0, .25, '1999년까지 쓰던 버스 요금 동전'],
+    ['주택복권', 0, 0, 1988, 4.5, .93, .3, 0, .3, '1969~2006년에 팔던 복권'],
+    ['700 서비스', 1955, 6, 1988, 3.5, .8, .05, .4, .1, '전화로 듣던 유료 정보 서비스'],
+    ['탐구생활', 1962, 5, 1991, 3, .9, .15, .5, .2, '방학 때 받던 숙제 책'],
+    ['세이클럽', 1974, 4, 1992.5, 3, .85, .06, .25, .12, '2000년 무렵의 채팅 사이트'],
+    ['하두리', 1980, 3, 1992.5, 2.5, .75, .05, .1, .08, '2000년대 초 화상 채팅 사이트'],
+    ['소리바다', 1970, 5, 1993.5, 3, .9, .1, .3, .15, '2000년에 나온 음악 파일 공유 서비스'],
+    ['학종이', 1979, 3, 1994, 3.5, .88, .15, .3, .15, '초등학생이 따먹기 하던 작은 색종이'],
+    ['따조', 1981.5, 2.5, 1994.5, 3, .88, .12, .25, .15, '1990년대 과자에 들어 있던 동그란 딱지'],
+    ['디스켓', 0, 0, 1995, 3.5, .95, .25, 0, .3, '컴퓨터 파일을 담던 네모난 저장 장치'],
+    ['가로본능', 1968, 6, 1996.5, 3, .85, .06, .3, .12, '2004년에 나온, 화면이 가로로 돌아가는 휴대전화'],
+    ['PMP', 1986, 2.5, 1996.5, 2.5, .88, .08, .3, .12, '2000년대 후반 인강 볼 때 쓰던 기기'],
+    ['호환, 마마, 전쟁', 1962, 6, 1996.5, 3.5, .88, .3, .5, .2, '비디오테이프 맨 앞에 나오던 경고문'],
+    ['7차 교육과정', 1984.5, 2.5, 1998, 3, .85, .1, .3, .15, '2000년대 학교의 교육과정'],
+    ['버디버디', 1984, 3, 1998.5, 2.5, .9, .08, .2, .12, '2000년대 초중고생이 쓰던 메신저'],
+    ['일촌평', 1972, 5, 1998.5, 3, .9, .12, .3, .15, '미니홈피에 남기던 한 줄'],
+    ['주번', 0, 0, 2000, 4, .93, .25, 0, .3, '일주일씩 돌아가며 맡던 학급 당번'],
+    ['네이트온', 1970, 6, 2000.5, 3, .93, .2, .4, .25, '2000년대에 많이 쓰던 메신저'],
+    ['알 요금제', 1987, 2.5, 2001, 2.5, .85, .06, .15, .1, '문자·통화를 "알"로 세던 청소년 요금제'],
+    ['한메일', 0, 0, 2004, 4, .95, .25, 0, .3, '1997년에 시작한 무료 메일'],
+    ['놀토', 1987, 3, 2004.5, 2.5, .93, .12, .3, .15, '2005~2011년, 학교에 안 가던 토요일'],
+    ['좋페', 1996.5, 2.5, 2007.5, 2.5, .75, .1, .05, .08, '"좋아요 누르면 페메 보낸다"는 뜻'],
+    ['에스크', 1994, 3.5, 2011, 3, .8, .15, .08, .08, '익명으로 질문을 주고받는 서비스. 10대 사이에서 두 번 유행했다'], // 検索で確かめた（2010年代前半と2020年ごろの2回）
+    ['달고나 커피', 1965, 7, 2011, 3, .93, .3, .5, .3, '2020년에 유행한, 수백 번 저어 만드는 커피'],
+    ['온클', 2001, 2.5, 2012.5, 2.5, .85, .2, .25, .15, '"온라인 클래스"를 줄인 말 (2020~2021년)'],
+    ['새천년 건강체조', 1987.5, 2.5, 2012, 4, .88, .5, .3, .2, '1999년에 나온 학교 체조'],
+    ['통합사회', 2001.5, 1.2, 2010.5, 1.2, .9, .15, .15, .2, '2018년 고1부터 배우는 과목'],
+    ['자유학기제', 2002, 1.5, 2013.5, 1.2, .9, .15, .4, .3, '2016년부터 모든 중학교에서 하는 제도'],
+    ['고교학점제', 2008.5, 1.2, 2013, 2, .92, .3, .45, .35, '2025년 고1부터 전면 시행'],
+    ['슬랑이', 2011, 3, 0, 0, .75, 0, .15, .1, '2026년 초등학생에게 인기인 말랑한 장난감'],
+    ['디코', 1995, 6, 0, 0, .93, 0, .15, .15, '"디스코드"를 줄인 말'],
+  ] },
+  { ask: '이 말, 뜻 알아요?', list: [
+    // 若い世代の言葉：新しい言葉・せまい言葉を中心に（2026年の言葉は検索で確かめた）
+    ['퉁퉁퉁 사후르', 2008, 4, 0, 0, .9, 0, .12, .12, '2025년 어린이들 사이에 퍼진 밈 캐릭터'],
+    ['식스세븐', 2005, 4, 0, 0, .8, 0, .12, .1, '10대 사이에 퍼진 숫자 밈 (2025~2026년)'],
+    ['이탈리안 브레인롯', 2003, 5, 0, 0, .88, 0, .15, .2, '2025년에 어린이·청소년 사이에 퍼진 밈'],
+    ['싹싹김치', 2003, 4, 0, 0, .6, 0, .05, .06, '2024년 10대 유행어'],
+    ['야르', 2001, 4, 0, 0, .7, 0, .06, .08, '신날 때 쓰는 감탄사 (2026년)'],
+    ['반모', 2000, 4, 0, 0, .88, 0, .06, .1, '"반말 모드"를 줄인 말'],
+    ['밤티', 1999, 4, 0, 0, .7, 0, .08, .08, '엉성해서 마음에 안 든다는 뜻 (2026년)'],
+    ['아자스', 1997, 5, 0, 0, .8, 0, .1, .1, '가볍게 "고마워"라는 뜻'],
+    ['고능하다', 1997, 5, 0, 0, .75, 0, .1, .1, '똑똑하다는 뜻 (2026년)'],
+    ['잼얘', 1996, 4, 0, 0, .85, 0, .08, .1, '"재미있는 얘기"를 줄인 말'],
+    ['부계정', 1996, 5, 0, 0, .9, 0, .1, .15, 'SNS의 두 번째 계정'],
+    ['칠가이', 1995, 5, 0, 0, .88, 0, .12, .12, '느긋한 사람을 뜻하는 밈 (2024~2025년)'],
+    ['햄부기', 1995, 5, 0, 0, .85, 0, .1, .12, '햄버거를 귀엽게 부르는 말'],
+    ['느좋', 1994, 5, 0, 0, .9, 0, .15, .15, '"느낌 좋다"를 줄인 말'],
+    ['긁?', 1994, 5, 0, 0, .9, 0, .12, .12, '"찔렸어?" 하고 놀리는 말 (2024년)'],
+    ['완내스', 1993, 4.5, 0, 0, .8, 0, .06, .08, '"완전 내 스타일"을 줄인 말'],
+    ['동의? 어 보감', 1992, 4, 2008.5, 3, .75, .12, .06, .08, '2017~2018년 급식체 유행어'],
+    ['캘박', 1993, 4.5, 2012, 3, .7, .3, .05, .06, '"캘린더에 박제"를 줄인 말'],
+    ['레게노', 1993, 4.5, 2010, 4, .82, .35, .06, .08, '"레전드"를 잘못 읽은 데서 나온 말 (2019년 무렵)'],
+    ['추구미', 1992, 5, 0, 0, .9, 0, .15, .15, '"추구하는 미"를 줄인 말 (2024년)'],
+    ['억텐', 1992, 5, 0, 0, .85, 0, .08, .1, '"억지 텐션"을 줄인 말'],
+    ['ㄹㅇㅋㅋ', 1990, 6, 0, 0, .93, 0, .12, .15, '"진짜 ㅋㅋ"라는 맞장구'],
+    ['만반잘부', 1990, 5, 2009, 4, .8, .35, .08, .1, '"만나서 반가워, 잘 부탁해"를 줄인 말'],
+    ['점메추', 1988, 7, 0, 0, .84, 0, .05, .1, '20대 이하는 80.2%, 60대 이상은 6.6%가 안다 (나우앤서베이 조사)'], // 調査
+    ['테토남', 1988, 6, 0, 0, .93, 0, .25, .2, '2025년에 퍼진 성격 유형 말'],
+    ['맑눈광', 1988, 6, 0, 0, .88, 0, .15, .15, '"맑은 눈의 광인"을 줄인 말'],
+    ['스불재', 1988, 4.5, 2009, 3.5, .82, .2, .08, .1, '"스스로 불러온 재앙"을 줄인 말'],
+    ['롬곡옾눞', 1988.5, 4, 2006.5, 3, .65, .12, .06, .06, '"폭풍눈물"을 뒤집어 쓴 말 (2018년 무렵)'],
+    ['복세편살', 1986, 4, 2006, 3, .75, .1, .08, .08, '"복잡한 세상 편하게 살자"를 줄인 말'],
+    ['알잘딱깔센', 1985, 6, 0, 0, .9, 0, .2, .15, '"알아서 잘 딱 깔끔하고 센스 있게"'],
+    ['럭키비키', 1985, 7, 0, 0, .95, 0, .3, .25, '2024년에 퍼진 초긍정 말투'],
+    ['킹받네', 1982, 7, 0, 0, .95, 0, .3, .25, '"열받네"를 세게 말한 것'],
+    ['JMT', 1979, 5.5, 2009, 3.5, .9, .35, .15, .15, '"존맛탱"의 머리글자 (2018년 무렵)'],
+    ['어쩔티비', 1978, 7, 0, 0, .95, 0, .35, .3, '2021년 무렵 10대 유행어'],
+    ['세젤예', 1977, 5, 2007.5, 3.5, .85, .25, .12, .12, '"세상에서 제일 예쁘다"를 줄인 말'],
+    ['갑분싸', 1975, 8, 0, 0, .95, 0, .3, .25, '"갑자기 분위기 싸해짐"을 줄인 말'],
+    ['낄끼빠빠', 1972, 6, 2008, 3.5, .88, .3, .2, .15, '"낄 때 끼고 빠질 때 빠져라"'],
+    ['소확행', 1962, 7, 2009, 3, .93, .25, .5, .3, '"소소하지만 확실한 행복" (2018년)'],
+    ['욜로', 1960, 7, 2007, 3.5, .93, .25, .45, .3, '"한 번뿐인 인생"이라는 뜻 (2017년)'],
+  ] },
+  { ask: '이 말, 뜻 알아요?', list: [
+    // 上の世代の言葉・ひと昔前のネットの言葉
+    ['동동구리무', 0, 0, 1958, 5, .85, .2, 0, .2, '북을 치며 팔러 다니던 옛날 크림'],
+    ['학사주점', 0, 0, 1968, 4.5, .75, .08, 0, .1, '1970~80년대 대학가 술집'],
+    ['월부', 0, 0, 1968, 5, .9, .2, 0, .2, '물건값을 달마다 나눠 내던 것'],
+    ['쌍쌍파티', 0, 0, 1969, 4, .8, .05, 0, .1, '짝을 지어 가던 대학 축제 파티'],
+    ['야타족', 0, 0, 1980.5, 3.5, .8, .08, 0, .12, '1990년대 초, 차에서 "야, 타!" 하던 사람들'],
+    ['책받침 스타', 0, 0, 1981, 4, .85, .25, 0, .2, '책받침 사진으로 인기였던 스타'],
+    ['락카페', 1958, 5, 1981, 3.5, .85, .1, .3, .12, '1990년대 초중반에 유행한 춤추는 카페'],
+    ['오렌지족', 0, 0, 1983, 4, .9, .2, 0, .25, '1990년대 초 강남의 부유한 젊은이들'],
+    ['캡숑', 1958, 6, 1984, 3.5, .8, .08, .35, .12, '"최고"라는 뜻의 옛 유행어'],
+    ['다방구', 0, 0, 1986, 5, .85, .2, 0, .2, '술래잡기와 비슷한 옛날 골목 놀이'],
+    ['똥싼 바지', 1965, 6, 1990, 3.5, .85, .12, .4, .15, '1990년대 후반 힙합 바지의 별명'],
+    ['아햏햏', 1974, 3.5, 1992, 3, .7, .05, .1, .08, '2002년 무렵 인터넷 유행어'],
+    ['냉무', 1964, 5, 1993, 3.5, .85, .08, .3, .1, '게시판 글에 붙이던 "내용 없음"'],
+    ['하이루', 1968, 5, 1994, 3, .9, .2, .3, .2, 'PC통신·채팅 시절의 인사말'],
+    ['뷁', 1978, 3, 1995, 2.5, .8, .08, .12, .1, '2003년 무렵 인터넷 유행어'],
+    ['즐', 1978, 4, 1997.5, 3, .9, .15, .25, .15, '2000년대 초, 말을 끊을 때 쓰던 한 글자'],
+    ['OTL', 1976, 4, 1999.5, 3.5, .88, .2, .2, .15, '좌절한 사람 모양의 글자 (2000년대 중반)'],
+    ['지못미', 1976, 5, 2001, 3, .9, .2, .25, .2, '"지켜 주지 못해 미안해" (2007년 무렵)'],
+    ['버카충', 1991, 3, 2003.5, 3, .8, .1, .3, .12, '"버스카드 충전"을 줄인 말 (2010년 무렵)'],
+  ] },
+],
+// ----- 中国版（中国本土・簡体字。2026年12月に調べて作った。全部、流行った年・使われた期間からの見立て） -----
+zh: [
+  { ask: '这句流行语，你知道吗？', list: [
+    // 広告の言葉・ネットの流行語：流行った年に小学生以上だった人が知っている
+    ['有路必有丰田车', 0, 0, 1978, 4, .85, .2, 0, .2, '1980年代的汽车广告词'],
+    ['人头马一开，好事自然来', 0, 0, 1985, 4, .85, .15, 0, .2, '1990年代的洋酒广告词'],
+    ['孔府家酒，叫人想家', 0, 0, 1986, 3.5, .85, .1, 0, .15, '1990年代中期的白酒广告词'],
+    ['我们是害虫，我们是害虫', 1962, 6, 1987, 3, .88, .12, .45, .15, '1990年前后的杀虫剂广告'],
+    ['小霸王其乐无穷', 1968, 5, 1992.5, 3.5, .93, .25, .45, .25, '1990年代学习机的广告歌'],
+    ['手机中的战斗机', 0, 0, 1995.5, 3, .93, .2, 0, .25, '2000年代初的国产手机广告词'],
+    ['我的地盘听我的', 1972, 5, 1998, 3.5, .9, .2, .3, .2, '2003年的手机卡广告词'],
+    ['大宝天天见', 0, 0, 1999, 4, .95, .3, 0, .3, '1990年代到2000年代的护肤品广告词'],
+    ['贾君鹏，你妈妈喊你回家吃饭', 1974, 4.5, 1999, 3, .88, .12, .2, .15, '2009年在贴吧火起来的一句话'],
+    ['恒源祥，羊羊羊', 0, 0, 2000, 3.5, .93, .2, 0, .25, '1990年代到2000年代的广告'],
+    ['神马都是浮云', 1968, 6, 2001.5, 3, .95, .3, .35, .3, '2010年的网络流行语'],
+    ['你是我的优乐美', 1980, 4, 2002, 3, .9, .15, .2, .2, '2007年前后的奶茶广告词'],
+    ['元芳，你怎么看？', 1968, 6, 2004, 3, .93, .25, .4, .3, '2012年的网络流行语'],
+    ['duang', 1970, 6, 2007, 3, .93, .3, .3, .25, '2015年的网络流行语'],
+    ['挖掘机技术哪家强', 1965, 7, 2008, 3.5, .95, .35, .5, .3, '2014年火起来的广告词'],
+    ['蓝瘦香菇', 1972, 6, 2009, 3, .93, .3, .3, .25, '2016年的网络流行语'],
+    ['凡尔赛文学', 1970, 7, 2011, 3, .92, .3, .4, .3, '2020年的流行语，指不经意地炫耀'],
+    ['皮皮虾我们走', 1980, 5, 2010, 3, .9, .3, .2, .2, '2017年的网络流行语'],
+    ['雨女无瓜', 1985, 5, 2012, 3, .85, .3, .1, .15, '2019年火起来的一句台词'],
+    ['耗子尾汁', 1982, 5, 2013, 3, .9, .35, .2, .2, '2020年的网络流行语'],
+  ] },
+  { ask: '这是什么，你知道吗？', list: [
+    // 物・サービス・学校：その世代だけが通ったもの
+    ['矿石收音机', 0, 0, 1958, 4.5, .8, .08, 0, .12, '不用电池的老式收音机'],
+    ['工业券', 0, 0, 1962, 4.5, .85, .08, 0, .1, '1960年代起买日用工业品要用的票证'],
+    ['工分', 0, 0, 1966, 4.5, .9, .2, 0, .25, '生产队时期记劳动量的分数'],
+    ['购货本', 0, 0, 1970, 5, .8, .06, 0, .1, '计划经济时期凭本买东西的小本子'],
+    ['代销店', 0, 0, 1972, 5, .85, .12, 0, .15, '过去农村里代卖日用品的小店'],
+    ['布票', 0, 0, 1972, 4.5, .92, .2, 0, .25, '1980年代前期取消的买布票证'],
+    ['假领子', 0, 0, 1972, 5, .85, .15, 0, .15, '只有领子和前襟的“节约领”'],
+    ['蛤蟆镜', 0, 0, 1972, 4.5, .9, .2, 0, .2, '1980年前后流行的大墨镜'],
+    ['国库券', 0, 0, 1975, 4.5, .9, .15, 0, .2, '1980年代起发行的国债凭证'],
+    ['的确良', 0, 0, 1976, 4.5, .95, .2, 0, .25, '1970～80年代流行的布料'],
+    ['全国粮票', 0, 0, 1978, 5, .9, .15, 0, .2, '1993年以前出远门要带的粮票'],
+    ['外汇券', 0, 0, 1978, 4.5, .85, .1, 0, .12, '1980年到1990年代中期使用的兑换券'],
+    ['蛤蜊油', 0, 0, 1978, 4.5, .92, .15, 0, .2, '装在贝壳里的护手油'],
+    ['传呼电话', 0, 0, 1978, 4.5, .85, .06, 0, .1, '有人来喊你去接的公用电话'],
+    ['麦乳精', 0, 0, 1980, 4.5, .95, .2, 0, .25, '1970～80年代的冲调饮品'],
+    ['健美裤', 0, 0, 1982, 4, .9, .15, 0, .2, '1990年前后流行的踩脚裤'],
+    ['中师', 0, 0, 1982, 4, .85, .12, 0, .15, '初中毕业后读的中等师范学校'],
+    ['录像厅', 0, 0, 1984, 4, .95, .25, 0, .3, '1980～90年代花钱看录像的地方'],
+    ['黑色七月', 0, 0, 1985, 2.5, .9, .2, 0, .2, '2002年以前，高考在7月'],
+    ['太阳神口服液', 0, 0, 1986, 3.5, .88, .08, 0, .12, '1990年前后的保健品'],
+    ['BP机', 0, 0, 1986, 4, .95, .3, 0, .3, '1990年代的寻呼机'],
+    ['联众', 1962, 5, 1986.5, 3.5, .8, .05, .25, .1, '1998年上线的棋牌游戏平台'],
+    ['千年虫', 0, 0, 1988, 4, .92, .3, 0, .3, '2000年前后让人担心的电脑问题'],
+    ['OICQ', 1970, 4, 1988.5, 3, .8, .08, .2, .1, 'QQ在2000年前后的旧名字'],
+    ['拨号上网', 0, 0, 1990, 4, .9, .2, 0, .25, '用电话线连接的早期上网方式'],
+    ['201卡', 1974, 4, 1990.5, 3, .88, .06, .3, .1, '在校园里打电话用的电话卡'],
+    ['猫扑', 1975, 3.5, 1991, 3, .8, .05, .12, .08, '2000年代的网络社区'],
+    ['旭日升冰茶', 1965, 6, 1992, 3, .88, .06, .5, .12, '1990年代后期的茶饮料'],
+    ['开心网', 1966, 5, 1992, 3, .85, .08, .3, .12, '2008年前后白领常上的社交网站'],
+    ['快译通', 1968, 5, 1992.5, 3, .85, .08, .4, .12, '1990年代到2000年代的电子词典'],
+    ['校内网', 1980, 3, 1992.5, 2.5, .9, .08, .12, .12, '2005年创办的大学生社交网站，2009年改名'],
+    ['移动梦网', 1968, 5, 1993.5, 3, .88, .06, .3, .1, '2000年代的手机上网和增值服务'],
+    ['小灵通', 0, 0, 1995, 3.5, .95, .25, 0, .3, '1998年到2011年前后的无线市话'],
+    ['周二下午停台检修', 0, 0, 1995, 4, .9, .15, 0, .2, '以前每周二下午电视没有节目'],
+    ['水浒卡', 1984, 3, 1995.5, 3, .93, .15, .2, .15, '2000年前后干脆面里的卡片'],
+    ['千千静听', 1976, 4, 1996.5, 3, .9, .08, .15, .12, '2000年代的音乐播放软件'],
+    ['时代在召唤', 1982, 2.5, 1996.5, 3, .92, .12, .15, .15, '1998年起中学生做的广播体操'],
+    ['飞信', 1972, 5, 1997.5, 3, .9, .1, .3, .15, '2007年推出的手机聊天软件'],
+    ['非常可乐', 0, 0, 1998, 3.5, .9, .15, 0, .2, '1998年上市的国产可乐'],
+    ['塞班系统', 1974, 5, 1998.5, 3, .9, .15, .2, .15, '智能手机早期的手机系统'],
+    ['好记星', 1978, 5, 1998.5, 3, .92, .15, .5, .2, '2000年代的英语学习机'],
+    ['微机课', 1979, 3.5, 1998.5, 3.5, .93, .2, .3, .2, '要穿鞋套去上的电脑课'],
+    ['偷菜', 0, 0, 1999.5, 3, .95, .3, 0, .3, '2008～2009年火遍全国的网页游戏玩法'],
+    ['万能充', 0, 0, 2000, 3.5, .95, .25, 0, .3, '能夹住各种手机电池的充电器'],
+    ['站台票', 0, 0, 2000, 4, .93, .2, 0, .25, '以前进站台接送人要买的票'],
+    ['快的打车', 1962, 7, 2000.5, 3.5, .9, .12, .5, .15, '2012年上线、2015年合并的打车软件'],
+    ['踩空间', 1986, 3, 2000.5, 3, .9, .15, .12, .12, '去别人的QQ空间留下脚印'],
+    ['雏鹰起飞', 1986.5, 2.5, 2001.5, 3, .88, .12, .1, .12, '1998年起小学生做的广播体操'],
+    ['QQ黄钻', 1982, 4, 2002.5, 3.5, .9, .25, .15, .15, 'QQ空间的付费会员'],
+    ['QQ宠物', 1986, 4, 2005.5, 3, .9, .2, .12, .15, '2005年到2018年、养在电脑桌面上的小企鹅'],
+    ['海宝', 0, 0, 2004, 3, .92, .25, 0, .3, '2010年上海世博会的吉祥物'],
+    ['ofo小黄车', 1958, 7, 2006, 3, .95, .25, .6, .3, '2015年到2018年前后的共享单车'],
+    ['学习通', 1996, 2.5, 2008.5, 2, .93, .15, .12, .12, '大学生上课、签到用的App'],
+    ['合格考', 2000, 2.5, 2010.5, 1.5, .8, .1, .2, .15, '高中学业水平合格性考试的简称'],
+    ['舞动青春', 1993, 2.5, 2013, 2, .9, .15, .1, .12, '2008年起中学生做的广播体操'],
+    ['七彩阳光', 1997, 2.5, 0, 0, .88, 0, .1, .12, '2008年起小学生做的广播体操'],
+    ['希沃', 2003, 3, 0, 0, .85, 0, .12, .1, '教室里的触屏一体机'],
+    ['萝卜刀', 2008, 4, 0, 0, .92, 0, .3, .2, '2023年在小学生中流行的玩具'],
+    ['烟卡', 2009, 2.5, 0, 0, .85, 0, .2, .15, '2023～2024年小学生玩的烟盒卡片'],
+  ] },
+  { ask: '这个词，你懂吗？', list: [
+    // 若い世代の言葉（2025〜2026年の言葉は検索で確かめた）
+    ['阿玛特拉斯', 2006, 4, 0, 0, .8, 0, .05, .06, '2026年小学生的口头禅'],
+    ['我没K', 2004, 5, 0, 0, .85, 0, .06, .08, '出自2024年火起来的网络神曲'],
+    ['电摇', 2004, 5, 0, 0, .7, 0, .06, .08, '学生之间流行的摇手嘲讽动作'],
+    ['新号别搞', 2003, 5, 0, 0, .85, 0, .06, .08, '2025～2026年中小学生的口头禅'],
+    ['吃谷', 1998, 5, 0, 0, .85, 0, .06, .08, '买动漫周边'],
+    ['我要验牌', 1998, 5, 0, 0, .9, 0, .1, .1, '2025年的网络流行语'],
+    ['续火花', 1998, 4, 0, 0, .9, 0, .08, .1, '每天互发消息，保住聊天的小火花'],
+    ['鼠鼠我啊', 1997, 5, 0, 0, .85, 0, .06, .08, '年轻人自嘲的自称（2023年）'],
+    ['丸辣', 1997, 5, 0, 0, .9, 0, .08, .1, '“完了”的谐音（2024年）'],
+    ['我嘞个豆', 1996, 5, 0, 0, .92, 0, .1, .1, '表示吃惊（2024年）'],
+    ['包的包的', 1996, 5, 0, 0, .93, 0, .1, .12, '“肯定的、没问题”'],
+    ['红温', 1995, 5, 0, 0, .93, 0, .1, .1, '气得脸红、急了（2024年）'],
+    ['纯爱战士', 1993, 5, 0, 0, .88, 0, .08, .1, '只认一心一意的爱情的人'],
+    ['麦门', 1993, 5, 0, 0, .88, 0, .08, .1, '麦当劳爱好者的自称（2023年）'],
+    ['尊嘟假嘟', 1992, 5, 0, 0, .93, 0, .12, .12, '“真的假的”（2023年）'],
+    ['哈基米', 1992, 5, 0, 0, .93, 0, .12, .12, '指猫咪的网络用语（2023年）'],
+    ['偷感', 1992, 5, 0, 0, .9, 0, .1, .1, '做事偷偷摸摸、怕被注意的感觉（2024年）'],
+    ['夯爆了', 1992, 6, 0, 0, .9, 0, .2, .2, '入选《咬文嚼字》2026年十大流行语'], // 検索で確かめた
+    ['蚌埠住了', 1990, 5, 0, 0, .88, 0, .08, .1, '“绷不住了”的谐音（2021年）'],
+    ['我真的会谢', 1990, 5, 0, 0, .92, 0, .12, .12, '表示无语（2022年）'],
+    ['硬控', 1990, 6, 0, 0, .93, 0, .15, .15, '被吸引得移不开眼（2024年）'],
+    ['V我50', 1988, 6, 0, 0, .95, 0, .15, .15, '“疯狂星期四”的梗'],
+    ['泰裤辣', 1988, 6, 0, 0, .9, 0, .15, .15, '“太酷啦”（2023年）'],
+    ['电子榨菜', 1988, 6, 2010, 4, .9, .4, .15, .15, '吃饭时配着看的视频（2022年）'],
+    ['芭比Q了', 1985, 6, 0, 0, .93, 0, .2, .2, '“完蛋了”的意思（2022年）'],
+    ['栓Q', 1982, 7, 0, 0, .93, 0, .25, .25, '2022年的流行语'],
+    ['YYDS', 1975, 8, 0, 0, .97, 0, .3, .3, '“永远的神”的拼音缩写（2021年）'],
+  ] },
+  { ask: '这个词，你懂吗？', list: [
+    // 上の世代の言葉・ひと昔前のネットの言葉
+    ['列宁装', 0, 0, 1952, 5, .8, .12, 0, .15, '1950年代流行的女式上衣'],
+    ['布拉吉', 0, 0, 1956, 5, .85, .1, 0, .15, '1950年代对连衣裙的叫法'],
+    ['接班顶替', 0, 0, 1968, 4.5, .85, .12, 0, .15, '父母退休后，子女进同一个单位（1986年取消）'],
+    ['三转一响', 0, 0, 1969, 4.5, .9, .2, 0, .2, '自行车、缝纫机、手表和收音机'],
+    ['赤脚医生', 0, 0, 1973, 5, .93, .3, 0, .3, '过去农村里半农半医的医生'],
+    ['吃商品粮', 0, 0, 1975, 4.5, .92, .15, 0, .2, '指有城镇户口、凭票买粮'],
+    ['停薪留职', 0, 0, 1975, 4.5, .92, .2, 0, .2, '1980～90年代保留职位、出去闯的做法'],
+    ['倒爷', 0, 0, 1976, 4.5, .9, .25, 0, .25, '1980年代倒买倒卖的人'],
+    ['霹雳舞', 0, 0, 1978, 4, .93, .3, 0, .3, '1980年代后期流行的舞蹈'],
+    ['斑竹', 1968, 4, 1989, 3, .82, .06, .15, .1, '早期论坛里对“版主”的叫法'],
+    ['886', 1970, 4.5, 1992, 3.5, .88, .2, .2, .15, '早期网聊里的“拜拜了”'],
+    ['偶稀饭你', 1976, 4, 1993.5, 3, .85, .1, .15, .12, '2000年代中期的“我喜欢你”'],
+    ['酱紫', 1974, 4, 1995, 3.5, .9, .2, .15, .15, '2000年代网聊里的“这样子”'],
+    ['抢沙发', 1970, 5, 1996.5, 3.5, .9, .2, .25, .2, '论坛时代，抢第一个回帖'],
+    ['葬爱家族', 1983, 4, 2001, 3.5, .85, .25, .12, .15, '2008年前后的非主流群体'],
+    ['人艰不拆', 1976, 5, 2003.5, 3.5, .88, .2, .12, .15, '2013年的网络流行语'],
+    ['然并卵', 1978, 5, 2005.5, 3.5, .9, .25, .12, .15, '2015年的网络流行语'],
+    ['扩列', 1997.5, 3, 2010, 3, .88, .2, .06, .08, '“扩充好友列表”（2017年前后）'],
+    ['skr', 1982, 5, 2010, 3.5, .9, .35, .12, .15, '2018年夏天的流行语'],
+    ['爷青回', 1985, 5, 2010, 4, .9, .35, .08, .12, '“爷的青春回来了”（2020年）'],
+    ['xswl', 1992, 4.5, 2012, 4, .88, .4, .08, .1, '“笑死我了”的拼音缩写（2018年前后）'],
+  ] },
+],
+// ----- 台湾版（繁体字。2026年12月に調べて作った。全部、流行った年・使われた期間・学校の制度が変わった年からの見立て） -----
+tw: [
+  { ask: '這句流行語，你知道嗎？', list: [
+    // 広告の言葉・流行語：流行った年に小学生以上だった人が知っている
+    ['它抓得住我', 0, 0, 1978, 3.5, .88, .1, 0, .12, '1980年代的底片廣告詞'],
+    ['只要我喜歡，有什麼不可以', 0, 0, 1982, 3.5, .9, .25, 0, .25, '1990年前後引起熱議的廣告詞'],
+    ['Trust me, you can make it', 0, 0, 1992, 4, .93, .35, 0, .3, '1990年代的瘦身廣告台詞'],
+    ['科技始終來自於人性', 0, 0, 1997, 3.5, .95, .3, 0, .3, '1990～2000年代的手機廣告詞'],
+    ['什麼都賣，什麼都不奇怪', 1968, 6, 2000, 3.5, .9, .2, .3, .2, '2000年代的拍賣網站廣告詞'],
+    ['踹共', 1970, 5, 2001, 3.5, .88, .15, .2, .15, '「出來講」的意思（2010年）'],
+    ['這不是肯德基！', 1970, 6, 2003, 3.5, .92, .3, .3, .25, '2000年代的炸雞廣告台詞'],
+    ['有點黏又不會太黏', 1965, 6, 2003, 3.5, .93, .3, .35, .25, '2000年代的白米廣告台詞'],
+    ['UCCU', 1977, 4.5, 2003.5, 3.5, .75, .1, .08, .08, '「你看看你」的諧音（2015年前後）'],
+    ['殺很大', 1968, 6, 2004, 3, .93, .25, .3, .25, '2009年的廣告流行語'],
+    ['好der', 1982, 5, 2008, 3.5, .9, .3, .12, .15, '把「的」說成「der」（2014年前後）'],
+    ['94狂', 1982, 5, 2009, 3.5, .93, .3, .15, .15, '「就是狂」（2016～2017年）'],
+    ['我就爛', 1985, 6, 2013, 4, .93, .5, .15, .15, '2019年前後的流行語'],
+    ['歸剛欸', 1985, 6, 2014, 3, .93, .5, .2, .2, '台語的「整天」，2021年爆紅'],
+    ['哇酷哇酷', 1992, 5, 0, 0, .9, 0, .1, .12, '2022年從動畫紅起來的口頭禪'],
+  ] },
+  { ask: '這是什麼，你知道嗎？', list: [
+    // 物・サービス・学校：その世代だけが通ったもの（台湾は入試の制度が変わった年がはっきりしている）
+    ['初中聯考', 0, 0, 1957, 4, .88, .15, 0, .2, '1968年實施九年國教以前的升學考試'],
+    ['電影本事', 0, 0, 1958, 4.5, .7, .05, 0, .08, '以前電影院發的劇情介紹單'],
+    ['洋裁', 0, 0, 1960, 5, .9, .2, 0, .2, '量身訂做洋裝的裁縫手藝'],
+    ['腳踏車牌照', 0, 0, 1962, 4.5, .8, .06, 0, .1, '以前腳踏車也要掛的牌照'],
+    ['聯考丁組', 0, 0, 1965, 3, .8, .06, 0, .1, '1983年以前大學聯考的法商組'],
+    ['車掌小姐', 0, 0, 1968, 4.5, .92, .25, 0, .25, '以前公車上負責剪票的服務員'],
+    ['彈子房', 0, 0, 1970, 5, .88, .15, 0, .2, '撞球場的舊稱'],
+    ['蜜絲佛陀', 0, 0, 1970, 5, .88, .15, 0, .2, '早年的進口化妝品品牌'],
+    ['大盤帽', 0, 0, 1972, 4.5, .9, .2, 0, .2, '以前男學生戴的制服帽'],
+    ['野雞車', 0, 0, 1972, 4.5, .88, .1, 0, .15, '以前在車站外攬客的長途客運'],
+    ['民歌餐廳', 0, 0, 1973, 4.5, .9, .2, 0, .25, '1970～80年代有歌手駐唱的餐廳'],
+    ['愛國獎券', 0, 0, 1976, 4.5, .93, .2, 0, .25, '1950～1987年發行的獎券'],
+    ['太子龍', 0, 0, 1978, 4.5, .85, .08, 0, .12, '以前學生制服常用的布料品牌'],
+    ['飛羚101', 0, 0, 1978, 4, .8, .06, 0, .1, '1986年推出的國產轎車'],
+    ['冰宮', 0, 0, 1981, 4, .88, .15, 0, .2, '1980年代年輕人愛去的溜冰場'],
+    ['小耳朵天線', 0, 0, 1982, 4, .88, .12, 0, .15, '裝在屋頂、收看衛星電視的碟形天線'],
+    ['歌廳秀', 0, 0, 1982, 4.5, .93, .25, 0, .25, '1980年代流行的現場綜藝表演'],
+    ['MTV包廂', 0, 0, 1982, 4, .88, .15, 0, .2, '1980～90年代在小包廂看電影的店'],
+    ['中興號', 0, 0, 1982, 4, .9, .1, 0, .15, '以前公路局、台汽的長途客運'],
+    ['倚天中文系統', 1955, 5, 1983, 3.5, .8, .04, .3, .08, 'DOS時代讓電腦顯示中文的軟體'],
+    ['AB褲', 0, 0, 1983, 4, .85, .1, 0, .12, '1980年代流行的窄管褲'],
+    ['090門號', 0, 0, 1983, 4, .75, .05, 0, .08, '早期只有九碼的手機號碼'],
+    ['黑金剛手機', 0, 0, 1984, 4, .9, .15, 0, .2, '又大又重的早期手機'],
+    ['名流100', 0, 0, 1985, 4, .85, .12, 0, .15, '1980年代的熱門機車'],
+    ['B.B.Call', 0, 0, 1986, 3.5, .95, .3, 0, .3, '1990年代的呼叫器'],
+    ['珠算課', 0, 0, 1988, 4, .9, .2, 0, .2, '以前國小會教打算盤'],
+    ['生活與倫理', 0, 0, 1988, 3.5, .9, .12, 0, .15, '以前國小的一門課'],
+    ['溫蒂漢堡', 0, 0, 1988, 3.5, .85, .1, 0, .15, '1999年撤出台灣的速食店'],
+    ['國立編譯館', 0, 0, 1990, 3.5, .9, .2, 0, .25, '以前統一編寫教科書的機關'],
+    ['易利信', 0, 0, 1990, 3.5, .9, .12, 0, .15, '1990年代的手機品牌'],
+    ['撥接上網', 0, 0, 1990.5, 3.5, .92, .2, 0, .25, '用電話線連線的早期上網方式'],
+    ['和信電訊', 1958, 6, 1990.5, 3, .85, .06, .3, .1, '1990年代末到2000年代初的電信業者'],
+    ['萬變卡', 1975, 3, 1991, 3, .75, .08, .15, .1, '1990年代小學生收集的變換圖案卡片'],
+    ['蕃薯藤', 1960, 6, 1991, 3, .88, .08, .3, .12, '1995年成立的入口網站'],
+    ['117報時台', 0, 0, 1992, 4, .9, .2, 0, .2, '打電話聽現在時間的服務'],
+    ['奇摩家族', 1970, 5, 1993, 3, .85, .06, .25, .1, '2000年代的網路社團服務'],
+    ['磁片', 0, 0, 1994, 3.5, .95, .25, 0, .3, '以前存電腦檔案的方形儲存媒體'],
+    ['PHS', 1970, 5, 1995, 3.5, .88, .1, .3, .12, '2001年開台、主打低電磁波的手機'],
+    ['無敵CD', 1968, 5, 1995.5, 3, .9, .1, .45, .15, '1990～2000年代學生用的電子辭典'],
+    ['玫瑰唱片', 0, 0, 1996, 3.5, .9, .12, 0, .15, '以前的連鎖唱片行'],
+    ['愛的小手', 0, 0, 1997, 4, .95, .35, 0, .3, '以前老師、家長處罰用的塑膠小手板'],
+    ['建構式數學', 1986, 2.5, 1997, 2.5, .85, .1, .45, .2, '1996～2003年國小的數學教法'],
+    ['基測', 1984.5, 1.5, 1998.5, 1.5, .95, .35, .4, .3, '2001～2013年的國中升學考試'],
+    ['隨意窩Xuite', 1968, 5, 1998.5, 3.5, .85, .12, .3, .15, '2023年關站的部落格與相簿服務'],
+    ['無名小站', 1978, 4, 1998.5, 3, .95, .2, .3, .25, '2013年關站的相簿與網誌'],
+    ['即時通', 1965, 6, 1999, 3, .95, .15, .4, .2, '2000年代人人都在用的聊天軟體'],
+    ['噗浪', 1975, 4.5, 1999, 4, .88, .2, .15, .15, '2008年推出的河道式社群'],
+    ['Foxy', 1976, 4, 1999.5, 3, .9, .1, .2, .12, '2000年代的檔案分享軟體'],
+    ['ADSL', 0, 0, 2000, 4, .93, .25, 0, .3, '2000年代的寬頻上網方式'],
+    ['百視達', 0, 0, 2000, 3.5, .93, .2, 0, .25, '以前的連鎖影片出租店'],
+    ['偷菜', 1955, 7, 2000, 3, .95, .25, .6, .3, '2009年紅遍全台的網頁遊戲玩法'],
+    ['蝴蝶機', 1960, 7, 2002, 3.5, .85, .12, .4, .15, '2012年底推出的熱門手機'],
+    ['指考', 1983, 2, 2003.5, 1.5, .93, .3, .4, .3, '2002～2021年的大學入學考試'],
+    ['分科測驗', 2003.5, 1.2, 2010, 2, .9, .25, .3, .3, '2022年起取代指考的考試'],
+    ['學習歷程檔案', 2003.5, 1.2, 2011, 2, .92, .2, .3, .25, '108課綱上路後高中生要準備的資料'],
+    ['三倍券', 0, 0, 2011, 3, .97, .35, 0, .3, '2020年發放的振興券'],
+    ['108課綱', 2003, 1.5, 2012, 2.5, .93, .3, .45, .35, '2019年上路的新課綱'],
+    ['實聯制', 0, 0, 2012, 3, .97, .4, 0, .3, '2021～2022年進出場所要掃碼登記'],
+    ['會考', 1998.5, 1.5, 2013.5, 1.5, .95, .3, .45, .35, '2014年起的國中教育會考'],
+    ['因材網', 2006, 3, 0, 0, .85, 0, .2, .12, '學校常用的線上學習平台'],
+    ['小帳', 1994, 5, 0, 0, .9, 0, .1, .12, '社群上不公開的第二個帳號'],
+    ['滑脆', 1990, 6, 0, 0, .9, 0, .2, .15, '「脆」指的是Threads'],
+    ['限動', 1978, 7, 0, 0, .97, 0, .3, .25, '「限時動態」的簡稱'],
+  ] },
+  { ask: '這個詞，你懂嗎？', list: [
+    // 若い世代の言葉（2026年の言葉は検索で確かめた）
+    ['six seven', 2006, 4, 0, 0, .75, 0, .08, .1, '2025～2026年在小朋友之間流行的數字梗'],
+    ['Skibidi', 2006, 4, 0, 0, .85, 0, .08, .1, '2023～2024年在小朋友之間流行的梗'],
+    ['西格瑪', 2005, 4, 0, 0, .8, 0, .08, .1, '小朋友口中的「Sigma」'],
+    ['義大利腦腐', 2004, 5, 0, 0, .85, 0, .12, .15, '2025年在兒童與青少年之間流行的迷因'],
+    ['0尊', 2000, 5, 0, 0, .8, 0, .06, .08, '「零尊重」的縮寫'],
+    ['J個', 1998, 4.5, 0, 0, .85, 0, .05, .08, '「這個」的諧音'],
+    ['YYDS', 1998, 5, 0, 0, .8, 0, .08, .1, '「永遠的神」的拼音縮寫'],
+    ['YBSG', 1996, 5, 0, 0, .8, 0, .15, .15, '日文「太誇張了」的縮寫，2026年在Threads爆紅'], // 検索で確かめた
+    ['愛你老己', 1996, 5, 0, 0, .8, 0, .08, .1, '「愛自己」的意思（2026年）'],
+    ['很頂', 1996, 5, 0, 0, .88, 0, .08, .1, '「很讚」的意思'],
+    ['暈爛', 1994, 5, 0, 0, .9, 0, .08, .1, '被愛情沖昏頭'],
+    ['可撥', 1993, 4.5, 2013, 4, .88, .4, .06, .08, '「可悲」的可愛說法'],
+    ['超派', 1992, 5, 0, 0, .92, 0, .12, .12, '「超兇」的意思（2023年）'],
+    ['尊嘟假嘟', 1992, 5, 0, 0, .9, 0, .1, .12, '「真的假的」（2023年）'],
+    ['Chill guy', 1992, 6, 0, 0, .9, 0, .15, .15, '一派輕鬆的人（2024年的迷因）'],
+    ['不嘻嘻', 1990, 6, 0, 0, .93, 0, .15, .15, '「不開心」的意思'],
+    ['要確欸', 1990, 5, 0, 0, .9, 0, .1, .12, '「你確定嗎」的台語說法'],
+    ['咖啡話', 1988, 5, 2010, 4, .85, .35, .1, .1, '「幹話」的諧音（2019年）'],
+    ['ㄎㄧㄤ', 1985, 6, 2010, 4, .9, .4, .15, .15, '形容人怪怪的、很嗨'],
+    ['抖內', 1982, 6, 0, 0, .95, 0, .2, .2, '「Donate」的音譯，指贊助'],
+  ] },
+  { ask: '這個詞，你懂嗎？', list: [
+    // 上の世代の言葉・ひと昔前のネットの言葉・大人だけが知っている言葉
+    ['惡補', 0, 0, 1962, 5, .9, .25, 0, .25, '早年為了升學考試拚命補習'],
+    ['客廳即工廠', 0, 0, 1968, 4.5, .9, .2, 0, .2, '1970年代鼓勵家庭代工的口號'],
+    ['叩應', 0, 0, 1990.5, 4, .93, .2, 0, .25, '「Call-in」的音譯'],
+    ['泡泡襪', 1968, 5, 1990, 4, .9, .3, .4, .25, '1990年代後期女學生流行的寬鬆長襪'],
+    ['LKK', 1962, 5, 1993, 3.5, .93, .2, .3, .2, '「老扣扣」，1990年代的學生用語'],
+    ['哈日族', 0, 0, 1995, 4, .95, .3, 0, .3, '1990年代後期的流行語'],
+    ['注音文', 1972, 5, 1998, 4, .93, .3, .3, .25, '用注音符號代替國字的寫法'],
+    ['Orz', 1975, 4, 1998.5, 3.5, .9, .2, .12, .15, '像人跪倒在地的表情符號'],
+    ['安安', 1970, 5, 2001, 3.5, .95, .3, .2, .2, '早期網路聊天的招呼語'],
+    ['草莓族', 0, 0, 2005, 4, .95, .2, 0, .3, '以前用來形容抗壓性低的年輕人'],
+    ['斜槓', 1965, 7, 2006, 4, .92, .2, .4, .3, '同時有多重職業或身分（2018年前後）'],
+    ['密我', 1972, 5, 2008, 3.5, .93, .2, .3, .2, '「私訊我」的舊說法'], // 検索で確かめた（今の小学生には通じない）
+    ['ㄏㄏ', 1975, 5, 2008, 4, .93, .35, .15, .15, '「呵呵」的注音寫法'],
+    ['小確幸', 1958, 7, 2008, 3.5, .95, .3, .5, .3, '「微小但確實的幸福」'],
+  ] },
+],
+};
+let WORDS = [], WORD_ASK = [], PO = [], PO_OWNER = null; // いまの言語（国）の言葉。loadWords で入れ替える
+
+// ===== [SEC:ENGINE] =====
+// 当て方：「年齢 × 物知り度」ごとの「ありそうさ」を持っておき、答えるたびに掛け算で更新する。
+// 物知り度を一緒に見るのは、昔の言葉をよく知っている若い人を年上と間違えないため。
+const AGE_MIN = CONFIG.AGE_MIN, AGE_MAX = CONFIG.AGE_MAX, SPAN = AGE_MAX - AGE_MIN;
+const YEAR_NOW = new Date().getFullYear();
+const AGES = []; for (let a = AGE_MIN; a <= AGE_MAX; a++) AGES.push(a);
+const NA = AGES.length;
+const ZS = CONFIG.BREADTH_LEVELS, NZ = ZS.length, NS = NA * NZ;   // 物知り度：−は自分の世代の言葉が中心、＋は世代の外の言葉もよく知っている
+const ANS = { NO: 0, HEARD: 1, YES: 2 };   // 答えの種類：知らない／聞いたことはある／知ってる
+const sig = (x) => 1 / (1 + Math.exp(-x));
+const logit = (p) => { const q = Math.min(0.995, Math.max(0.005, p)); return Math.log(q / (1 - q)); };
+function inGen(wd, birth, shift, soft) { // [下の世代すぎない度合い, 上の世代すぎない度合い]（どちらも0〜1）
+  return [wd[3] ? sig(((wd[3] + shift) - birth) / (wd[4] * soft)) : 1, wd[1] ? sig((birth - (wd[1] - shift)) / (wd[2] * soft)) : 1];
+}
+const blend = (hi, loY, loO, m) => (loO + (hi - loO) * m[1]) * m[0] + loY * (1 - m[0]);
+function answerRates(wd, birth, z) { // その年に生まれた・その物知り度の人が [知らない, 聞いたことはある, 知ってる] と答える率
+  const m = inGen(wd, birth, 0, 1), out = 1 - m[0] * m[1];
+  const fame = wd[8] == null ? CONFIG.HEARD_FAME : wd[8];
+  const top = wd[5] + (1 - wd[5]) * 0.6;
+  const shift = z * (CONFIG.BREADTH_IN + (CONFIG.BREADTH_OUT - CONFIG.BREADTH_IN) * out); // 世代の外の言葉ほど、物知り度で差がつく
+  const know = Math.min(0.985, Math.max(0.01, sig(logit(blend(wd[5], wd[6], wd[7], m)) + shift)));
+  let heardUp = blend(top, Math.min(0.97, wd[6] + fame), Math.min(0.97, wd[7] + fame), inGen(wd, birth, CONFIG.HEARD_SHIFT, CONFIG.HEARD_SOFT)); // 「聞いたことはある」以上の率
+  heardUp = Math.min(0.995, Math.max(sig(logit(heardUp) + shift), know + 0.01));
+  return [1 - heardUp, heardUp - know, know];
+}
+// PO[言葉][答え][年齢×物知り度]。言語（国）を切り替えるたびに、その国の言葉で作り直す
+function loadWords(lang) {
+  WORDS = []; WORD_ASK = [];
+  for (const g of (WORD_SETS[lang] || WORD_SETS.ja)) for (const wd of g.list) { WORDS.push(wd); WORD_ASK.push(g.ask); }
+  PO_OWNER = WORDS;
+  PO = WORDS.map((wd) => {
+    const o = [new Float64Array(NS), new Float64Array(NS), new Float64Array(NS)];
+    for (let k = 0; k < NA; k++) for (let zi = 0; zi < NZ; zi++) { const r = answerRates(wd, YEAR_NOW - AGES[k], ZS[zi]); for (let j = 0; j < 3; j++) o[j][k * NZ + zi] = r[j]; }
+    return o;
+  });
+}
+function priorW(a) { // 遊ぶ前のありそうさ（10代後半〜40代が多めと見る）
+  if (a < 14) return 0.5 + 0.125 * (a - AGE_MIN);
+  if (a <= 45) return 1;
+  return 1 - 0.7 * (a - 45) / (AGE_MAX - 45);
+}
+function normalize(p) { let s = 0; for (const v of p) s += v; if (!(s > 0)) { p.fill(1 / p.length); return; } for (let i = 0; i < p.length; i++) p[i] /= s; }
+function entropy(p) { let h = 0; for (const v of p) if (v > 1e-12) h -= v * Math.log(v); return h; }
+function mulberry(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let x = a; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
+function ageMarginal(S) { for (let k = 0; k < NA; k++) { let s = 0; for (let zi = 0; zi < NZ; zi++) s += S.joint[k * NZ + zi]; S.post[k] = s; } }
+function newSession() { // joint＝年齢×物知り度のありそうさ、post＝年齢だけにまとめたもの
+  const S = { joint: new Float64Array(NS), post: new Array(NA).fill(0), asked: 0, used: new Set() };
+  for (let k = 0; k < NA; k++) for (let zi = 0; zi < NZ; zi++) S.joint[k * NZ + zi] = priorW(AGES[k]) * CONFIG.BREADTH_PRIOR[zi];
+  normalize(S.joint); ageMarginal(S); return S;
+}
+function gainOf(S, i) { // その言葉を聞くと、年齢がどれだけしぼれそうか（物知り度のしぼれ方は数えない）
+  let rest = 0; // 答えを聞いた後に残る、年齢の「あいまいさ」の見込み
+  for (let o = 0; o < 3; o++) {
+    const po = PO[i][o]; let p = 0, h = 0;
+    const q = new Float64Array(NA);
+    for (let k = 0; k < NA; k++) { let s = 0; for (let zi = 0; zi < NZ; zi++) s += S.joint[k * NZ + zi] * po[k * NZ + zi]; q[k] = s; p += s; }
+    if (p < 1e-9) continue;
+    for (let k = 0; k < NA; k++) { const v = q[k] / p; if (v > 1e-12) h -= v * Math.log(v); }
+    rest += p * h;
+  }
+  return entropy(S.post) - rest;
+}
+function pickWord(S, rnd) { // 手がかりの多い上位から、少しだけランダムに選ぶ
+  const c = [];
+  for (let i = 0; i < WORDS.length; i++) if (!S.used.has(i)) c.push([gainOf(S, i) + 1e-9, i]);
+  c.sort((a, b) => b[0] - a[0]);
+  const top = c.slice(0, CONFIG.PICK_TOP); let sum = 0; for (const x of top) sum += x[0];
+  let r = rnd() * sum, pick = top[0][1];
+  for (const x of top) { r -= x[0]; if (r <= 0) { pick = x[1]; break; } }
+  S.used.add(pick); return pick;
+}
+function applyAnswer(S, i, ans) { // ans は ANS のどれか
+  const po = PO[i][ans];
+  for (let s = 0; s < NS; s++) S.joint[s] *= Math.pow(po[s], CONFIG.TEMPER);
+  normalize(S.joint); ageMarginal(S); S.asked++;
+}
+function windowBest(post, w) { // 幅 w 歳の中で、ありそうさの合計がいちばん大きい場所
+  let m = 0; for (let k = 0; k <= w && k < NA; k++) m += post[k];
+  let best = m, at = 0;
+  for (let s = 1; s + w < NA; s++) { m += post[s + w] - post[s - 1]; if (m > best + 1e-12) { best = m; at = s; } }
+  return { mass: best, at };
+}
+function rangeOf(S, prevW) { // 見せる年齢の幅。前より広げない
+  let need = SPAN;
+  for (let w = 0; w <= SPAN; w++) if (windowBest(S.post, w).mass >= CONFIG.CI) { need = w; break; }
+  const cap = SPAN * Math.pow(CONFIG.END_WIDTH / SPAN, S.asked / CONFIG.WORDS);
+  const w = Math.max(CONFIG.MIN_WIDTH, Math.min(prevW, Math.round(Math.min(need, cap))));
+  const b = windowBest(S.post, w);
+  return { lo: AGES[b.at], hi: AGES[b.at] + w, w };
+}
+function guessOf(S, R) { // 言い切る1歳（ありそうさの平均。最後に見せた幅の中に収める）
+  let m = 0; for (let k = 0; k < NA; k++) m += S.post[k] * AGES[k];
+  return Math.max(R.lo, Math.min(R.hi, Math.round(m)));
+}
+
+// ===== [SEC:STATE] =====
+let GAME_STATE = 'title';   // 'title' | 'play' | 'result'
+let PAUSED = false;
+let elapsed = 0, inputs = 0, rng = Math.random;
+let S = newSession(), cur = -1, R = { lo: AGE_MIN, hi: AGE_MAX, w: SPAN }, widened = false;
+let guess = null, realAge = null, resultPhase = '';   // '' | 'reveal' | 'age' | 'ask' | 'gap'
+const timers = [];
+const card = { x: 0, y: 0, scale: 1, drag: false };
+const ghost = { on: false, x: 0, y: 0, dx: 1, dy: 0, life: 0 };
+const band = { lo: AGE_MIN, hi: AGE_MAX, pulse: 0 }, bandT = { lo: AGE_MIN, hi: AGE_MAX };
+let guessPop = 0;
+let vow = 'no';                 // 始める前の宣言：'no'＝バレるわけない、'yes'＝バレそう
+let playLog = [], keyWords = []; // タネあかし用：答えの記録（言葉・答え・しぼれた量）と、決め手の3つ
+function after(sec, fn) { timers.push({ at: elapsed + sec, fn }); } // ゲーム内の時間で予約する
+
+// ===== [SEC:AUDIO] =====
+let AC = null;
+function audioOn() { // ボタンを押した時にだけ呼ぶ
+  try {
+    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); }
+    if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
+  } catch (err) { AC = null; }
+}
+function tone(type, f0, f1, dur, vol, delay) {
+  if (!AC || AC.state !== 'running') return;
+  try {
+    const t0 = AC.currentTime + (delay || 0), o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  } catch (err) {}
+}
+function noise(dur, vol, cutoff) {
+  if (!AC || AC.state !== 'running') return;
+  try {
+    const n = Math.floor(AC.sampleRate * dur), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+    src.buffer = buf; f.type = 'highpass'; f.frequency.value = cutoff; g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
+  } catch (err) {}
+}
+const sfx = {
+  swipe() { noise(0.09, 0.16, 1800); },                      // シュッ
+  squeeze() { tone('triangle', 330, 580, 0.09, 0.15, 0.05); }, // ギュッ
+  don() { tone('sine', 150, 46, 0.4, 0.5); noise(0.05, 0.2, 300); }, // ドン
+  hit() { tone('triangle', 660, 990, 0.12, 0.18); tone('triangle', 990, 1480, 0.2, 0.16, 0.1); },
+};
+
+// ===== [SEC:UI] =====
+const $ = (id) => document.getElementById(id);
+const el = {
+  remain: $('remain'), range: $('rangeText'), area: $('cardArea'), card: $('card'), word: $('word'),
+  sYes: $('stampYes'), sNo: $('stampNo'), sHeard: $('stampHeard'), hint: $('ask'), ghost: $('ghost'), gWord: $('ghostWord'), gStamp: $('ghostStamp'),
+  guess: $('guess'), ask: $('askPanel'), gap: $('gapPanel'), retry: $('retry'), real: $('realAge'), slider: $('ageSlider'),
+  gapHead: $('gapHead'), gapAges: $('gapAges'), gapDetail: $('gapDetail'), gapTitle: $('gapTitle'), gapVow: $('gapVow'),
+  share: $('sharePanel'), tane: $('tanePanel'), keyList: $('keyList'), chart: $('bandChart'), result: $('scrResult'),
+  shareImg: $('shareImg'), showReal: $('showReal'), shareX: $('shareX'), shareSave: $('shareSave'), shareMsg: $('shareMsg'), shareCopy: $('shareCopy'), shareAlt: $('shareAlt'), shareLine: $('shareLine'), miss: $('missPanel'), missList: $('missList'),
+};
+const bandEls = document.querySelectorAll('.band');
+(function buildRulers() { // ものさしの目盛り（10歳きざみ）
+  for (const r of document.querySelectorAll('.ruler')) for (let a = AGE_MIN; a <= AGE_MAX; a += 10) {
+    const d = document.createElement('i'), s = document.createElement('span');
+    d.className = 'tick'; d.style.left = ((a - AGE_MIN) / SPAN * 100) + '%'; s.textContent = a; d.appendChild(s); r.appendChild(d);
+  }
+})();
+function fitSize(w) { // 言葉の長さに合わせて文字の大きさを決める
+  let u = 0;
+  for (const ch of w) { const c = ch.codePointAt(0); u += (c < 0x2E80 || (c >= 0xFF61 && c <= 0xFF9F)) ? 0.75 : 1; }
+  return Math.max(18, Math.min(52, Math.floor(250 / u)));
+}
+function setScreen(s) { GAME_STATE = s; document.body.dataset.screen = s; nkwUpdateUI(); }
+function paintStatic() { // 文字の表示（変わった時だけ呼ぶ）
+  el.remain.textContent = t('remain', { n: CONFIG.WORDS - S.asked });
+  el.range.textContent = t('range', { lo: R.lo, hi: R.hi });
+}
+function hidePanels() { el.ask.hidden = true; el.gap.hidden = true; el.share.hidden = true; el.tane.hidden = true; el.miss.hidden = true; el.retry.hidden = true; }
+function backToTitle() { // タイトルへ戻す（言語＝国を切り替えた時。言葉が入れ替わるので、途中のプレイは続けられない）
+  S = newSession(); cur = -1; R = { lo: AGE_MIN, hi: AGE_MAX, w: SPAN }; widened = false; guess = null; realAge = null; resultPhase = '';
+  timers.length = 0; dragId = null; card.x = 0; card.y = 0; card.drag = false; ghost.on = false; playLog = []; keyWords = [];
+  hidePanels(); setScreen('title');
+}
+function onLangChange() { // 標準UIが言語を変えるたびに呼ぶ：その国の言葉を読み込み、HTMLつき・数字つきの文を入れ直す
+  loadWords(LANG);
+  if (GAME_STATE !== 'title') backToTitle();
+  document.querySelectorAll('[data-i18n-html]').forEach((e) => { e.innerHTML = t(e.dataset.i18nHtml); });
+  el.shareImg.alt = t('imgAlt');
+  $('axLo').textContent = t('ageN', { n: AGE_MIN }); $('axMid').textContent = t('ageN', { n: (AGE_MIN + AGE_MAX) / 2 }); $('axHi').textContent = t('ageN', { n: AGE_MAX });
+  el.shareCopy.hidden = LANG !== 'zh'; // 「文とリンクをコピー」は中国語版だけ（微博のほかに貼れるように）
+  el.shareLine.hidden = LANG !== 'ja' && LANG !== 'tw'; // LINEで送る：LINEをよく使う日本と台湾だけ
+  el.shareAlt.hidden = LANG !== 'tw';  // 台湾版は Threads が主で、その下にXのボタンも出す
+  paintStatic();
+}
+function setReal(v) {
+  realAge = Math.max(CONFIG.REAL_MIN, Math.min(CONFIG.REAL_MAX, Math.round(v)));
+  el.real.textContent = realAge; el.slider.value = realAge;
+}
+
+// ===== [SEC:GAME] =====
+const canAnswer = () => GAME_STATE === 'play' && !PAUSED && cur >= 0;
+function restartGame(seed) { // スタート・もう一度・テストは全部ここを通る
+  rng = mulberry(seed == null ? Math.floor(Math.random() * 4294967296) : seed);
+  S = newSession(); cur = -1; R = { lo: AGE_MIN, hi: AGE_MAX, w: SPAN }; widened = false;
+  guess = null; realAge = null; resultPhase = '';
+  elapsed = 0; timers.length = 0; acc = 0; dragId = null;
+  card.x = 0; card.y = 0; card.scale = 1; card.drag = false; ghost.on = false;
+  band.lo = bandT.lo = AGE_MIN; band.hi = bandT.hi = AGE_MAX; band.pulse = 0; guessPop = 0;
+  playLog = []; keyWords = []; hidePanels(); el.result.scrollTop = 0;
+  setScreen('play'); nextCard(); paintStatic();
+}
+function nextCard() {
+  cur = pickWord(S, rng);
+  const w = WORDS[cur][0];
+  el.word.textContent = w; el.word.style.fontSize = fitSize(w) + 'px'; el.hint.textContent = WORD_ASK[cur];
+  card.scale = 0.86;
+}
+const ANS_MARK = ['✕', '△', '○'], ANS_STAMP = ['stampNo', 'stampHeard', 'stampYes'], ANS_NAME = ['ansNo', 'ansHeard', 'ansYes'], ANS_CLASS = ['no', 'heard', 'yes'];
+const ANS_DOT = ['🔴', '🟡', '🟢'], DOT_COLOR = ['#D6402A', '#E0A800', '#087F5B']; // 20語の答えの並びに使う色（知らない・聞いたことはある・知ってる）
+function marksRow() { // シェア文にのせる、20語の答えの並び（言葉は見せない）。10こずつ2行
+  const m = playLog.map((k) => ANS_DOT[k.ans]);
+  return m.slice(0, 10).join('') + '\n' + m.slice(10).join('');
+}
+function commitAnswer(ans) { // 答えを1つ受けつける（スワイプ・ボタン・キー・テストで共通）。ans は ANS のどれか
+  if (!canAnswer()) return false;
+  const w = WORDS[cur][0];
+  ghost.on = true; ghost.x = card.x; ghost.y = card.y; ghost.life = CONFIG.FLY_TIME; // 知ってる＝右、知らない＝左、聞いたことはある＝上へ飛ぶ
+  ghost.dx = ans === ANS.YES ? 1 : ans === ANS.NO ? -1 : 0; ghost.dy = ans === ANS.HEARD ? -1 : -0.1;
+  el.gWord.textContent = w; el.gWord.style.fontSize = fitSize(w) + 'px';
+  el.gStamp.textContent = t(ANS_STAMP[ans]); el.gStamp.className = 'stamp ' + ANS_CLASS[ans]; el.gStamp.style.opacity = 1;
+  card.x = 0; card.y = 0; card.drag = false; dragId = null;
+  const h0 = entropy(S.post);
+  applyAnswer(S, cur, ans);
+  playLog.push({ i: cur, ans, gain: h0 - entropy(S.post) }); // その答えで、年齢のあいまいさがどれだけ減ったか
+  const nr = rangeOf(S, R.w); if (nr.w > R.w) widened = true; R = nr;
+  bandT.lo = R.lo; bandT.hi = R.hi; band.pulse = 1;
+  sfx.swipe(); sfx.squeeze();
+  if (S.asked >= CONFIG.WORDS) finishGame(); else nextCard();
+  paintStatic();
+  return true;
+}
+function pressAnswer(ans) { if (canAnswer()) { inputs++; commitAnswer(ans); } } // ボタン・キー用
+function finishGame() { // 20語答えた：幅を1点にしぼって、年齢を言い切る
+  cur = -1; guess = guessOf(S, R); resultPhase = 'reveal';
+  bandT.lo = guess; bandT.hi = guess;
+  el.guess.textContent = '？'; el.guess.classList.remove('shown');
+  hidePanels();
+  setScreen('result');
+  after(CONFIG.REVEAL_AGE, () => { resultPhase = 'age'; el.guess.textContent = t('guessN', { n: guess }); el.guess.classList.add('shown'); guessPop = 1; sfx.don(); });
+  after(CONFIG.REVEAL_ASK, () => { resultPhase = 'ask'; setReal(guess); el.ask.hidden = false; el.retry.hidden = false; });
+}
+function rankOf(d) { // ズレ（予想−本当）から、称号とひとことを決める
+  const n = Math.abs(d);
+  const k = n === 0 ? 'rank0' : n <= CONFIG.HIT_GAP ? 'rank1' : d >= 8 ? 'rankUp2' : d > 0 ? 'rankUp1' : d <= -8 ? 'rankDown2' : 'rankDown1';
+  return [t(k), t(k + 'd', { n })];
+}
+function showGap() { // 答え合わせ：称号・ズレ・宣言の結果を出し、シェアとタネあかしを開く
+  if (GAME_STATE !== 'result' || resultPhase !== 'ask') return;
+  inputs++; resultPhase = 'gap';
+  const d = guess - realAge, n = Math.abs(d), rk = rankOf(d), hit = n <= CONFIG.HIT_GAP;
+  el.gapTitle.innerHTML = '<mark>' + rk[0] + '</mark>';
+  el.gapHead.textContent = n === 0 ? t('gapZero') : t(d > 0 ? 'gapUp' : 'gapDown', { n });
+  el.gapAges.textContent = t('gapAges', { g: guess, r: realAge });
+  el.gapDetail.textContent = rk[1];
+  el.gapVow.textContent = t(vow === 'no' ? (hit ? 'vowNoHit' : 'vowNoMiss') : (hit ? 'vowYesHit' : 'vowYesMiss'));
+  if (hit) sfx.hit();
+  buildReveal(); el.showReal.checked = false; updateShare();
+  el.ask.hidden = true; el.gap.hidden = false; el.share.hidden = false; el.tane.hidden = false; el.miss.hidden = el.missList.children.length === 0;
+}
+
+// ===== [SEC:REVEAL] =====
+// タネあかし：決め手の言葉3つと、20語の帯が重なる図
+function typicalAges(i, ans, ref) { // その答えをする人が多い年齢の幅（ふつうの物知り度で見る）。ref の年齢を含む幅があればそれを返す
+  const r = AGES.map((a) => answerRates(WORDS[i], YEAR_NOW - a, 0)[ans]);
+  let max = 0, at = 0; for (let k = 0; k < NA; k++) if (r[k] > max) { max = r[k]; at = k; }
+  const ok = r.map((v) => v >= max * CONFIG.TYPICAL), rk = ref == null ? -1 : ref - AGE_MIN;
+  let lo = rk >= 0 && rk < NA && ok[rk] ? rk : at, hi = lo;
+  while (lo > 0 && ok[lo - 1]) lo--;
+  while (hi < NA - 1 && ok[hi + 1]) hi++;
+  return { lo: AGES[lo], hi: AGES[hi] };
+}
+function spanText(sp) {
+  if (sp.lo <= AGE_MIN + 1 && sp.hi >= AGE_MAX - 1) return t('spanAll');
+  if (sp.lo <= AGE_MIN + 1) return t('spanBelow', { n: sp.hi });
+  if (sp.hi >= AGE_MAX - 1) return t('spanAbove', { n: sp.lo });
+  return t('spanMid', { lo: sp.lo, hi: sp.hi });
+}
+function markEl(ans) { const b = document.createElement('b'); b.className = 'm-' + ANS_CLASS[ans]; b.textContent = ANS_MARK[ans]; return b; }
+function buildReveal() {
+  keyWords = playLog.slice().sort((a, b) => b.gain - a.gain).slice(0, 3); // 年齢がいちばんしぼれた答えが「決め手」
+  el.keyList.textContent = '';
+  for (const k of keyWords) {
+    const wd = WORDS[k.i], li = document.createElement('li'), w = document.createElement('span'), why = document.createElement('span');
+    w.className = 'key-word'; w.appendChild(markEl(k.ans)); w.appendChild(document.createTextNode(' ' + wd[0]));
+    why.className = 'key-why'; why.textContent = t('keyWhy', { a: t(ANS_NAME[k.ans]), s: spanText(typicalAges(k.i, k.ans, guess)) });
+    li.appendChild(w); li.appendChild(why);
+    if (wd[9]) { const nt = document.createElement('span'); nt.className = 'key-note'; nt.textContent = wd[9]; li.appendChild(nt); }
+    el.keyList.appendChild(li);
+  }
+  el.chart.textContent = '';
+  for (const k of playLog) {
+    const sp = typicalAges(k.i, k.ans, guess), row = document.createElement('div'), nm = document.createElement('span'), tr = document.createElement('span'), bar = document.createElement('i');
+    row.className = 'band-row'; nm.className = 'nm'; tr.className = 'tr'; bar.className = 'b-' + ANS_CLASS[k.ans];
+    nm.appendChild(markEl(k.ans)); nm.appendChild(document.createTextNode(' ' + WORDS[k.i][0]));
+    bar.style.left = ((sp.lo - AGE_MIN) / SPAN * 100).toFixed(1) + '%'; bar.style.width = Math.max(2, (sp.hi - sp.lo) / SPAN * 100).toFixed(1) + '%';
+    tr.appendChild(bar); row.appendChild(nm); row.appendChild(tr); el.chart.appendChild(row);
+  }
+  for (const [age, cls] of [[guess, 'band-line'], [realAge, 'band-line real']]) { // 実線＝予想、点線＝本当の年齢（図の幅の外なら出さない）
+    if (age < AGE_MIN || age > AGE_MAX) continue;
+    const ln = document.createElement('span'); ln.className = cls;
+    ln.style.left = 'calc(126px + (100% - 126px) * ' + ((age - AGE_MIN) / SPAN).toFixed(4) + ')'; el.chart.appendChild(ln);
+  }
+  el.missList.textContent = ''; // ✕と△の言葉の答え（✕を先に、CONFIG.MISS_MAX こまで）。話のタネになる
+  const miss = playLog.filter((k) => k.ans === ANS.NO).concat(playLog.filter((k) => k.ans === ANS.HEARD)).slice(0, CONFIG.MISS_MAX);
+  for (const k of miss) {
+    const wd = WORDS[k.i], li = document.createElement('li'), w = document.createElement('span'), nt = document.createElement('span');
+    w.className = 'key-word'; w.appendChild(markEl(k.ans)); w.appendChild(document.createTextNode(' ' + wd[0]));
+    nt.className = 'key-why'; nt.textContent = wd[9] || '';
+    li.appendChild(w); li.appendChild(nt); el.missList.appendChild(li);
+  }
+}
+
+// ===== [SEC:SHARE] =====
+// シェア：短い文（本当の年齢はスイッチを入れた時だけ）と、結果のカード画像
+const shareCanvas = document.createElement('canvas'); shareCanvas.width = 1080; shareCanvas.height = 1350;
+function shareUrl() { // 日本語以外は、その言語のリンク画像がついたページ（r/ko/ など）。開くとすぐ、その言語でゲームが始まる
+  return LANG === 'ja' ? CONFIG.SHARE_URL : CONFIG.SHARE_URL + 'r/' + LANG + '/';
+}
+function shareText() {
+  const v = { g: guess, r: realAge, k: rankOf(guess - realAge)[0], w: keyWords.length ? WORDS[keyWords[0].i][0] : '' };
+  return t(el.showReal.checked ? 'shareB' : 'shareA', v) + '\n' + marksRow() + '\n' + t('shareTag') + ' ' + t('shareAuthor');
+}
+function drawShare() { // 結果のカード画像（1080×1350）
+  const c = shareCanvas.getContext('2d'), W = 1080, H = 1350, show = el.showReal.checked;
+  const SYS = getComputedStyle(document.documentElement).fontFamily, JA = LANG === 'ja'; // 韓国語・中国語は、その言語に合うフォント（太字）で描く
+  const FB = JA ? '"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif' : SYS, FD = JA ? '"Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif' : SYS, WD = JA ? '400' : '900';
+  const INK = '#18233B', SUB = '#55617C', MARK = '#FFE03D', BG = '#E6ECF4', COL = ['#D6402A', '#7A5A00', '#087F5B'];
+  const marker = (x, y, w, h) => { c.fillStyle = MARK; c.beginPath(); c.moveTo(x + 14, y); c.lineTo(x + w + 14, y); c.lineTo(x + w - 14, y + h); c.lineTo(x - 14, y + h); c.closePath(); c.fill(); };
+  c.fillStyle = BG; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#FFFFFF'; c.beginPath();
+  if (c.roundRect) c.roundRect(56, 56, W - 112, H - 112, 52); else c.rect(56, 56, W - 112, H - 112);
+  c.fill();
+  c.fillStyle = BG; c.beginPath(); c.arc(128, 150, 22, 0, Math.PI * 2); c.fill(); // 単語カードの穴
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.fillStyle = INK; c.font = WD + ' 56px ' + FD; c.fillText(t('title'), W / 2, 190);
+  c.fillStyle = SUB; c.font = '700 40px ' + FB; c.fillText(t('imgSub'), W / 2, 290);
+  const big = t('ageN', { n: guess }); c.font = WD + ' 290px ' + FD; const bw = c.measureText(big).width;
+  marker(W / 2 - bw / 2 - 20, 500, bw + 40, 86);
+  c.fillStyle = INK; c.fillText(big, W / 2, 570);
+  if (show) {
+    const d = guess - realAge;
+    c.font = WD + ' 60px ' + FD; c.fillText(rankOf(d)[0], W / 2, 690);
+    c.fillStyle = SUB; c.font = '700 40px ' + FB; c.fillText(t(d === 0 ? 'imgReal0' : d > 0 ? 'imgRealUp' : 'imgRealDown', { r: realAge, n: Math.abs(d) }), W / 2, 756);
+  } else { c.fillStyle = SUB; c.font = '700 40px ' + FB; c.fillText(t('imgSecret'), W / 2, 712); }
+  c.fillStyle = SUB; c.font = '900 34px ' + FB; c.fillText(t('taneKey'), W / 2, 858);
+  { const step = 38, gap = 14, total = (playLog.length - 1) * step + Math.floor((playLog.length - 1) / 5) * gap; let dx = W / 2 - total / 2; // 20語の答えの並び（5こずつ区切る）
+    playLog.forEach((k, i) => { c.fillStyle = DOT_COLOR[k.ans]; c.beginPath(); c.arc(dx, 806, 13, 0, Math.PI * 2); c.fill(); dx += step + ((i + 1) % 5 === 0 ? gap : 0); }); }
+  keyWords.forEach((k, n) => { // 記号（色つき）＋言葉を、まん中にそろえて描く
+    const mk = ANS_MARK[k.ans] + ' ', wd = WORDS[k.i][0], y = 936 + n * 76;
+    c.font = '900 52px ' + FB; let w1 = c.measureText(mk).width, w2 = c.measureText(wd).width;
+    if (w1 + w2 > 860) { c.font = '900 ' + Math.floor(52 * 860 / (w1 + w2)) + 'px ' + FB; w1 = c.measureText(mk).width; w2 = c.measureText(wd).width; } // 長い言葉はカードに収まる大きさにする
+    const x = W / 2 - (w1 + w2) / 2;
+    c.textAlign = 'left'; c.fillStyle = COL[k.ans]; c.fillText(mk, x, y); c.fillStyle = INK; c.fillText(wd, x + w1, y); c.textAlign = 'center';
+  });
+  const x0 = 170, x1 = 910, ry = 1178, gx = x0 + (x1 - x0) * (guess - AGE_MIN) / SPAN; // ものさしと蛍光ペン
+  marker(gx - 13, ry - 34, 26, 30);
+  c.fillStyle = INK; c.fillRect(x0, ry, x1 - x0, 4);
+  c.font = '700 24px ' + FB;
+  for (let a = AGE_MIN; a <= AGE_MAX; a += 10) { const x = x0 + (x1 - x0) * (a - AGE_MIN) / SPAN; c.fillStyle = INK; c.fillRect(x - 2, ry, 4, 14); c.fillStyle = SUB; c.fillText(String(a), x, ry + 44); }
+  c.fillStyle = SUB; c.font = '700 32px ' + FB; c.fillText(t('shareTag') + '　nkworks-games.com', W / 2, 1272);
+  el.shareImg.src = shareCanvas.toDataURL('image/png');
+}
+function updateShare() { // シェア先：中国語（本土）は微博、台湾は Threads（その下にXも）、ほかはX
+  const tx = encodeURIComponent(shareText()), ux = encodeURIComponent(shareUrl()), xUrl = 'https://twitter.com/intent/tweet?text=' + tx + '&url=' + ux;
+  el.shareX.href = LANG === 'zh' ? 'https://service.weibo.com/share/share.php?title=' + tx + '&url=' + ux : LANG === 'tw' ? 'https://www.threads.com/intent/post?text=' + tx + '&url=' + ux : xUrl;
+  el.shareAlt.href = xUrl;
+  el.shareLine.href = 'https://line.me/R/share?text=' + encodeURIComponent(shareText() + '\n' + shareUrl());
+  el.shareMsg.textContent = ''; drawShare();
+}
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (resultPhase === 'gap') drawShare(); }); // 文字の形が後から読み込まれたら描き直す
+
+// ===== [SEC:INPUT] =====
+let dragId = null, dragX0 = 0, dragY0 = 0, lastPX = 0, lastPY = 0, lastPT = 0, dragVX = 0, dragVY = 0;
+el.area.addEventListener('pointerdown', (e) => {
+  if (!canAnswer() || dragId !== null) return;
+  dragId = e.pointerId; dragX0 = e.clientX - card.x; dragY0 = e.clientY;
+  lastPX = e.clientX; lastPY = e.clientY; lastPT = performance.now(); dragVX = 0; dragVY = 0;
+  card.drag = true; inputs++;
+  try { el.area.setPointerCapture(e.pointerId); } catch (err) {}
+  e.preventDefault();
+});
+el.area.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== dragId) return;
+  const dy = e.clientY - dragY0;
+  card.x = e.clientX - dragX0; card.y = dy < 0 ? dy : dy * 0.3; // 上へはそのまま、下へは少しだけついてくる
+  const now = performance.now(), ms = now - lastPT;
+  if (ms > 4) {
+    dragVX = 0.6 * dragVX + 0.4 * ((e.clientX - lastPX) / ms * 1000); dragVY = 0.6 * dragVY + 0.4 * ((e.clientY - lastPY) / ms * 1000);
+    lastPX = e.clientX; lastPY = e.clientY; lastPT = now;
+  }
+});
+function swipeAnswer() { // 離した時のカードの位置とはじく速さから答えを決める（どれでもなければ -1）
+  const lim = innerWidth * CONFIG.SWIPE_DIST, up = -card.y, side = Math.abs(card.x);
+  if (up > side) return (up > lim || (dragVY < -CONFIG.SWIPE_VEL && up > CONFIG.FLICK_MIN)) ? ANS.HEARD : -1;
+  const flick = Math.abs(dragVX) > CONFIG.SWIPE_VEL && side > CONFIG.FLICK_MIN && Math.sign(dragVX) === Math.sign(card.x);
+  return (side > lim || flick) ? (card.x > 0 ? ANS.YES : ANS.NO) : -1;
+}
+function endDrag(e) {
+  if (e.pointerId !== dragId) return;
+  dragId = null; card.drag = false;
+  const a = swipeAnswer();
+  if (e.type === 'pointerup' && a >= 0) commitAnswer(a);
+}
+el.area.addEventListener('pointerup', endDrag);
+el.area.addEventListener('pointercancel', endDrag);
+$('btnYes').addEventListener('click', () => pressAnswer(ANS.YES));
+$('btnHeard').addEventListener('click', () => pressAnswer(ANS.HEARD));
+$('btnNo').addEventListener('click', () => pressAnswer(ANS.NO));
+addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  if (e.code === 'ArrowRight') pressAnswer(ANS.YES); else if (e.code === 'ArrowUp') pressAnswer(ANS.HEARD); else if (e.code === 'ArrowLeft') pressAnswer(ANS.NO);
+});
+$('start').addEventListener('click', () => { vow = 'no'; audioOn(); restartGame(); });
+$('start2').addEventListener('click', () => { vow = 'yes'; audioOn(); restartGame(); });
+$('retry').addEventListener('click', () => { inputs++; audioOn(); restartGame(); });
+$('ageMinus').addEventListener('click', () => { if (resultPhase === 'ask') { inputs++; setReal(realAge - 1); } });
+$('agePlus').addEventListener('click', () => { if (resultPhase === 'ask') { inputs++; setReal(realAge + 1); } });
+el.slider.addEventListener('input', () => { if (resultPhase === 'ask') { inputs++; setReal(+el.slider.value); } });
+$('btnCheck').addEventListener('click', showGap);
+el.showReal.addEventListener('change', () => { if (resultPhase === 'gap') { inputs++; updateShare(); } });
+el.shareX.addEventListener('click', () => { inputs++; });
+el.shareAlt.addEventListener('click', () => { inputs++; });
+el.shareLine.addEventListener('click', () => { inputs++; });
+el.shareSave.addEventListener('click', async () => { // 画像をシェア（できない端末・場所では、長押しで保存してもらう）
+  if (resultPhase !== 'gap') return;
+  inputs++;
+  try {
+    const blob = await new Promise((done) => shareCanvas.toBlob(done, 'image/png'));
+    const file = new File([blob], 'kotoba-nenrei.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: shareText() + '\n' + shareUrl() }); return; }
+  } catch (err) { if (err && err.name === 'AbortError') return; }
+  el.shareMsg.textContent = t('saveHint');
+});
+el.shareCopy.addEventListener('click', async () => { // 文とリンクをコピー（中国語版だけ出る）
+  if (resultPhase !== 'gap') return;
+  inputs++;
+  const text = shareText() + '\n' + shareUrl();
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (err) {
+    try { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (err2) {}
+  }
+  el.shareMsg.textContent = ok ? t('copied') : '';
+});
+
+// ===== [SEC:LOOP] =====
+let acc = 0, last = performance.now(), manual = false;
+function tick(dt) {
+  if (GAME_STATE === 'title') return;
+  elapsed += dt;
+  for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= elapsed) { const f = timers[i].fn; timers.splice(i, 1); f(); }
+  if (!card.drag) { const k = 1 - Math.exp(-CONFIG.CARD_SPRING * dt); card.x -= card.x * k; card.y -= card.y * k; }
+  card.scale += (1 - card.scale) * (1 - Math.exp(-CONFIG.POP_RATE * dt));
+  if (ghost.on) { ghost.x += ghost.dx * CONFIG.FLY_SPEED * dt; ghost.y += ghost.dy * CONFIG.FLY_SPEED * dt; ghost.life -= dt; if (ghost.life <= 0) ghost.on = false; }
+  const kb = 1 - Math.exp(-CONFIG.BAND_EASE * dt);
+  band.lo += (bandT.lo - band.lo) * kb; band.hi += (bandT.hi - band.hi) * kb;
+  band.pulse = Math.max(0, band.pulse - CONFIG.PULSE_FADE * dt);
+  guessPop = Math.max(0, guessPop - 3 * dt);
+}
+function update(frameDt) {            // 本番もテストもこの関数だけを使う
+  if (PAUSED || document.hidden) return;
+  acc += Math.min(frameDt, CONFIG.MAX_FRAME);
+  while (acc >= CONFIG.FIXED) { tick(CONFIG.FIXED); acc -= CONFIG.FIXED; }
+}
+function frame(now) { if (!manual) update((now - last) / 1000); last = now; render(); requestAnimationFrame(frame); }
+
+// ===== [SEC:RENDER] =====
+function render() {
+  if (GAME_STATE === 'title') return;
+  el.card.style.transform = 'translate(' + card.x.toFixed(1) + 'px,' + card.y.toFixed(1) + 'px) rotate(' + (card.x * CONFIG.TILT).toFixed(2) + 'deg) scale(' + card.scale.toFixed(3) + ')';
+  const up = -card.y, side = Math.abs(card.x), pull = Math.min(1, Math.max(up, side) / (innerWidth * CONFIG.SWIPE_DIST)).toFixed(2);
+  el.sYes.style.opacity = up <= side && card.x > 0 ? pull : 0;
+  el.sNo.style.opacity = up <= side && card.x < 0 ? pull : 0;
+  el.sHeard.style.opacity = up > side ? pull : 0;
+  el.ghost.style.display = ghost.on ? '' : 'none';
+  if (ghost.on) {
+    el.ghost.style.transform = 'translate(' + ghost.x.toFixed(1) + 'px,' + ghost.y.toFixed(1) + 'px) rotate(' + (ghost.x * CONFIG.TILT).toFixed(2) + 'deg)';
+    el.ghost.style.opacity = Math.max(0, ghost.life / CONFIG.FLY_TIME).toFixed(2);
+  }
+  const l = (band.lo - AGE_MIN) / SPAN * 100, w = Math.max(0, band.hi - band.lo) / SPAN * 100;
+  for (const b of bandEls) { b.style.left = 'calc(' + l.toFixed(2) + '% - 4px)'; b.style.width = 'calc(' + w.toFixed(2) + '% + 8px)'; }
+  el.range.style.transform = 'scale(' + (1 + 0.12 * band.pulse).toFixed(3) + ')';
+  el.guess.style.transform = 'scale(' + (1 + 0.45 * guessPop).toFixed(3) + ')';
+}
+requestAnimationFrame(frame);
+
+// ===== [SEC:TEST] =====
+window.__TEST__ = {
+  keys: ['ArrowLeft', 'ArrowUp', 'ArrowRight'],
+  ui: { start: '#start', retry: '#retry', touch: true },
+  stages: 1,
+  // お手本（autoplay）はなし：腕前のいらない診断のため
+  randomInput(r) { pressAnswer(Math.min(2, Math.floor(r * 3))); },
+  reset(seed) { manual = true; restartGame(seed); },
+  finish() { let guard = 0; while (GAME_STATE === 'play' && guard++ < 100) commitAnswer(Math.floor(rng() * 3)); },
+  step(sec, frameDt) { for (let s = 0; s < sec - 1e-9; s += frameDt) update(frameDt); render(); },
+  state() { return { screen: GAME_STATE, time: elapsed, score: S.asked, inputs, over: GAME_STATE === 'result', lo: R.lo, hi: R.hi, guess, realAge, phase: resultPhase, word: cur >= 0 ? WORDS[cur][0] : null, cardX: card.x, cardY: card.y, vow, lang: LANG, keys: keyWords.map((k) => WORDS[k.i][0]) }; },
+  check() {
+    const v = []; let sum = 0;
+    for (const p of S.post) { if (!Number.isFinite(p) || p < 0) v.push('年齢のありそうさが数字でない'); sum += p; }
+    if (Math.abs(sum - 1) > 1e-6) v.push('年齢のありそうさの合計が1でない: ' + sum);
+    if (S.asked < 0 || S.asked > CONFIG.WORDS) v.push('答えた数が範囲の外: ' + S.asked);
+    if (S.used.size !== S.asked + (cur >= 0 ? 1 : 0)) v.push('同じ言葉が2回出た（出した数と答えた数が合わない）');
+    if (GAME_STATE === 'play' && (cur < 0 || S.asked >= CONFIG.WORDS)) v.push('プレイ中なのにカードがない');
+    if (!(R.lo >= AGE_MIN && R.hi <= AGE_MAX && R.lo <= R.hi)) v.push('年齢の幅がおかしい: ' + R.lo + '〜' + R.hi);
+    if (widened) v.push('年齢の幅が前より広がった');
+    if (GAME_STATE === 'result') {
+      if (!Number.isInteger(guess) || guess < R.lo || guess > R.hi) v.push('言い切った年齢が最後の幅の外: ' + guess);
+      if (S.asked !== CONFIG.WORDS) v.push(CONFIG.WORDS + '語答える前に結果になった');
+    }
+    if (![card.x, card.y, card.scale, band.lo, band.hi, elapsed].every(Number.isFinite)) v.push('位置や時間が数字でない');
+    if (GAME_STATE === 'play' && el.remain.textContent !== t('remain', { n: CONFIG.WORDS - S.asked })) v.push('「あと◯語」の表示がずれている');
+    if (playLog.length !== S.asked) v.push('答えの記録の数が、答えた数と合わない');
+    if (resultPhase === 'gap') {
+      if (el.keyList.children.length < 1 || el.keyList.children.length > 3) v.push('決め手の数がおかしい: ' + el.keyList.children.length);
+      if (el.chart.querySelectorAll('.band-row').length !== CONFIG.WORDS) v.push('帯の図の行数が' + CONFIG.WORDS + 'でない');
+      const tx = decodeURIComponent(el.shareX.getAttribute('href') || '');
+      if (tx.indexOf(LANG === 'zh' ? 'weibo.com/share' : LANG === 'tw' ? 'threads.com/intent/post' : 'intent/tweet') < 0 || tx.indexOf(t('ageN', { n: guess })) < 0 || tx.indexOf(t('shareTag')) < 0) v.push('シェアのリンクがおかしい');
+      if (tx.indexOf(CONFIG.SHARE_URL + (LANG === 'ja' ? '' : 'r/' + LANG + '/')) < 0) v.push('シェアのリンク先がちがう');
+      if (!el.showReal.checked && shareText().indexOf(t('shareA', { g: guess, w: WORDS[keyWords[0].i][0] })) !== 0) v.push('本当の年齢をかくしているのに、シェア文に入っている');
+      if (el.shareCopy.hidden !== (LANG !== 'zh')) v.push('「文とリンクをコピー」の出し分けがおかしい');
+      if (el.shareAlt.hidden !== (LANG !== 'tw') || (el.shareAlt.getAttribute('href') || '').indexOf('intent/tweet') < 0) v.push('台湾版の「Xでシェア」の出し分けがおかしい');
+      if (el.shareLine.hidden !== (LANG !== 'ja' && LANG !== 'tw') || decodeURIComponent(el.shareLine.getAttribute('href') || '').indexOf(t('shareTag')) < 0) v.push('「LINEで送る」の出し分けかリンクがおかしい');
+      if ((shareText().match(/🔴|🟡|🟢/g) || []).length !== CONFIG.WORDS) v.push('シェア文の答えの並びが' + CONFIG.WORDS + 'こでない');
+      const nMiss = playLog.filter((k) => k.ans !== ANS.YES).length;
+      if (el.missList.children.length !== Math.min(CONFIG.MISS_MAX, nMiss) || el.miss.hidden !== (nMiss === 0)) v.push('「✕と△の言葉の答え」の数か出し分けがおかしい');
+      for (const li of el.missList.children) if (!li.lastChild.textContent) v.push('答えの説明が空の言葉がある');
+      if ((el.shareImg.getAttribute('src') || '').indexOf('data:image/png') !== 0) v.push('シェア画像ができていない');
+    }
+    if (GAME_STATE === 'play' && cur >= 0 && el.hint.textContent !== WORD_ASK[cur]) v.push('カードの聞き方が、言葉の種類と合っていない');
+    if (WORDS.length < CONFIG.WORDS + CONFIG.PICK_TOP || WORDS !== PO_OWNER) v.push('言葉のデータが、いまの言語のものになっていない');
+    if (document.documentElement.lang !== HTML_LANG[LANG] || el.range.textContent !== t('range', { lo: R.lo, hi: R.hi })) v.push('画面の言語がそろっていない');
+    for (const id of ['ageMinus', 'agePlus', 'ageSlider', 'btnCheck', 'realAge']) if (!el.ask.contains($(id))) v.push('答え合わせの部品がなくなっている: ' + id);
+    return v;
+  },
+  // 当たり具合の試算：その年齢の人が見立ての率どおりに答えたとして1回遊ぶ。
+  //   flip＝気まぐれに別の答えを選ぶ割合。z＝物知り度を決め打ち（なければ見込みの割合で決める。1.6 のように見込みより大きくもできる）
+  sim(age, seed, flip, z) {
+    const r = mulberry(seed), s = newSession(), list = []; let rr = { lo: AGE_MIN, hi: AGE_MAX, w: SPAN };
+    if (z == null) { let u = r(), zi = 0; while (zi < NZ - 1 && u >= CONFIG.BREADTH_PRIOR[zi]) { u -= CONFIG.BREADTH_PRIOR[zi]; zi++; } z = ZS[zi]; }
+    for (let n = 0; n < CONFIG.WORDS; n++) {
+      const i = pickWord(s, r), p = answerRates(WORDS[i], YEAR_NOW - age, z), u = r(); let a = u < p[0] ? 0 : u < p[0] + p[1] ? 1 : 2;
+      if (flip && r() < flip) a = (a + 1 + Math.floor(r() * 2)) % 3;
+      applyAnswer(s, i, a); rr = rangeOf(s, rr.w); list.push(WORDS[i][0] + '=' + '✕△○'[a]);
+    }
+    return { guess: guessOf(s, rr), lo: rr.lo, hi: rr.hi, list };
+  },
+  // 見立てがズレていた場合の試算：言葉ごとに境目の年を±yr年、率を±lg（ロジット）ほど乱数でずらした世界の人が答える
+  simJ(age, seed, world, yr, lg, flip) {
+    const key = LANG + ':' + world + ':' + yr + ':' + lg;
+    if (!this._w) this._w = {};
+    if (!this._w[key]) { const g = mulberry(world * 9973 + 17), n = () => { let u = 0; for (let i = 0; i < 6; i++) u += g(); return (u - 3) / 0.7071; };
+      const j = (p) => p ? sig(logit(p) + n() * lg) : p;
+      this._w[key] = WORDS.map((wd) => { const d = n() * yr; return [wd[0], wd[1] ? wd[1] + d : 0, wd[2], wd[3] ? wd[3] + d : 0, wd[4], j(wd[5]), j(wd[6]), j(wd[7]), wd[8]]; }); }
+    const W = this._w[key], r = mulberry(seed), s = newSession(); let rr = { lo: AGE_MIN, hi: AGE_MAX, w: SPAN };
+    let u0 = r(), zi = 0; while (zi < NZ - 1 && u0 >= CONFIG.BREADTH_PRIOR[zi]) { u0 -= CONFIG.BREADTH_PRIOR[zi]; zi++; }
+    for (let k = 0; k < CONFIG.WORDS; k++) {
+      const i = pickWord(s, r), p = answerRates(W[i], YEAR_NOW - age, ZS[zi]), u = r(); let a = u < p[0] ? 0 : u < p[0] + p[1] ? 1 : 2;
+      if (flip && r() < flip) a = (a + 1 + Math.floor(r() * 2)) % 3;
+      applyAnswer(s, i, a); rr = rangeOf(s, rr.w);
+    }
+    return { guess: guessOf(s, rr), lo: rr.lo, hi: rr.hi };
+  },
+  rates(word, age, z) { const wd = WORDS.find((x) => x[0] === word); return wd ? answerRates(wd, YEAR_NOW - age, z || 0).map((v) => +v.toFixed(2)) : null; },
+  get words() { return WORDS.length; },
+  setLang(l) { setLang(l, false); }, // 自動チェック用：言語（国）を切り替える
+  ready: true,
+};
+
+// ===== [SEC:BOOT] =====
+nkwInitUI(); // 言語を決めて、その国の言葉を読み込む（中で onLangChange が1回呼ばれる）
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "747b6a03970a41c9aae7804501eb411a"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
