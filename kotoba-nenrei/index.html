@@ -193,8 +193,12 @@ h1 mark{color:inherit;background:linear-gradient(transparent 58%,var(--mark) 58%
 #resScroll>*{flex-shrink:0}
 .gap-title{font-family:var(--f-display);font-weight:var(--w-display);font-size:30px;line-height:1.3;text-align:center;text-wrap:balance}
 .gap-title mark{color:inherit;background:linear-gradient(transparent 58%,var(--mark) 58%)}
-.gap-head{font-size:18px;font-weight:900;text-align:center}
+.gap-head{font-size:18px;font-weight:900;text-align:center;white-space:pre-line}
 .gap-vow{font-size:13px;font-weight:700;line-height:1.6;text-align:center;color:var(--sub)}
+.link-btn{position:relative;align-self:center;min-height:36px;padding:4px 12px;background:transparent;font-size:14px;font-weight:900;color:var(--sub);text-decoration:underline;text-underline-offset:4px;flex:none}
+.link-btn::after{content:"";position:absolute;inset:-4px 0} /* 押せる範囲を縦44pxに広げる */
+@media (max-height:700px){#askPanel{padding:10px 16px 6px;gap:8px} .stepper button{width:48px;height:48px} .link-btn{min-height:32px} .link-btn::after{inset:-6px 0}} /* 低めの画面：「本当は何歳？」の箱をつめて、「もう一度」まで1画面に収める */
+@media (max-height:600px){.guess{font-size:68px}} /* もっと低い画面：年齢の数字が上に切れないように少し小さくする */
 .share-img{display:block;width:100%;height:auto;border-radius:12px;border:1.5px solid var(--line);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 .switch{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
 .switch input{width:22px;height:22px;margin:0;accent-color:var(--ink)}
@@ -240,6 +244,7 @@ a.sub-btn{display:flex;align-items:center;justify-content:center;text-decoration
     </div>
     <input id="ageSlider" type="range" min="5" max="99" step="1" value="30" data-i18n-aria="ageSlider" aria-label="本当の年齢">
     <button id="btnCheck" class="big" data-i18n="check">答え合わせ</button>
+    <button id="btnSkip" class="link-btn" data-i18n="skip">ひみつのまま、決め手を見る</button>
   </div>
   <div id="gapPanel" class="panel" hidden>
     <p id="gapTitle" class="gap-title"></p>
@@ -247,10 +252,11 @@ a.sub-btn{display:flex;align-items:center;justify-content:center;text-decoration
     <p id="gapAges" class="gap-ages"></p>
     <p id="gapDetail" class="gap-detail"></p>
     <p id="gapVow" class="gap-vow"></p>
+    <button id="btnBackAsk" class="link-btn" data-i18n="backAsk" hidden>やっぱり答え合わせする</button>
   </div>
   <div id="sharePanel" class="panel" hidden>
     <img id="shareImg" class="share-img" alt="">
-    <label class="switch"><input id="showReal" type="checkbox"><span data-i18n="showReal">本当の年齢とズレものせる</span></label>
+    <label id="realSwitch" class="switch"><input id="showReal" type="checkbox"><span data-i18n="showReal">本当の年齢とズレものせる</span></label>
     <div class="share-btns">
       <a id="shareX" class="big" target="_blank" rel="noopener" data-i18n="shareX">Xでシェア</a>
       <button id="shareSave" class="sub-btn" data-i18n="shareSave">画像をシェア</button>
@@ -267,7 +273,7 @@ a.sub-btn{display:flex;align-items:center;justify-content:center;text-decoration
     <p class="tane-lead" data-i18n="taneBand">20語の答えを重ねると</p>
     <div id="bandChart" class="band-chart"></div>
     <div class="band-axis"><span></span><div><span id="axLo">10歳</span><span id="axMid">45歳</span><span id="axHi">80歳</span></div></div>
-    <p class="tane-note" data-i18n="taneNote">色の帯は「その答えをする人が多い年齢」。帯が重なった所が予想です。実線＝予想、点線＝本当の年齢。</p>
+    <p id="taneNote" class="tane-note" data-i18n="taneNote">色の帯は「その答えをする人が多い年齢」。帯が重なった所が予想です。実線＝予想、点線＝本当の年齢。</p>
   </div>
   <div id="missPanel" class="panel" hidden>
     <p class="panel-title" data-i18n="missTitle">✕と△の言葉、答えはこれ</p>
@@ -336,7 +342,7 @@ const I18N = {
     ansNo: '知らない', ansHeard: '聞いたことはある', ansYes: '知ってる',
     stampNo: '✕ 知らない', stampHeard: '△ 聞いたことはある', stampYes: '○ 知ってる',
     youAre: 'あなたは…', guessN: '{n}歳！', askTitle: '本当は何歳？',
-    ageMinus: '1歳下げる', agePlus: '1歳上げる', ageSlider: '本当の年齢', check: '答え合わせ',
+    ageMinus: '1歳下げる', agePlus: '1歳上げる', ageSlider: '本当の年齢', check: '答え合わせ', skip: 'ひみつのまま、決め手を見る', secretTitle: '年齢は、ひみつ。', secretHead: '当たっていたかどうかは、\nあなただけが知っています。', backAsk: 'やっぱり答え合わせする', taneNoteS: '色の帯は「その答えをする人が多い年齢」。帯が重なった所が予想です。実線＝予想。',
     rank0: 'ピタリ賞', rank0d: '言葉だけで、年齢がバレました。',
     rank1: 'ほぼバレ', rank1d: 'ズレは{n}歳だけ。ほぼバレてます。',
     rankUp2: '言葉の生き字引', rankUp2d: '実年齢よりずっと上の世代の言葉まで、よく知っています。',
@@ -368,7 +374,7 @@ const I18N = {
     ansNo: '몰라요', ansHeard: '들어는 봤어요', ansYes: '알아요',
     stampNo: '✕ 몰라요', stampHeard: '△ 들어는 봤어요', stampYes: '○ 알아요',
     youAre: '당신은…', guessN: '{n}살!', askTitle: '진짜 나이는요? (만 나이)',
-    ageMinus: '한 살 내리기', agePlus: '한 살 올리기', ageSlider: '진짜 나이', check: '정답 확인',
+    ageMinus: '한 살 내리기', agePlus: '한 살 올리기', ageSlider: '진짜 나이', check: '정답 확인', skip: '비밀로 하고 결정적인 말 보기', secretTitle: '진짜 나이는 비밀.', secretHead: '맞혔는지는 본인만 알아요.', backAsk: '그래도 정답 확인하기', taneNoteS: '색 띠는 "그렇게 답하는 사람이 많은 나이"예요. 띠가 겹친 곳이 예상이에요. 실선=예상.',
     rank0: '딱 맞힘', rank0d: '단어만으로 나이를 들켰어요.',
     rank1: '거의 들킴', rank1d: '차이는 {n}살뿐. 거의 들켰어요.',
     rankUp2: '걸어 다니는 사전', rankUp2d: '실제 나이보다 훨씬 윗세대 말까지 잘 알아요.',
@@ -400,7 +406,7 @@ const I18N = {
     ansNo: '不知道', ansHeard: '听说过', ansYes: '知道',
     stampNo: '✕ 不知道', stampHeard: '△ 听说过', stampYes: '○ 知道',
     youAre: '你是…', guessN: '{n}岁！', askTitle: '你的真实年龄？（周岁）',
-    ageMinus: '减一岁', agePlus: '加一岁', ageSlider: '真实年龄', check: '对答案',
+    ageMinus: '减一岁', agePlus: '加一岁', ageSlider: '真实年龄', check: '对答案', skip: '先保密，直接看关键的词', secretTitle: '真实年龄，保密。', secretHead: '猜没猜中，只有你自己知道。', backAsk: '还是对一下答案', taneNoteS: '色带表示“这样回答的人多的年龄”。色带重叠的地方就是推测。实线＝推测。',
     rank0: '一岁不差', rank0d: '光凭几个词，年龄就暴露了。',
     rank1: '基本暴露', rank1d: '只差{n}岁，基本暴露了。',
     rankUp2: '活字典', rankUp2d: '比实际年龄大得多的那代人的词，你也很懂。',
@@ -432,7 +438,7 @@ const I18N = {
     ansNo: '不知道', ansHeard: '聽過', ansYes: '知道',
     stampNo: '✕ 不知道', stampHeard: '△ 聽過', stampYes: '○ 知道',
     youAre: '你是…', guessN: '{n}歲！', askTitle: '你的實際年齡？（實歲）',
-    ageMinus: '減一歲', agePlus: '加一歲', ageSlider: '實際年齡', check: '對答案',
+    ageMinus: '減一歲', agePlus: '加一歲', ageSlider: '實際年齡', check: '對答案', skip: '先保密，直接看關鍵的詞', secretTitle: '實際年齡，保密。', secretHead: '有沒有猜中，只有你自己知道。', backAsk: '還是對一下答案', taneNoteS: '色帶代表「這樣回答的人比較多的年齡」。色帶重疊的地方就是推測。實線＝推測。',
     rank0: '一歲不差', rank0d: '光憑幾個詞，年齡就被看穿了。',
     rank1: '幾乎看穿', rank1d: '只差{n}歲，幾乎被看穿了。',
     rankUp2: '活字典', rankUp2d: '比實際年齡大很多的那一代的詞，你也很懂。',
@@ -1235,6 +1241,7 @@ const card = { x: 0, y: 0, scale: 1, drag: false };
 const ghost = { on: false, x: 0, y: 0, dx: 1, dy: 0, life: 0 };
 const band = { lo: AGE_MIN, hi: AGE_MAX, pulse: 0 }, bandT = { lo: AGE_MIN, hi: AGE_MAX };
 let guessPop = 0;
+let secret = false;             // 本当の年齢を言わずに進んだ（答え合わせをとばした）。その時は称号・ズレ・点線・年齢をのせるスイッチを出さない
 let vow = 'no';                 // 始める前の宣言：'no'＝バレるわけない、'yes'＝バレそう
 let playLog = [], keyWords = []; // タネあかし用：答えの記録（言葉・答え・しぼれた量）と、決め手の3つ
 let undo = [], fwd = [];         // 1問戻る用：undo＝答える前の状態の控え（答えた数と同じ長さ）、fwd＝戻した時にめくってあった次の言葉
@@ -1280,7 +1287,7 @@ const $ = (id) => document.getElementById(id);
 const el = {
   remain: $('remain'), range: $('rangeText'), area: $('cardArea'), card: $('card'), word: $('word'),
   sYes: $('stampYes'), sNo: $('stampNo'), sHeard: $('stampHeard'), hint: $('ask'), ghost: $('ghost'), gWord: $('ghostWord'), gStamp: $('ghostStamp'),
-  guess: $('guess'), ask: $('askPanel'), gap: $('gapPanel'), retry: $('retry'), real: $('realAge'), slider: $('ageSlider'),
+  guess: $('guess'), ask: $('askPanel'), gap: $('gapPanel'), retry: $('retry'), skip: $('btnSkip'), backAsk: $('btnBackAsk'), realSwitch: $('realSwitch'), taneNote: $('taneNote'), real: $('realAge'), slider: $('ageSlider'),
   gapHead: $('gapHead'), gapAges: $('gapAges'), gapDetail: $('gapDetail'), gapTitle: $('gapTitle'), gapVow: $('gapVow'),
   share: $('sharePanel'), tane: $('tanePanel'), keyList: $('keyList'), chart: $('bandChart'), result: $('resScroll'),
   shareImg: $('shareImg'), showReal: $('showReal'), shareX: $('shareX'), shareSave: $('shareSave'), shareMsg: $('shareMsg'), shareCopy: $('shareCopy'), shareAlt: $('shareAlt'), shareLine: $('shareLine'), miss: $('missPanel'), missList: $('missList'), back: $('btnBack'),
@@ -1303,7 +1310,7 @@ function paintStatic() { // 文字の表示（変わった時だけ呼ぶ）
   el.range.textContent = t('range', { lo: R.lo, hi: R.hi });
   el.back.disabled = !(GAME_STATE === 'play' && undo.length > 0); // 1語目と、プレイ中以外は押せない
 }
-function hidePanels() { el.ask.hidden = true; el.gap.hidden = true; el.share.hidden = true; el.tane.hidden = true; el.miss.hidden = true; el.retry.hidden = true; }
+function hidePanels() { secret = false; el.ask.hidden = true; el.gap.hidden = true; el.share.hidden = true; el.tane.hidden = true; el.miss.hidden = true; el.retry.hidden = true; }
 function backToTitle() { // タイトルへ戻す（言語＝国を切り替えた時。言葉が入れ替わるので、途中のプレイは続けられない）
   S = newSession(); cur = -1; R = { lo: AGE_MIN, hi: AGE_MAX, w: SPAN }; widened = false; guess = null; realAge = null; resultPhase = '';
   timers.length = 0; dragId = null; card.x = 0; card.y = 0; card.drag = false; ghost.on = false; playLog = []; keyWords = []; undo = []; fwd = [];
@@ -1389,8 +1396,8 @@ function finishGame() { // 20語答えた：幅を1点にしぼって、年齢�
   after(CONFIG.REVEAL_AGE, () => { resultPhase = 'age'; el.guess.textContent = t('guessN', { n: guess }); el.guess.classList.add('shown'); guessPop = 1; sfx.don(); });
   after(CONFIG.REVEAL_ASK, () => { resultPhase = 'ask'; setReal(guess); el.ask.hidden = false; el.retry.hidden = false; showCheckBtn(); });
 }
-function showCheckBtn() { // 画面が低いスマホで「答え合わせ」ボタンが下に切れる時は、見える所まで少しだけ送る
-  const b = $('btnCheck').getBoundingClientRect(), s = el.result.getBoundingClientRect();
+function showCheckBtn() { // 画面が低いスマホで「答え合わせ」と、その下の「ひみつのまま…」が下に切れる時は、見える所まで少しだけ送る
+  const b = el.skip.getBoundingClientRect(), s = el.result.getBoundingClientRect();
   if (b.height > 0 && b.bottom > s.bottom - 8) el.result.scrollTop += b.bottom - s.bottom + 8;
 }
 function rankOf(d) { // ズレ（予想−本当）から、称号とひとことを決める
@@ -1400,7 +1407,7 @@ function rankOf(d) { // ズレ（予想−本当）から、称号とひとこ�
 }
 function showGap() { // 答え合わせ：称号・ズレ・宣言の結果を出し、シェアとタネあかしを開く
   if (GAME_STATE !== 'result' || resultPhase !== 'ask') return;
-  inputs++; resultPhase = 'gap';
+  inputs++; resultPhase = 'gap'; secret = false;
   const d = guess - realAge, n = Math.abs(d), rk = rankOf(d), hit = n <= CONFIG.HIT_GAP;
   el.gapTitle.innerHTML = '<mark>' + rk[0] + '</mark>';
   el.gapHead.textContent = n === 0 ? t('gapZero') : t(d > 0 ? 'gapUp' : 'gapDown', { n });
@@ -1408,7 +1415,29 @@ function showGap() { // 答え合わせ：称号・ズレ・宣言の結果を�
   el.gapDetail.textContent = rk[1];
   el.gapVow.textContent = t(vow === 'no' ? (hit ? 'vowNoHit' : 'vowNoMiss') : (hit ? 'vowYesHit' : 'vowYesMiss'));
   if (hit) sfx.hit();
-  buildReveal(); el.showReal.checked = false; updateShare();
+  openReveal();
+}
+function showSecret() { // ひみつのまま進む：本当の年齢は聞かず、答え合わせ（称号・ズレ・宣言の結果）をとばして、決め手とシェアを開く
+  if (GAME_STATE !== 'result' || resultPhase !== 'ask') return;
+  inputs++; resultPhase = 'gap'; secret = true;
+  el.gapTitle.innerHTML = '<mark>' + t('secretTitle') + '</mark>';
+  el.gapHead.textContent = t('secretHead');
+  el.gapAges.textContent = ''; el.gapDetail.textContent = ''; el.gapVow.textContent = '';
+  sfx.squeeze();
+  openReveal();
+}
+function backToAsk() { // やっぱり答え合わせする：年齢を入れる所へ戻る
+  if (GAME_STATE !== 'result' || resultPhase !== 'gap' || !secret) return;
+  inputs++; resultPhase = 'ask'; secret = false;
+  el.gap.hidden = true; el.share.hidden = true; el.tane.hidden = true; el.miss.hidden = true; el.ask.hidden = false;
+  el.result.scrollTop = 0; showCheckBtn();
+}
+function openReveal() { // 決め手・シェア・答えの一覧を開く（答え合わせの後と、ひみつのまま進んだ時の両方で使う）
+  buildReveal(); el.showReal.checked = false;
+  el.realSwitch.hidden = secret; el.backAsk.hidden = !secret;
+  for (const e of [el.gapAges, el.gapDetail, el.gapVow]) e.hidden = secret;
+  el.taneNote.dataset.i18n = secret ? 'taneNoteS' : 'taneNote'; el.taneNote.textContent = t(el.taneNote.dataset.i18n);
+  updateShare();
   el.ask.hidden = true; el.gap.hidden = false; el.share.hidden = false; el.tane.hidden = false; el.miss.hidden = el.missList.children.length === 0;
 }
 
@@ -1450,7 +1479,7 @@ function buildReveal() {
     tr.appendChild(bar); row.appendChild(nm); row.appendChild(tr); el.chart.appendChild(row);
   }
   for (const [age, cls] of [[guess, 'band-line'], [realAge, 'band-line real']]) { // 実線＝予想、点線＝本当の年齢（図の幅の外なら出さない）
-    if (age < AGE_MIN || age > AGE_MAX) continue;
+    if (age < AGE_MIN || age > AGE_MAX || (secret && cls !== 'band-line')) continue; // ひみつの時は、本当の年齢の点線を出さない
     const ln = document.createElement('span'); ln.className = cls;
     ln.style.left = 'calc(126px + (100% - 126px) * ' + ((age - AGE_MIN) / SPAN).toFixed(4) + ')'; el.chart.appendChild(ln);
   }
@@ -1470,12 +1499,13 @@ const shareCanvas = document.createElement('canvas'); shareCanvas.width = 1080; 
 function shareUrl() { // 日本語以外は、その言語のリンク画像がついたページ（r/ko/ など）。開くとすぐ、その言語でゲームが始まる
   return LANG === 'ja' ? CONFIG.SHARE_URL : CONFIG.SHARE_URL + 'r/' + LANG + '/';
 }
+function showsReal() { return !secret && el.showReal.checked; } // シェアに本当の年齢とズレをのせるか（ひみつのまま進んだ時は、のせない）
 function shareText() {
   const v = { g: guess, r: realAge, k: rankOf(guess - realAge)[0], w: keyWords.length ? WORDS[keyWords[0].i][0] : '' };
-  return t(el.showReal.checked ? 'shareB' : 'shareA', v) + '\n' + t('shareTag') + ' ' + t('shareAuthor');
+  return t(showsReal() ? 'shareB' : 'shareA', v) + '\n' + t('shareTag') + ' ' + t('shareAuthor');
 }
 function drawShare() { // 結果のカード画像（1080×1350）
-  const c = shareCanvas.getContext('2d'), W = 1080, H = 1350, show = el.showReal.checked;
+  const c = shareCanvas.getContext('2d'), W = 1080, H = 1350, show = showsReal();
   const SYS = getComputedStyle(document.documentElement).fontFamily, JA = LANG === 'ja'; // 韓国語・中国語は、その言語に合うフォント（太字）で描く
   const FB = JA ? '"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif' : SYS, FD = JA ? '"Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif' : SYS, WD = JA ? '400' : '900';
   const INK = '#18233B', SUB = '#55617C', MARK = '#FFE03D', BG = '#E6ECF4', COL = ['#D6402A', '#7A5A00', '#087F5B'];
@@ -1572,6 +1602,8 @@ $('ageMinus').addEventListener('click', () => { if (resultPhase === 'ask') { inp
 $('agePlus').addEventListener('click', () => { if (resultPhase === 'ask') { inputs++; setReal(realAge + 1); } });
 el.slider.addEventListener('input', () => { if (resultPhase === 'ask') { inputs++; setReal(+el.slider.value); } });
 $('btnCheck').addEventListener('click', showGap);
+el.skip.addEventListener('click', showSecret);
+el.backAsk.addEventListener('click', backToAsk);
 el.showReal.addEventListener('change', () => { if (resultPhase === 'gap') { inputs++; updateShare(); } });
 el.shareX.addEventListener('click', () => { inputs++; });
 el.shareAlt.addEventListener('click', () => { inputs++; });
@@ -1648,7 +1680,7 @@ window.__TEST__ = {
   reset(seed) { manual = true; restartGame(seed); },
   finish() { let guard = 0; while (GAME_STATE === 'play' && guard++ < 100) commitAnswer(Math.floor(rng() * 3)); },
   step(sec, frameDt) { for (let s = 0; s < sec - 1e-9; s += frameDt) update(frameDt); render(); },
-  state() { return { screen: GAME_STATE, time: elapsed, score: S.asked, inputs, over: GAME_STATE === 'result', lo: R.lo, hi: R.hi, guess, realAge, phase: resultPhase, word: cur >= 0 ? WORDS[cur][0] : null, cardX: card.x, cardY: card.y, vow, lang: LANG, canBack: undo.length > 0, backOff: el.back.disabled, sig: S.joint.reduce((a, x, k) => a + x * (k + 1), 0), keys: keyWords.map((k) => WORDS[k.i][0]) }; },
+  state() { return { screen: GAME_STATE, time: elapsed, score: S.asked, inputs, over: GAME_STATE === 'result', lo: R.lo, hi: R.hi, guess, realAge, phase: resultPhase, word: cur >= 0 ? WORDS[cur][0] : null, cardX: card.x, cardY: card.y, vow, lang: LANG, canBack: undo.length > 0, secret, backOff: el.back.disabled, sig: S.joint.reduce((a, x, k) => a + x * (k + 1), 0), keys: keyWords.map((k) => WORDS[k.i][0]) }; },
   check() {
     const v = []; let sum = 0;
     for (const p of S.post) { if (!Number.isFinite(p) || p < 0) v.push('年齢のありそうさが数字でない'); sum += p; }
@@ -1678,6 +1710,10 @@ window.__TEST__ = {
     }
     if (resultPhase === 'gap') {
       if (el.keyList.children.length < 1 || el.keyList.children.length > 3) v.push('決め手の数がおかしい: ' + el.keyList.children.length);
+      if (secret) { // ひみつのまま進んだ時：本当の年齢にかかわるものは出さない。決め手とシェアは出す
+        if (showsReal() || !el.realSwitch.hidden || el.backAsk.hidden || el.chart.querySelector('.band-line.real') || el.gapTitle.textContent !== t('secretTitle') || !el.gapAges.hidden || !el.gapDetail.hidden || !el.gapVow.hidden || el.taneNote.textContent !== t('taneNoteS')) v.push('ひみつのまま進んだのに、本当の年齢にかかわる表示が出ている');
+        if (shareText() !== t('shareA', { g: guess, w: WORDS[keyWords[0].i][0] }) + '\n' + t('shareTag') + ' ' + t('shareAuthor') || el.share.hidden || el.tane.hidden) v.push('ひみつのまま進んだ時のシェア文か、決め手・シェアの出し方がおかしい');
+      } else if (el.realSwitch.hidden || !el.backAsk.hidden || el.gapAges.hidden || el.gapDetail.hidden || el.gapVow.hidden || el.taneNote.textContent !== t('taneNote')) v.push('答え合わせの後なのに、ひみつ用の表示が残っている');
       if (el.chart.querySelectorAll('.band-row').length !== CONFIG.WORDS) v.push('帯の図の行数が' + CONFIG.WORDS + 'でない');
       const tx = decodeURIComponent(el.shareX.getAttribute('href') || '');
       if (tx.indexOf(LANG === 'zh' ? 'weibo.com/share' : LANG === 'tw' ? 'threads.com/intent/post' : 'intent/tweet') < 0 || tx.indexOf(t('ageN', { n: guess })) < 0 || tx.indexOf(t('shareTag')) < 0) v.push('シェアのリンクがおかしい');
@@ -1693,10 +1729,11 @@ window.__TEST__ = {
       for (const li of el.missList.children) if (!li.lastChild.textContent) v.push('答えの説明が空の言葉がある');
       if ((el.shareImg.getAttribute('src') || '').indexOf('data:image/png') !== 0) v.push('シェア画像ができていない');
     }
+    if (secret && resultPhase !== 'gap') v.push('ひみつの目印が、決め手を開いていない時に残っている');
     if (GAME_STATE === 'play' && cur >= 0 && el.hint.textContent !== WORD_ASK[cur]) v.push('カードの聞き方が、言葉の種類と合っていない');
     if (WORDS.length < CONFIG.WORDS + CONFIG.PICK_TOP || WORDS !== PO_OWNER) v.push('言葉のデータが、いまの言語のものになっていない');
     if (document.documentElement.lang !== HTML_LANG[LANG] || el.range.textContent !== t('range', { lo: R.lo, hi: R.hi })) v.push('画面の言語がそろっていない');
-    for (const id of ['ageMinus', 'agePlus', 'ageSlider', 'btnCheck', 'realAge']) if (!el.ask.contains($(id))) v.push('答え合わせの部品がなくなっている: ' + id);
+    for (const id of ['ageMinus', 'agePlus', 'ageSlider', 'btnCheck', 'btnSkip', 'realAge']) if (!el.ask.contains($(id))) v.push('答え合わせの部品がなくなっている: ' + id);
     if (!el.result.contains(el.retry) || !el.result.contains(el.share) || !$('scrResult').querySelector(':scope > .nk-ad[data-nk-ad="result"]') || el.result.querySelector('.nk-ad')) v.push('結果画面の広告の枠か、スクロールする箱の作りがおかしい');
     return v;
   },
