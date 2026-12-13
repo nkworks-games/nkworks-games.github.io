@@ -22,14 +22,26 @@
  *     結果画面に入っても入れ直さず、同じ広告を出し続ける（1回遊ぶごとに広告は1回）。結果画面を閉じたら取りのぞく。
  *     遊ぶ画面のボタンにかかる時・結果画面の前にボタンが押された時・12秒たっても結果画面が出ない時は、出さない／取りのぞく。
  *   合図を送らないゲームは、今までどおり結果画面が出てから入れる。
+ * ・30秒ルール（2026-12-14 追加）：前の広告を入れてから30秒たっていない時は、新しい広告を入れない（その画面は広告なし）。
+ *   すぐ「もう一度」を押す人に、見られないまま消える広告を何度も出さないため。画面の下に出しっぱなしの枠（sticky）は数えない
+ * ・広告ユニットは置き場所ごとに分ける（2026-12-14 追加。どこが稼いでいるかを AdSense の「広告ユニット別」で比べるため）：
+ *   result＝結果画面、pre＝ゲームが終わった瞬間から結果画面まで、title＝タイトル画面など、play＝遊んでいる間、sticky＝画面の下に出しっぱなし。
+ *   遊んでいる間に出す枠は data-nk-place="play" を付ける（付けない時は title として数える）
+ * ・結果画面の「次はこれ」カード（/assets/nk-next.js）も、ここから読み込む
  */
 (function () {
   'use strict';
   var CLIENT = 'ca-pub-2073267239630350';
-  var SLOT = '6261635446';
+  var SLOT = '6261635446';   // 古い共通の広告ユニット（ゲーム用バナー）。下の SLOTS に無い時に使う
+  // 置き場所ごとの広告ユニット（AdSense の広告ユニット名：ゲーム結果画面バナー・ゲーム終了直後バナー・ゲームタイトル画面バナー・
+  //   ゲームプレイ中バナー・画面下固定バナー（トップ・紹介））
+  var SLOTS = { result: '3149178870', pre: '5695130362', title: '2168762982', play: '6816640342', sticky: '4190477007' };
+  var COOL = 30000;          // 30秒ルール：前の広告を入れてから、次の広告を入れられるまで（ミリ秒）
   var LIVE = /(^|\.)nkworks-games\.com$/.test(location.hostname);
   var TEST = !LIVE && /[?&]nkadtest\b/.test(location.search);
   if (window.__nkAds) return; window.__nkAds = true;
+  // 30秒ルール：最後に広告を入れた時刻（nk-ad-gate.js と共通）
+  function cooling() { return Date.now() - (window.__nkAdLast || 0) < COOL; }
   var played = false;   // 結果画面を1回でも見たか（見るまではタイトル画面に広告を出さない）
   window.addEventListener('nk-ad-played', function () { played = true; });
   // ゲームが終わった合図（nk-ad-pre）で出す、結果画面の前からの広告
@@ -78,6 +90,8 @@
   }
   // 広告がボタンにかぶっていないか・閉じた画面に残っていないかを、ずっと見張る（かくさずに取りのぞく）
   if (!document.querySelector('script[src*="nk-ad-guard.js"]')) { var g = document.createElement('script'); g.src = '/assets/nk-ad-guard.js'; g.defer = true; document.head.appendChild(g); }
+  // 結果画面の「次はこれ」カード（ほかのゲームへの案内）
+  if (!document.querySelector('script[src*="nk-next.js"]')) { var nx = document.createElement('script'); nx.src = '/assets/nk-next.js'; nx.defer = true; document.head.appendChild(nx); }
 
   function loadLib() {
     if (!LIVE || document.querySelector('script[src*="adsbygoogle.js"]')) return;
@@ -141,9 +155,10 @@
   }
   function fill(el) {
     el.setAttribute('data-nk-done', '1');
-    var sticky = el.getAttribute('data-nk-ad') === 'sticky';
+    var kind = el.getAttribute('data-nk-ad'), sticky = kind === 'sticky';
+    var place = sticky ? 'sticky' : kind === 'result' ? 'result' : (el.getAttribute('data-nk-place') || 'title');
     if (!sticky) lift(el);
-    if (!sticky && blocked(el)) {
+    if (!sticky && (cooling() || blocked(el))) {   // 30秒ルール、またはボタンにかかる → この画面では出さない
       el.classList.add('nk-ad-skip');
       var h = el.parentElement, lifted = h ? h.querySelectorAll('[data-nk-lift]') : [];
       for (var k = 0; k < lifted.length; k++) { lifted[k].style.bottom = lifted[k].getAttribute('data-nk-lift'); lifted[k].removeAttribute('data-nk-lift'); }
@@ -151,14 +166,15 @@
       return;
     }
     el.classList.add('nk-ad-live');
-    putAd(el);
+    putAd(el, place);
   }
   // 枠に広告を入れる（結果画面の前からの広告も、これを使う）
-  function putAd(el) {
-    if (TEST) { el.innerHTML = '<div class="nk-ad-test">広告（320×50）</div>'; return; }
+  function putAd(el, place) {
+    if (place !== 'sticky') window.__nkAdLast = Date.now();   // 30秒ルールの時計（出しっぱなしの枠は数えない）
+    if (TEST) { el.innerHTML = '<div class="nk-ad-test" data-place="' + place + '">広告（320×50）' + place + '</div>'; return; }
     loadLib();
     // 大きさを 320×50 に決めて、スマホで画面の幅いっぱいに広がる広告（full-width）にしない
-    el.innerHTML = '<ins class="adsbygoogle" style="display:inline-block;width:320px;height:50px" data-ad-client="' + CLIENT + '" data-ad-slot="' + SLOT + '" data-full-width-responsive="false"></ins>';
+    el.innerHTML = '<ins class="adsbygoogle" style="display:inline-block;width:320px;height:50px" data-ad-client="' + CLIENT + '" data-ad-slot="' + (SLOTS[place] || SLOT) + '" data-full-width-responsive="false"></ins>';
     try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { }
     var ins = el.firstChild, n = 0;
     var t = setInterval(function () {   // 広告が来なかったら枠をたたむ
@@ -207,9 +223,9 @@
       if (onRes || Date.now() - preAt > PRE_MAX) { preEnd(); return; }   // 入れる前に結果画面になった・待ちすぎ → 今までどおり
       if (Date.now() - preAt < PRE_DELAY) return;                         // 指がまだ動いているかもしれないので、少し待つ
       pre.setAttribute('data-nk-done', '1');
-      if (blocked(pre)) { preEnd(); return; }                             // 遊ぶ画面のボタンにかかる時は出さない
+      if (cooling() || blocked(pre)) { preEnd(); return; }                // 30秒ルール・遊ぶ画面のボタンにかかる時は出さない
       pre.classList.add('nk-ad-live');
-      putAd(pre);
+      putAd(pre, 'pre');
       return;
     }
     // ボタンと重なって見張りが取りのぞいた・広告が来なかった → 終わり（結果画面では今までどおりの枠が入る）
