@@ -315,6 +315,9 @@ const CONFIG = {
   REACH_PRIOR: [0.40, 0.14, 0.10, 0.12, 0.14, 0.10], // それぞれの人の割合の見込み（Xに投稿された結果31件の外れ方に合うように決めた）
   REACH_FWD: 0.3,       // 上の世代の人が下の世代の言葉を知っている分（さかのぼりの何倍ぶんか）
   REACH_AGE_FULL: 38, REACH_AGE_OLD: 58, REACH_OLD: 0.2, // さかのぼる人の割合は、38歳までは上の見込みどおり。そこから58歳にかけて0.2倍まで減ると見る（年上の人を若く言いすぎないため）
+  REACH_YOUNG: 0.4, REACH_YOUNG_FROM: 22, REACH_YOUNG_TO: 30, // 22歳までの人は、さかのぼる人を1.4倍多めに見る（30歳にかけて元に戻す）。若い人ほど上の世代の言葉を知っていた
+  PLAYER_BOOST: 2, PLAYER_PEAK: 19, PLAYER_SD_LO: 3.5, PLAYER_SD_HI: 7, // 遊ぶ人は10代後半〜20代が多い（Xの結果111件の真ん中は21歳）。19歳を山にして、遊ぶ前のありそうさを最大3倍にする
+  SLANG_IN: 0.85, SLANG_OLD: 0.3, SLANG_MAX_AGE: 45, // 若い世代の言葉（45歳までの人の言葉）の見方：世代の中でも知らない人がいる（知ってる率を0.85倍）／年上でも知っている人がいる（世代の中との差の3割ぶん上げる）
   SWIPE_DIST: 0.22,     // 画面の幅のこの割合より動かして離すと答えになる（左右・上とも）
   SWIPE_VEL: 500,       // はじく速さ（px/秒）。これより速ければ短くても答えになる
   FLICK_MIN: 24,        // はじく時に最低これだけは動かす（px）
@@ -670,7 +673,7 @@ ja: [
     ['Kahoot!', 2002, 3, 0, 0, .7, 0, .12, .1, '授業で使うクイズのアプリ'],
     ['ミライシード', 2007, 2.5, 0, 0, .45, 0, .05, .05, '学校のタブレットで使う学習ソフト'],
   ] },
-  { ask: 'この言葉、意味わかる？', list: [
+  { ask: 'この言葉、意味わかる？', slang: true, list: [
     // 若い世代の言葉：広まった言葉は上の世代も知っているので、新しい言葉・せまい言葉を中心に
     ['サードーガーシーマ', 2011, 3, 0, 0, .6, 0, .1, .08, '2026年の小学生の流行語'],            // 2026年の小学生の流行語
     ['イタリアンブレインロット', 2003, 5, 0, 0, .92, 0, .15, .25, '2025年に小学生に流行'],    // 2025年の小学生の流行語
@@ -808,7 +811,7 @@ ko: [
     ['슬랑이', 2011, 3, 0, 0, .75, 0, .15, .1, '2026년 초등학생에게 인기인 말랑한 장난감'],
     ['디코', 1995, 6, 0, 0, .93, 0, .15, .15, '"디스코드"를 줄인 말'],
   ] },
-  { ask: '이 말, 뜻 알아요?', list: [
+  { ask: '이 말, 뜻 알아요?', slang: true, list: [
     // 若い世代の言葉：新しい言葉・せまい言葉を中心に（2026年の言葉は検索で確かめた）
     ['퉁퉁퉁 사후르', 2008, 4, 0, 0, .9, 0, .12, .12, '2025년 어린이들 사이에 퍼진 밈 캐릭터'],
     ['식스세븐', 2005, 4, 0, 0, .8, 0, .12, .1, '10대 사이에 퍼진 숫자 밈 (2025~2026년)'],
@@ -960,7 +963,7 @@ zh: [
     ['萝卜刀', 2008, 4, 0, 0, .92, 0, .3, .2, '2023年在小学生中流行的玩具'],
     ['烟卡', 2009, 2.5, 0, 0, .85, 0, .2, .15, '2023～2024年小学生玩的烟盒卡片'],
   ] },
-  { ask: '这个词，你懂吗？', list: [
+  { ask: '这个词，你懂吗？', slang: true, list: [
     // 若い世代の言葉（2025〜2026年の言葉は検索で確かめた）
     ['阿玛特拉斯', 2006, 4, 0, 0, .8, 0, .05, .06, '2026年小学生的口头禅'],
     ['我没K', 2004, 5, 0, 0, .85, 0, .06, .08, '出自2024年火起来的网络神曲'],
@@ -1101,7 +1104,7 @@ tw: [
     ['滑脆', 1990, 6, 0, 0, .9, 0, .2, .15, '「脆」指的是Threads'],
     ['限動', 1978, 7, 0, 0, .97, 0, .3, .25, '「限時動態」的簡稱'],
   ] },
-  { ask: '這個詞，你懂嗎？', list: [
+  { ask: '這個詞，你懂嗎？', slang: true, list: [
     // 若い世代の言葉（2026年の言葉は検索で確かめた）
     ['six seven', 2006, 4, 0, 0, .75, 0, .08, .1, '2025～2026年在小朋友之間流行的數字梗'],
     ['Skibidi', 2006, 4, 0, 0, .85, 0, .08, .1, '2023～2024年在小朋友之間流行的梗'],
@@ -1178,9 +1181,13 @@ function ratesOf(b, z) { // b＝rateBase の結果。その物知り度の人が
 }
 function answerRates(wd, birth, z, rho) { return ratesOf(rateBase(wd, birth, rho), z); } // その年に生まれた・その物知り度・そのさかのぼりの人の答える率（rho を省くと、さかのぼりなし）
 // PO[言葉][答え][年齢×物知り度×さかのぼり]。言語（国）を切り替えるたびに、その国の言葉で作り直す
+function slangWord(wd) { // 若い世代の言葉（上の年齢に限りがあるもの）は「知らない＝年上」「知ってる＝若い」と決めつけすぎないよう、数字をゆるめて使う
+  if (!wd[1] || YEAR_NOW - wd[1] > CONFIG.SLANG_MAX_AGE) return wd; // 上の年齢に限りがない言葉と、50代・60代まで知っている言葉（ググる など）はそのまま
+  const c = wd.slice(); c[5] = wd[5] * CONFIG.SLANG_IN; c[7] = wd[7] + (c[5] - wd[7]) * CONFIG.SLANG_OLD; return c;
+}
 function loadWords(lang) {
   WORDS = []; WORD_ASK = [];
-  for (const g of (WORD_SETS[lang] || WORD_SETS.ja)) for (const wd of g.list) { WORDS.push(wd); WORD_ASK.push(g.ask); }
+  for (const g of (WORD_SETS[lang] || WORD_SETS.ja)) for (const wd of g.list) { WORDS.push(g.slang ? slangWord(wd) : wd); WORD_ASK.push(g.ask); }
   PO_OWNER = WORDS;
   PO = WORDS.map((wd) => {
     const o = [new Float32Array(NS), new Float32Array(NS), new Float32Array(NS)];
@@ -1191,16 +1198,18 @@ function loadWords(lang) {
     return o;
   });
 }
-function priorW(a) { // 遊ぶ前のありそうさ（10代後半〜40代が多めと見る）
-  if (a < 14) return 0.5 + 0.125 * (a - AGE_MIN);
-  if (a <= 45) return 1;
-  return 1 - 0.7 * (a - 45) / (AGE_MAX - 45);
+function priorW(a) { // 遊ぶ前のありそうさ（10代後半〜40代が多め。その上に、実際に遊んでいる人の年齢の山を足す）
+  const base = a < 14 ? 0.5 + 0.125 * (a - AGE_MIN) : a <= 45 ? 1 : 1 - 0.7 * (a - 45) / (AGE_MAX - 45);
+  const d = (a - CONFIG.PLAYER_PEAK) / (a < CONFIG.PLAYER_PEAK ? CONFIG.PLAYER_SD_LO : CONFIG.PLAYER_SD_HI);
+  return base * (1 + CONFIG.PLAYER_BOOST * Math.exp(-0.5 * d * d));
 }
 function normalize(p) { let s = 0; for (const v of p) s += v; if (!(s > 0)) { p.fill(1 / p.length); return; } for (let i = 0; i < p.length; i++) p[i] /= s; }
 function entropy(p) { let h = 0; for (const v of p) if (v > 1e-12) h -= v * Math.log(v); return h; }
 function mulberry(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let x = a; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
 function reachPrior(a, ri) { // その年齢の人が、さかのぼり RS[ri] 年である見込み（年上ほど、さかのぼる人は少ないと見る）
-  const t = Math.min(1, Math.max(0, (a - CONFIG.REACH_AGE_FULL) / (CONFIG.REACH_AGE_OLD - CONFIG.REACH_AGE_FULL))), sc = 1 - (1 - CONFIG.REACH_OLD) * t;
+  const t = Math.min(1, Math.max(0, (a - CONFIG.REACH_AGE_FULL) / (CONFIG.REACH_AGE_OLD - CONFIG.REACH_AGE_FULL)));
+  const y = Math.min(1, Math.max(0, (CONFIG.REACH_YOUNG_TO - a) / (CONFIG.REACH_YOUNG_TO - CONFIG.REACH_YOUNG_FROM)));
+  const sc = (1 - (1 - CONFIG.REACH_OLD) * t) * (1 + CONFIG.REACH_YOUNG * y);
   return ri === 0 ? 1 - sc * (1 - CONFIG.REACH_PRIOR[0]) : CONFIG.REACH_PRIOR[ri] * sc;
 }
 function ageMarginal(S) { for (let k = 0; k < NA; k++) { let s = 0; const b = k * NQ; for (let q = 0; q < NQ; q++) s += S.joint[b + q]; S.post[k] = s; } }
@@ -1758,6 +1767,8 @@ window.__TEST__ = {
     if (GAME_STATE === 'play' && cur >= 0 && el.hint.textContent !== WORD_ASK[cur]) v.push('カードの聞き方が、言葉の種類と合っていない');
     if (WORDS.length < CONFIG.WORDS + CONFIG.PICK_TOP || WORDS !== PO_OWNER) v.push('言葉のデータが、いまの言語のものになっていない');
     if (S.joint.length !== NA * NZ * NR || PO.length !== WORDS.length || PO[0][0].length !== S.joint.length || Math.abs(CONFIG.REACH_PRIOR.reduce((a, x) => a + x, 0) - 1) > 1e-9 || CONFIG.REACH_PRIOR.length !== NR) v.push('当て方の持ち方（年齢×物知り度×さかのぼり）の大きさが合っていない');
+    for (const a of [AGE_MIN, 19, 26, 40, AGE_MAX]) { let sm = 0, bad = !(priorW(a) > 0); for (let ri = 0; ri < NR; ri++) { const p = reachPrior(a, ri); if (!(p >= 0)) bad = true; sm += p; } if (bad || Math.abs(sm - 1) > 1e-9) v.push('遊ぶ前のありそうさ・さかのぼりの見込みがおかしい: ' + a + '歳'); }
+    if (!(CONFIG.SLANG_IN > 0 && CONFIG.SLANG_IN <= 1 && CONFIG.SLANG_OLD >= 0 && CONFIG.SLANG_OLD <= 1 && CONFIG.SLANG_MAX_AGE > 0) || WORDS.some((wd) => !(wd[5] > 0 && wd[5] < 1 && wd[7] >= 0 && wd[7] < 1))) v.push('若い世代の言葉の数字のゆるめ方がおかしい');
     { let sm = 0; for (const x of S.post) sm += x; if (!(Math.abs(sm - 1) < 1e-6)) v.push('年齢のありそうさの合計が1でない: ' + sm); }
     if (document.documentElement.lang !== HTML_LANG[LANG] || el.range.textContent !== t('range', { lo: R.lo, hi: R.hi })) v.push('画面の言語がそろっていない');
     for (const id of ['ageMinus', 'agePlus', 'ageSlider', 'btnCheck', 'btnSkip', 'realAge']) if (!el.ask.contains($(id))) v.push('答え合わせの部品がなくなっている: ' + id);
