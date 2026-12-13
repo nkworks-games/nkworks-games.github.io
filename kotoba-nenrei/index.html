@@ -305,6 +305,10 @@ const CONFIG = {
   BREADTH_PRIOR: [0.08, 0.24, 0.36, 0.24, 0.08],  // それぞれの段階の人の割合の見込み
   BREADTH_IN: 0.35,     // 物知り度で、自分の世代の言葉の知ってる率がどれだけ動くか
   BREADTH_OUT: 1.0,     // 物知り度で、世代の外の言葉の知ってる率がどれだけ動くか（大きいほど差がつく）
+  REACH_LEVELS: [0, 4, 8, 12, 16, 20],               // さかのぼり：自分より上の世代の言葉を、何年ぶん知っているか（年）
+  REACH_PRIOR: [0.40, 0.14, 0.10, 0.12, 0.14, 0.10], // それぞれの人の割合の見込み（Xに投稿された結果31件の外れ方に合うように決めた）
+  REACH_FWD: 0.3,       // 上の世代の人が下の世代の言葉を知っている分（さかのぼりの何倍ぶんか）
+  REACH_AGE_FULL: 38, REACH_AGE_OLD: 58, REACH_OLD: 0.2, // さかのぼる人の割合は、38歳までは上の見込みどおり。そこから58歳にかけて0.2倍まで減ると見る（年上の人を若く言いすぎないため）
   SWIPE_DIST: 0.22,     // 画面の幅のこの割合より動かして離すと答えになる（左右・上とも）
   SWIPE_VEL: 500,       // はじく速さ（px/秒）。これより速ければ短くても答えになる
   FLICK_MIN: 24,        // はじく時に最低これだけは動かす（px）
@@ -1136,38 +1140,48 @@ tw: [
 let WORDS = [], WORD_ASK = [], PO = [], PO_OWNER = null; // いまの言語（国）の言葉。loadWords で入れ替える
 
 // ===== [SEC:ENGINE] =====
-// 当て方：「年齢 × 物知り度」ごとの「ありそうさ」を持っておき、答えるたびに掛け算で更新する。
-// 物知り度を一緒に見るのは、昔の言葉をよく知っている若い人を年上と間違えないため。
+// 当て方：「年齢 × 物知り度 × さかのぼり」ごとの「ありそうさ」を持っておき、答えるたびに掛け算で更新する。
+// 物知り度＝知っている言葉の多さ。さかのぼり＝自分より上の世代の言葉を、何年ぶん知っているか。
+// さかのぼりを一緒に見るのは、上の世代の言葉をよく知っている若い人を年上と間違えないため
+// （10代でも MDプレーヤー や うごメモ を知っている人は多い。知っているだけでは年上と決めない）。
 const AGE_MIN = CONFIG.AGE_MIN, AGE_MAX = CONFIG.AGE_MAX, SPAN = AGE_MAX - AGE_MIN;
 const YEAR_NOW = new Date().getFullYear();
 const AGES = []; for (let a = AGE_MIN; a <= AGE_MAX; a++) AGES.push(a);
 const NA = AGES.length;
-const ZS = CONFIG.BREADTH_LEVELS, NZ = ZS.length, NS = NA * NZ;   // 物知り度：−は自分の世代の言葉が中心、＋は世代の外の言葉もよく知っている
+const ZS = CONFIG.BREADTH_LEVELS, NZ = ZS.length;                 // 物知り度：−は自分の世代の言葉が中心、＋は世代の外の言葉もよく知っている
+const RS = CONFIG.REACH_LEVELS, NR = RS.length, NQ = NZ * NR, NS = NA * NQ; // さかのぼり。ありそうさの並びは [年齢][物知り度][さかのぼり]
 const ANS = { NO: 0, HEARD: 1, YES: 2 };   // 答えの種類：知らない／聞いたことはある／知ってる
 const sig = (x) => 1 / (1 + Math.exp(-x));
 const logit = (p) => { const q = Math.min(0.995, Math.max(0.005, p)); return Math.log(q / (1 - q)); };
-function inGen(wd, birth, shift, soft) { // [下の世代すぎない度合い, 上の世代すぎない度合い]（どちらも0〜1）
-  return [wd[3] ? sig(((wd[3] + shift) - birth) / (wd[4] * soft)) : 1, wd[1] ? sig((birth - (wd[1] - shift)) / (wd[2] * soft)) : 1];
+function inGen(wd, birth, shift, soft, back, fwd) { // [下の世代すぎない度合い, 上の世代すぎない度合い]（どちらも0〜1）。back＝上の世代の言葉へのさかのぼり（年）、fwd＝下の世代の言葉へ届く分（年）
+  return [wd[3] ? sig(((wd[3] + shift) - (birth - (back || 0))) / (wd[4] * soft)) : 1, wd[1] ? sig(((birth + (fwd || 0)) - (wd[1] - shift)) / (wd[2] * soft)) : 1];
 }
 const blend = (hi, loY, loO, m) => (loO + (hi - loO) * m[1]) * m[0] + loY * (1 - m[0]);
-function answerRates(wd, birth, z) { // その年に生まれた・その物知り度の人が [知らない, 聞いたことはある, 知ってる] と答える率
-  const m = inGen(wd, birth, 0, 1), out = 1 - m[0] * m[1];
+function rateBase(wd, birth, rho) { // 物知り度によらない部分：[世代の外の度合い, 知ってる率（ロジット）, 「聞いたことはある」以上の率（ロジット）]。rho＝さかのぼり（年）
+  const back = rho || 0, fwd = back * CONFIG.REACH_FWD;
+  const m = inGen(wd, birth, 0, 1, back, fwd);
   const fame = wd[8] == null ? CONFIG.HEARD_FAME : wd[8];
   const top = wd[5] + (1 - wd[5]) * 0.6;
-  const shift = z * (CONFIG.BREADTH_IN + (CONFIG.BREADTH_OUT - CONFIG.BREADTH_IN) * out); // 世代の外の言葉ほど、物知り度で差がつく
-  const know = Math.min(0.985, Math.max(0.01, sig(logit(blend(wd[5], wd[6], wd[7], m)) + shift)));
-  let heardUp = blend(top, Math.min(0.97, wd[6] + fame), Math.min(0.97, wd[7] + fame), inGen(wd, birth, CONFIG.HEARD_SHIFT, CONFIG.HEARD_SOFT)); // 「聞いたことはある」以上の率
-  heardUp = Math.min(0.995, Math.max(sig(logit(heardUp) + shift), know + 0.01));
+  return [1 - m[0] * m[1], logit(blend(wd[5], wd[6], wd[7], m)), logit(blend(top, Math.min(0.97, wd[6] + fame), Math.min(0.97, wd[7] + fame), inGen(wd, birth, CONFIG.HEARD_SHIFT, CONFIG.HEARD_SOFT, back, fwd)))];
+}
+function ratesOf(b, z) { // b＝rateBase の結果。その物知り度の人が [知らない, 聞いたことはある, 知ってる] と答える率
+  const shift = z * (CONFIG.BREADTH_IN + (CONFIG.BREADTH_OUT - CONFIG.BREADTH_IN) * b[0]); // 世代の外の言葉ほど、物知り度で差がつく
+  const know = Math.min(0.985, Math.max(0.01, sig(b[1] + shift)));
+  const heardUp = Math.min(0.995, Math.max(sig(b[2] + shift), know + 0.01));
   return [1 - heardUp, heardUp - know, know];
 }
-// PO[言葉][答え][年齢×物知り度]。言語（国）を切り替えるたびに、その国の言葉で作り直す
+function answerRates(wd, birth, z, rho) { return ratesOf(rateBase(wd, birth, rho), z); } // その年に生まれた・その物知り度・そのさかのぼりの人の答える率（rho を省くと、さかのぼりなし）
+// PO[言葉][答え][年齢×物知り度×さかのぼり]。言語（国）を切り替えるたびに、その国の言葉で作り直す
 function loadWords(lang) {
   WORDS = []; WORD_ASK = [];
   for (const g of (WORD_SETS[lang] || WORD_SETS.ja)) for (const wd of g.list) { WORDS.push(wd); WORD_ASK.push(g.ask); }
   PO_OWNER = WORDS;
   PO = WORDS.map((wd) => {
-    const o = [new Float64Array(NS), new Float64Array(NS), new Float64Array(NS)];
-    for (let k = 0; k < NA; k++) for (let zi = 0; zi < NZ; zi++) { const r = answerRates(wd, YEAR_NOW - AGES[k], ZS[zi]); for (let j = 0; j < 3; j++) o[j][k * NZ + zi] = r[j]; }
+    const o = [new Float32Array(NS), new Float32Array(NS), new Float32Array(NS)];
+    for (let k = 0; k < NA; k++) for (let ri = 0; ri < NR; ri++) {
+      const b = rateBase(wd, YEAR_NOW - AGES[k], RS[ri]);
+      for (let zi = 0; zi < NZ; zi++) { const r = ratesOf(b, ZS[zi]), s = k * NQ + zi * NR + ri; o[0][s] = r[0]; o[1][s] = r[1]; o[2][s] = r[2]; }
+    }
     return o;
   });
 }
@@ -1179,18 +1193,22 @@ function priorW(a) { // 遊ぶ前のありそうさ（10代後半〜40代が多�
 function normalize(p) { let s = 0; for (const v of p) s += v; if (!(s > 0)) { p.fill(1 / p.length); return; } for (let i = 0; i < p.length; i++) p[i] /= s; }
 function entropy(p) { let h = 0; for (const v of p) if (v > 1e-12) h -= v * Math.log(v); return h; }
 function mulberry(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let x = a; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
-function ageMarginal(S) { for (let k = 0; k < NA; k++) { let s = 0; for (let zi = 0; zi < NZ; zi++) s += S.joint[k * NZ + zi]; S.post[k] = s; } }
-function newSession() { // joint＝年齢×物知り度のありそうさ、post＝年齢だけにまとめたもの
+function reachPrior(a, ri) { // その年齢の人が、さかのぼり RS[ri] 年である見込み（年上ほど、さかのぼる人は少ないと見る）
+  const t = Math.min(1, Math.max(0, (a - CONFIG.REACH_AGE_FULL) / (CONFIG.REACH_AGE_OLD - CONFIG.REACH_AGE_FULL))), sc = 1 - (1 - CONFIG.REACH_OLD) * t;
+  return ri === 0 ? 1 - sc * (1 - CONFIG.REACH_PRIOR[0]) : CONFIG.REACH_PRIOR[ri] * sc;
+}
+function ageMarginal(S) { for (let k = 0; k < NA; k++) { let s = 0; const b = k * NQ; for (let q = 0; q < NQ; q++) s += S.joint[b + q]; S.post[k] = s; } }
+function newSession() { // joint＝年齢×物知り度×さかのぼりのありそうさ、post＝年齢だけにまとめたもの
   const S = { joint: new Float64Array(NS), post: new Array(NA).fill(0), asked: 0, used: new Set() };
-  for (let k = 0; k < NA; k++) for (let zi = 0; zi < NZ; zi++) S.joint[k * NZ + zi] = priorW(AGES[k]) * CONFIG.BREADTH_PRIOR[zi];
+  for (let k = 0; k < NA; k++) for (let zi = 0; zi < NZ; zi++) for (let ri = 0; ri < NR; ri++) S.joint[k * NQ + zi * NR + ri] = priorW(AGES[k]) * CONFIG.BREADTH_PRIOR[zi] * reachPrior(AGES[k], ri);
   normalize(S.joint); ageMarginal(S); return S;
 }
-function gainOf(S, i) { // その言葉を聞くと、年齢がどれだけしぼれそうか（物知り度のしぼれ方は数えない）
+function gainOf(S, i) { // その言葉を聞くと、年齢がどれだけしぼれそうか（物知り度・さかのぼりのしぼれ方は数えない）
   let rest = 0; // 答えを聞いた後に残る、年齢の「あいまいさ」の見込み
   for (let o = 0; o < 3; o++) {
     const po = PO[i][o]; let p = 0, h = 0;
     const q = new Float64Array(NA);
-    for (let k = 0; k < NA; k++) { let s = 0; for (let zi = 0; zi < NZ; zi++) s += S.joint[k * NZ + zi] * po[k * NZ + zi]; q[k] = s; p += s; }
+    for (let k = 0; k < NA; k++) { let s = 0; const b = k * NQ; for (let j = 0; j < NQ; j++) s += S.joint[b + j] * po[b + j]; q[k] = s; p += s; }
     if (p < 1e-9) continue;
     for (let k = 0; k < NA; k++) { const v = q[k] / p; if (v > 1e-12) h -= v * Math.log(v); }
     rest += p * h;
@@ -1732,6 +1750,8 @@ window.__TEST__ = {
     if (secret && resultPhase !== 'gap') v.push('ひみつの目印が、決め手を開いていない時に残っている');
     if (GAME_STATE === 'play' && cur >= 0 && el.hint.textContent !== WORD_ASK[cur]) v.push('カードの聞き方が、言葉の種類と合っていない');
     if (WORDS.length < CONFIG.WORDS + CONFIG.PICK_TOP || WORDS !== PO_OWNER) v.push('言葉のデータが、いまの言語のものになっていない');
+    if (S.joint.length !== NA * NZ * NR || PO.length !== WORDS.length || PO[0][0].length !== S.joint.length || Math.abs(CONFIG.REACH_PRIOR.reduce((a, x) => a + x, 0) - 1) > 1e-9 || CONFIG.REACH_PRIOR.length !== NR) v.push('当て方の持ち方（年齢×物知り度×さかのぼり）の大きさが合っていない');
+    { let sm = 0; for (const x of S.post) sm += x; if (!(Math.abs(sm - 1) < 1e-6)) v.push('年齢のありそうさの合計が1でない: ' + sm); }
     if (document.documentElement.lang !== HTML_LANG[LANG] || el.range.textContent !== t('range', { lo: R.lo, hi: R.hi })) v.push('画面の言語がそろっていない');
     for (const id of ['ageMinus', 'agePlus', 'ageSlider', 'btnCheck', 'btnSkip', 'realAge']) if (!el.ask.contains($(id))) v.push('答え合わせの部品がなくなっている: ' + id);
     if (!el.result.contains(el.retry) || !el.result.contains(el.share) || !$('scrResult').querySelector(':scope > .nk-ad[data-nk-ad="result"]') || el.result.querySelector('.nk-ad')) v.push('結果画面の広告の枠か、スクロールする箱の作りがおかしい');
@@ -1739,11 +1759,11 @@ window.__TEST__ = {
   },
   // 当たり具合の試算：その年齢の人が見立ての率どおりに答えたとして1回遊ぶ。
   //   flip＝気まぐれに別の答えを選ぶ割合。z＝物知り度を決め打ち（なければ見込みの割合で決める。1.6 のように見込みより大きくもできる）
-  sim(age, seed, flip, z) {
+  sim(age, seed, flip, z, back) { // back＝その人のさかのぼり（上の世代の言葉を何年ぶん知っているか）。省くと、さかのぼりなし
     const r = mulberry(seed), s = newSession(), list = []; let rr = { lo: AGE_MIN, hi: AGE_MAX, w: SPAN };
     if (z == null) { let u = r(), zi = 0; while (zi < NZ - 1 && u >= CONFIG.BREADTH_PRIOR[zi]) { u -= CONFIG.BREADTH_PRIOR[zi]; zi++; } z = ZS[zi]; }
     for (let n = 0; n < CONFIG.WORDS; n++) {
-      const i = pickWord(s, r), p = answerRates(WORDS[i], YEAR_NOW - age, z), u = r(); let a = u < p[0] ? 0 : u < p[0] + p[1] ? 1 : 2;
+      const i = pickWord(s, r), p = answerRates(WORDS[i], YEAR_NOW - age, z, back), u = r(); let a = u < p[0] ? 0 : u < p[0] + p[1] ? 1 : 2;
       if (flip && r() < flip) a = (a + 1 + Math.floor(r() * 2)) % 3;
       applyAnswer(s, i, a); rr = rangeOf(s, rr.w); list.push(WORDS[i][0] + '=' + '✕△○'[a]);
     }
