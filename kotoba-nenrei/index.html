@@ -151,6 +151,11 @@ h1 mark{color:inherit;background:linear-gradient(transparent 58%,var(--mark) 58%
 .stamp{position:absolute;top:14px;padding:1px 10px;border:3px solid;border-radius:9px;font-size:17px;font-weight:900;opacity:0;white-space:nowrap}
 .stamp.yes{left:30px;color:var(--yes);transform:rotate(-9deg)} .stamp.no{right:16px;color:var(--no);transform:rotate(9deg)} .stamp.heard{left:50%;color:var(--mid);transform:translateX(-50%)}
 .controls{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;flex:none}
+/* 遊んでいる間の広告（画面の下。サイトで開いた時だけ /assets/nk-ads.js が出し、その時 #scrPlay に nk-ad-host が付いて下が66pxあく） */
+/* 答えのボタンと広告のすき間は、画面に入るだけ広げる（38〜50px）。押しまちがいを減らすため */
+#scrPlay.nk-ad-host #cardArea{min-height:232px}                   /* カード（210px）と下の重なりが入る高さは守る */
+#scrPlay.nk-ad-host::after{content:"";flex:0 1 12px;min-height:0} /* すき間を広げる、ちぢめられる余白（この前の12pxの間隔と合わせて＋24px） */
+@media (max-height:628px){#scrPlay>.nk-ad{display:none!important} #scrPlay.nk-ad-host{padding-bottom:0!important} #scrPlay.nk-ad-host::after{content:none} #scrPlay.nk-ad-host #cardArea{min-height:0}} /* 低い画面はカードが入りきらないので、遊んでいる間の広告は出さない（並びも広告なしのまま） */
 .ans{height:68px;padding:0 2px;border-radius:16px;background:var(--card);border:2.5px solid;font-size:15px;font-weight:900;line-height:1.2;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
 .ans b{font-size:21px;line-height:1} .ans b i{font-style:normal;font-size:13px;opacity:.75;margin:0 4px;vertical-align:2px}
 .ans.no{color:var(--no)} .ans.yes{color:var(--yes)} .ans.heard{color:var(--mid);font-size:13.5px}
@@ -178,6 +183,7 @@ h1 mark{color:inherit;background:linear-gradient(transparent 58%,var(--mark) 58%
     <button id="btnHeard" class="ans heard"><b>△<i>↑</i></b><span data-i18n="ansHeard">聞いたことはある</span></button>
     <button id="btnYes" class="ans yes"><b>○<i>→</i></b><span data-i18n="ansYes">知ってる</span></button>
   </div>
+  <div class="nk-ad" data-nk-ad></div>
 </section>
 
 <style>
@@ -1353,6 +1359,7 @@ function setReal(v) {
 // ===== [SEC:GAME] =====
 const canAnswer = () => GAME_STATE === 'play' && !PAUSED && cur >= 0;
 function restartGame(seed) { // スタート・もう一度・テストは全部ここを通る
+  try { window.dispatchEvent(new Event('nk-ad-played')); } catch (e) {} // サイトの共通広告（nk-ads.js）への合図：遊び始めたら、遊ぶ画面の下の広告を出してよい（タイトル画面には枠がないので出ない）
   rng = mulberry(seed == null ? Math.floor(Math.random() * 4294967296) : seed);
   S = newSession(); cur = -1; R = { lo: AGE_MIN, hi: AGE_MAX, w: SPAN }; widened = false;
   guess = null; realAge = null; resultPhase = '';
@@ -1754,6 +1761,7 @@ window.__TEST__ = {
     { let sm = 0; for (const x of S.post) sm += x; if (!(Math.abs(sm - 1) < 1e-6)) v.push('年齢のありそうさの合計が1でない: ' + sm); }
     if (document.documentElement.lang !== HTML_LANG[LANG] || el.range.textContent !== t('range', { lo: R.lo, hi: R.hi })) v.push('画面の言語がそろっていない');
     for (const id of ['ageMinus', 'agePlus', 'ageSlider', 'btnCheck', 'btnSkip', 'realAge']) if (!el.ask.contains($(id))) v.push('答え合わせの部品がなくなっている: ' + id);
+    if (!$('scrPlay').querySelector(':scope > .nk-ad[data-nk-ad]:not([data-nk-ad="result"])') || $('scrTitle').querySelector('.nk-ad')) v.push('遊ぶ画面の広告の枠がない（または、タイトル画面に広告の枠がある）');
     if (!el.result.contains(el.retry) || !el.result.contains(el.share) || !$('scrResult').querySelector(':scope > .nk-ad[data-nk-ad="result"]') || el.result.querySelector('.nk-ad')) v.push('結果画面の広告の枠か、スクロールする箱の作りがおかしい');
     return v;
   },
