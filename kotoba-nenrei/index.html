@@ -1343,11 +1343,7 @@ function showCard() { // いまの言葉（cur）をカードに出す
 }
 function nextCard() { cur = pickWord(S, rng); showCard(); card.scale = 0.86; }
 const ANS_MARK = ['✕', '△', '○'], ANS_STAMP = ['stampNo', 'stampHeard', 'stampYes'], ANS_NAME = ['ansNo', 'ansHeard', 'ansYes'], ANS_CLASS = ['no', 'heard', 'yes'];
-const ANS_DOT = ['🔴', '🟡', '🟢'], DOT_COLOR = ['#D6402A', '#E0A800', '#087F5B']; // 20語の答えの並びに使う色（知らない・聞いたことはある・知ってる）
-function marksRow() { // シェア文にのせる、20語の答えの並び（言葉は見せない）。10こずつ2行
-  const m = playLog.map((k) => ANS_DOT[k.ans]);
-  return m.slice(0, 10).join('') + '\n' + m.slice(10).join('');
-}
+const DOT_COLOR = ['#D6402A', '#E0A800', '#087F5B']; // 結果のカード画像にのせる、20語の答えの並びの色（知らない・聞いたことはある・知ってる）
 function commitAnswer(ans) { // 答えを1つ受けつける（スワイプ・ボタン・キー・テストで共通）。ans は ANS のどれか
   if (!canAnswer()) return false;
   const w = WORDS[cur][0];
@@ -1476,7 +1472,7 @@ function shareUrl() { // 日本語以外は、その言語のリンク画像が�
 }
 function shareText() {
   const v = { g: guess, r: realAge, k: rankOf(guess - realAge)[0], w: keyWords.length ? WORDS[keyWords[0].i][0] : '' };
-  return t(el.showReal.checked ? 'shareB' : 'shareA', v) + '\n' + marksRow() + '\n' + t('shareTag') + ' ' + t('shareAuthor');
+  return t(el.showReal.checked ? 'shareB' : 'shareA', v) + '\n' + t('shareTag') + ' ' + t('shareAuthor');
 }
 function drawShare() { // 結果のカード画像（1080×1350）
   const c = shareCanvas.getContext('2d'), W = 1080, H = 1350, show = el.showReal.checked;
@@ -1690,7 +1686,8 @@ window.__TEST__ = {
       if (el.shareCopy.hidden !== (LANG !== 'zh')) v.push('「文とリンクをコピー」の出し分けがおかしい');
       if (el.shareAlt.hidden !== (LANG !== 'tw') || (el.shareAlt.getAttribute('href') || '').indexOf('intent/tweet') < 0) v.push('台湾版の「Xでシェア」の出し分けがおかしい');
       if (el.shareLine.hidden !== (LANG !== 'ja' && LANG !== 'tw') || decodeURIComponent(el.shareLine.getAttribute('href') || '').indexOf(t('shareTag')) < 0) v.push('「LINEで送る」の出し分けかリンクがおかしい');
-      if ((shareText().match(/🔴|🟡|🟢/g) || []).length !== CONFIG.WORDS) v.push('シェア文の答えの並びが' + CONFIG.WORDS + 'こでない');
+      if (/🔴|🟡|🟢/.test(shareText())) v.push('シェア文に答えの丸が入っている（投稿画面でバグに見えるので入れない）');
+      if (shareText().split('\n').length !== 2) v.push('シェア文が2行（結果の文／タグと作者）でない');
       const nMiss = playLog.filter((k) => k.ans !== ANS.YES).length;
       if (el.missList.children.length !== Math.min(CONFIG.MISS_MAX, nMiss) || el.miss.hidden !== (nMiss === 0)) v.push('「✕と△の言葉の答え」の数か出し分けがおかしい');
       for (const li of el.missList.children) if (!li.lastChild.textContent) v.push('答えの説明が空の言葉がある');
