@@ -16,6 +16,12 @@
  * ・出したあとも nk-ad-guard.js が見張り、ボタンやリンクにかぶったら広告を取りのぞく（その画面を閉じるまで入れ直さない）
  * ・結果画面にこの枠ではない自前の広告だけを出すゲームは、結果画面で window.dispatchEvent(new Event('nk-ad-played')) を送る
  *   （結果画面まで来たことになり、そのあとタイトル画面に戻った時にバナーが出る）
+ * ・結果画面の前から広告を出したいゲームは、ゲームが終わって操作を受けつけなくなった時（結果画面の直前の演出の前）に
+ *   window.dispatchEvent(new Event('nk-ad-pre')) を送る（2026-12-13 追加。結果画面ですぐ閉じられて広告が映らないのを減らすため）
+ *   → 0.3秒あけて（まだ動いている指で誤タップしないように）、画面の下（結果画面の枠と同じ場所）に広告を出す。
+ *     結果画面に入っても入れ直さず、同じ広告を出し続ける（1回遊ぶごとに広告は1回）。結果画面を閉じたら取りのぞく。
+ *     遊ぶ画面のボタンにかかる時・結果画面の前にボタンが押された時・12秒たっても結果画面が出ない時は、出さない／取りのぞく。
+ *   合図を送らないゲームは、今までどおり結果画面が出てから入れる。
  */
 (function () {
   'use strict';
@@ -26,6 +32,18 @@
   if (window.__nkAds) return; window.__nkAds = true;
   var played = false;   // 結果画面を1回でも見たか（見るまではタイトル画面に広告を出さない）
   window.addEventListener('nk-ad-played', function () { played = true; });
+  // ゲームが終わった合図（nk-ad-pre）で出す、結果画面の前からの広告
+  var PRE_DELAY = 300, PRE_MAX = 12000;   // 合図から広告を入れるまで（ミリ秒）／結果画面が出るのを待つ長さ（ミリ秒）
+  var pre = null, preState = 0, preAt = 0;   // preState：0＝出していない 1＝結果画面を待っている 2＝結果画面が出た
+  window.addEventListener('nk-ad-pre', function () {
+    played = true;
+    if (preState || (!LIVE && !TEST)) return;
+    preState = 1; preAt = Date.now();
+  });
+  // 結果画面の前にボタンが押された（最初からやり直す・ホームなど）→ 広告は出さない／取りのぞく
+  document.addEventListener('click', function (e) {
+    if (preState === 1 && e.target && e.target.closest && e.target.closest('button,a,[role=button]') && !(pre && pre.contains(e.target))) preEnd();
+  }, true);
 
   var css = document.createElement('style');
   css.textContent =
@@ -133,6 +151,10 @@
       return;
     }
     el.classList.add('nk-ad-live');
+    putAd(el);
+  }
+  // 枠に広告を入れる（結果画面の前からの広告も、これを使う）
+  function putAd(el) {
     if (TEST) { el.innerHTML = '<div class="nk-ad-test">広告（320×50）</div>'; return; }
     loadLib();
     // 大きさを 320×50 に決めて、スマホで画面の幅いっぱいに広がる広告（full-width）にしない
@@ -161,7 +183,42 @@
     el.classList.remove('nk-ad-live', 'nk-ad-empty', 'nk-ad-skip', 'nk-ad-covered', 'nk-ad-filled');
     el.__nkSeen = 0;
   }
+  // ===== 結果画面の前からの広告（nk-ad-pre の合図があった時だけ動く） =====
+  function preShowing() { return preState > 0 && !!pre && !!pre.querySelector('ins.adsbygoogle,.nk-ad-test'); }
+  function preEnd() {
+    preState = 0;
+    if (!pre) return;
+    pre.innerHTML = '';
+    pre.removeAttribute('data-nk-done'); pre.removeAttribute('data-nk-ad-blocked'); pre.removeAttribute('data-nk-unfilled');
+    pre.classList.remove('nk-ad-live', 'nk-ad-empty', 'nk-ad-covered', 'nk-ad-filled');
+  }
+  function preScan() {
+    if (!preState) return;
+    var rs = document.querySelectorAll('[data-nk-ad="result"]'), onRes = false;
+    for (var i = 0; i < rs.length; i++) if (hostShown(rs[i])) { onRes = true; break; }
+    if (!pre) {
+      // 画面のいちばん外（body の直下）に、結果画面の枠と同じ場所に出る枠を1つ作る
+      pre = document.createElement('div');
+      pre.className = 'nk-ad nk-ad-pre' + (rs.length && rs[0].classList.contains('nk-ad-top') ? ' nk-ad-top' : '');
+      document.body.appendChild(pre);
+    }
+    var done = pre.hasAttribute('data-nk-done');
+    if (!done) {
+      if (onRes || Date.now() - preAt > PRE_MAX) { preEnd(); return; }   // 入れる前に結果画面になった・待ちすぎ → 今までどおり
+      if (Date.now() - preAt < PRE_DELAY) return;                         // 指がまだ動いているかもしれないので、少し待つ
+      pre.setAttribute('data-nk-done', '1');
+      if (blocked(pre)) { preEnd(); return; }                             // 遊ぶ画面のボタンにかかる時は出さない
+      pre.classList.add('nk-ad-live');
+      putAd(pre);
+      return;
+    }
+    // ボタンと重なって見張りが取りのぞいた・広告が来なかった → 終わり（結果画面では今までどおりの枠が入る）
+    if (!preShowing() || pre.hasAttribute('data-nk-unfilled')) { preEnd(); return; }
+    if (onRes) preState = 2;
+    else if (preState === 2 || Date.now() - preAt > PRE_MAX) preEnd();   // 結果画面を閉じた（もう1回・タイトルへ）・結果画面が出ないまま
+  }
   function scan() {
+    preScan();
     var done = document.querySelectorAll('[data-nk-ad][data-nk-done]');
     for (var j = 0; j < done.length; j++) {
       var d = done[j];
@@ -184,7 +241,10 @@
       // 画面が出てくる動きが終わるのを待つ（見えた状態が0.6秒ほど続いたら入れる）
       var el = list[i], kind = el.getAttribute('data-nk-ad');
       if (!visible(el)) { el.__nkSeen = 0; continue; }
-      if (kind === 'result') played = true;                                    // 結果画面まで来た
+      if (kind === 'result') {
+        played = true;                                                         // 結果画面まで来た
+        if (preShowing()) { el.__nkSeen = 0; continue; }                       // 結果画面の前から出ている広告をそのまま使う（入れ直さない）
+      }
       else if (kind !== 'sticky' && !played) { el.__nkSeen = 0; continue; }   // 開いた直後のタイトル画面には出さない
       if ((el.__nkSeen = (el.__nkSeen || 0) + 1) >= 3) fill(el);
     }
