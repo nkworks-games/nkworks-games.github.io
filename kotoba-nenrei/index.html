@@ -318,6 +318,7 @@ const CONFIG = {
   REACH_YOUNG: 0.4, REACH_YOUNG_FROM: 22, REACH_YOUNG_TO: 30, // 22歳までの人は、さかのぼる人を1.4倍多めに見る（30歳にかけて元に戻す）。若い人ほど上の世代の言葉を知っていた
   PLAYER_BOOST: 2, PLAYER_PEAK: 19, PLAYER_SD_LO: 3.5, PLAYER_SD_HI: 7, // 遊ぶ人は10代後半〜20代が多い（Xの結果111件の真ん中は21歳）。19歳を山にして、遊ぶ前のありそうさを最大3倍にする
   SLANG_IN: 0.85, SLANG_OLD: 0.3, SLANG_MAX_AGE: 45, // 若い世代の言葉（45歳までの人の言葉）の見方：世代の中でも知らない人がいる（知ってる率を0.85倍）／年上でも知っている人がいる（世代の中との差の3割ぶん上げる）
+  OLD_YOUNG: 0.2, OLD_FAME: 0.1, // 上の世代の言葉（to年があるもの）は、下の世代でもネットやテレビで知っている人がいる。下の世代の「知ってる」率に足す分／「聞いたことはある」率に足す分（Xの結果326件で、若い人ほど年上に言われていたのに合わせた）
   SWIPE_DIST: 0.22,     // 画面の幅のこの割合より動かして離すと答えになる（左右・上とも）
   SWIPE_VEL: 500,       // はじく速さ（px/秒）。これより速ければ短くても答えになる
   FLICK_MIN: 24,        // はじく時に最低これだけは動かす（px）
@@ -1185,9 +1186,13 @@ function slangWord(wd) { // 若い世代の言葉（上の年齢に限りがあ�
   if (!wd[1] || YEAR_NOW - wd[1] > CONFIG.SLANG_MAX_AGE) return wd; // 上の年齢に限りがない言葉と、50代・60代まで知っている言葉（ググる など）はそのまま
   const c = wd.slice(); c[5] = wd[5] * CONFIG.SLANG_IN; c[7] = wd[7] + (c[5] - wd[7]) * CONFIG.SLANG_OLD; return c;
 }
+function oldWord(wd) { // 上の世代の言葉は「知ってる＝年上」と決めつけすぎないよう、下の世代の率を上げて使う（ちかれたびー・オバタリアン などはネットで知っている若い人も多い）
+  if (!wd[3]) return wd;
+  const c = wd.slice(); c[6] = Math.min(0.9, wd[6] + CONFIG.OLD_YOUNG); c[8] = (wd[8] == null ? CONFIG.HEARD_FAME : wd[8]) + CONFIG.OLD_FAME; return c;
+}
 function loadWords(lang) {
   WORDS = []; WORD_ASK = [];
-  for (const g of (WORD_SETS[lang] || WORD_SETS.ja)) for (const wd of g.list) { WORDS.push(g.slang ? slangWord(wd) : wd); WORD_ASK.push(g.ask); }
+  for (const g of (WORD_SETS[lang] || WORD_SETS.ja)) for (const wd of g.list) { WORDS.push(oldWord(g.slang ? slangWord(wd) : wd)); WORD_ASK.push(g.ask); }
   PO_OWNER = WORDS;
   PO = WORDS.map((wd) => {
     const o = [new Float32Array(NS), new Float32Array(NS), new Float32Array(NS)];
