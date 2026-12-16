@@ -73,10 +73,19 @@ button.b{appearance:none;border:0;font:inherit;font-weight:800;font-size:19px;co
 button.b:active{transform:translateY(4px);box-shadow:0 1px 0 #8e170c}
 #load{font-size:14px;height:20px;margin:0 0 10px}
 #result{justify-content:flex-end;padding:0;pointer-events:none}
-#sheet{pointer-events:auto;width:100%;max-width:460px;background:rgba(13,18,38,.93);border-radius:20px 20px 0 0;padding:14px 18px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.35);transform-origin:50% 100%;animation:up .3s ease-out}
+#vs{background:#ffd35c;color:#1b2030;border-radius:14px;padding:9px 8px;margin:0 auto 4px;width:min(320px,90vw);font-size:clamp(12.5px,3.8vw,14.5px);line-height:1.45;font-weight:700}
+#vs[hidden]{display:none}
+#vs b{display:block;font-weight:900;font-size:clamp(13.5px,4.2vw,16px)}
+#toast{position:fixed;left:50%;top:112px;z-index:60;transform:translateX(-50%);width:max-content;max-width:min(340px,90vw);background:#fff;color:#1b2030;border-radius:12px;padding:10px 16px;font-size:14px;line-height:1.5;font-weight:700;text-align:center;box-shadow:0 6px 22px rgba(0,0,0,.45);opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+#sheet{position:relative;pointer-events:auto;width:100%;max-width:460px;background:rgba(13,18,38,.93);border-radius:20px 20px 0 0;padding:26px 18px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.35);transform-origin:50% 100%;animation:up .3s ease-out}
 /* 下からせり上げない：動いている間にボタンが広告の上を通ると、見張り（nk-ad-guard.js）が広告を取りのぞくため */
 @keyframes up{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#sheet{animation:none}}
+.r-say{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);background:#fff;color:#1b2030;border-radius:14px;padding:8px 15px;font-size:16px;line-height:21px;font-weight:800;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.r-say::before{content:"";position:absolute;left:50%;top:-8px;margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#fff}
+.r-vs{display:inline-block;background:#ffd35c;color:#1b2030;border-radius:999px;padding:3px 14px;font-size:14.5px;line-height:1.45;font-weight:900;margin-top:7px}
+.r-vs.lose{background:#3a4468;color:#fff}
 .r-num{font-weight:800;font-size:16px;line-height:1;white-space:nowrap}
 .r-num b{font-size:62px;font-weight:900;font-variant-numeric:tabular-nums;margin:0 5px 0 8px;letter-spacing:-.02em}
 .r-num span{font-size:22px}
@@ -85,13 +94,15 @@ button.b:active{transform:translateY(4px);box-shadow:0 1px 0 #8e170c}
 .r-odds{font-size:13.5px;line-height:1.65;font-weight:600;margin:6px 0 11px}
 .r-odds b{color:#ffd35c;font-weight:800}
 #sheet button.b{font-size:18px;padding:14px 20px;width:100%;box-shadow:0 4px 0 #8e170c}
-.r-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.r-row{display:grid;grid-template-columns:2.3fr 1fr;gap:9px;margin-top:12px}
 .sm{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:0;font:inherit;font-size:14.5px;font-weight:800;text-decoration:none;cursor:pointer;padding:6px 8px;line-height:1.25}
 .sm.x{background:#fff;color:#111}
-.sm.ph{background:#2f6fe0;color:#fff}
+.sm.ph{background:#2f6fe0;color:#fff;font-size:17px;min-height:50px}
+.sm.x{font-size:13px}
+#odds .vs{color:#ffd35c;font-weight:800}
 .sups{display:flex;justify-content:center;flex-wrap:wrap;gap:2px 18px;margin-top:5px}
 .sups a{color:#c9d3ee;font-size:12.5px;font-weight:600;padding:8px 2px;text-decoration:underline;text-underline-offset:3px}
-@media(max-height:600px){#sheet{padding-top:10px}.r-num b{font-size:46px}.r-odds{line-height:1.5;margin:4px 0 8px}#sheet button.b{padding:11px 20px}.r-row{margin-top:10px}.sm{min-height:40px}.sups a{padding:6px 2px}}
+@media(max-height:600px){#sheet{padding-top:22px}.r-num b{font-size:46px}.r-odds{line-height:1.5;margin:4px 0 8px}#sheet button.b{padding:11px 20px}.r-row{margin-top:10px}.sm,.sm.ph{min-height:42px}.sups a{padding:6px 2px}}
 </style>
 </head>
 <body>
@@ -122,7 +133,8 @@ button.b:active{transform:translateY(4px);box-shadow:0 1px 0 #8e170c}
 <div id="odds"></div>
 <div id="tip"></div><div id="say"></div>
 <div id="title" class="scr on"><div><h1><span data-i18n="tA">あたり自販機</span><br><span data-i18n="tB">シミュレーター</span></h1><p><span id="tL1"></span><br><span data-i18n="lead2">「7777」が出るまで、買い続けよう。</span></p></div>
-<div><div id="load" data-i18n="loading">読みこみ中…</div><button class="b" id="start" type="button" data-i18n="start" disabled>自販機の前に立つ</button></div></div>
+<div><div id="vs" hidden></div><div id="load" data-i18n="loading">読みこみ中…</div><button class="b" id="start" type="button" data-i18n="start" disabled>自販機の前に立つ</button></div></div>
+<div id="toast" role="status"></div>
 <div id="result" class="scr"><div id="sheet"></div><div class="nk-ad" data-nk-ad="result"></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
@@ -181,7 +193,7 @@ const I18N = {
     rK: '当たるまで', rPay: '{y} 使って、もらったのは', rGot: '{d} 1本', rLucky: '{n}本以内で当たるのは {x}人に1人', rLong: '{n}本以上かかるのは {x}人に1人', rKg: 'ジュースの山は {k}kg（{w}くらい）', rDate: '1日1本で、飲みきるのは {d}',
     date0: '{md}', date1: '来年の{md}', date2: '再来年の{md}', date3: '{y}年{md}',
     again: 'もう1回', share: 'Xでシェア', photo: '📷 写真でシェア', follow: '𝕏 作者をフォロー', ofuse: '作者を応援する（100円〜）',
-    shareText: 'あたり付き自販機で当たるまで{n}{u}、{y}使いました。\nもらったのは「{d}」1本です。\nジュースの山は{k}kg。', hashtag: 'あたり自販機シミュレーター', phSub: 'ジュースの山 {k}kg',
+    shareText: 'あたり付き自販機で当たるまで{n}{u}、{y}使いました。\nもらったのは「{d}」1本です。\n自販機「{s}」\n\n当たる確率は{p}。あなたは何本で当たる？', hashtag: 'あたり自販機シミュレーター',
     d0n: 'むぎの間', d0a: 'むぎの間', d0b: '麦', d1n: '濃すぎる緑茶', d1a: '濃すぎる', d1b: '緑茶', d2n: 'ただの水', d2a: 'ただの', d2b: '水', d2c: '本当にただの水です', d3n: 'みかん直送', d3a: 'みかん', d3b: '直送',
     d4n: 'しゅわーッ', d4a: 'しゅわーッ', d4b: 'サイダー', d5n: 'ぶどう千粒', d5a: 'ぶどう', d5b: '千粒', d6n: '朝までコーヒー', d6a: '朝まで', d6b: 'コーヒー', d6c: '微糖', d7n: '真夜中ブラック', d7a: '真夜中', d7b: 'ブラック',
     d8n: '本気のおしるこ', d8a: 'おしるこ', d8b: '本気の', d9n: 'コーン丸ごと', d9a: 'コーン', d9b: '丸ごとポタージュ', d10n: '気合い百倍', d10a: '気合い', d10b: '百倍', d11n: 'しろくま乳酸', d11a: 'しろくま',
@@ -194,6 +206,9 @@ const I18N = {
     first: '手に汗かいた。手、ないけど。', l0_0: 'おしい。', l0_1: '今の、見てた？', l0_2: 'あとちょっとだったね。', l0_3: 'ぼくのせいじゃないよ。', l0_4: 'わざとじゃないよ。',
     l1_0: '今のは、いけると思った。', l1_1: 'となりの台なら…いや、何でもない。', l1_2: 'もう1回だけ、やってみる？', l2_0: 'ぼくも、信じてた…。', l2_1: 'うそでしょ…。', l2_2: '…電気代、返して。',
     win0: 'え、もう？', win1: 'おめでとう！', win2: 'おめでとう！待ってたよ！', win3: 'やっと…やっと当てられた！',
+    phK: '当たる確率{p}の自販機で、当たるまで', phQ: 'あなたは何本で当たる？', toastShare: '文とリンクもコピーしました。入っていない時は、貼りつけてください', toastSave: '写真を保存して、文とリンクをコピーしました',
+    vsT: '{n}本で当てた人からの、挑戦状。', vsQ: 'あなたは、もっと早く当てられる？', vsQ1: 'あなたも、1本で当てられる？', vsLeft: 'あと{n}本以内に当たれば、勝ち', vsTie: '次で当たれば、引き分け', vsWin: '{n}本の人に勝ち！（{m}本少ない）', vsDraw: '{n}本の人と、まさかの引き分け！', vsLose: '{n}本の人に負け…（{m}本多い）',
+    e0: '1本目で当てた人、はじめて見た。', e1: '早いね。もうちょっと、いてもよかったのに。', e2: '運、いいね。ぼくは、ちょっと損したけど。', e3: 'その{y}、スーパーならもっと買えたよ。', e4: 'ふつうだね。ふつうに{y}だね。', e5: 'それ、持って帰るの大変だよ？', e6: '店長が、お礼を言ってたよ。', e7: '中のジュース、ほぼ君の足元にあるよ。', e8: '君の名前、ここに貼っておくね。', e9: 'もう、君が自販機でいいよ。',
   },
   en: {
     title: 'Lucky Vending Machine Simulator', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
@@ -205,8 +220,8 @@ const I18N = {
     sHead: 'LUCKY DRAW', sHead2: 'Match 4, get 1 free', sLed: '7777 = FREE DRINK!', sCold: 'COLD', sHot: 'HOT', sBill: 'BILLS', sCoin: 'COINS', sChange: 'CHANGE', sThousand: '¥1000', sFlap: 'PUSH',
     rK: 'It took', rPay: 'You spent {y} and won', rGot: '1 × {d}', rLucky: 'Winning within {n}: 1 in {x} people', rLong: 'Needing {n} or more: 1 in {x} people', rKg: 'Your pile: {k} kg (about {w})', rDate: 'At one a day, you finish on {d}',
     date0: '{md}', date1: '{md} next year', date2: '{md}, two years from now', date3: '{md}, {y}',
-    again: 'Play again', share: 'Share on X', photo: '📷 Share photo', follow: '𝕏 Follow the dev', ofuse: 'Support the dev (from ¥100)',
-    shareText: 'It took me {n} {u} and {y} to win on a vending machine.\nMy prize: 1 × {d}.\nMy pile weighs {k} kg.', hashtag: 'LuckyVendingMachine', phSub: 'A {k} kg pile of drinks',
+    again: 'Play again', share: 'Post on X', photo: '📷 Share photo', follow: '𝕏 Follow the dev', ofuse: 'Support the dev (from ¥100)',
+    shareText: 'It took me {n} {u} and {y} to win on a vending machine.\nMy prize: 1 × {d}.\nThe machine: “{s}”\n\nThe odds are {p}. How many would it take you?', hashtag: 'LuckyVendingMachine',
     d0n: 'Barley Break', d0a: 'Barley Break', d0b: 'B', d1n: 'Way Too Strong Green Tea', d1a: 'Way Too Strong', d1b: 'Green Tea', d2n: 'Just Water', d2a: 'Just', d2b: 'WATER', d2c: "Seriously, it's just water", d3n: 'Mikan Express', d3a: 'MIKAN', d3b: 'Express',
     d4n: 'Fizzzz! Soda', d4a: 'FIZZZZ!', d4b: 'SODA', d5n: 'Thousand Grapes', d5a: 'GRAPE', d5b: '× 1000', d6n: 'All-Night Coffee', d6a: 'All-Night', d6b: 'COFFEE', d6c: 'Low sugar', d7n: 'Midnight Black', d7a: 'Midnight', d7b: 'BLACK',
     d8n: 'Serious Red Bean Soup', d8a: 'Red Bean', d8b: 'Serious', d9n: 'Whole Corn Soup', d9a: 'CORN', d9b: 'Whole-cob soup', d10n: 'Guts ×100', d10a: 'GUTS', d10b: '× 100', d11n: 'Polar Bear Yogurt', d11a: 'Polar Bear',
@@ -219,6 +234,9 @@ const I18N = {
     first: 'My palms are sweating. I have no palms.', l0_0: 'So close.', l0_1: 'Did you see that?', l0_2: 'Just one digit off.', l0_3: 'Not my fault.', l0_4: "I didn't do that on purpose.",
     l1_0: 'I really thought that was it.', l1_1: 'Maybe the machine next do... never mind.', l1_2: 'One more try?', l2_0: 'I believed, too...', l2_1: 'No way...', l2_2: "...Who's paying my power bill?",
     win0: 'Wait, already?', win1: 'Congrats!', win2: 'Congrats! I was waiting!', win3: 'Finally... FINALLY!',
+    phK: 'At {p} odds, it took me', phQ: 'How many would you need?', toastShare: 'Text and link copied too. Paste them if they are missing', toastSave: 'Photo saved. Text and link copied',
+    vsT: 'Challenge! They won in {n}.', vsQ: 'Can you win in fewer?', vsQ1: 'Can you match that?', vsLeft: 'Win within {n} more to beat them', vsTie: 'Win on the next one for a tie', vsWin: 'You beat {n}! ({m} fewer)', vsDraw: 'Exactly {n} too. It’s a tie!', vsLose: 'You lost to {n}… ({m} more)',
+    e0: 'First try? I’ve never seen that before.', e1: 'That was quick. You could’ve stayed a bit.', e2: 'Lucky you. I lost a little money, though.', e3: '{y} goes a lot further at the supermarket.', e4: 'Average. A very average {y}.', e5: 'How are you getting all that home?', e6: 'The owner says thank you.', e7: 'Most of my drinks are at your feet now.', e8: 'I’m putting your name up right here.', e9: 'You can be the vending machine now.',
   },
   ko: {
     title: '당첨 자판기 시뮬레이터', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
@@ -231,7 +249,7 @@ const I18N = {
     rK: '당첨까지', rPay: '{y}을 써서 받은 건', rGot: '{d} 1병', rLucky: '{n}병 안에 당첨되는 건 {x}명 중 1명', rLong: '{n}병 이상 걸리는 건 {x}명 중 1명', rKg: '음료수 더미 무게 {k}kg ({w} 정도)', rDate: '하루 1병이면 다 마시는 날은 {d}',
     date0: '{md}', date1: '내년 {md}', date2: '내후년 {md}', date3: '{y}년 {md}',
     again: '한 번 더', share: 'X에 공유', photo: '📷 사진 공유', follow: '𝕏 제작자 팔로우', ofuse: '제작자 응원하기 (100엔부터)',
-    shareText: '당첨 자판기에서 당첨될 때까지 {n}{u}, {y}을 썼어요.\n받은 건 「{d}」 1병이에요.\n음료수 더미 무게는 {k}kg.', hashtag: '당첨자판기시뮬레이터', phSub: '음료수 더미 {k}kg',
+    shareText: '당첨 자판기에서 당첨될 때까지 {n}{u}, {y}을 썼어요.\n받은 건 「{d}」 1병이에요.\n자판기 「{s}」\n\n당첨 확률은 {p}. 여러분은 몇 병 만에 당첨될까요?', hashtag: '당첨자판기시뮬레이터',
     d0n: '보리의 시간', d0a: '보리의 시간', d0b: '보리', d1n: '너무 진한 녹차', d1a: '너무 진한', d1b: '녹차', d2n: '그냥 물', d2a: '그냥', d2b: '물', d2c: '정말 그냥 물이에요', d3n: '귤 직송', d3a: '귤', d3b: '직송',
     d4n: '치이익 사이다', d4a: '치이익!', d4b: '사이다', d5n: '포도 천 알', d5a: '포도', d5b: '천 알', d6n: '밤샘 커피', d6a: '밤샘', d6b: '커피', d6c: '저당', d7n: '한밤중 블랙', d7a: '한밤중', d7b: '블랙',
     d8n: '진심 단팥죽', d8a: '단팥죽', d8b: '진심', d9n: '통옥수수 수프', d9a: '옥수수', d9b: '통째로 수프', d10n: '기합 백 배', d10a: '기합', d10b: '백배', d11n: '흰곰 요구르트', d11a: '흰곰',
@@ -244,6 +262,9 @@ const I18N = {
     first: '손에 땀났어요. 손은 없지만요.', l0_0: '아까워요.', l0_1: '방금 봤어요?', l0_2: '조금만 더였는데요.', l0_3: '제 탓 아니에요.', l0_4: '일부러 그런 거 아니에요.',
     l1_0: '이번엔 될 줄 알았어요.', l1_1: '옆 자판기였다면… 아니에요.', l1_2: '딱 한 번만 더 해 볼래요?', l2_0: '저도 믿었는데요….', l2_1: '말도 안 돼요….', l2_2: '…전기 요금 돌려주세요.',
     win0: '어, 벌써요?', win1: '축하해요!', win2: '축하해요! 기다렸어요!', win3: '드디어… 드디어 당첨이에요!',
+    phK: '당첨 확률 {p} 자판기에서 당첨까지', phQ: '여러분은 몇 병 만에?', toastShare: '글과 링크도 복사했어요. 안 들어가 있으면 붙여 넣어 주세요', toastSave: '사진을 저장하고 글과 링크를 복사했어요',
+    vsT: '{n}병 만에 당첨된 사람의 도전장', vsQ: '더 빨리 당첨될 수 있어요?', vsQ1: '똑같이 1병 만에 당첨될 수 있어요?', vsLeft: '앞으로 {n}병 안에 당첨되면 승리', vsTie: '다음에 당첨되면 무승부', vsWin: '{n}병인 사람에게 승리! ({m}병 적어요)', vsDraw: '똑같이 {n}병! 무승부예요', vsLose: '{n}병인 사람에게 패배… ({m}병 많아요)',
+    e0: '첫 병에 당첨된 분은 처음 봐요.', e1: '빠르시네요. 좀 더 계셔도 됐는데.', e2: '운이 좋으시네요. 저는 조금 손해지만요.', e3: '{y}이면 마트에서 더 많이 샀을 텐데요.', e4: '평범하네요. 평범하게 {y}이네요.', e5: '그거 다 어떻게 가져가시려고요?', e6: '점장님이 고맙다고 하셨어요.', e7: '제 음료수, 거의 다 손님 발밑에 있어요.', e8: '손님 성함, 여기 붙여 둘게요.', e9: '이제 손님이 자판기 하세요.',
   },
   zh: {
     title: '中奖贩卖机模拟器', home: '主页', restart: '重新开始', yes: '是', no: '否',
@@ -256,7 +277,7 @@ const I18N = {
     rK: '中奖用了', rPay: '花了{y}，换来的是', rGot: '{d} 1瓶', rLucky: '{n}瓶以内中奖：{x}人中1人', rLong: '要买{n}瓶以上：{x}人中1人', rKg: '饮料堆重 {k}kg（差不多是{w}）', rDate: '每天喝1瓶，喝完是{d}',
     date0: '{md}', date1: '明年{md}', date2: '后年{md}', date3: '{y}年{md}',
     again: '再来一次', share: '分享到 X', photo: '📷 分享照片', follow: '𝕏 关注作者', ofuse: '支持作者（100日元起）',
-    shareText: '在中奖贩卖机前买了{n}{u}，花了{y}，终于中奖了。\n奖品是1瓶「{d}」。\n饮料堆重{k}kg。', hashtag: '中奖贩卖机模拟器', phSub: '饮料堆 {k}kg',
+    shareText: '在中奖贩卖机前买了{n}{u}，花了{y}，终于中奖了。\n奖品是1瓶「{d}」。\n贩卖机说：「{s}」\n\n中奖率{p}。你要买几瓶才会中？', hashtag: '中奖贩卖机模拟器',
     d0n: '麦香时间', d0a: '麦香时间', d0b: '麦', d1n: '浓过头绿茶', d1a: '浓过头', d1b: '绿茶', d2n: '只是水', d2a: '只是', d2b: '水', d2c: '真的只是水', d3n: '蜜柑直送', d3a: '蜜柑', d3b: '直送',
     d4n: '滋滋汽水', d4a: '滋滋滋！', d4b: '汽水', d5n: '葡萄千粒', d5a: '葡萄', d5b: '千粒', d6n: '通宵咖啡', d6a: '通宵', d6b: '咖啡', d6c: '微糖', d7n: '午夜黑咖啡', d7a: '午夜', d7b: '黑咖啡',
     d8n: '认真的红豆汤', d8a: '红豆汤', d8b: '认真的', d9n: '整根玉米浓汤', d9a: '玉米', d9b: '整根浓汤', d10n: '斗志百倍', d10a: '斗志', d10b: '百倍', d11n: '白熊乳酸', d11a: '白熊',
@@ -269,6 +290,9 @@ const I18N = {
     first: '手心都出汗了。虽然我没有手。', l0_0: '好可惜。', l0_1: '刚才看到了吗？', l0_2: '就差一点点。', l0_3: '不是我的错哦。', l0_4: '我不是故意的。',
     l1_0: '我还以为这次能中。', l1_1: '旁边那台的话……没什么。', l1_2: '再试最后一次？', l2_0: '我也相信了……', l2_1: '不会吧……', l2_2: '……把电费还给我。',
     win0: '咦，这就中了？', win1: '恭喜！', win2: '恭喜！等你好久了！', win3: '终于……终于让你中了！',
+    phK: '中奖率{p}的贩卖机，中奖用了', phQ: '你要几瓶才会中？', toastShare: '文字和链接也复制好了。如果没有带上，请粘贴', toastSave: '照片已保存，文字和链接已复制',
+    vsT: '{n}瓶就中奖的人，向你下战书', vsQ: '你能更快中奖吗？', vsQ1: '你也能1瓶就中吗？', vsLeft: '再买{n}瓶以内中奖就赢', vsTie: '下一瓶中奖就是平局', vsWin: '赢了{n}瓶的人！（少{m}瓶）', vsDraw: '同样是{n}瓶，居然平局！', vsLose: '输给了{n}瓶的人…（多{m}瓶）',
+    e0: '第1瓶就中的人，我第一次见。', e1: '好快啊。其实可以多待一会儿的。', e2: '运气真好。虽然我亏了一点。', e3: '{y}在超市能买更多哦。', e4: '很普通。普普通通的{y}。', e5: '这么多，你怎么搬回家？', e6: '店长说谢谢你。', e7: '我的饮料，差不多都在你脚边了。', e8: '我把你的名字贴在这里吧。', e9: '以后贩卖机就由你来当吧。',
   },
 };
 
@@ -841,7 +865,7 @@ const VIEW = {
   title: { pos: [0, 1.38, 2.75], halfW: .76, dist: 2.75, down: 34, minV: 44 },
 };
 const camNow = { p: new THREE.Vector3(0, 1.4, 2.8), pitch: 8, fov: 50, eff: 0 };   // eff＝上からこの高さ（px）までを「画面」とみなして映す
-const effH = () => view !== 'result' ? innerHeight : clamp(GAME_STATE === 'result' ? $('sheet').offsetTop || innerHeight * .5 : innerHeight * .5, innerHeight * .24, innerHeight);
+const effH = () => view !== 'result' ? innerHeight : clamp(GAME_STATE === 'result' ? $('sheet').offsetTop - 22 || innerHeight * .5 : innerHeight * .5, innerHeight * .24, innerHeight);
 const rad = THREE.MathUtils.degToRad;
 let headPx = 0; // 自販機のてっぺんを、画面の上からこの長さ（px）より下に置く。resize で、本数・時計の表示の高さから決める
 function topY(v, fov) { const up = Math.atan2(MH - v.pos[1], v.pos[2]), pitch = rad(v.down - fov / 2); return (1 - Math.tan(up + pitch) / Math.tan(rad(fov / 2))) / 2 * innerHeight; }
@@ -880,8 +904,14 @@ function paintHud(pop) {
   if (key === hudKey) return; hudKey = key;
   $('hN').textContent = count; $('hU').textContent = unitOf(count); $('hY').textContent = yen(count * CONFIG.PRICE); $('hC').textContent = `${hh}:${String(mm).padStart(2, '0')}`;
   const p = Math.pow(1 - CONFIG.WIN_RATE, missed), vars = { n: missed, x: `<b>${p >= .1 ? Math.round(p * 100) : num(Math.round(1 / p))}</b>` };
-  const part = t(partOfDay(h)); $('hS').textContent = day ? t('dayPart', { d: day + 1, p: part }) : part; $('odds').innerHTML = missed ? t(p >= .1 ? 'odds100' : 'odds1in', vars) : ''; fitHud();
+  const part = t(partOfDay(h)); $('hS').textContent = day ? t('dayPart', { d: day + 1, p: part }) : part; $('odds').innerHTML = [vsLine(), missed ? t(p >= .1 ? 'odds100' : 'odds1in', vars) : ''].filter(Boolean).join('<br>'); fitHud();
 }
+// 挑戦状：シェアのリンク（?vs=66）を開いた人は、その本数と勝負する。少ない本数で当てた方の勝ち
+const VS = (q => /^\d{1,4}$/.test(q) && +q > 0 ? +q : 0)(new URLSearchParams(location.search).get('vs') || '');
+const vsLine = () => { const r = VS - 1 - missed; return VS && r >= 0 ? `<span class="vs">${r ? t('vsLeft', { n: num(r) }) : t('vsTie')}</span>` : ''; };   // 遊んでいる間：あと何本以内なら勝ちか
+const vsResult = () => t(count < VS ? 'vsWin' : count > VS ? 'vsLose' : 'vsDraw', { n: num(VS), m: num(Math.abs(VS - count)) });
+const END_AT = [1, 2, 10, 30, 50, 90, 150, 230, 350, 500];   // 最後のひとことの区切り（本数）。言葉は I18N の e0〜e9
+const endSay = () => t('e' + Math.max(0, END_AT.filter(n => count >= n).length - 1), { y: yen(count * CONFIG.PRICE) });
 const WEIGHTS = [.35, 1, 2, 3, 4.7, 7, 10, 15.5, 25, 33, 39, 49, 65, 80, 105, 155, 220];   // 重さ（kg）のたとえ。言葉は I18N の w0〜w16
 const kgText = () => kg < 10 ? kg.toFixed(1) : String(Math.round(kg));
 function resultVars() { // 結果に出す数字・言葉
@@ -890,24 +920,27 @@ function resultVars() { // 結果に出す数字・言葉
   const md = new Intl.DateTimeFormat(HTML_LANG[LANG], { month: 'long', day: 'numeric' }).format(end);
   return { lucky, n: num(count), y: yen(count * CONFIG.PRICE), d: t(freeName), x: x < 10 ? x.toFixed(1) : num(Math.round(x)), k: kgText(), w: t('w' + like), date: t('date' + Math.min(dy, 3), { md, y: end.getFullYear() }) };
 }
-const shareText = v => t('shareText', { n: v.n, u: unitOf(count), y: v.y, d: v.d, k: v.k }) + '\n#' + t('hashtag');
+const pct = () => +(CONFIG.WIN_RATE * 100).toFixed(2) + '%', shareUrl = () => CONFIG.SHARE_URL + '?vs=' + count;   // 開いた人に、この本数が挑戦状として届く
+const shareText = v => t('shareText', { n: v.n, u: unitOf(count), y: v.y, d: v.d, s: endSay(), p: pct() }) + '\n#' + t('hashtag');
 function renderResult() {
-  const v = resultVars(), share = 'https://x.com/intent/post?text=' + encodeURIComponent(shareText(v)) + '&url=' + encodeURIComponent(CONFIG.SHARE_URL);
-  $('sheet').innerHTML = `<div class="r-num">${t('rK')}<b id="rN">${resT < .8 ? 0 : v.n}</b><span>${unitOf(count)}</span></div>` +
-    `<div class="r-pay">${t('rPay', { y: v.y })}<br><i>${t('rGot', { d: v.d })}</i></div>` +
-    `<div class="r-odds">${t(v.lucky ? 'rLucky' : 'rLong', { n: v.n, x: `<b>${v.x}</b>` })}<br>${t('rKg', { k: v.k, w: v.w })}<br>${t('rDate', { d: v.date })}</div>` +
+  const v = resultVars(), share = 'https://x.com/intent/post?text=' + encodeURIComponent(shareText(v)) + '&url=' + encodeURIComponent(shareUrl());
+  $('sheet').innerHTML = `<div class="r-say" id="rSay">${endSay()}</div><div class="r-num">${t('rK')}<b id="rN">${resT < .8 ? 0 : v.n}</b><span>${unitOf(count)}</span></div>` +
+    `<div class="r-pay">${t('rPay', { y: v.y })}<br><i>${t('rGot', { d: v.d })}</i></div>` + (VS ? `<div class="r-vs${count > VS ? ' lose' : ''}">${vsResult()}</div>` : '') +
+    `<div class="r-odds">${t(v.lucky ? 'rLucky' : 'rLong', { n: v.n, x: `<b>${v.x}</b>` })}<br>${t('rKg', { k: v.k, w: v.w })}${VS ? '' : '<br>' + t('rDate', { d: v.date })}</div>` +
     `<button class="b" id="retry" type="button">${t('again')}</button>` +
-    `<div class="r-row"><a class="sm x" href="${share}" target="_blank" rel="noopener">${t('share')}</a><button class="sm ph" id="rPhoto" type="button">${t('photo')}</button></div>` +
+    `<div class="r-row"><button class="sm ph" id="rPhoto" type="button">${t('photo')}</button><a class="sm x" href="${share}" target="_blank" rel="noopener">${t('share')}</a></div>` +
     `<div class="sups"><a href="${CONFIG.FOLLOW_URL}" target="_blank" rel="noopener">${t('follow')}</a><a href="${CONFIG.OFUSE_URL}" target="_blank" rel="noopener">${t('ofuse')}</a></div>`;
   $('retry').onclick = () => { snd.unlock(); restartGame(); };
-  $('rPhoto').onclick = sharePhoto;
+  $('rPhoto').onclick = sharePhoto; fitEndSay();
 }
-function showResult() { GAME_STATE = 'result'; nkwUpdateUI(); $('hud').style.opacity = $('odds').style.opacity = 0; resT = 0; photoBase = null; photoFile = null; renderResult(); $('result').classList.add('on'); }
+function fitEndSay() { const e = $('rSay'); if (!e) return; e.style.fontSize = ''; const w = e.offsetWidth, m = innerWidth - 20; if (w > m) e.style.fontSize = Math.max(11, 16 * m / w) + 'px'; }
+addEventListener('resize', fitEndSay);
+function showResult() { GAME_STATE = 'result'; nkwUpdateUI(); $('hud').style.opacity = $('odds').style.opacity = 0; resT = 0; photoBase = null; photoFile = null; renderResult(); $('result').classList.add('on'); fitEndSay(); }
 function onLangChange() { // 言語を変えた時：絵の中の文字も全部描き直す
-  $('tL1').innerHTML = t('lead1', { p: `<b>${+(CONFIG.WIN_RATE * 100).toFixed(2)}%</b>` }); if (!$('start').disabled) $('load').textContent = '';
+  $('tL1').innerHTML = t('lead1', { p: `<b>${pct()}</b>` }); $('vs').hidden = !VS; if (VS) $('vs').innerHTML = `<b>${t('vsT', { n: num(VS) })}</b>${t(VS > 1 ? 'vsQ' : 'vsQ1')}`; if (!$('start').disabled) $('load').textContent = '';
   if (drawnLang !== LANG) { if (drawnLang) for (const f of REDRAW) f(); drawnLang = LANG; }
   msgNow = ''; ledMsg(msgKey, msgCol); hudKey = ''; if (GAME_STATE !== 'title') paintHud();
-  if (GAME_STATE === 'result') { renderResult(); drawPhoto(); } resize();
+  if (GAME_STATE === 'result') { renderResult(); photoBase = null; } resize();   // 写真は、自販機の文字もその言葉で撮り直す
 }
 
 // ===== [SEC:PHOTO] =====
@@ -924,17 +957,21 @@ function drawPhoto() { // 文字を入れる（言語を変えたら入れ直す
   if (!photoBase) return; const S = 1080, c = document.createElement('canvas'), v = resultVars(), tok = ++photoTok; c.width = c.height = S; const g = c.getContext('2d'); g.drawImage(photoBase, 0, 0);
   let gr = g.createLinearGradient(0, 0, 0, 470); gr.addColorStop(0, 'rgba(8,12,30,.94)'); gr.addColorStop(.62, 'rgba(8,12,30,.72)'); gr.addColorStop(1, 'rgba(8,12,30,0)'); g.fillStyle = gr; g.fillRect(0, 0, S, 470);
   gr = g.createLinearGradient(0, S - 190, 0, S); gr.addColorStop(0, 'rgba(8,12,30,0)'); gr.addColorStop(.5, 'rgba(8,12,30,.78)'); gr.addColorStop(1, 'rgba(8,12,30,.92)'); g.fillStyle = gr; g.fillRect(0, S - 190, S, 190);
-  g.textBaseline = 'alphabetic'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(fit(g, t('rK'), 800, 46, 900), S / 2, 78);
+  g.textBaseline = 'alphabetic'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(fit(g, t('phK', { p: pct() }), 800, 44, 980), S / 2, 78);
   g.font = F(900, 190); const a = g.measureText(v.n).width; g.font = F(900, 68); const b = g.measureText(unitOf(count)).width, x0 = (S - a - b - 16) / 2; g.textAlign = 'left'; g.font = F(900, 190); g.fillText(v.n, x0, 248); g.font = F(900, 68); g.fillText(unitOf(count), x0 + a + 16, 248);
   g.textAlign = 'center'; g.fillStyle = '#ffd35c'; g.fillText(fit(g, v.y + ' \u2192 ' + t('rGot', { d: v.d }), 900, 50, 980), S / 2, 326);
-  g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(fit(g, t('title'), 900, 38, 620), 40, S - 66); g.fillStyle = '#c9d3ee'; g.font = F(700, 26); g.fillText('nkworks-games.com/atari-jihanki', 40, S - 28);
-  g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText(fit(g, t('phSub', { k: v.k }), 800, 34, 400), S - 40, S - 34);
+  g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(fit(g, t('title'), 900, 38, 540), 40, S - 66); g.fillStyle = '#c9d3ee'; g.font = F(700, 26); g.fillText('nkworks-games.com/atari-jihanki', 40, S - 28);
+  g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillStyle = '#ffd35c'; g.fillText(fit(g, t('phQ'), 900, 36, 420), S - 40, S - 46);
+  const line = fit(g, endSay(), 900, 42, 900), w = g.measureText(line).width + 64, y = 560; g.fillStyle = '#fff'; g.beginPath(); g[g.roundRect ? 'roundRect' : 'rect']((S - w) / 2, y, w, 88, 24); g.moveTo(S / 2 - 22, y + 1); g.lineTo(S / 2, y - 24); g.lineTo(S / 2 + 22, y + 1); g.fill(); g.fillStyle = '#1b2030'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(line, S / 2, y + 46);   // 自販機の最後のひとこと
   c.toBlob(f => { if (f && tok === photoTok) photoFile = new File([f], 'atari-jihanki.jpg', { type: 'image/jpeg' }); }, 'image/jpeg', .9);
 }
-async function sharePhoto() { // スマホ：画像つきで共有（Xなどを選べる）／パソコン：画像を保存
-  const f = photoFile; if (!f) return;
-  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: shareText(resultVars()) + '\n' + CONFIG.SHARE_URL }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+let toastT = 0;
+function toast(k, ms) { const e = $('toast'); clearTimeout(toastT); e.textContent = t(k); e.classList.add('on'); toastT = setTimeout(() => e.classList.remove('on'), ms); }
+async function sharePhoto() { // スマホ：画像つきで共有（Xなどを選べる）／パソコン：画像を保存。画像しか受け取らないアプリもあるので、文とリンクはコピーもしておく
+  const f = photoFile; if (!f) return; const text = shareText(resultVars()) + '\n' + shareUrl(); let copied = false;
+  try { navigator.clipboard.writeText(text).then(() => { copied = true; }, () => {}); } catch (e) {}
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { setTimeout(() => { if (copied) toast('toastShare', 6000); }, 250); await navigator.share({ files: [f], text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); setTimeout(() => { if (copied) toast('toastSave', 4000); }, 250);
 }
 
 // ===== [SEC:LOOP] =====
@@ -992,7 +1029,7 @@ window.__TEST__ = {
   state() { return { screen: GAME_STATE, time: elapsed, score: count, inputs, over: GAME_STATE === 'result', phase, tier: plan ? plan.tier : 0, up: !!(plan && plan.up), say: sayT > 0 ? t(sayS) : '', kg: +kg.toFixed(2), digits: digits.map(d => d.v).join(''), bodies: bodies.length, awake: bodies.filter(b => !b.rest && !b.rb.isSleeping()).length, hour: +hourNow.toFixed(2), dpr }; },
   lines() { return ['first', ...TALK_AT.map(n => 'say' + n), ...LOSE_N.flatMap((n, k) => Array.from({ length: n }, (_, i) => `l${k}_${i}`)), ...WIN_AT.map((_, i) => 'win' + i)].map(k => t(k)); },
   shot(w, h, o) { photoCam.position.set(...o.pos); photoCam.rotation.set(-rad(o.pitch), 0, 0); photoCam.fov = o.fov; photoCam.aspect = w / h; photoCam.updateProjectionMatrix(); photoCam.updateMatrixWorld(); renderer.setPixelRatio(o.ss || 1); renderer.setSize(w, h, false); renderer.render(scene, photoCam); const u = renderer.domElement.toDataURL('image/png'), q = new THREE.Vector3(0, MH, 0).project(photoCam); photoCam.fov = 48; photoCam.aspect = 1; photoCam.updateProjectionMatrix(); resize(); return { u, top: [(q.x + 1) / 2 * w, (1 - q.y) / 2 * h] }; },
-  fitHud, i18n: I18N, setLang, shareText() { return shareText(resultVars()); }, photo() { return photoFile; },
+  vs: VS, END_AT, endSay, shareUrl, setCount(n) { count = missed = n; hudKey = ''; paintHud(); }, show() { freeName ||= 'd2n'; showResult(); }, fitHud, i18n: I18N, setLang, shareText() { return shareText(resultVars()); }, photo() { return photoFile; },
   deep(th = 0) { // 見た目の形どうしの、本当のめり込みの深さを測る（物理エンジンの報告は使わない）
     const prof = k => { const { r, h } = SHAPES[k], R = r / 1000, H = h / 1000; return k === 'pet' ? { H, R, rad: y => y < .14 ? R : y < .178 ? lerp(R, .0133, (y - .14) / .038) : .0146 } : { H, R, rad: y => y > H - .009 ? R * .88 : R }; };
     const P = {}; for (const k in SHAPES) { const q = P[k] = prof(k); q.pts = []; for (let i = 0; i <= 10; i++) { const y = q.H * i / 10; for (let a = 0; a < 12; a++) q.pts.push([q.rad(y) * Math.cos(a * Math.PI / 6), y - q.H / 2, q.rad(y) * Math.sin(a * Math.PI / 6)]); } }
