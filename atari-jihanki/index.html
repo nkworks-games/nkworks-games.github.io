@@ -188,9 +188,9 @@ const CONFIG = {
   SAY_TIME: 2.8, SAY_MIN: 1.8,                        // セリフを出す長さ／連打しても、最低これだけは見せる
   WIN_SHOW: 2.2, BONUS_WAIT: 30, END_WAIT: 2.4,
   // --- ジュースの物理 ---
-  REST_KEEP: 45, REST_TIME: .7,   // 下から順に、止まったままの物を「置物」にして計算を軽くする（当たりで全部また動く）
+  REST_KEEP: 26, REST_TIME: .35, REST_ZONE: .27, POP_MAX: 40, CALM_V: .25, PRESS: .008,   // 下から順に、止まったままの物を「置物」にして計算を軽くする（当たりで全部また動く）
   AD_GAP: 150, AD_WAIT: 30000,   // 遊んでいる間の広告：押せる所からこれだけ（px）離れない画面には出さない／前の広告からこれだけ（ミリ秒）あける（/assets/nk-ads.js の30秒ルールと同じ）
-  MAX_BODIES: 340, DELIVER_GAP: 0.17, EXIT_TIME: 0.16,
+  MAX_BODIES: 200, DELIVER_GAP: 0.17, EXIT_TIME: 0.16,
   BAY_X: 0.60, BAY_Z: 0.84, FRONT_Z: 1.35, OUT_X: 1.5, BACK_Z: -0.85, VMAX: 6, SUB_V: 1.2, SOFT: .012,   // 速い時は半分の刻み・ぶつかる少し手前から当たりを調べる
  
 };
@@ -467,7 +467,7 @@ function drinkGeo(kind) {
   const { r, h } = SHAPES[kind], P = [];
   if (kind === 'pet') for (const [a, b] of [[0, 0], [26, 0], [31.5, 2], [33.5, 6], [33.5, 14], [32.6, 16], [33.5, 18], [33.5, 52], [33.1, 54], [33.1, 134], [33.5, 136], [33.4, 141], [31, 150], [26, 160], [20, 168], [15, 174], [13.3, 178], [13.3, 184]]) P.push(new THREE.Vector2(a, b));
   else for (const [a, b] of [[0, 2], [r * .74, 0], [r * .86, 1], [r * .97, 5], [r, 8], [r, h - 10], [r * .97, h - 7], [r * .86, h - 2], [r * .87, h - .6], [r * .85, h], [r * .82, h - 1]]) P.push(new THREE.Vector2(a, b));
-  const body = new THREE.LatheGeometry(P, 28), uv = body.attributes.uv, pos = body.attributes.position;
+  const body = new THREE.LatheGeometry(P, 22), uv = body.attributes.uv, pos = body.attributes.position;
   for (let i = 0; i < uv.count; i++) uv.setY(i, pos.getY(i) / h);
   const parts = [];
   if (kind === 'pet') { const c = new THREE.CylinderGeometry(14.2, 14.6, 17, 24); c.translate(0, 191.5, 0); const ring = new THREE.CylinderGeometry(15.4, 15.4, 2, 24); ring.translate(0, 181, 0); parts.push(c, ring); }
@@ -706,7 +706,7 @@ function buildWorld() {
   for (const s of [-1, 1]) { box(.05, .05, CONFIG.BAY_Z / 2 + .05, s * (CONFIG.BAY_X + .05), .05, CONFIG.BAY_Z / 2 + .05); box(.5, 2, 4, s * (CONFIG.OUT_X + .5), 2, 0); }   // 車止め・外がわの見えない壁
   box(CONFIG.BAY_X + .1, .05, .05, 0, .05, CONFIG.BAY_Z + .05);     // 手前の縁石
   box(4, 2, .5, 0, 2, CONFIG.FRONT_Z + .5);                        // 手前の見えない壁（画面の外）
-  bodies = []; queue = []; deliverT = 0; lane = 0;
+  bodies = []; queue = []; deliverT = 0; lane = 0; calm = 0;
   D.forEach(d => { d.used = d.samples; d.mesh.count = d.used; });
 }
 function colliders(kind) {
@@ -717,13 +717,13 @@ function colliders(kind) {
 function spawn(job) { // 取り出し口の中から、横向きに転がり出てくる
   const d = D[job.type], slot = d.used; let b;
   if (bodies.length >= CONFIG.MAX_BODIES) { // 上限をこえたら、いちばん古いものを使い回す
-    let oi = bodies.findIndex(q => { if (!q.out || q.type >= RARE) return false; const p = q.rb.translation(); return p.z > CONFIG.BAY_Z + .1 || Math.abs(p.x) > CONFIG.BAY_X + .12; }); // まず、画面の外へこぼれた物
-    if (oi < 0) { let m = -1; bodies.forEach((q, k) => { if (!q.rest || q.type >= RARE) return; const n = cover(q); if (n > m) { m = n; oi = k; } }); } if (oi < 0) oi = bodies.findIndex(q => q.type < RARE); // なければ、山のいちばん奥に埋まって見えない物（まわりは「置物」なのでくずれない）
+    let oi = bodies.findIndex(q => { if (!q.out || q.type >= RARE) return false; const p = at(q); return p.z > CONFIG.BAY_Z + .1 || Math.abs(p.x) > CONFIG.BAY_X + .12; }); // まず、画面の外へこぼれた物
+    if (oi < 0) { let m = -1; const P = bodies.map(at); bodies.forEach((q, k) => { if (!q.out || q.type >= RARE) return; const p = P[k], zone = p.z < .28 && Math.abs(p.x) < .42; if (!q.rest && !zone) return; let n = cover(q, P); if (zone && n > 1) n += 4; if (n > m) { m = n; oi = k; } }); } if (oi < 0) oi = bodies.findIndex(q => q.type < RARE); // なければ、山のいちばん奥に埋まって見えない物（まわりは「置物」なのでくずれない）
     const o = bodies.splice(oi, 1)[0];
     world.removeRigidBody(o.rb); const od = D[o.type], lastI = od.used - 1; // 空いた番号に最後の物をつめる
     if (o.inst !== lastI) { od.mesh.getMatrixAt(lastI, tmpM); od.mesh.setMatrixAt(o.inst, tmpM); bodies.find(q => q.type === o.type && q.inst === lastI).inst = o.inst; od.mesh.instanceMatrix.needsUpdate = true; } od.used--; od.mesh.count = od.used;
   }
-  lane = (lane + 1) % 3; const gem = job.type >= RARE, x = gem ? 0 : (lane - 1) * .085 + (rng() - .5) * .05, yaw = (rng() - .5) * (gem ? .3 : .8), top = bodies.reduce((m, q) => { if (!q.out) return m; const p = q.rb.translation(); return p.z < .24 && Math.abs(p.x - x) < .2 ? Math.max(m, p.y) : m; }, 0), y1 = clamp(top + .062, .262, .385), flip = rng() < .5 ? 1 : -1;
+  lane = (lane + 1) % 3; const gem = job.type >= RARE, x = gem ? 0 : (lane - 1) * .085 + (rng() - .5) * .05, yaw = (rng() - .5) * (gem ? .3 : .8), top = bodies.reduce((m, q) => { if (!q.out) return m; const p = at(q); return p.z < .24 && Math.abs(p.x - x) < .2 ? Math.max(m, topOf(q)) : m; }, 0), y1 = clamp(top + .038, .262, .385), flip = rng() < .5 ? 1 : -1;
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, flip * Math.PI / 2)), y0 = y1 - .017, z0 = -.13; // 山が高い時は、取り出し口の上の方から山の上へ出す
   const rb = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y0, z0).setRotation(q).setCcdEnabled(true).setSoftCcdPrediction(CONFIG.SOFT).setLinearDamping(.12).setAngularDamping(1.1));
   for (const c of colliders(d.shape)) world.createCollider(c, rb);
@@ -741,27 +741,37 @@ function tickPhysics(dt) {
   }
   flapA += ((open ? .95 : 0) - flapA) * (1 - Math.exp(-dt * (open ? 40 : 9)));
   let fast = 0; for (const b of bodies) if (!b.rest && b.out) { const v = b.rb.linvel(); fast = Math.max(fast, v.x * v.x + v.y * v.y + v.z * v.z); }
-  const sub = fast > CONFIG.SUB_V * CONFIG.SUB_V ? 2 : 1; world.timestep = dt / sub; for (let i = 0; i < sub; i++) world.step(); restOld(dt); // 速い物がある時は半分の刻みにして、めり込みを防ぐ
-  for (const b of bodies) if (b.out && !b.rb.isSleeping()) { const v = b.rb.linvel(), s = Math.hypot(v.x, v.y, v.z); if (s > CONFIG.VMAX) { const k = CONFIG.VMAX / s; b.rb.setLinvel({ x: v.x * k, y: v.y * k, z: v.z * k }, true); } }
+  restOld(dt); const sub = fast > CONFIG.SUB_V * CONFIG.SUB_V ? 2 : 1; calm += dt; if (fast < CONFIG.CALM_V * CONFIG.CALM_V && !open && calm < dt * 1.5) return; world.timestep = calm / sub; calm = 0; for (let i = 0; i < sub; i++) world.step(); // 速い物がある時は半分の刻みにして、めり込みを防ぐ
+  for (const b of bodies) if (b.out && !b.rest && !b.rb.isSleeping()) { const v = b.rb.linvel(), s = Math.hypot(v.x, v.y, v.z); if (s > CONFIG.VMAX) { const k = CONFIG.VMAX / s; b.rb.setLinvel({ x: v.x * k, y: v.y * k, z: v.z * k }, true); } }
 }
-let flapA = 0, restT = 0;
-function cover(b) { const p = b.rb.translation(); let n = 0; for (const q of bodies) if (q !== b) { const r = q.rb.translation(); if (r.y > p.y + .04 && Math.hypot(r.x - p.x, r.z - p.z) < .1) n++; } return n; } // 上に何本のっているか
+let flapA = 0, restT = 0, calm = 0;   // calm＝まだ計算していない時間（落ち着いている間は、2コマ分をまとめて計算する）
+const at = b => b.rest ? b.at : b.rb.translation();   // 置物の場所は覚えておく（毎回聞くと重い）
+function topOf(b) { if (b.rest) return b.top; const q = b.rb.rotation(), u = Math.abs(1 - 2 * (q.x * q.x + q.z * q.z)), s = SHAPES[D[b.type].shape]; return b.rb.translation().y + (u * s.h / 2 + Math.sqrt(Math.max(0, 1 - u * u)) * s.r) / 1000; }   // いちばん上の高さ（かたむきも考える）
+function cover(b, P) { const p = at(b); let n = 0; for (const r of P || bodies.map(at)) if (r.y > p.y + .04 && (r.x - p.x) ** 2 + (r.z - p.z) ** 2 < .01) n++; return n; } // 上に何本のっているか
 function supported(b, y) { // 下で支えている物が全部「置物」か地面なら true（浮いたまま・重なったまま固まるのを防ぐ）
   let ok = true, any = false; const me = b.rb.handle;
   for (let i = 0; i < b.rb.numColliders(); i++) { const c = b.rb.collider(i); world.contactPairsWith(c, o => { let n = 0; world.contactPair(c, o, m => { n += m.numContacts(); for (let k = 0; k < m.numContacts(); k++) if (m.contactDist(k) < -.005) ok = false; }); if (!n) return; const p = o.parent(); if (!p) { any = true; return; } if (p.handle === me) return; if (p.translation().y < y) { if (p.isFixed()) any = true; else ok = false; } }); }
   return ok && any;
 }
+function pressed(b) { let m = 0; for (let i = 0; i < b.rb.numColliders(); i++) { const c = b.rb.collider(i); world.contactPairsWith(c, o => world.contactPair(c, o, f => { for (let k = 0; k < f.numContacts(); k++) m = Math.min(m, f.contactDist(k)); })); } return m; }   // どれだけ押しつぶされているか（マイナスほど深い）
+function loosen(b) { const p = at(b); for (const q of bodies) if (q.rest) { const r = q.at; if ((r.x - p.x) ** 2 + (r.y - p.y) ** 2 + (r.z - p.z) ** 2 < .048) { q.rest = false; q.still = 0; q.rested = false; q.rb.setBodyType(RAPIER.RigidBodyType.Dynamic, true); } } }   // まわりの「置物」をゆるめて、にげ場を作る
 function restOld(dt) {
   restT += dt; if (restT < .1) return; const el = restT; restT = 0; let live = 0; for (const b of bodies) if (!b.rest) live++;
-  for (const b of bodies) if (b.out && !b.rest) {
+  const L = []; for (const b of bodies) if (b.out && !b.rest) {
     const p = b.rb.translation(); if (b.px !== undefined && Math.hypot(p.x - b.px, p.y - b.py, p.z - b.pz) < .0015) b.still += el; else { b.still = 0; b.px = p.x; b.py = p.y; b.pz = p.z; }
-    if (live > CONFIG.REST_KEEP && b.still > CONFIG.REST_TIME && !(p.z < .2 && Math.abs(p.x) < .36) && supported(b, p.y)) { b.rest = true; b.rested = false; b.rb.setBodyType(RAPIER.RigidBodyType.Fixed, true); live--; }
+    if (b.still > CONFIG.REST_TIME && !(p.z < .2 && Math.abs(p.x) < .36 && topOf(b) > CONFIG.REST_ZONE)) { b.y = p.y; L.push(b); }   // 取り出し口の前は、出てくる高さより下に埋まっている物だけ
+  }
+  for (const b of bodies) if (b.out && !b.rest) { if (pressed(b) < -CONFIG.PRESS && ++b.press > 2) { b.press = 0; loosen(b); } else if (!(b.press > 0)) b.press = 0; }
+  if (live > CONFIG.REST_KEEP) for (const b of L.sort((a, c) => a.y - c.y)) { // 低い所から順に（下が止まれば、その上も同じ回で止められる）
+    if (supported(b, b.y)) { b.top = topOf(b); b.at = b.rb.translation(); b.rest = true; b.rested = false; b.rb.setBodyType(RAPIER.RigidBodyType.Fixed, false); if (--live <= CONFIG.REST_KEEP) break; }
   }
 }
 function syncOne(b) { const p = b.rb.translation(), q = b.rb.rotation(); tmpM.compose(tmpV.set(p.x, p.y, p.z), tmpQ.set(q.x, q.y, q.z, q.w), ONE); D[b.type].mesh.setMatrixAt(b.inst, tmpM); D[b.type].mesh.instanceMatrix.needsUpdate = true; }
 function syncBodies() { for (const b of bodies) { const idle = b.rest || b.rb.isSleeping(); if (!idle || !b.rested) { syncOne(b); b.rested = idle; } } flap.rotation.x = -flapA; }
-function popAll() { const many = bodies.length > 150, deepIn = many ? new Set(bodies.filter(b => b.rest && cover(b) >= 3)) : null; for (const b of bodies) if (b.out && !(many && deepIn.has(b))) { // たくさんある時は、奥に埋まって見えない物は動かさない（重くしない）
-    b.rested = false; if (b.rest) { b.rest = false; b.rb.setBodyType(RAPIER.RigidBodyType.Dynamic, true); } b.still = 0; b.rb.setLinvel({ x: (rng() - .5) * .7, y: 1.5 + rng() * 1.3, z: (rng() - .4) * .6 }, true); b.rb.setAngvel({ x: (rng() - .5) * 16, y: (rng() - .5) * 16, z: (rng() - .5) * 16 }, true); } }
+function popAll() { // 当たりで、山がはねる。たくさんある時は、上に見えている物だけ（重くしない）
+  let L = bodies.filter(b => b.out); if (L.length > CONFIG.POP_MAX) { const P = bodies.map(at); for (const b of L) { b.cv = cover(b, P); b.y = at(b).y; } L = L.sort((a, c) => a.cv - c.cv || c.y - a.y).slice(0, CONFIG.POP_MAX); }
+  for (const b of L) { b.rested = false; if (b.rest) { b.rest = false; b.rb.setBodyType(RAPIER.RigidBodyType.Dynamic, true); } b.still = 0; b.rb.setLinvel({ x: (rng() - .5) * .7, y: 1.5 + rng() * 1.3, z: (rng() - .4) * .6 }, true); b.rb.setAngvel({ x: (rng() - .5) * 16, y: (rng() - .5) * 16, z: (rng() - .5) * 16 }, true); }
+}
 
 // ===== [SEC:SOUND] =====
 const snd = (() => {
