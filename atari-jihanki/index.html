@@ -79,6 +79,13 @@ button.b{appearance:none;border:0;font:inherit;font-weight:800;font-size:19px;co
 button.b:active{transform:translateY(4px);box-shadow:0 1px 0 #8e170c}
 #load{font-size:14px;height:20px;margin:0 0 10px}
 #result{justify-content:flex-end;padding:0;pointer-events:none}
+#rare{position:fixed;left:0;right:0;bottom:calc(13% + var(--ad,0px));text-align:center;pointer-events:none;opacity:0;transform:scale(.7);font-weight:900;text-shadow:0 2px 6px rgba(0,0,0,.85),0 0 22px rgba(0,0,0,.6)}
+#rare.on{opacity:1;transform:none;transition:opacity .2s,transform .3s cubic-bezier(.3,1.7,.6,1)}
+#rare b{display:block;font-size:clamp(25px,8.4vw,40px);line-height:1.25;color:#ffd75e}
+#rare span{font-size:17px;color:#fff}
+#rare.p b{color:#e3f1ff}
+.r-rare{display:table;margin:7px auto 0;background:linear-gradient(100deg,#f7c537,#fff0ae 45%,#eeb21f);color:#3b2900;border-radius:999px;padding:3px 14px;font-size:clamp(12px,3.7vw,14.5px);line-height:1.5;font-weight:900;white-space:nowrap}
+.r-rare.p{background:linear-gradient(100deg,#b9cbe0,#fff 45%,#a9c0da);color:#1c2a3c}
 #vs{background:#ffd35c;color:#1b2030;border-radius:14px;padding:9px 8px;margin:0 auto 4px;width:min(320px,90vw);font-size:clamp(12.5px,3.8vw,14.5px);line-height:1.45;font-weight:700}
 #vs[hidden]{display:none}
 #vs b{display:block;font-weight:900;font-size:clamp(13.5px,4.2vw,16px)}
@@ -142,6 +149,7 @@ button.b:active{transform:translateY(4px);box-shadow:0 1px 0 #8e170c}
 <div><div id="vs" hidden></div><div id="load" data-i18n="loading">読みこみ中…</div><button class="b" id="start" type="button" data-i18n="start" disabled>自販機の前に立つ</button></div></div>
 <div id="adBar"></div>
 <div id="playAd"><div class="nk-ad" data-nk-ad data-nk-place="play"></div></div>
+<div id="rare"><b></b><span></span></div>
 <div id="toast" role="status"></div>
 <div id="result" class="scr"><div id="sheet"></div><div class="nk-ad" data-nk-ad="result"></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -160,6 +168,8 @@ const CONFIG = {
   SHARE_URL: 'https://nkworks-games.com/atari-jihanki/',
   FOLLOW_URL: 'https://x.com/intent/follow?screen_name=vyaPudzd1E54661',
   OFUSE_URL: 'https://ofuse.me/nkworks_games',
+  GOLD_RATE: 1 / 1000, PLAT_RATE: 1 / 10000,   // 隠し要素：金・プラチナのペットボトルが出る確率（1本ごと。当たりの 1% はそのまま）
+  RARE_SHOW: [3, 4], RARE_MIN: 1.5,   // 見せる長さ（金・プラチナ、秒）／これだけたったら、押して次へ進める
   WIN_RATE: 0.01,          // 当たる確率（1本ごと）。本物の自販機を調べた推定（法律の上限が2%、よくある設定が1%くらい）
   PRICE: 150,
   MIN_PER_DRINK: 10,       // 1本買うごとに進む時間（分）
@@ -218,6 +228,7 @@ const I18N = {
     phK: '当たる確率{p}の自販機で、当たるまで', phQ: 'あなたは何本で当たる？', toastShare: '文とリンクもコピーしました。入っていない時は、貼りつけてください', toastSave: '写真を保存して、文とリンクをコピーしました',
     vsT: '{n}本で当てた人からの、挑戦状。', vsQ: 'あなたは、もっと早く当てられる？', vsQ1: 'あなたも、1本で当てられる？', vsLeft: 'あと{n}本以内に当たれば、勝ち', vsTie: '次で当たれば、引き分け', vsWin: '{n}本の人に勝ち！（{m}本少ない）', vsDraw: '{n}本の人と、まさかの引き分け！', vsLose: '{n}本の人に負け…（{m}本多い）',
     e0: '1本目で当てた人、はじめて見た。', e1: '早いね。もうちょっと、いてもよかったのに。', e2: '運、いいね。ぼくは、ちょっと損したけど。', e3: 'その{y}、スーパーならもっと買えたよ。', e4: 'まあ、そんなもんだよ。{y}だけど。', e5: 'それ、持って帰るの大変だよ？', e6: '店長が、お礼を言ってたよ。', e7: '中のジュース、ほぼ君の足元にあるよ。', e8: '君の名前、ここに貼っておくね。', e9: 'もう、君が自販機でいいよ。',
+    d12a: '金', d12n: '金のペットボトル', d13a: '白金', d13n: 'プラチナのペットボトル', rareOdds: '{n}本に1本', rRare: '{d}も出た（{n}本に1本）', sayG: 'あ、金のほうが先に出ちゃったよ。', sayP: 'うそ、プラチナが先に出ちゃったよ。', shareRare: '先に{d}が出ちゃいました。', eG: '当たりより、金のほうが珍しいんだけどね。', eP: 'プラチナなんて、ぼくも初めて見たよ。',
   },
   en: {
     title: 'Lucky Vending Machine Simulator', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
@@ -246,6 +257,7 @@ const I18N = {
     phK: 'At {p} odds, it took me', phQ: 'How many would you need?', toastShare: 'Text and link copied too. Paste them if they are missing', toastSave: 'Photo saved. Text and link copied',
     vsT: 'Challenge! They won in {n}.', vsQ: 'Can you win in fewer?', vsQ1: 'Can you match that?', vsLeft: 'Win within {n} more to beat them', vsTie: 'Win on the next one for a tie', vsWin: 'You beat {n}! ({m} fewer)', vsDraw: 'Exactly {n} too. It’s a tie!', vsLose: 'You lost to {n}… ({m} more)',
     e0: 'First try? I’ve never seen that before.', e1: 'That was quick. You could’ve stayed a bit.', e2: 'Lucky you. I lost a little money, though.', e3: '{y} goes a lot further at the supermarket.', e4: 'Eh, that’s about normal. It was {y}, though.', e5: 'How are you getting all that home?', e6: 'The owner says thank you.', e7: 'Most of my drinks are at your feet now.', e8: 'I’m putting your name up right here.', e9: 'You can be the vending machine now.',
+    d12a: 'GOLD', d12n: 'Golden Bottle', d13a: 'PLATINUM', d13n: 'Platinum Bottle', rareOdds: '1 in {n} drinks', rRare: '{d} too (1 in {n})', sayG: 'Oh. The gold one came out first.', sayP: 'No way. The platinum one came out first.', shareRare: 'A {d} came out first.', eG: 'Gold is rarer than winning, you know.', eP: 'Platinum? That’s new to me, too.',
   },
   ko: {
     title: '당첨 자판기 시뮬레이터', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
@@ -274,6 +286,7 @@ const I18N = {
     phK: '당첨 확률 {p} 자판기에서 당첨까지', phQ: '여러분은 몇 병 만에?', toastShare: '글과 링크도 복사했어요. 안 들어가 있으면 붙여 넣어 주세요', toastSave: '사진을 저장하고 글과 링크를 복사했어요',
     vsT: '{n}병 만에 당첨된 사람의 도전장', vsQ: '더 빨리 당첨될 수 있어요?', vsQ1: '똑같이 1병 만에 당첨될 수 있어요?', vsLeft: '앞으로 {n}병 안에 당첨되면 승리', vsTie: '다음에 당첨되면 무승부', vsWin: '{n}병인 사람에게 승리! ({m}병 적어요)', vsDraw: '똑같이 {n}병! 무승부예요', vsLose: '{n}병인 사람에게 패배… ({m}병 많아요)',
     e0: '첫 병에 당첨된 분은 처음 봐요.', e1: '빠르시네요. 좀 더 계셔도 됐는데.', e2: '운이 좋으시네요. 저는 조금 손해지만요.', e3: '{y}이면 마트에서 더 많이 샀을 텐데요.', e4: '뭐, 보통 그 정도예요. {y}이지만요.', e5: '그거 다 어떻게 가져가시려고요?', e6: '점장님이 고맙다고 하셨어요.', e7: '제 음료수, 거의 다 손님 발밑에 있어요.', e8: '손님 성함, 여기 붙여 둘게요.', e9: '이제 손님이 자판기 하세요.',
+    d12a: '금', d12n: '황금 페트병', d13a: '백금', d13n: '백금 페트병', rareOdds: '{n}병 중 1병', rRare: '{d}도 나왔어요 ({n}병 중 1병)', sayG: '어, 황금이 먼저 나와 버렸네요.', sayP: '세상에, 백금이 먼저 나와 버렸네요.', shareRare: '그런데 {d}이 먼저 나와 버렸어요.', eG: '당첨보다 황금이 더 귀한데 말이죠.', eP: '백금은 저도 처음 봤어요.',
   },
   zh: {
     title: '中奖贩卖机模拟器', home: '主页', restart: '重新开始', yes: '是', no: '否',
@@ -302,6 +315,7 @@ const I18N = {
     phK: '中奖率{p}的贩卖机，中奖用了', phQ: '你要几瓶才会中？', toastShare: '文字和链接也复制好了。如果没有带上，请粘贴', toastSave: '照片已保存，文字和链接已复制',
     vsT: '{n}瓶就中奖的人，向你下战书', vsQ: '你能更快中奖吗？', vsQ1: '你也能1瓶就中吗？', vsLeft: '再买{n}瓶以内中奖就赢', vsTie: '下一瓶中奖就是平局', vsWin: '赢了{n}瓶的人！（少{m}瓶）', vsDraw: '同样是{n}瓶，居然平局！', vsLose: '输给了{n}瓶的人…（多{m}瓶）',
     e0: '第1瓶就中的人，我第一次见。', e1: '好快啊。其实可以多待一会儿的。', e2: '运气真好。虽然我亏了一点。', e3: '{y}在超市能买更多哦。', e4: '嗯，差不多都这样。虽然花了{y}。', e5: '这么多，你怎么搬回家？', e6: '店长说谢谢你。', e7: '我的饮料，差不多都在你脚边了。', e8: '我把你的名字贴在这里吧。', e9: '以后贩卖机就由你来当吧。',
+    d12a: '金', d12n: '黄金瓶', d13a: '白金', d13n: '白金瓶', rareOdds: '{n}瓶里才有1瓶', rRare: '还出了{d}（{n}瓶里才有1瓶）', sayG: '啊，黄金瓶先出来了。', sayP: '不会吧，白金瓶先出来了。', shareRare: '结果{d}先出来了。', eG: '其实黄金瓶比中奖还稀有呢。', eP: '白金瓶，连我都是第一次见。',
   },
 };
 
@@ -413,6 +427,8 @@ const vtext = (g, s, x, y, size, len, serif) => { // たて書き（長さ len m
 };
 const htext = (g, s, x, y, size, max = 46, serif, w = 900) => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(fit(g, s, w, size, max, serif), x, y); };
 const petBase = (g, W, H, liq, liq2, alpha = 1) => { g.clearRect(0, 0, W, H); g.globalAlpha = alpha; const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, liq2); gr.addColorStop(.2, liq); gr.addColorStop(1, liq2); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.globalAlpha = alpha * .18; for (let y = H * .74; y < H * .95; y += 9) { g.fillStyle = '#fff'; g.fillRect(0, y, W, 1.6); g.fillStyle = '#000'; g.fillRect(0, y + 1.8, W, 1.6); } g.globalAlpha = 1; };
+const rareBase = (g, W, H, c) => { g.fillStyle = c[0]; g.fillRect(0, 0, W, H); g.fillStyle = c[2]; g.fillRect(0, L0, W, 2.4); g.fillRect(0, L1 - 2.4, W, 2.4); g.fillStyle = c[1]; g.fillRect(0, L0 + 3.2, W, 1.2); g.fillRect(0, L1 - 4.4, W, 1.2); g.globalAlpha = .4; for (let y = H * .77; y < H * .95; y += 9) { g.fillStyle = c[2]; g.fillRect(0, y, W, 1.6); g.fillStyle = c[1]; g.fillRect(0, y + 1.8, W, 1.6); } g.globalAlpha = 1; };
+const rareArt = (g, c, s) => { g.strokeStyle = c[3]; g.lineWidth = 1.6; g.beginPath(); g.arc(0, 106, 27, 0, 7); g.stroke(); g.lineWidth = .7; g.beginPath(); g.arc(0, 106, 24.4, 0, 7); g.stroke(); g.fillStyle = c[3]; htext(g, s, 0, 107, 33, 41); };
 const L0 = 66, L1 = 146; // PETのラベルの上と下（上からのmm）
 const D = [
   { shape: 'pet', cap: '#f3ead2', bg: (g, W, H) => { petBase(g, W, H, '#7d3d10', '#4a2007'); g.fillStyle = '#f2e4c3'; g.fillRect(0, L0, W, L1 - L0); g.fillStyle = '#8c4a14'; g.fillRect(0, L0, W, 3); g.fillRect(0, L1 - 3, W, 3); },
@@ -439,7 +455,11 @@ const D = [
     art: g => { g.fillStyle = '#7dff2e'; vtext(g, t('d10a'), -8, 18, 19, 60); g.fillStyle = '#fff'; vtext(g, t('d10b'), 12, 66, 16, 34); } },
   { shape: 'pet', cap: '#58b7e8', bg: (g, W, H) => { petBase(g, W, H, '#fbfaf4', '#e9e8e0'); g.fillStyle = '#68c2ee'; g.fillRect(0, L0, W, L1 - L0); g.fillStyle = '#fff'; for (let x = 0; x < W; x += W / 16) { g.beginPath(); g.arc(x, L1, W / 30, 0, 7); g.arc(x + W / 32, L0, W / 40, 0, 7); g.fill(); } },
     art: g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(-12, 101, 6, 0, 7); g.arc(12, 101, 6, 0, 7); g.ellipse(0, 114, 18, 16, 0, 0, 7); g.fill(); g.fillStyle = '#2a3440'; g.beginPath(); g.arc(-7, 111, 1.7, 0, 7); g.fill(); g.beginPath(); g.arc(7, 111, 1.7, 0, 7); g.fill(); g.beginPath(); g.ellipse(0, 117, 3.3, 2.3, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; htext(g, t('d11a'), 0, 82, 11.5, 48); } },
+  // ここから隠し要素（自販機には並ばない）。12＝金、13＝プラチナ
+  { shape: 'pet', rare: ['#d8940f', '#7a4600', '#ffe39a', '#452800'], bg: (g, W, H) => rareBase(g, W, H, D[12].rare), art: g => rareArt(g, D[12].rare, t('d12a')) },
+  { shape: 'pet', rare: ['#c9d3de', '#74879d', '#ffffff', '#26364a'], bg: (g, W, H) => rareBase(g, W, H, D[13].rare), art: g => rareArt(g, D[13].rare, t('d13a')) },
 ];
+const RARE = 12; // ここから後ろが隠し要素
 // 自販機の並び（上段・中段・下段 × 6）
 const SLOTS = [[2, 0, 1, 1, 3, 11], [4, 4, 0, 2, 5, 10], [6, 6, 7, 8, 9, 9]];
 
@@ -460,10 +480,12 @@ const metalMat = new THREE.MeshStandardMaterial({ color: '#d5d8dc', metalness: 1
 const INST_CAP = CONFIG.MAX_BODIES + 12;
 D.forEach((d, i) => {
   const s = SHAPES[d.shape], W = 2 * Math.PI * s.r;
-  const tx = liveTex(1024, 512, (g, cw, ch) => { g.scale(cw / W, ch / s.h); d.bg(g, W, s.h); for (const k of [.25, .75]) { g.save(); g.translate(W * k, 0); d.art(g); g.restore(); } });
+  const tx = liveTex(d.rare ? 512 : 1024, d.rare ? 256 : 512, (g, cw, ch) => { g.scale(cw / W, ch / s.h); d.bg(g, W, s.h); for (const k of [.25, .75]) { g.save(); g.translate(W * k, 0); d.art(g); g.restore(); } });
   tx.wrapS = THREE.RepeatWrapping;
-  const body = new THREE.MeshStandardMaterial({ map: tx, roughness: d.shape === 'pet' ? .2 : .3, metalness: d.metal || 0, transparent: !!d.clear });
-  const top = d.shape === 'pet' ? new THREE.MeshStandardMaterial({ color: d.cap, roughness: .45 }) : metalMat;
+  const body = new THREE.MeshStandardMaterial({ map: tx, roughness: d.shape === 'pet' ? .2 : .3, metalness: d.rare ? 1 : d.metal || 0, transparent: !!d.clear });
+  if (d.rare) body.roughness = .17;
+  if (d.rare) { body.emissive.set('#ffffff'); body.emissiveMap = tx; body.emissiveIntensity = .13; }   // 夜でも、ジュースの山の中で見つけられるように少し光らせる
+  const top = d.rare ? new THREE.MeshStandardMaterial({ color: d.rare[0], metalness: 1, roughness: .2, emissive: d.rare[0], emissiveIntensity: .1 }) : d.shape === 'pet' ? new THREE.MeshStandardMaterial({ color: d.cap, roughness: .45 }) : metalMat;
   const m = new THREE.InstancedMesh(GEO[d.shape], [body, top], INST_CAP);
   m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.renderOrder = d.clear ? 2 : 0; scene.add(m);
   d.mesh = m; d.samples = 0; d.used = 0; d.i = i;
@@ -629,6 +651,8 @@ const glow = new THREE.SpotLight('#e9f3ff', 4, 5, 1.15, .9, 1.6); glow.position.
 const inL = [-.24, .24].map(x => { const l = new THREE.PointLight('#f4f9ff', .2, 1.1, 1.6); l.position.set(x, 1.5, -.012); scene.add(l); return l; });
 { const l = new THREE.PointLight('#f4f9ff', .16, .8, 1.6); l.position.set(0, 1.07, -.012); scene.add(l); inL.push(l); }
 const front = new THREE.PointLight('#eaf4ff', 0, 3, 1.5); front.position.set(0, 1.22, .42); scene.add(front); // 夜、見本の明かりが自販機の前に広がる感じ
+const starTex = ctex(canvas(64, 64, g => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 13); r.addColorStop(0, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; for (const a of [0, Math.PI / 2]) { g.save(); g.translate(32, 32); g.rotate(a); g.beginPath(); g.moveTo(-31, 0); g.quadraticCurveTo(0, -2.6, 31, 0); g.quadraticCurveTo(0, 2.6, -31, 0); g.fill(); g.restore(); } }));
+const stars = Array.from({ length: 11 }, (_, i) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })); m.visible = false; scene.add(m); return { m, a: i * 2.4, r: .05 + (i * .618 % 1) * .13, f: 2.2 + (i * .37 % 1) * 2.6 }; });
 const goldL = new THREE.PointLight('#ffc24a', 0, 1.6, 1.8); scene.add(goldL);
 const goldG = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ffb52e', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })); goldG.scale.setScalar(.42); scene.add(goldG);
 
@@ -693,18 +717,18 @@ function colliders(kind) {
 function spawn(job) { // 取り出し口の中から、横向きに転がり出てくる
   const d = D[job.type], slot = d.used; let b;
   if (bodies.length >= CONFIG.MAX_BODIES) { // 上限をこえたら、いちばん古いものを使い回す
-    let oi = bodies.findIndex(q => { if (!q.out) return false; const p = q.rb.translation(); return p.z > CONFIG.BAY_Z + .1 || Math.abs(p.x) > CONFIG.BAY_X + .12; }); // まず、画面の外へこぼれた物
-    if (oi < 0) { let m = -1; bodies.forEach((q, k) => { if (!q.rest) return; const n = cover(q); if (n > m) { m = n; oi = k; } }); } if (oi < 0) oi = 0; // なければ、山のいちばん奥に埋まって見えない物（まわりは「置物」なのでくずれない）
+    let oi = bodies.findIndex(q => { if (!q.out || q.type >= RARE) return false; const p = q.rb.translation(); return p.z > CONFIG.BAY_Z + .1 || Math.abs(p.x) > CONFIG.BAY_X + .12; }); // まず、画面の外へこぼれた物
+    if (oi < 0) { let m = -1; bodies.forEach((q, k) => { if (!q.rest || q.type >= RARE) return; const n = cover(q); if (n > m) { m = n; oi = k; } }); } if (oi < 0) oi = bodies.findIndex(q => q.type < RARE); // なければ、山のいちばん奥に埋まって見えない物（まわりは「置物」なのでくずれない）
     const o = bodies.splice(oi, 1)[0];
     world.removeRigidBody(o.rb); const od = D[o.type], lastI = od.used - 1; // 空いた番号に最後の物をつめる
     if (o.inst !== lastI) { od.mesh.getMatrixAt(lastI, tmpM); od.mesh.setMatrixAt(o.inst, tmpM); bodies.find(q => q.type === o.type && q.inst === lastI).inst = o.inst; od.mesh.instanceMatrix.needsUpdate = true; } od.used--; od.mesh.count = od.used;
   }
-  lane = (lane + 1) % 3; const x = (lane - 1) * .085 + (rng() - .5) * .05, yaw = (rng() - .5) * .8, top = bodies.reduce((m, q) => { if (!q.out) return m; const p = q.rb.translation(); return p.z < .24 && Math.abs(p.x - x) < .2 ? Math.max(m, p.y) : m; }, 0), y1 = clamp(top + .062, .262, .385), flip = rng() < .5 ? 1 : -1;
+  lane = (lane + 1) % 3; const gem = job.type >= RARE, x = gem ? 0 : (lane - 1) * .085 + (rng() - .5) * .05, yaw = (rng() - .5) * (gem ? .3 : .8), top = bodies.reduce((m, q) => { if (!q.out) return m; const p = q.rb.translation(); return p.z < .24 && Math.abs(p.x - x) < .2 ? Math.max(m, p.y) : m; }, 0), y1 = clamp(top + .062, .262, .385), flip = rng() < .5 ? 1 : -1;
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, flip * Math.PI / 2)), y0 = y1 - .017, z0 = -.13; // 山が高い時は、取り出し口の上の方から山の上へ出す
   const rb = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y0, z0).setRotation(q).setCcdEnabled(true).setSoftCcdPrediction(CONFIG.SOFT).setLinearDamping(.12).setAngularDamping(1.1));
   for (const c of colliders(d.shape)) world.createCollider(c, rb);
   b = { rb, type: job.type, inst: d.used, t: 0, out: false, x, y0, y1, z0, q, free: job.free, spin: .6 + rng() * .5 };
-  d.used++; d.mesh.count = d.used; bodies.push(b); syncOne(b, true); snd.gakon(); return b;
+  d.used++; d.mesh.count = d.used; bodies.push(b); syncOne(b, true); snd.gakon(); if (gem) rareB = b; return b;
 }
 function tickPhysics(dt) {
   deliverT -= dt;
@@ -713,7 +737,7 @@ function tickPhysics(dt) {
   for (const b of bodies) if (!b.out) {
     b.t += dt; const k = Math.min(1, b.t / CONFIG.EXIT_TIME), z = lerp(b.z0, .1, k);
     if (k < 1) { b.rb.setNextKinematicTranslation({ x: b.x, y: lerp(b.y0, b.y1, k), z }); open = 1; }
-    else { b.out = true; b.rb.setBodyType(RAPIER.RigidBodyType.Dynamic, true); b.rb.setLinvel({ x: (rng() - .5) * 1.5, y: .2 + rng() * .4, z: 1.05 + rng() * .6 }, true); b.rb.setAngvel({ x: 5 + rng() * 8, y: (rng() - .5) * 12, z: (rng() - .5) * 3 }, true); }
+    else { b.out = true; b.rb.setBodyType(RAPIER.RigidBodyType.Dynamic, true); const m = b.type >= RARE ? .45 : 1; b.rb.setLinvel({ x: (rng() - .5) * 1.5 * m, y: .2 + rng() * .4, z: (1.05 + rng() * .6) * (m < 1 ? .72 : 1) }, true); b.rb.setAngvel({ x: (5 + rng() * 8) * m, y: (rng() - .5) * 12 * m, z: (rng() - .5) * 3 * m }, true); }
   }
   flapA += ((open ? .95 : 0) - flapA) * (1 - Math.exp(-dt * (open ? 40 : 9)));
   let fast = 0; for (const b of bodies) if (!b.rest && b.out) { const v = b.rb.linvel(); fast = Math.max(fast, v.x * v.x + v.y * v.y + v.z * v.z); }
@@ -763,6 +787,7 @@ const snd = (() => {
     talk(n) { for (let i = 0; i < Math.min(n, 13); i++) tone(430 + Math.random() * 190, .05, 'square', .028, .05 + i * .062); },
     sad() { [392, 370, 349, 294].forEach((f, i) => tone(f, i === 3 ? .5 : .16, 'triangle', .13, i * .15, i === 3 ? 240 : 0)); },
     win() { const N = [523, 659, 784, 1047, 784, 1047, 1319, 1568]; N.forEach((f, i) => { tone(f, .2, 'square', .085, i * .1); tone(f / 2, .22, 'triangle', .13, i * .1); }); [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 1.3, i % 2 ? 'triangle' : 'square', .06, .82)); for (let i = 0; i < 16; i++) tone(2093 + (i % 2) * 560, .07, 'sine', .06, .85 + i * .075); nz(.5, 5000, .5, .22, .8); },
+    rare(p) { (p ? [1319, 1661, 1976, 2637, 3322, 3951] : [1047, 1319, 1568, 2093, 2637]).forEach((f, i) => { tone(f, .75, 'sine', .13, i * .085); tone(f * 2, .4, 'triangle', .035, i * .085); }); for (let i = 0; i < (p ? 22 : 10); i++) tone(2637 + (i * 7 % 5) * 330, .12, 'sine', .035, .55 + i * .09); },   // 金・プラチナ
     get() { [1047, 1568].forEach((f, i) => tone(f, .35, 'triangle', .12, i * .09)); },
     ambient(dt, h) { if (!on()) return; cr -= dt; if (cr > 0) return; if (h > 19.2 || h < 4.6) { for (let i = 0; i < 9; i++) tone(4150, .035, 'sine', .008, i * .05); cr = 1.1 + Math.random() * .7; } else if (h > 5.6 && h < 8.5) { for (let i = 0; i < 3; i++) tone(3600 + Math.random() * 500, .07, 'sine', .022, i * .13, 5200); cr = .9 + Math.random() * 1.8; } else cr = .5; },
   };
@@ -777,16 +802,18 @@ const KG = { pet: .53, can: .37, slim: .27, short: .22 }; // 中身入りの重�
 
 // 当たり・ハズレを先に決めて、見せ方（数字の並び）を作る
 function makePlan() {
-  const f = forceWin; forceWin = false; let win = f ? (f.win !== undefined ? f.win : true) : rng() < CONFIG.WIN_RATE, tier = 0; const fast = f === 'fast';
+  const f = forceWin; forceWin = false; let win = f ? (f.win !== undefined ? f.win : !f.rare) : rng() < CONFIG.WIN_RATE, tier = 0, rare = f && f.rare || 0;
+  if (!win && !f) { const r = rng() * (1 - CONFIG.WIN_RATE); rare = r < CONFIG.PLAT_RATE ? RARE + 1 : r < CONFIG.PLAT_RATE + CONFIG.GOLD_RATE ? RARE : 0; }   // 隠し要素は、当たらなかった1本の中から選ぶ（当たりの確率を変えないため）
+  const fast = f === 'fast';
   const not7 = () => { const v = Math.floor(rng() * 9); return v >= 7 ? v + 1 : v; }, H = CONFIG.HOT, S = CONFIG.STRONG;
   const loseP = c => CONFIG.WIN_RATE * c.share * (1 - c.rate) / c.rate / (1 - CONFIG.WIN_RATE); // この格のハズレを、どれだけ混ぜれば rate どおりになるか
   if (f && f.tier !== undefined) tier = f.tier; else if (!fast) { const r = rng(), h = win ? H.share : loseP(H), g = win ? S.share : loseP(S); tier = r < h ? 2 : r < h + g ? 1 : 0; }
-  const reach = win || tier > 0 || rng() < CONFIG.REACH_STEP * sinceReach; sinceReach = reach ? 0 : sinceReach + 1;
+  if (rare) tier = 0; const reach = !rare && (win || tier > 0 || rng() < CONFIG.REACH_STEP * sinceReach); sinceReach = reach ? 0 : sinceReach + 1;
   if (!reach) {
-    const r = rng(), d = r < .26 ? [7, 7, not7(), 0] : r < .56 ? [7, not7(), 0, 0] : [not7(), 0, 0, 0];
+    const r = rare ? 1 : rng(), d = r < .26 ? [7, 7, not7(), 0] : r < .56 ? [7, not7(), 0, 0] : [not7(), 0, 0, 0];
     for (let i = r < .26 ? 3 : r < .56 ? 2 : 1; i < 4; i++) d[i] = Math.floor(rng() * 10);
     if (d[0] === d[1] && d[1] === d[2] && d[2] === d[3]) d[3] = (d[3] + 1) % 10;
-    return { win: false, reach: false, d, pair: d[0] === 7 && d[1] === 7 };
+    return { win: false, reach: false, d, pair: d[0] === 7 && d[1] === 7, rare };
   }
   // リーチ：最初はどれも同じ。格が上なら、途中で「強い」「激アツ」に変わる
   let end, slip = false; const r = rng();
@@ -802,13 +829,23 @@ function makePlan() {
 function press(type, cell) { // 本物の入力・テストの入力は全部ここを通る
   if (GAME_STATE !== 'play' || PAUSED) return false;
   if (phase === 'bonus') { inputs++; hitBtn(cell); takeBonus(type); return true; }
-  if (phase === 'spin') { if (plan.reach) { startReach(); return false; } endSpin(); }
+  if (phase === 'spin') { if (plan.reach) { startReach(); return false; } if (plan.rare) { startRare(); return false; } endSpin(); }
+  if (phase === 'rare') { if (ph < CONFIG.RARE_MIN) return false; endRare(); }
   if (phase !== 'idle') return false;
   if (adH) window.dispatchEvent(new Event('nk-ad-played'));   // 遊び始めた合図（/assets/nk-ads.js）：これで遊んでいる間の広告が入る
+  plan = makePlan(); if (plan.rare) type = plan.rare;   // 押したジュースのかわりに、金・プラチナが出てくる
   inputs++; count++; kg += KG[D[type].shape]; hourTo += CONFIG.MIN_PER_DRINK / 60; hitBtn(cell); snd.press(); queue.push({ type });
-  plan = makePlan(); phase = 'spin'; ph = 0; plan.stop = [...CONFIG.STOP]; if (plan.pair) { plan.stop[2] += CONFIG.PAIR_WAIT; plan.stop[3] = plan.stop[2] + .07; } plan.done = 0; plan.roll = 0;
+  phase = 'spin'; ph = 0; plan.stop = [...CONFIG.STOP]; if (plan.pair) { plan.stop[2] += CONFIG.PAIR_WAIT; plan.stop[3] = plan.stop[2] + .07; } plan.done = 0; plan.roll = 0;
   ledMsg('mSpin'); tipS = ''; paintHud(true); return true;
 }
+let rareN = [0, 0], rareB = null;   // この回に出た数（金・プラチナ）／今見せている1本
+function startRare() { // ハズレだけど、金・プラチナが出た：近くに寄って見せる。ゲームは終わらない
+  const k = plan.rare - RARE; for (let i = 0; i < 4; i++) setDigit(i, plan.d[i], 'dim'); ledMsg('mMiss', '#b8664a'); missed = count; phase = 'rare'; ph = 0; view = 'rare'; rareN[k]++; flashA = k ? .9 : .55; snd.rare(k);
+  const e = $('rare'); e.className = k ? 'p' : ''; e.firstChild.textContent = t(`d${plan.rare}n`); e.lastChild.textContent = t('rareOdds', { n: num(Math.round(1 / (k ? CONFIG.PLAT_RATE : CONFIG.GOLD_RATE))) });
+  say(k ? 'sayP' : 'sayG'); sayT = CONFIG.RARE_SHOW[k] + 1;
+}
+function endRare() { phase = 'idle'; ph = 0; view = 'play'; }
+const rareList = () => [1, 0].filter(k => rareN[k]).map(k => ({ k, d: t(`d${RARE + k}n`) + (rareN[k] > 1 ? ' ×' + rareN[k] : ''), n: num(Math.round(1 / (k ? CONFIG.PLAT_RATE : CONFIG.GOLD_RATE))) }));
 const hitBtn = cell => { btnHit = cell; btnT = .16; };
 function endSpin() { for (let i = 0; i < 4; i++) setDigit(i, plan.d[i], plan.d.slice(0, i + 1).every(v => v === 7) ? 'red' : 'dim'); ledMsg('mMiss', '#b8664a'); phase = 'idle'; ph = 0; missed = count; talkLose(-1); }
 // 自販機がしゃべる。決まった本数のセリフが先。リーチで外れた時は、その感想を言う
@@ -835,7 +872,7 @@ function tickMachine(dt) {
     plan.roll -= dt; const rolling = plan.roll <= 0; if (rolling) { plan.roll = .034; }
     while (plan.done < 4 && ph >= plan.stop[plan.done]) { const i = plan.done++; const run = plan.d.slice(0, i + 1).every(v => v === 7); setDigit(i, plan.d[i], run ? 'red' : 'dim'); if (run || i === 3) snd.stop(run ? i + 3 : 0); if (plan.reach && i === 2) { startReach(); return; } }
     if (rolling) { for (let i = plan.done; i < 4; i++) setDigit(i, (digits[i].v + 1 + (i % 2)) % 10, 'red'); if (plan.done < 4) snd.tick(plan.done * 2); }
-    if (ph > plan.stop[3] + CONFIG.LOSE_HOLD) { endSpin(); snd.lose(); }
+    if (ph > plan.stop[3] + CONFIG.LOSE_HOLD) { if (plan.rare) startRare(); else { endSpin(); snd.lose(); } }
   } else if (phase === 'reach') {
     if (!plan.up && ph >= plan.upAt) startUp();
     while (plan.pi + 1 < plan.path.length && ph >= plan.path[plan.pi + 1].at) { const p = plan.path[++plan.pi]; setDigit(3, p.n, plan.up && plan.tier === 1 ? 'gold' : 'hot'); if (plan.up && plan.tier === 2) snd.htick(p.n); else snd.rtick(p.n, clamp(p.gap * 2, 0, 1)); }
@@ -844,6 +881,8 @@ function tickMachine(dt) {
       if (plan.win) startStop();
       else { setDigit(3, plan.d[3], 'dim'); for (let i = 0; i < 3; i++) setDigit(i, 7, 'red'); ledMsg('mMiss', '#b8664a'); if (plan.tier === 2) { flick = .85; snd.back(); } snd.sad(); phase = 'idle'; ph = 0; view = 'play'; missed = count; talkLose(plan.tier); }
     }
+  } else if (phase === 'rare') {
+    if (ph > CONFIG.RARE_SHOW[plan.rare - RARE]) endRare();
   } else if (phase === 'stop') {
     if (ph >= CONFIG.HIT_STOP) startWin();
   } else if (phase === 'win') {
@@ -872,6 +911,7 @@ const VIEW = {
   reach: { pos: [LED.x, .80, 1.12], halfW: .40, dist: 1.12, center: 5.5, minV: 34 },
   hot: { pos: [LED.x, .74, .86], halfW: .35, dist: .86, center: 5, minV: 34 },
   result: { pos: [0, 1.78, 1.82], halfW: .80, dist: 2.2, down: 68, minV: 37 },
+  rare: { pos: [0, 1.15, 1.2], halfW: .30, dist: 1.2, center: 50, minV: 30 },   // 金・プラチナ：その1本を追いかける（moveCamera）
   title: { pos: [0, 1.38, 2.75], halfW: .76, dist: 2.75, down: 34, minV: 44 },
 };
 const camNow = { p: new THREE.Vector3(0, 1.4, 2.8), pitch: 8, fov: 50, eff: 0 };   // eff＝上からこの高さ（px）までを「画面」とみなして映す
@@ -890,7 +930,8 @@ function topY(v, fov) { const up = Math.atan2(MH - v.pos[1], v.pos[2]), pitch = 
 function solve(v, asp) { let fov = Math.max(v.minV, THREE.MathUtils.radToDeg(2 * Math.atan(v.halfW / v.dist / asp))); if (v === VIEW.play) while (fov < 100 && topY(v, fov) < headPx) fov += .25; return { p: v.pos, fov, pitch: v.center !== undefined ? v.center : v.down - fov / 2 }; }
 function place(cam, s) { cam.position.set(...(s.p.isVector3 ? s.p.toArray() : s.p)); cam.rotation.set(-THREE.MathUtils.degToRad(s.pitch), 0, 0); cam.fov = s.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
 function moveCamera(dt, snap) {
-  const eff = effH(), s = solve(VIEW[GAME_STATE === 'title' ? 'title' : view], innerWidth / eff), k = snap ? 1 : 1 - Math.exp(-dt * (view === 'reach' ? 7 : view === 'hot' ? 1.6 : view === 'result' ? 3 : 11));
+  if (view === 'rare' && rareB) { const p = rareB.rb.translation(); VIEW.rare.pos = [p.x, p.y + .92, p.z + .77]; }
+  const eff = effH(), s = solve(VIEW[GAME_STATE === 'title' ? 'title' : view], innerWidth / eff), k = snap ? 1 : 1 - Math.exp(-dt * (view === 'reach' ? 7 : view === 'hot' ? 1.6 : view === 'result' ? 3 : view === 'rare' ? 6 : 11));
   camNow.p.lerp(tmpV.set(...s.p), k); camNow.pitch = lerp(camNow.pitch, s.pitch, k); camNow.fov = lerp(camNow.fov, s.fov, k); camNow.eff = lerp(camNow.eff || eff, eff, k);
   camera.aspect = innerWidth / camNow.eff; camera.setViewOffset(innerWidth, camNow.eff, 0, 0, innerWidth, vh()); place(camera, camNow);
   if (shake > .01) { camera.position.x += Math.sin(performance.now() * .061) * .012 * shake; camera.position.y += Math.sin(performance.now() * .083) * .012 * shake; shake *= Math.exp(-dt * 3); }
@@ -932,7 +973,7 @@ const VS = (q => /^\d{1,4}$/.test(q) && +q > 0 ? +q : 0)(new URLSearchParams(loc
 const vsLine = () => { const r = VS - 1 - missed; return VS && r >= 0 ? `<span class="vs">${r ? t('vsLeft', { n: num(r) }) : t('vsTie')}</span>` : ''; };   // 遊んでいる間：あと何本以内なら勝ちか
 const vsResult = () => t(count < VS ? 'vsWin' : count > VS ? 'vsLose' : 'vsDraw', { n: num(VS), m: num(Math.abs(VS - count)) });
 const END_AT = [1, 2, 10, 30, 50, 90, 150, 230, 350, 500];   // 最後のひとことの区切り（本数）。言葉は I18N の e0〜e9
-const endSay = () => t('e' + Math.max(0, END_AT.filter(n => count >= n).length - 1), { y: yen(count * CONFIG.PRICE) });
+const endSay = () => rareN[1] ? t('eP') : rareN[0] ? t('eG') : t('e' + Math.max(0, END_AT.filter(n => count >= n).length - 1), { y: yen(count * CONFIG.PRICE) });
 const WEIGHTS = [.35, 1, 2, 3, 4.7, 7, 10, 15.5, 25, 33, 39, 49, 65, 80, 105, 155, 220];   // 重さ（kg）のたとえ。言葉は I18N の w0〜w16
 const kgText = () => kg < 10 ? kg.toFixed(1) : String(Math.round(kg));
 function resultVars() { // 結果に出す数字・言葉
@@ -942,19 +983,19 @@ function resultVars() { // 結果に出す数字・言葉
   return { lucky, n: num(count), y: yen(count * CONFIG.PRICE), d: t(freeName), x: x < 10 ? x.toFixed(1) : num(Math.round(x)), k: kgText(), w: t('w' + like), date: t('date' + Math.min(dy, 3), { md, y: end.getFullYear() }) };
 }
 const pct = () => +(CONFIG.WIN_RATE * 100).toFixed(2) + '%', shareUrl = () => CONFIG.SHARE_URL + '?vs=' + count;   // 開いた人に、この本数が挑戦状として届く
-const shareText = v => t('shareText', { n: v.n, u: unitOf(count), y: v.y, d: v.d, s: endSay(), p: pct() }) + '\n#' + t('hashtag');
+const shareText = v => t('shareText', { n: v.n, u: unitOf(count), y: v.y, d: v.d, s: endSay(), p: pct() }).replace('\n', () => '\n' + rareList().slice(0, 1).map(r => t('shareRare', { d: t(`d${RARE + r.k}n`) }) + '\n').join('')) + '\n#' + t('hashtag');
 function renderResult() {
   const v = resultVars(), share = 'https://x.com/intent/post?text=' + encodeURIComponent(shareText(v)) + '&url=' + encodeURIComponent(shareUrl());
   $('sheet').innerHTML = `<div class="r-say" id="rSay">${endSay()}</div><div class="r-num">${t('rK')}<b id="rN">${resT < .8 ? 0 : v.n}</b><span>${unitOf(count)}</span></div>` +
-    `<div class="r-pay">${t('rPay', { y: v.y })}<br><i>${t('rGot', { d: v.d })}</i></div>` + (VS ? `<div class="r-vs${count > VS ? ' lose' : ''}">${vsResult()}</div>` : '') +
-    `<div class="r-odds">${t(v.lucky ? 'rLucky' : 'rLong', { n: v.n, x: `<b>${v.x}</b>` })}<br>${t('rKg', { k: v.k, w: v.w })}${VS ? '' : '<br>' + t('rDate', { d: v.date })}</div>` +
+    `<div class="r-pay">${t('rPay', { y: v.y })}<br><i>${t('rGot', { d: v.d })}</i></div>` + rareList().map(r => `<div class="r-rare${r.k ? ' p' : ''}">${t('rRare', r)}</div>`).join('') + (VS ? `<div class="r-vs${count > VS ? ' lose' : ''}">${vsResult()}</div>` : '') +
+    `<div class="r-odds">${t(v.lucky ? 'rLucky' : 'rLong', { n: v.n, x: `<b>${v.x}</b>` })}<br>${t('rKg', { k: v.k, w: v.w })}${VS || rareList().length ? '' : '<br>' + t('rDate', { d: v.date })}</div>` +
     `<button class="b" id="retry" type="button">${t('again')}</button>` +
     `<div class="r-row"><button class="sm ph" id="rPhoto" type="button">${t('photo')}</button><a class="sm x" href="${share}" target="_blank" rel="noopener">${t('share')}</a></div>` +
     `<div class="sups"><a href="${CONFIG.FOLLOW_URL}" target="_blank" rel="noopener">${t('follow')}</a><a href="${CONFIG.OFUSE_URL}" target="_blank" rel="noopener">${t('ofuse')}</a></div>`;
   $('retry').onclick = () => { snd.unlock(); restartGame(); };
   $('rPhoto').onclick = sharePhoto; fitEndSay();
 }
-function fitEndSay() { const e = $('rSay'); if (!e) return; e.style.fontSize = ''; const w = e.offsetWidth, m = innerWidth - 20; if (w > m) e.style.fontSize = Math.max(11, 16 * m / w) + 'px'; }
+function fitEndSay() { const e = $('rSay'); if (!e) return; for (const q of document.querySelectorAll('.r-rare')) { q.style.fontSize = ''; const w = q.offsetWidth, m = $('sheet').clientWidth - 36; if (w > m) q.style.fontSize = Math.max(10, parseFloat(getComputedStyle(q).fontSize) * (m - 28) / (w - 28)).toFixed(2) + 'px'; } e.style.fontSize = ''; const w = e.offsetWidth, m = innerWidth - 20; if (w > m) e.style.fontSize = Math.max(11, 16 * m / w) + 'px'; }
 addEventListener('resize', fitEndSay);
 function showResult() { GAME_STATE = 'result'; syncAd(); nkwUpdateUI(); $('hud').style.opacity = $('odds').style.opacity = 0; resT = 0; photoBase = null; photoFile = null; renderResult(); $('result').classList.add('on'); fitEndSay(); }
 function onLangChange() { // 言語を変えた時：絵の中の文字も全部描き直す
@@ -984,6 +1025,7 @@ function drawPhoto() { // 文字を入れる（言語を変えたら入れ直す
   g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(fit(g, t('title'), 900, 38, 540), 40, S - 66); g.fillStyle = '#c9d3ee'; g.font = F(700, 26); g.fillText('nkworks-games.com/atari-jihanki', 40, S - 28);
   g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillStyle = '#ffd35c'; g.fillText(fit(g, t('phQ'), 900, 36, 420), S - 40, S - 46);
   const line = fit(g, endSay(), 900, 42, 900), w = g.measureText(line).width + 64, y = 560; g.fillStyle = '#fff'; g.beginPath(); g[g.roundRect ? 'roundRect' : 'rect']((S - w) / 2, y, w, 88, 24); g.moveTo(S / 2 - 22, y + 1); g.lineTo(S / 2, y - 24); g.lineTo(S / 2 + 22, y + 1); g.fill(); g.fillStyle = '#1b2030'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(line, S / 2, y + 46);   // 自販機の最後のひとこと
+  rareList().forEach((r, i) => { const s = fit(g, t('rRare', r), 900, 34, 900), w = g.measureText(s).width + 56, y = 902 - i * 70, c = D[RARE + r.k].rare; g.fillStyle = r.k ? '#dfe9f4' : '#f5c443'; g.strokeStyle = c[2]; g.lineWidth = 4; g.beginPath(); g[g.roundRect ? 'roundRect' : 'rect']((S - w) / 2, y, w, 60, 30); g.fill(); g.stroke(); g.fillStyle = c[3]; g.fillText(s, S / 2, y + 32); });
   c.toBlob(f => { if (f && tok === photoTok) photoFile = new File([f], 'atari-jihanki.jpg', { type: 'image/jpeg' }); }, 'image/jpeg', .9);
 }
 let toastT = 0;
@@ -1006,10 +1048,12 @@ function render(dt = 1 / 60) {
   if (fest) for (let i = 0; i < 4; i++) setDigit(i, undefined, Math.floor(now * 8) % 2 ? 'gold' : 'hot');
   const gm = ledGlow.material; gm.color.set(fest ? '#ffb52e' : '#ff3a1e'); gm.opacity = lerp(gm.opacity, phase === 'win' ? .75 + .2 * Math.sin(now * 26) : fest ? .4 : phase === 'stop' ? .6 : phase === 'reach' ? plan.up ? .5 + .2 * Math.sin(now * (plan.tier === 2 ? 5 : 20)) : .34 + .12 * Math.sin(now * 9) : .13, .2);
   glow.color.set(phase === 'win' ? (Math.floor(now * 5) % 2 ? '#ffcf5a' : '#ffab58') : phase === 'reach' && plan.up && plan.tier === 1 ? (Math.floor(now * 4) % 2 ? '#ff6a4a' : '#ff9c82') : '#e9f3ff');
-  const zoom = view === 'reach' || view === 'hot'; $('vig').style.opacity = phase === 'reach' && zoom && black < .5 ? 1 : 0; if (GAME_STATE === 'play') $('hud').style.opacity = $('odds').style.opacity = zoom || phase === 'end' ? 0 : 1; flashA *= Math.exp(-dt * 5); $('flash').style.opacity = flashA < .01 ? 0 : flashA;
-  const g = freeB && (phase === 'end'); if (g) { const p = freeB.rb.translation(); goldL.position.set(p.x, p.y + .12, p.z + .08); goldG.position.set(p.x, p.y, p.z); } goldL.intensity = g ? .22 : 0; goldG.material.opacity = g ? .42 + .12 * Math.sin(now * 5) : 0;
+  const zoom = view === 'reach' || view === 'hot'; $('vig').style.opacity = phase === 'reach' && zoom && black < .5 ? 1 : 0; if (GAME_STATE === 'play') $('hud').style.opacity = $('odds').style.opacity = zoom || phase === 'end' || phase === 'rare' ? 0 : 1; flashA *= Math.exp(-dt * 5); $('flash').style.opacity = flashA < .01 ? 0 : flashA;
+  const rr = phase === 'rare' && rareB, gk = rr ? plan.rare - RARE : 0, g = rr || freeB && (phase === 'end'); $('rare').classList.toggle('on', !!rr && ph > .25); goldL.color.set(gk ? '#cfe4ff' : '#ffc24a'); goldG.material.color.set(gk ? '#bcd8ff' : '#ffb52e');
+  for (const q of stars) { const on = rr && (gk || q.f < 4); q.m.visible = !!on; if (on) { const p = rareB.rb.translation(), w = Math.max(0, Math.sin(ph * q.f + q.a * 3)); q.m.position.set(p.x + Math.cos(q.a) * q.r, p.y + .05 + Math.abs(Math.sin(q.a * 1.7)) * .07, p.z + Math.sin(q.a) * q.r * .7); q.m.scale.setScalar(.018 + .07 * w); q.m.material.opacity = w; q.m.material.color.set(gk ? '#e8f4ff' : '#fff0b0'); } }
+  if (g) { const p = (rr || freeB).rb.translation(); goldL.position.set(p.x, p.y + .12, p.z + .08); goldG.position.set(p.x, p.y, p.z); } goldL.intensity = g ? rr ? .075 : .22 : 0; goldG.material.opacity = g ? (rr ? .13 : .42) + (rr ? .05 : .12) * Math.sin(now * 5) : 0;
   const tp = $('tip'); if (tipS) tp.textContent = t(tipS); tp.style.opacity = tipS ? 1 : 0;
-  const sy = $('say'), show = sayT > 0 && !zoom && GAME_STATE === 'play' && phase !== 'end'; if (show) { const x = t(sayS); if (sy.textContent !== x) { sy.textContent = x; sy.style.fontSize = ''; const w = sy.offsetWidth, m = innerWidth - 14; if (w > m) sy.style.fontSize = Math.max(11, 16 * m / w) + 'px'; } tmpV.set(0, MH, 0).project(hitCam); sy.style.top = ((1 - tmpV.y) / 2 * vh() - 10).toFixed(1) + 'px'; } sy.classList.toggle('on', show);
+  const sy = $('say'), show = sayT > 0 && !zoom && GAME_STATE === 'play' && phase !== 'end'; if (show) { const x = t(sayS); if (sy.textContent !== x) { sy.textContent = x; sy.style.fontSize = ''; const w = sy.offsetWidth, m = innerWidth - 14; if (w > m) sy.style.fontSize = Math.max(11, 16 * m / w) + 'px'; } tmpV.set(0, MH, 0).project(hitCam); sy.style.top = (phase === 'rare' ? headPx + 24 : (1 - tmpV.y) / 2 * vh() - 10).toFixed(1) + 'px'; } sy.classList.toggle('on', show);
   if (GAME_STATE === 'result') { resT += dt; const rn = $('rN'); if (rn) rn.textContent = num(Math.round(count * (1 - Math.pow(1 - clamp(resT / .8, 0, 1), 3)))); if (resT > .5 && !photoBase) takePhoto(); }
   renderer.render(scene, camera);
 }
@@ -1026,7 +1070,7 @@ function frame(now) {
 function restartGame(seed) { // 最初に戻す処理はここだけ（スタート・もう1回・左上のやり直し・テスト）
   rng = seed === undefined ? Math.random : seeded(seed + 1);
   buildWorld(); acc = 0; elapsed = 0; inputs = 0; count = missed = 0; hourNow = hourTo = CONFIG.START_HOUR; sinceReach = CONFIG.REACH_FIRST; forceWin = false; autoBonus = false;
-  phase = 'idle'; ph = 0; plan = null; view = 'play'; shake = 0; flashA = 0; freeB = null; freeName = ''; btnHit = -1; flapA = 0; hudKey = ''; sayS = ''; sayT = 0; talkI = 0; firstSaid = false; kg = 0; black = flick = 0; snd.hush(false);
+  phase = 'idle'; ph = 0; plan = null; view = 'play'; shake = 0; flashA = 0; freeB = null; freeName = ''; rareN = [0, 0]; rareB = null; btnHit = -1; flapA = 0; hudKey = ''; sayS = ''; sayT = 0; talkI = 0; firstSaid = false; kg = 0; black = flick = 0; snd.hush(false);
   for (let i = 0; i < 4; i++) setDigit(i, 7, 'dim'); ledMsg('mWelcome'); tipS = 'tipBuy';
   $('title').classList.remove('on'); $('result').classList.remove('on'); $('hud').style.opacity = $('odds').style.opacity = 1; GAME_STATE = 'play'; PAUSED = false; nkwUpdateUI(); applySky(hourNow, true); paintHud(); resize();
 }
@@ -1050,7 +1094,7 @@ window.__TEST__ = {
   state() { return { screen: GAME_STATE, time: elapsed, score: count, inputs, over: GAME_STATE === 'result', phase, tier: plan ? plan.tier : 0, up: !!(plan && plan.up), say: sayT > 0 ? t(sayS) : '', kg: +kg.toFixed(2), digits: digits.map(d => d.v).join(''), bodies: bodies.length, awake: bodies.filter(b => !b.rest && !b.rb.isSleeping()).length, hour: +hourNow.toFixed(2), dpr }; },
   lines() { return ['first', ...TALK_AT.map(n => 'say' + n), ...LOSE_N.flatMap((n, k) => Array.from({ length: n }, (_, i) => `l${k}_${i}`)), ...WIN_AT.map((_, i) => 'win' + i)].map(k => t(k)); },
   shot(w, h, o) { photoCam.position.set(...o.pos); photoCam.rotation.set(-rad(o.pitch), 0, 0); photoCam.fov = o.fov; photoCam.aspect = w / h; photoCam.updateProjectionMatrix(); photoCam.updateMatrixWorld(); renderer.setPixelRatio(o.ss || 1); renderer.setSize(w, h, false); renderer.render(scene, photoCam); const u = renderer.domElement.toDataURL('image/png'), q = new THREE.Vector3(0, MH, 0).project(photoCam); photoCam.fov = 48; photoCam.aspect = 1; photoCam.updateProjectionMatrix(); resize(); return { u, top: [(q.x + 1) / 2 * w, (1 - q.y) / 2 * h] }; },
-  vs: VS, END_AT, endSay, shareUrl, setCount(n) { count = missed = n; hudKey = ''; paintHud(); }, show() { freeName ||= 'd2n'; showResult(); }, ad: () => ({ adH, low: lowY(), gap: innerHeight - adH - lowY(), on: $('playAd').classList.contains('on') }), fitHud, i18n: I18N, setLang, shareText() { return shareText(resultVars()); }, photo() { return photoFile; },
+  vs: VS, END_AT, endSay, shareUrl, setCount(n) { count = missed = n; hudKey = ''; paintHud(); }, show() { freeName ||= 'd2n'; showResult(); }, ad: () => ({ adH, low: lowY(), gap: innerHeight - adH - lowY(), on: $('playAd').classList.contains('on') }), rare: () => [...rareN], setRare(a) { rareN = a; }, setFree(k) { freeName = k; }, fitHud, i18n: I18N, setLang, shareText() { return shareText(resultVars()); }, photo() { return photoFile; },
   deep(th = 0) { // 見た目の形どうしの、本当のめり込みの深さを測る（物理エンジンの報告は使わない）
     const prof = k => { const { r, h } = SHAPES[k], R = r / 1000, H = h / 1000; return k === 'pet' ? { H, R, rad: y => y < .14 ? R : y < .178 ? lerp(R, .0133, (y - .14) / .038) : .0146 } : { H, R, rad: y => y > H - .009 ? R * .88 : R }; };
     const P = {}; for (const k in SHAPES) { const q = P[k] = prof(k); q.pts = []; for (let i = 0; i <= 10; i++) { const y = q.H * i / 10; for (let a = 0; a < 12; a++) q.pts.push([q.rad(y) * Math.cos(a * Math.PI / 6), y - q.H / 2, q.rad(y) * Math.sin(a * Math.PI / 6)]); } }
@@ -1079,6 +1123,8 @@ window.__TEST__ = {
     }
     if (adH) { const o = $('odds').getBoundingClientRect(), c = $('cv').getBoundingClientRect(); if (Math.abs(c.bottom - (innerHeight - adH)) > 1) v.push('canvas does not end at the ad bar'); if (GAME_STATE === 'play' && o.height && o.bottom > innerHeight - adH) v.push('odds text under the ad bar'); if (innerHeight - adH - lowY() < CONFIG.AD_GAP) v.push('ad too close to the buttons'); }
     if ($('playAd').classList.contains('on') && (GAME_STATE !== 'play' || phase === 'end')) v.push('play ad left on');
+    if (phase === 'rare' && (!rareB || rareB.type !== plan.rare)) v.push('rare bottle is missing'); if (bodies.filter(b => b.type >= RARE).length + queue.filter(q => q.type >= RARE).length !== rareN[0] + rareN[1] + (phase === 'spin' && plan.rare ? 1 : 0)) v.push('rare count and body count differ');
+    if (phase !== 'rare' && $('rare').classList.contains('on') && !manual) v.push('rare text left on');
     if (GAME_STATE === 'play' && phase === 'idle' && count && digits.every(d => d.v === 7)) v.push('7777 on a miss');
     if (['stop', 'win', 'bonus', 'end'].includes(phase) && !digits.every(d => d.v === 7)) v.push('win without 7777');
     if (Math.abs(hourTo - CONFIG.START_HOUR - count * CONFIG.MIN_PER_DRINK / 60) > 1e-6 && !this.skyTest) v.push('clock does not match the count');
