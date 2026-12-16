@@ -30,6 +30,8 @@ html:lang(zh-CN){font-family:system-ui,-apple-system,"PingFang SC","Noto Sans SC
 #nkw-left{left:max(8px,env(safe-area-inset-left))}
 #nkw-right{right:max(8px,env(safe-area-inset-right))}
 .nkw-btn{font:inherit;font-size:14px;line-height:1;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#skip{position:fixed;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 43px);z-index:8900;font:inherit;font-size:15px;line-height:1;font-weight:800;color:#1b2030;background:rgba(255,255,255,.94);border:0;border-radius:999px;padding:11px 17px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#skip[hidden]{display:none}
 .nkw-btn:hover{background:rgba(0,0,0,.65)}
 .nkw-btn[hidden]{display:none}
 select.nkw-btn{appearance:none;-webkit-appearance:none;padding-right:12px}
@@ -149,6 +151,7 @@ button.b:active{transform:translateY(4px);box-shadow:0 1px 0 #8e170c}
 <div><div id="vs" hidden></div><div id="load" data-i18n="loading">読みこみ中…</div><button class="b" id="start" type="button" data-i18n="start" disabled>自販機の前に立つ</button></div></div>
 <div id="adBar"></div>
 <div id="playAd"><div class="nk-ad" data-nk-ad data-nk-place="play"></div></div>
+<button id="skip" type="button" hidden><span data-i18n="skip">スキップ</span> »</button>
 <div id="rare"><b></b><span></span></div>
 <div id="toast" role="status"></div>
 <div id="result" class="scr"><div id="sheet"></div><div class="nk-ad" data-nk-ad="result"></div></div>
@@ -186,7 +189,8 @@ const CONFIG = {
   UP_TICKS: 12, STRONG_WAIT: .28, HOT_WAIT: .95,      // 途中で「強い」「激アツ」に変わる時の間
   HIT_STOP: 0.4,                                      // 当たった瞬間、画面も音も止める長さ
   SAY_TIME: 2.8, SAY_MIN: 1.8,                        // セリフを出す長さ／連打しても、最低これだけは見せる
-  WIN_SHOW: 2.2, BONUS_WAIT: 30, END_WAIT: 2.4,
+  WIN_SHOW: 2.2, BONUS_WAIT: 30, END_WAIT: 2.4, END_SKIP: .9,   // END_SKIP＝スキップした時の長さ（もらった1本が出てくるまでは見せる）
+ 
   // --- ジュースの物理 ---
   REST_KEEP: 26, REST_TIME: .35, REST_ZONE: .27, POP_MAX: 40, CALM_V: .25, PRESS: .008,   // 下から順に、止まったままの物を「置物」にして計算を軽くする（当たりで全部また動く）
   AD_GAP: 150, AD_WAIT: 30000,   // 遊んでいる間の広告：押せる所からこれだけ（px）離れない画面には出さない／前の広告からこれだけ（ミリ秒）あける（/assets/nk-ads.js の30秒ルールと同じ）
@@ -202,7 +206,7 @@ const A = window.__ASSETS__ = {"asphaltC": "data:image/jpeg;base64,/9j/4AAQSkZJR
 // ===== [SEC:I18N] =====
 const I18N = {
   ja: {
-    title: 'あたり自販機シミュレーター', home: 'ホーム', restart: 'やり直す', yes: 'はい', no: 'いいえ',
+    title: 'あたり自販機シミュレーター', home: 'ホーム', skip: 'スキップ', restart: 'やり直す', yes: 'はい', no: 'いいえ',
     confirmHome: 'ゲームをやめて、ホームに戻りますか？', confirmRestart: '最初からやり直しますか？',
     tA: 'あたり自販機', tB: 'シミュレーター', lead1: '1本150円。当たる確率は {p}。', lead2: '「7777」が出るまで、買い続けよう。', start: '自販機の前に立つ', loading: '読みこみ中…',
     unit: '本', unit1: '本', yen: '{n}円', dayPart: '{d}日目の{p}', pMidnight: '深夜', pDawn: '明け方', pMorning: '朝', pDay: '昼', pEvening: '夕方', pNight: '夜',
@@ -231,7 +235,7 @@ const I18N = {
     d12a: '金', d12n: '金のペットボトル', d13a: '白金', d13n: 'プラチナのペットボトル', rareOdds: '{n}本に1本', rRare: '{d}も出た（{n}本に1本）', sayG: 'あ、金のほうが先に出ちゃったよ。', sayP: 'うそ、プラチナが先に出ちゃったよ。', shareRare: '先に{d}が出ちゃいました。', eG: '当たりより、金のほうが珍しいんだけどね。', eP: 'プラチナなんて、ぼくも初めて見たよ。',
   },
   en: {
-    title: 'Lucky Vending Machine Simulator', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
+    title: 'Lucky Vending Machine Simulator', home: 'Home', skip: 'Skip', restart: 'Restart', yes: 'Yes', no: 'No',
     confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?',
     tA: 'Lucky Vending', tB: 'Machine Simulator', lead1: '¥150 a drink. {p} chance to win.', lead2: 'Keep buying until you hit 7777.', start: 'Step up to the machine', loading: 'Loading…',
     unit: 'drinks', unit1: 'drink', yen: '¥{n}', dayPart: '{p}, day {d}', pMidnight: 'late night', pDawn: 'dawn', pMorning: 'morning', pDay: 'daytime', pEvening: 'evening', pNight: 'night',
@@ -260,7 +264,7 @@ const I18N = {
     d12a: 'GOLD', d12n: 'Golden Bottle', d13a: 'PLATINUM', d13n: 'Platinum Bottle', rareOdds: '1 in {n} drinks', rRare: '{d} too (1 in {n})', sayG: 'Oh. The gold one came out first.', sayP: 'No way. The platinum one came out first.', shareRare: 'A {d} came out first.', eG: 'Gold is rarer than winning, you know.', eP: 'Platinum? That’s new to me, too.',
   },
   ko: {
-    title: '당첨 자판기 시뮬레이터', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
+    title: '당첨 자판기 시뮬레이터', home: '홈', skip: '건너뛰기', restart: '다시 하기', yes: '네', no: '아니요',
     confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?',
     tA: '당첨 자판기', tB: '시뮬레이터', lead1: '1병 150엔. 당첨 확률은 {p}.', lead2: '「7777」이 나올 때까지 계속 사 봐요.', start: '자판기 앞에 서기', loading: '불러오는 중…',
     unit: '병', unit1: '병', yen: '{n}엔', dayPart: '{d}일째 {p}', pMidnight: '한밤중', pDawn: '새벽', pMorning: '아침', pDay: '낮', pEvening: '저녁', pNight: '밤',
@@ -289,7 +293,7 @@ const I18N = {
     d12a: '금', d12n: '황금 페트병', d13a: '백금', d13n: '백금 페트병', rareOdds: '{n}병 중 1병', rRare: '{d}도 나왔어요 ({n}병 중 1병)', sayG: '어, 황금이 먼저 나와 버렸네요.', sayP: '세상에, 백금이 먼저 나와 버렸네요.', shareRare: '그런데 {d}이 먼저 나와 버렸어요.', eG: '당첨보다 황금이 더 귀한데 말이죠.', eP: '백금은 저도 처음 봤어요.',
   },
   zh: {
-    title: '中奖贩卖机模拟器', home: '主页', restart: '重新开始', yes: '是', no: '否',
+    title: '中奖贩卖机模拟器', home: '主页', skip: '跳过', restart: '重新开始', yes: '是', no: '否',
     confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？',
     tA: '中奖贩卖机', tB: '模拟器', lead1: '1瓶150日元，中奖率{p}。', lead2: '一直买到出现「7777」为止。', start: '站到贩卖机前', loading: '加载中…',
     unit: '瓶', unit1: '瓶', yen: '{n}日元', dayPart: '第{d}天{p}', pMidnight: '深夜', pDawn: '凌晨', pMorning: '早上', pDay: '白天', pEvening: '傍晚', pNight: '晚上',
@@ -874,7 +878,16 @@ function startUp() { // リーチの途中で格が上がる
 function startStop() { phase = 'stop'; ph = 0; for (let i = 0; i < 4; i++) setDigit(i, 7, 'white'); snd.hush(true); } // 当たった瞬間、全部止める
 function startReach() { for (let i = 0; i < 3; i++) setDigit(i, 7, 'hot'); phase = 'reach'; ph = 0; plan.pi = -1; plan.beat = 0; if (!plan.fast) view = 'reach'; ledMsg('mReach', '#ffd23a'); snd.reach(); }
 function startWin() { phase = 'win'; ph = 0; black = flick = 0; snd.hush(false); for (let i = 0; i < 4; i++) setDigit(i, 7, 'gold'); ledMsg('mWin', '#ffe16a'); flashA = 1; shake = plan.tier === 2 ? 1.6 : 1; snd.win(); popAll(); }
-function takeBonus(type) { phase = 'end'; ph = 0; syncAd(); freeName = 'd' + type + 'n'; window.dispatchEvent(new Event('nk-ad-pre'));   /* 結果画面の前から、画面の下に広告を出してよい合図（/assets/nk-ads.js） */ kg += KG[D[type].shape]; sayT = 0; queue.push({ type, free: true }); view = 'result'; snd.press(); ledMsg('mFree', '#ffe16a'); tipS = ''; }
+function loseReach() { setDigit(3, plan.d[3], 'dim'); for (let i = 0; i < 3; i++) setDigit(i, 7, 'red'); ledMsg('mMiss', '#b8664a'); snd.sad(); phase = 'idle'; ph = 0; view = 'play'; missed = count; talkLose(plan.tier); }
+function startBonus() { phase = 'bonus'; ph = 0; view = 'play'; say(isFirst(plan.tier) ? 'first' : 'win' + WIN_AT.findIndex(n => count <= n)); tipS = 'tipBonus'; ledMsg('mPick', '#ffe16a'); }
+// 演出のスキップ：結果は変えずに、その演出の終わりまで飛ばす（リーチの当たりは「あたり！」の所まで。もう一度押すと、もらう1本を選ぶ所まで）
+let endAt = 0; const canSkip = () => GAME_STATE === 'play' && (phase === 'reach' || phase === 'rare' || phase === 'stop' || phase === 'win' || (phase === 'end' && ph < CONFIG.END_SKIP && endAt > CONFIG.END_SKIP));
+function skipShow() {
+  if (PAUSED || !canSkip()) return;
+  if (phase === 'reach') { if (!plan.up) plan.tier = 0; black = flick = 0; snd.hush(false); if (plan.win) startWin(); else loseReach(); }   // 「チャンス」などに変わる前に飛ばした時は、ふつうのリーチとして扱う
+  else if (phase === 'rare') endRare(); else if (phase === 'end') endAt = CONFIG.END_SKIP; else { if (phase === 'stop') startWin(); startBonus(); }
+}
+function takeBonus(type) { phase = 'end'; ph = 0; endAt = CONFIG.END_WAIT; syncAd(); freeName = 'd' + type + 'n'; window.dispatchEvent(new Event('nk-ad-pre'));   /* 結果画面の前から、画面の下に広告を出してよい合図（/assets/nk-ads.js） */ kg += KG[D[type].shape]; sayT = 0; queue.push({ type, free: true }); view = 'result'; snd.press(); ledMsg('mFree', '#ffe16a'); tipS = ''; }
 
 function tickMachine(dt) {
   ph += dt; sayT -= phase === 'win' ? 0 : dt; btnT -= dt; if (btnT <= 0) btnHit = -1;
@@ -888,20 +901,19 @@ function tickMachine(dt) {
     while (plan.pi + 1 < plan.path.length && ph >= plan.path[plan.pi + 1].at) { const p = plan.path[++plan.pi]; setDigit(3, p.n, plan.up && plan.tier === 1 ? 'gold' : 'hot'); if (plan.up && plan.tier === 2) snd.htick(p.n); else snd.rtick(p.n, clamp(p.gap * 2, 0, 1)); }
     plan.beat -= dt; if (plan.beat <= 0) { snd.beat(); plan.beat = plan.tier === 2 && plan.up ? .85 : plan.tier === 1 && plan.up ? .36 : lerp(.5, .78, clamp(ph / 2.4, 0, 1)); }
     if (ph >= plan.dur) {
-      if (plan.win) startStop();
-      else { setDigit(3, plan.d[3], 'dim'); for (let i = 0; i < 3; i++) setDigit(i, 7, 'red'); ledMsg('mMiss', '#b8664a'); if (plan.tier === 2) { flick = .85; snd.back(); } snd.sad(); phase = 'idle'; ph = 0; view = 'play'; missed = count; talkLose(plan.tier); }
+      if (plan.win) startStop(); else { if (plan.tier === 2) { flick = .85; snd.back(); } loseReach(); }
     }
   } else if (phase === 'rare') {
     if (ph > CONFIG.RARE_SHOW[plan.rare - RARE]) endRare();
   } else if (phase === 'stop') {
     if (ph >= CONFIG.HIT_STOP) startWin();
   } else if (phase === 'win') {
-    if (ph > CONFIG.WIN_SHOW) { phase = 'bonus'; ph = 0; view = 'play'; say(isFirst(plan.tier) ? 'first' : 'win' + WIN_AT.findIndex(n => count <= n)); tipS = 'tipBonus'; ledMsg('mPick', '#ffe16a'); }
+    if (ph > CONFIG.WIN_SHOW) startBonus();
   } else if (phase === 'bonus') {
     if (ph > CONFIG.BONUS_WAIT || (autoBonus && ph > .2)) { autoBonus = false; takeBonus(SLOTS[0][1]); }
   } else if (phase === 'end') {
     if (!freeB) { freeB = bodies.find(b => b.free) || null; if (freeB) snd.get(); }
-    if (ph > CONFIG.END_WAIT) showResult();
+    if (ph > endAt) showResult();
   }
 }
 function tick(dt) {
@@ -961,6 +973,7 @@ function cellAt(cx, cy) { // いつも「ふだんの画面」の位置で判定
   const c = clamp(Math.floor((hitP.x + WX) / CELL), 0, 5), row = hitP.y >= ROWS[0].s ? 0 : hitP.y >= ROWS[1].s ? 1 : 2; return { r: row, c };
 }
 $('cv').addEventListener('pointerdown', e => { e.preventDefault(); snd.unlock(); if (GAME_STATE !== 'play') return; const c = cellAt(e.clientX, e.clientY); if (c) press(SLOTS[c.r][c.c], c.r * 6 + c.c); });
+$('skip').onclick = skipShow; for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend']) $('skip').addEventListener(ev, e => e.stopPropagation());
 for (const ev of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(ev, e => e.preventDefault());
 
 // ===== [SEC:HUD] =====
@@ -1007,7 +1020,7 @@ function renderResult() {
 }
 function fitEndSay() { const e = $('rSay'); if (!e) return; for (const q of document.querySelectorAll('.r-rare')) { q.style.fontSize = ''; const w = q.offsetWidth, m = $('sheet').clientWidth - 36; if (w > m) q.style.fontSize = Math.max(10, parseFloat(getComputedStyle(q).fontSize) * (m - 28) / (w - 28)).toFixed(2) + 'px'; } e.style.fontSize = ''; const w = e.offsetWidth, m = innerWidth - 20; if (w > m) e.style.fontSize = Math.max(11, 16 * m / w) + 'px'; }
 addEventListener('resize', fitEndSay);
-function showResult() { GAME_STATE = 'result'; syncAd(); nkwUpdateUI(); $('hud').style.opacity = $('odds').style.opacity = 0; resT = 0; photoBase = null; photoFile = null; renderResult(); $('result').classList.add('on'); fitEndSay(); }
+function showResult() { GAME_STATE = 'result'; $('skip').hidden = true; syncAd(); nkwUpdateUI(); $('hud').style.opacity = $('odds').style.opacity = 0; resT = 0; photoBase = null; photoFile = null; renderResult(); $('result').classList.add('on'); fitEndSay(); }
 function onLangChange() { // 言語を変えた時：絵の中の文字も全部描き直す
   $('tL1').innerHTML = t('lead1', { p: `<b>${pct()}</b>` }); $('vs').hidden = !VS; if (VS) $('vs').innerHTML = `<b>${t('vsT', { n: num(VS) })}</b>${t(VS > 1 ? 'vsQ' : 'vsQ1')}`; if (!$('start').disabled) $('load').textContent = '';
   if (drawnLang !== LANG) { if (drawnLang) for (const f of REDRAW) f(); drawnLang = LANG; }
@@ -1058,6 +1071,7 @@ function render(dt = 1 / 60) {
   if (fest) for (let i = 0; i < 4; i++) setDigit(i, undefined, Math.floor(now * 8) % 2 ? 'gold' : 'hot');
   const gm = ledGlow.material; gm.color.set(fest ? '#ffb52e' : '#ff3a1e'); gm.opacity = lerp(gm.opacity, phase === 'win' ? .75 + .2 * Math.sin(now * 26) : fest ? .4 : phase === 'stop' ? .6 : phase === 'reach' ? plan.up ? .5 + .2 * Math.sin(now * (plan.tier === 2 ? 5 : 20)) : .34 + .12 * Math.sin(now * 9) : .13, .2);
   glow.color.set(phase === 'win' ? (Math.floor(now * 5) % 2 ? '#ffcf5a' : '#ffab58') : phase === 'reach' && plan.up && plan.tier === 1 ? (Math.floor(now * 4) % 2 ? '#ff6a4a' : '#ff9c82') : '#e9f3ff');
+  if ($('skip').hidden === canSkip()) $('skip').hidden = !canSkip();
   const zoom = view === 'reach' || view === 'hot'; $('vig').style.opacity = phase === 'reach' && zoom && black < .5 ? 1 : 0; if (GAME_STATE === 'play') $('hud').style.opacity = $('odds').style.opacity = zoom || phase === 'end' || phase === 'rare' ? 0 : 1; flashA *= Math.exp(-dt * 5); $('flash').style.opacity = flashA < .01 ? 0 : flashA;
   const rr = phase === 'rare' && rareB, gk = rr ? plan.rare - RARE : 0, g = rr || freeB && (phase === 'end'); $('rare').classList.toggle('on', !!rr && ph > .25); goldL.color.set(gk ? '#cfe4ff' : '#ffc24a'); goldG.material.color.set(gk ? '#bcd8ff' : '#ffb52e');
   for (const q of stars) { const on = rr && (gk || q.f < 4); q.m.visible = !!on; if (on) { const p = rareB.rb.translation(), w = Math.max(0, Math.sin(ph * q.f + q.a * 3)); q.m.position.set(p.x + Math.cos(q.a) * q.r, p.y + .05 + Math.abs(Math.sin(q.a * 1.7)) * .07, p.z + Math.sin(q.a) * q.r * .7); q.m.scale.setScalar(.018 + .07 * w); q.m.material.opacity = w; q.m.material.color.set(gk ? '#e8f4ff' : '#fff0b0'); } }
@@ -1134,6 +1148,7 @@ window.__TEST__ = {
     if (adH) { const o = $('odds').getBoundingClientRect(), c = $('cv').getBoundingClientRect(); if (Math.abs(c.bottom - (innerHeight - adH)) > 1) v.push('canvas does not end at the ad bar'); if (GAME_STATE === 'play' && o.height && o.bottom > innerHeight - adH) v.push('odds text under the ad bar'); if (innerHeight - adH - lowY() < CONFIG.AD_GAP) v.push('ad too close to the buttons'); }
     if ($('playAd').classList.contains('on') && (GAME_STATE !== 'play' || phase === 'end')) v.push('play ad left on');
     if (phase === 'rare' && (!rareB || rareB.type !== plan.rare)) v.push('rare bottle is missing'); if (bodies.filter(b => b.type >= RARE).length + queue.filter(q => q.type >= RARE).length !== rareN[0] + rareN[1] + (phase === 'spin' && plan.rare ? 1 : 0)) v.push('rare count and body count differ');
+    if (!$('skip').hidden) { const k = $('skip').getBoundingClientRect(); if (!manual && !canSkip()) v.push('skip button left on'); if (k.left < 0 || k.right > innerWidth) v.push('skip button leaves the screen'); for (const e of document.querySelectorAll('#nkw-left button,#nkw-lang,.nk-ad-live')) { const r = e.getBoundingClientRect(); if (r.width && r.right > k.left && r.left < k.right && r.bottom > k.top && r.top < k.bottom) v.push('skip button overlaps another button'); } }
     if (phase !== 'rare' && $('rare').classList.contains('on') && !manual) v.push('rare text left on');
     if (GAME_STATE === 'play' && phase === 'idle' && count && digits.every(d => d.v === 7)) v.push('7777 on a miss');
     if (['stop', 'win', 'bonus', 'end'].includes(phase) && !digits.every(d => d.v === 7)) v.push('win without 7777');
