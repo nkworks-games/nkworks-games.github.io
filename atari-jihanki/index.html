@@ -44,7 +44,7 @@ select.nkw-btn option{color:#000}
 /* ===== [SEC:GAME-CSS] ===== */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#0c1226;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-canvas#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+canvas#cv{position:fixed;left:0;top:0;width:100%;height:calc(100% - var(--ad,0px));display:block;touch-action:none}
 .ol{position:fixed;inset:0;pointer-events:none;transition:opacity .25s}
 #vig{background:radial-gradient(ellipse 85% 42% at 50% 47%,transparent 55%,rgba(0,0,0,.82) 100%);opacity:0}
 #flash{background:#fff3c4;opacity:0;transition:none}
@@ -56,12 +56,18 @@ canvas#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-acti
 #hud .r{text-align:right}
 #hud .c{font-size:.647em;font-weight:700;display:inline-block;font-variant-numeric:tabular-nums}
 #hud .s{font-size:.412em;font-weight:700;margin-left:.43em;display:inline-block}
-#odds{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));text-align:center;font-size:14px;font-weight:600;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 12px rgba(0,0,0,.7);opacity:0;transition:opacity .25s}
+/* 遊んでいる間の広告：ゲーム画面の下に専用の帯を作り、その中に出す（ゲームには重ねない） */
+#adBar{display:none;position:fixed;left:0;right:0;bottom:0;height:calc(max(8px,env(safe-area-inset-bottom,0px)) + 58px);background:#0c1226;border-top:1px solid rgba(255,255,255,.12);box-sizing:border-box;z-index:20;pointer-events:none}
+#adBar.on{display:block}
+#adBar.off{visibility:hidden}
+#playAd{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;pointer-events:none}
+#playAd.on{display:block}
+#odds{position:fixed;left:0;right:0;bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--ad,0px)));text-align:center;font-size:14px;font-weight:600;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 12px rgba(0,0,0,.7);opacity:0;transition:opacity .25s}
 #odds b{font-size:18px;font-variant-numeric:tabular-nums}
 #say{position:fixed;left:50%;top:0;transform:translate(-50%,-100%) scale(.86);transform-origin:50% 100%;background:#fff;color:#1b2030;border-radius:14px;padding:7px 14px;font-size:16px;line-height:21px;font-weight:800;white-space:nowrap;opacity:0;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:opacity .15s,transform .18s cubic-bezier(.3,1.6,.6,1)}
 #say.on{opacity:1;transform:translate(-50%,-100%)}
 #say::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
-#tip{position:fixed;left:50%;bottom:46px;transform:translateX(-50%);background:rgba(10,14,28,.82);border-radius:999px;padding:11px 20px;font-size:15px;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
+#tip{position:fixed;left:50%;bottom:calc(46px + var(--ad,0px));transform:translateX(-50%);background:rgba(10,14,28,.82);border-radius:999px;padding:11px 20px;font-size:15px;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
 .scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:0 20px;text-align:center}
 .scr.on{display:flex}
 #title{background:linear-gradient(180deg,rgba(6,10,26,.86) 0,rgba(6,10,26,.62) 42%,rgba(6,10,26,0) 62%,rgba(6,10,26,.55) 100%);justify-content:space-between;padding-top:13vh;padding-bottom:calc(6vh + env(safe-area-inset-bottom))}
@@ -134,6 +140,8 @@ button.b:active{transform:translateY(4px);box-shadow:0 1px 0 #8e170c}
 <div id="tip"></div><div id="say"></div>
 <div id="title" class="scr on"><div><h1><span data-i18n="tA">あたり自販機</span><br><span data-i18n="tB">シミュレーター</span></h1><p><span id="tL1"></span><br><span data-i18n="lead2">「7777」が出るまで、買い続けよう。</span></p></div>
 <div><div id="vs" hidden></div><div id="load" data-i18n="loading">読みこみ中…</div><button class="b" id="start" type="button" data-i18n="start" disabled>自販機の前に立つ</button></div></div>
+<div id="adBar"></div>
+<div id="playAd"><div class="nk-ad" data-nk-ad data-nk-place="play"></div></div>
 <div id="toast" role="status"></div>
 <div id="result" class="scr"><div id="sheet"></div><div class="nk-ad" data-nk-ad="result"></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -171,6 +179,7 @@ const CONFIG = {
   WIN_SHOW: 2.2, BONUS_WAIT: 30, END_WAIT: 2.4,
   // --- ジュースの物理 ---
   REST_KEEP: 45, REST_TIME: .7,   // 下から順に、止まったままの物を「置物」にして計算を軽くする（当たりで全部また動く）
+  AD_GAP: 150, AD_WAIT: 30000,   // 遊んでいる間の広告：押せる所からこれだけ（px）離れない画面には出さない／前の広告からこれだけ（ミリ秒）あける（/assets/nk-ads.js の30秒ルールと同じ）
   MAX_BODIES: 340, DELIVER_GAP: 0.17, EXIT_TIME: 0.16,
   BAY_X: 0.60, BAY_Z: 0.84, FRONT_Z: 1.35, OUT_X: 1.5, BACK_Z: -0.85, VMAX: 6, SUB_V: 1.2, SOFT: .012,   // 速い時は半分の刻み・ぶつかる少し手前から当たりを調べる
  
@@ -795,6 +804,7 @@ function press(type, cell) { // 本物の入力・テストの入力は全部こ
   if (phase === 'bonus') { inputs++; hitBtn(cell); takeBonus(type); return true; }
   if (phase === 'spin') { if (plan.reach) { startReach(); return false; } endSpin(); }
   if (phase !== 'idle') return false;
+  if (adH) window.dispatchEvent(new Event('nk-ad-played'));   // 遊び始めた合図（/assets/nk-ads.js）：これで遊んでいる間の広告が入る
   inputs++; count++; kg += KG[D[type].shape]; hourTo += CONFIG.MIN_PER_DRINK / 60; hitBtn(cell); snd.press(); queue.push({ type });
   plan = makePlan(); phase = 'spin'; ph = 0; plan.stop = [...CONFIG.STOP]; if (plan.pair) { plan.stop[2] += CONFIG.PAIR_WAIT; plan.stop[3] = plan.stop[2] + .07; } plan.done = 0; plan.roll = 0;
   ledMsg('mSpin'); tipS = ''; paintHud(true); return true;
@@ -817,7 +827,7 @@ function startUp() { // リーチの途中で格が上がる
 function startStop() { phase = 'stop'; ph = 0; for (let i = 0; i < 4; i++) setDigit(i, 7, 'white'); snd.hush(true); } // 当たった瞬間、全部止める
 function startReach() { for (let i = 0; i < 3; i++) setDigit(i, 7, 'hot'); phase = 'reach'; ph = 0; plan.pi = -1; plan.beat = 0; if (!plan.fast) view = 'reach'; ledMsg('mReach', '#ffd23a'); snd.reach(); }
 function startWin() { phase = 'win'; ph = 0; black = flick = 0; snd.hush(false); for (let i = 0; i < 4; i++) setDigit(i, 7, 'gold'); ledMsg('mWin', '#ffe16a'); flashA = 1; shake = plan.tier === 2 ? 1.6 : 1; snd.win(); popAll(); }
-function takeBonus(type) { phase = 'end'; ph = 0; freeName = 'd' + type + 'n'; window.dispatchEvent(new Event('nk-ad-pre'));   /* 結果画面の前から、画面の下に広告を出してよい合図（/assets/nk-ads.js） */ kg += KG[D[type].shape]; sayT = 0; queue.push({ type, free: true }); view = 'result'; snd.press(); ledMsg('mFree', '#ffe16a'); tipS = ''; }
+function takeBonus(type) { phase = 'end'; ph = 0; syncAd(); freeName = 'd' + type + 'n'; window.dispatchEvent(new Event('nk-ad-pre'));   /* 結果画面の前から、画面の下に広告を出してよい合図（/assets/nk-ads.js） */ kg += KG[D[type].shape]; sayT = 0; queue.push({ type, free: true }); view = 'result'; snd.press(); ledMsg('mFree', '#ffe16a'); tipS = ''; }
 
 function tickMachine(dt) {
   ph += dt; sayT -= phase === 'win' ? 0 : dt; btnT -= dt; if (btnT <= 0) btnHit = -1;
@@ -865,19 +875,30 @@ const VIEW = {
   title: { pos: [0, 1.38, 2.75], halfW: .76, dist: 2.75, down: 34, minV: 44 },
 };
 const camNow = { p: new THREE.Vector3(0, 1.4, 2.8), pitch: 8, fov: 50, eff: 0 };   // eff＝上からこの高さ（px）までを「画面」とみなして映す
-const effH = () => view !== 'result' ? innerHeight : clamp(GAME_STATE === 'result' ? $('sheet').offsetTop - 22 || innerHeight * .5 : innerHeight * .5, innerHeight * .24, innerHeight);
+let adH = 0; const vh = () => innerHeight - adH;   // ゲーム画面の高さ（下の広告の帯をのぞく）
+const AD_SITE = /(^|\.)nkworks-games\.com$/.test(location.hostname) || /[?&]nkadtest\b/.test(location.search);   // 広告が出る所（自分のサイト）だけ帯を作る
+function setBar(on) { const e = $('adBar'); e.classList.toggle('on', on); adH = on ? e.offsetHeight : 0; document.documentElement.style.setProperty('--ad', adH + 'px'); }
+const lowY = () => (1 - tmpV.set(0, WY0 - .015, -.02).project(hitCam).y) / 2 * vh();   // 押せる所のいちばん下（px）
+function syncAd() { // 遊んでいる間だけ広告を入れる。当たって1本選んだら取りのぞき、結果画面の広告（nk-ad-pre）に交代する
+  const play = GAME_STATE === 'play' && phase !== 'end', e = $('playAd'), on = adH > 0 && play && (e.classList.contains('on') || Date.now() - (window.__nkAdLast || 0) >= CONFIG.AD_WAIT);
+  if (e.classList.contains('on') !== on) e.classList.toggle('on', on); $('adBar').classList.toggle('off', GAME_STATE === 'result');
+}
+const effH = () => view !== 'result' ? vh() : clamp(GAME_STATE === 'result' ? $('sheet').offsetTop - 22 || innerHeight * .5 : innerHeight * .5, innerHeight * .24, vh());
 const rad = THREE.MathUtils.degToRad;
 let headPx = 0; // 自販機のてっぺんを、画面の上からこの長さ（px）より下に置く。resize で、本数・時計の表示の高さから決める
-function topY(v, fov) { const up = Math.atan2(MH - v.pos[1], v.pos[2]), pitch = rad(v.down - fov / 2); return (1 - Math.tan(up + pitch) / Math.tan(rad(fov / 2))) / 2 * innerHeight; }
+function topY(v, fov) { const up = Math.atan2(MH - v.pos[1], v.pos[2]), pitch = rad(v.down - fov / 2); return (1 - Math.tan(up + pitch) / Math.tan(rad(fov / 2))) / 2 * vh(); }
 function solve(v, asp) { let fov = Math.max(v.minV, THREE.MathUtils.radToDeg(2 * Math.atan(v.halfW / v.dist / asp))); if (v === VIEW.play) while (fov < 100 && topY(v, fov) < headPx) fov += .25; return { p: v.pos, fov, pitch: v.center !== undefined ? v.center : v.down - fov / 2 }; }
 function place(cam, s) { cam.position.set(...(s.p.isVector3 ? s.p.toArray() : s.p)); cam.rotation.set(-THREE.MathUtils.degToRad(s.pitch), 0, 0); cam.fov = s.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
 function moveCamera(dt, snap) {
   const eff = effH(), s = solve(VIEW[GAME_STATE === 'title' ? 'title' : view], innerWidth / eff), k = snap ? 1 : 1 - Math.exp(-dt * (view === 'reach' ? 7 : view === 'hot' ? 1.6 : view === 'result' ? 3 : 11));
   camNow.p.lerp(tmpV.set(...s.p), k); camNow.pitch = lerp(camNow.pitch, s.pitch, k); camNow.fov = lerp(camNow.fov, s.fov, k); camNow.eff = lerp(camNow.eff || eff, eff, k);
-  camera.aspect = innerWidth / camNow.eff; camera.setViewOffset(innerWidth, camNow.eff, 0, 0, innerWidth, innerHeight); place(camera, camNow);
+  camera.aspect = innerWidth / camNow.eff; camera.setViewOffset(innerWidth, camNow.eff, 0, 0, innerWidth, vh()); place(camera, camNow);
   if (shake > .01) { camera.position.x += Math.sin(performance.now() * .061) * .012 * shake; camera.position.y += Math.sin(performance.now() * .083) * .012 * shake; shake *= Math.exp(-dt * 3); }
 }
-function resize() { const w = innerWidth, h = innerHeight, hb = $('hud').getBoundingClientRect().bottom; headPx = (w > h * 1.05 ? 8 : hb + 4) + 35 + 11; // 横長の画面では、本数・時計は自販機の左右にあるので数えない
+function resize() { // 広告の帯は、押せる所から AD_GAP 以上はなれる画面だけに作る（スマホの横向きなど低い画面では、ゲームが小さくなりすぎるので作らない）
+  setBar(AD_SITE && !nkwIsPortal() && GAME_STATE !== 'title' && innerHeight >= 500); fitView(); if (adH && innerHeight - adH - lowY() < CONFIG.AD_GAP) { setBar(false); fitView(); } syncAd();
+}
+function fitView() { const w = innerWidth, h = vh(), hb = $('hud').getBoundingClientRect().bottom; headPx = (w > h * 1.05 ? 8 : hb + 4) + 35 + 11; // 横長の画面では、本数・時計は自販機の左右にあるので数えない
   renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); hitCam.aspect = w / h; place(hitCam, solve(VIEW.play, w / h)); moveCamera(0, true); }
 addEventListener('resize', resize); addEventListener('resize', () => { fitHud(); $('say').textContent = ''; });   // 画面の向きが変わったら、文字の大きさも決め直す
 
@@ -935,7 +956,7 @@ function renderResult() {
 }
 function fitEndSay() { const e = $('rSay'); if (!e) return; e.style.fontSize = ''; const w = e.offsetWidth, m = innerWidth - 20; if (w > m) e.style.fontSize = Math.max(11, 16 * m / w) + 'px'; }
 addEventListener('resize', fitEndSay);
-function showResult() { GAME_STATE = 'result'; nkwUpdateUI(); $('hud').style.opacity = $('odds').style.opacity = 0; resT = 0; photoBase = null; photoFile = null; renderResult(); $('result').classList.add('on'); fitEndSay(); }
+function showResult() { GAME_STATE = 'result'; syncAd(); nkwUpdateUI(); $('hud').style.opacity = $('odds').style.opacity = 0; resT = 0; photoBase = null; photoFile = null; renderResult(); $('result').classList.add('on'); fitEndSay(); }
 function onLangChange() { // 言語を変えた時：絵の中の文字も全部描き直す
   $('tL1').innerHTML = t('lead1', { p: `<b>${pct()}</b>` }); $('vs').hidden = !VS; if (VS) $('vs').innerHTML = `<b>${t('vsT', { n: num(VS) })}</b>${t(VS > 1 ? 'vsQ' : 'vsQ1')}`; if (!$('start').disabled) $('load').textContent = '';
   if (drawnLang !== LANG) { if (drawnLang) for (const f of REDRAW) f(); drawnLang = LANG; }
@@ -980,7 +1001,7 @@ let slow = 0, frames = 0, lastDraw = 0;
 function render(dt = 1 / 60) {
   if (GAME_STATE !== 'title') { hourNow += (hourTo - hourNow) * (1 - Math.exp(-dt * 3.2)); if (hourTo - hourNow < .004) hourNow = hourTo; paintHud(); }
   applySky(hourNow); blackout(dt); syncBodies(); if (phase !== 'stop') moveCamera(dt);
-  const now = performance.now() / 1000, fest = phase === 'win' || phase === 'bonus' || phase === 'end';
+  syncAd(); const now = performance.now() / 1000, fest = phase === 'win' || phase === 'bonus' || phase === 'end';
   for (let i = 0; i < 18; i++) btnMesh.setColorAt(i, i === btnHit ? BTN.hit : fest ? (Math.floor(now * 9) + i + Math.floor(i / 6)) % 3 === 0 ? BTN.gold : BTN.off : phase === 'reach' || phase === 'stop' ? plan.up ? plan.tier === 2 ? BTN.dead : (Math.floor(now * 14) + i) % 3 ? BTN.dead : BTN.red : BTN.off : BTN.on); btnMesh.instanceColor.needsUpdate = true;
   if (fest) for (let i = 0; i < 4; i++) setDigit(i, undefined, Math.floor(now * 8) % 2 ? 'gold' : 'hot');
   const gm = ledGlow.material; gm.color.set(fest ? '#ffb52e' : '#ff3a1e'); gm.opacity = lerp(gm.opacity, phase === 'win' ? .75 + .2 * Math.sin(now * 26) : fest ? .4 : phase === 'stop' ? .6 : phase === 'reach' ? plan.up ? .5 + .2 * Math.sin(now * (plan.tier === 2 ? 5 : 20)) : .34 + .12 * Math.sin(now * 9) : .13, .2);
@@ -988,7 +1009,7 @@ function render(dt = 1 / 60) {
   const zoom = view === 'reach' || view === 'hot'; $('vig').style.opacity = phase === 'reach' && zoom && black < .5 ? 1 : 0; if (GAME_STATE === 'play') $('hud').style.opacity = $('odds').style.opacity = zoom || phase === 'end' ? 0 : 1; flashA *= Math.exp(-dt * 5); $('flash').style.opacity = flashA < .01 ? 0 : flashA;
   const g = freeB && (phase === 'end'); if (g) { const p = freeB.rb.translation(); goldL.position.set(p.x, p.y + .12, p.z + .08); goldG.position.set(p.x, p.y, p.z); } goldL.intensity = g ? .22 : 0; goldG.material.opacity = g ? .42 + .12 * Math.sin(now * 5) : 0;
   const tp = $('tip'); if (tipS) tp.textContent = t(tipS); tp.style.opacity = tipS ? 1 : 0;
-  const sy = $('say'), show = sayT > 0 && !zoom && GAME_STATE === 'play' && phase !== 'end'; if (show) { const x = t(sayS); if (sy.textContent !== x) { sy.textContent = x; sy.style.fontSize = ''; const w = sy.offsetWidth, m = innerWidth - 14; if (w > m) sy.style.fontSize = Math.max(11, 16 * m / w) + 'px'; } tmpV.set(0, MH, 0).project(hitCam); sy.style.top = ((1 - tmpV.y) / 2 * innerHeight - 10).toFixed(1) + 'px'; } sy.classList.toggle('on', show);
+  const sy = $('say'), show = sayT > 0 && !zoom && GAME_STATE === 'play' && phase !== 'end'; if (show) { const x = t(sayS); if (sy.textContent !== x) { sy.textContent = x; sy.style.fontSize = ''; const w = sy.offsetWidth, m = innerWidth - 14; if (w > m) sy.style.fontSize = Math.max(11, 16 * m / w) + 'px'; } tmpV.set(0, MH, 0).project(hitCam); sy.style.top = ((1 - tmpV.y) / 2 * vh() - 10).toFixed(1) + 'px'; } sy.classList.toggle('on', show);
   if (GAME_STATE === 'result') { resT += dt; const rn = $('rN'); if (rn) rn.textContent = num(Math.round(count * (1 - Math.pow(1 - clamp(resT / .8, 0, 1), 3)))); if (resT > .5 && !photoBase) takePhoto(); }
   renderer.render(scene, camera);
 }
@@ -1007,7 +1028,7 @@ function restartGame(seed) { // 最初に戻す処理はここだけ（スター
   buildWorld(); acc = 0; elapsed = 0; inputs = 0; count = missed = 0; hourNow = hourTo = CONFIG.START_HOUR; sinceReach = CONFIG.REACH_FIRST; forceWin = false; autoBonus = false;
   phase = 'idle'; ph = 0; plan = null; view = 'play'; shake = 0; flashA = 0; freeB = null; freeName = ''; btnHit = -1; flapA = 0; hudKey = ''; sayS = ''; sayT = 0; talkI = 0; firstSaid = false; kg = 0; black = flick = 0; snd.hush(false);
   for (let i = 0; i < 4; i++) setDigit(i, 7, 'dim'); ledMsg('mWelcome'); tipS = 'tipBuy';
-  $('title').classList.remove('on'); $('result').classList.remove('on'); $('hud').style.opacity = $('odds').style.opacity = 1; GAME_STATE = 'play'; PAUSED = false; nkwUpdateUI(); applySky(hourNow, true); paintHud();
+  $('title').classList.remove('on'); $('result').classList.remove('on'); $('hud').style.opacity = $('odds').style.opacity = 1; GAME_STATE = 'play'; PAUSED = false; nkwUpdateUI(); applySky(hourNow, true); paintHud(); resize();
 }
 $('start').addEventListener('click', () => { snd.unlock(); restartGame(); });
 
@@ -1029,7 +1050,7 @@ window.__TEST__ = {
   state() { return { screen: GAME_STATE, time: elapsed, score: count, inputs, over: GAME_STATE === 'result', phase, tier: plan ? plan.tier : 0, up: !!(plan && plan.up), say: sayT > 0 ? t(sayS) : '', kg: +kg.toFixed(2), digits: digits.map(d => d.v).join(''), bodies: bodies.length, awake: bodies.filter(b => !b.rest && !b.rb.isSleeping()).length, hour: +hourNow.toFixed(2), dpr }; },
   lines() { return ['first', ...TALK_AT.map(n => 'say' + n), ...LOSE_N.flatMap((n, k) => Array.from({ length: n }, (_, i) => `l${k}_${i}`)), ...WIN_AT.map((_, i) => 'win' + i)].map(k => t(k)); },
   shot(w, h, o) { photoCam.position.set(...o.pos); photoCam.rotation.set(-rad(o.pitch), 0, 0); photoCam.fov = o.fov; photoCam.aspect = w / h; photoCam.updateProjectionMatrix(); photoCam.updateMatrixWorld(); renderer.setPixelRatio(o.ss || 1); renderer.setSize(w, h, false); renderer.render(scene, photoCam); const u = renderer.domElement.toDataURL('image/png'), q = new THREE.Vector3(0, MH, 0).project(photoCam); photoCam.fov = 48; photoCam.aspect = 1; photoCam.updateProjectionMatrix(); resize(); return { u, top: [(q.x + 1) / 2 * w, (1 - q.y) / 2 * h] }; },
-  vs: VS, END_AT, endSay, shareUrl, setCount(n) { count = missed = n; hudKey = ''; paintHud(); }, show() { freeName ||= 'd2n'; showResult(); }, fitHud, i18n: I18N, setLang, shareText() { return shareText(resultVars()); }, photo() { return photoFile; },
+  vs: VS, END_AT, endSay, shareUrl, setCount(n) { count = missed = n; hudKey = ''; paintHud(); }, show() { freeName ||= 'd2n'; showResult(); }, ad: () => ({ adH, low: lowY(), gap: innerHeight - adH - lowY(), on: $('playAd').classList.contains('on') }), fitHud, i18n: I18N, setLang, shareText() { return shareText(resultVars()); }, photo() { return photoFile; },
   deep(th = 0) { // 見た目の形どうしの、本当のめり込みの深さを測る（物理エンジンの報告は使わない）
     const prof = k => { const { r, h } = SHAPES[k], R = r / 1000, H = h / 1000; return k === 'pet' ? { H, R, rad: y => y < .14 ? R : y < .178 ? lerp(R, .0133, (y - .14) / .038) : .0146 } : { H, R, rad: y => y > H - .009 ? R * .88 : R }; };
     const P = {}; for (const k in SHAPES) { const q = P[k] = prof(k); q.pts = []; for (let i = 0; i <= 10; i++) { const y = q.H * i / 10; for (let a = 0; a < 12; a++) q.pts.push([q.rad(y) * Math.cos(a * Math.PI / 6), y - q.H / 2, q.rad(y) * Math.sin(a * Math.PI / 6)]); } }
@@ -1051,11 +1072,13 @@ window.__TEST__ = {
     for (const d of D) if (d.used - d.samples !== bodies.filter(b => b.type === d.i).length) v.push('d' + d.i + ': drawn count and body count differ');
     const out = bodies.length + queue.length; if (out !== Math.min(CONFIG.MAX_BODIES, count + (phase === 'end' || GAME_STATE === 'result' ? 1 : 0)) && count < CONFIG.MAX_BODIES) v.push(`bought ${count} but ${out} came out`);
     if (GAME_STATE === 'play' && view === 'play') { // 文字の重なり：本数・時計×自販機、吹き出し×自販機・本数・時計、画面からのはみ出し
-      const sc = (x, y) => { const q = new THREE.Vector3(x, y, 0).project(hitCam); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; }, [mx0, my] = sc(-MW / 2, MH), [mx1] = sc(MW / 2, MH), hits = (a, x0, y0, x1) => a.right > x0 + 1 && a.left < x1 - 1 && a.bottom > y0 + 1;
+      const sc = (x, y) => { const q = new THREE.Vector3(x, y, 0).project(hitCam); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * vh()]; }, [mx0, my] = sc(-MW / 2, MH), [mx1] = sc(MW / 2, MH), hits = (a, x0, y0, x1) => a.right > x0 + 1 && a.left < x1 - 1 && a.bottom > y0 + 1;
       const H = [...$('hud').children].map(e => e.getBoundingClientRect()), b = $('say').getBoundingClientRect();
       for (const h of H) if (hits(h, mx0, my, mx1)) v.push('HUD overlaps the machine'); if (H[0].right > H[1].left - 2) v.push('HUD left and right overlap');
       if ($('say').classList.contains('on')) { if (b.bottom > my + 1) v.push('bubble overlaps the machine'); if (b.left < 0 || b.right > innerWidth || b.top < 0) v.push('bubble leaves the screen'); for (const h of H) if (b.right > h.left + 1 && b.left < h.right - 1 && b.top < h.bottom - 1) v.push('bubble overlaps the HUD'); }
     }
+    if (adH) { const o = $('odds').getBoundingClientRect(), c = $('cv').getBoundingClientRect(); if (Math.abs(c.bottom - (innerHeight - adH)) > 1) v.push('canvas does not end at the ad bar'); if (GAME_STATE === 'play' && o.height && o.bottom > innerHeight - adH) v.push('odds text under the ad bar'); if (innerHeight - adH - lowY() < CONFIG.AD_GAP) v.push('ad too close to the buttons'); }
+    if ($('playAd').classList.contains('on') && (GAME_STATE !== 'play' || phase === 'end')) v.push('play ad left on');
     if (GAME_STATE === 'play' && phase === 'idle' && count && digits.every(d => d.v === 7)) v.push('7777 on a miss');
     if (['stop', 'win', 'bonus', 'end'].includes(phase) && !digits.every(d => d.v === 7)) v.push('win without 7777');
     if (Math.abs(hourTo - CONFIG.START_HOUR - count * CONFIG.MIN_PER_DRINK / 60) > 1e-6 && !this.skyTest) v.push('clock does not match the count');
