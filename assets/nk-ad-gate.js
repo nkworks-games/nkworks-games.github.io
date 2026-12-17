@@ -37,6 +37,7 @@
   // 広告がボタンにかぶっていないか・閉じた画面に残っていないかを、ずっと見張る（かくさずに取りのぞく）
   if (!document.querySelector('script[src*="nk-ad-guard.js"]')) { var g = document.createElement('script'); g.src = '/assets/nk-ad-guard.js'; g.defer = true; document.head.appendChild(g); }
   if (!document.querySelector('script[src*="nk-next.js"]')) { var nx = document.createElement('script'); nx.src = '/assets/nk-next.js'; nx.defer = true; document.head.appendChild(nx); }
+  if (!document.querySelector('script[src*="nk-visit.js"]')) { var nv = document.createElement('script'); nv.src = '/assets/nk-visit.js'; nv.defer = true; document.head.appendChild(nv); }   // 「また来た人」を数える
 
   // その画面が、いま本当に見えているか（display:none・透明・visibility:hidden は「見えていない」）
   function shown(sel) {

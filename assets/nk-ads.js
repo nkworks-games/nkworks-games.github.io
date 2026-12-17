@@ -92,6 +92,7 @@
   if (!document.querySelector('script[src*="nk-ad-guard.js"]')) { var g = document.createElement('script'); g.src = '/assets/nk-ad-guard.js'; g.defer = true; document.head.appendChild(g); }
   // 結果画面の「次はこれ」カード（ほかのゲームへの案内）
   if (!document.querySelector('script[src*="nk-next.js"]')) { var nx = document.createElement('script'); nx.src = '/assets/nk-next.js'; nx.defer = true; document.head.appendChild(nx); }
+  if (!document.querySelector('script[src*="nk-visit.js"]')) { var nv = document.createElement('script'); nv.src = '/assets/nk-visit.js'; nv.defer = true; document.head.appendChild(nv); }   // 「また来た人」を数える
 
   function loadLib() {
     if (!LIVE || document.querySelector('script[src*="adsbygoogle.js"]')) return;
