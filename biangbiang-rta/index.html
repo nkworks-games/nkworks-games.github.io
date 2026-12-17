@@ -152,6 +152,7 @@ const CONFIG = {
   BURST_SEC: 0.62,       // バラバラに飛び散る秒数
   FAKE_SEC: 0.75,        // にせものの「ちがう所」を赤く見せる秒数
   FINALE_SEC: 2.35,      // 3文字そろった演出の秒数
+  HUD_OUT: 0.3,          // 完成したあと、下のタイマーが消えるまでの秒数（あいた場所に広告が出る。タイムは結果画面で発表）
   FINALE_SLAM: [0.4, 0.66, 0.96], // ビャン・ビャン・めん！ の3回の「ドン」
   GRAVITY: 1700,         // 壊れた破片が落ちる速さ（px/秒²）
   STROKE: 1.95,          // 麺の太さ（字を100とした時）
@@ -523,6 +524,7 @@ function fitTitle() { // 題名を、台の幅ぴったりの大きさにする
 function allDone() { // 27個ぜんぶはまった：タイムはここで止まる
   splits.push(elapsed); phase = 'finale'; phaseT = 0; slams = 0; lastSnap = null;
   for (const [id, pt] of pointers) { if (pt.piece) goBack(pt.piece); pointers.delete(id); }
+  window.dispatchEvent(new Event('nk-ad-pre'));   // ゲームが終わった（ここから結果画面まで、下に広告を出す。/assets/nk-ads.js）
 }
 function splitText(x, y) { // 自己ベストの時とくらべて、ここまで何秒速い・遅い
   const k = splits.length - 1, b = best; if (!b || k < 0 || k > 1 || !(b.s[k] > 0)) return; const d = splits[k] - b.s[k];
@@ -757,7 +759,7 @@ const ICON = 24, iconX = i => HUD.x + 24 + i * 30;
 const MONO = '"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace';
 let GOTH = 'sans-serif';   // 今の言語に合うフォント（onLangChange で決まる）
 function drawHud() { // お皿の下の電光タイマー。持っている部品はこの上を通る
-  const h = HUD, my = h.y + h.h / 2 + 1; ctx.save();
+  const h = HUD, my = h.y + h.h / 2 + 1, al = phase === 'finale' ? 1 - Math.min(1, phaseT / CONFIG.HUD_OUT) : 1; if (al <= 0) return; ctx.save(); ctx.globalAlpha = al;
   ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.roundRect(h.x, h.y + 3, h.w, h.h + 1, 8); ctx.fill();
   ctx.fillStyle = '#10130f'; ctx.strokeStyle = penT > 0 ? '#ff5a43' : bonusT > 0 ? '#7dffa0' : '#6d4a2c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(h.x + 1, h.y + 1, h.w - 2, h.h - 2, 7); ctx.fill(); ctx.stroke();
   ctx.textBaseline = 'middle'; ctx.fillStyle = '#c9b88d'; ctx.font = (h.w < 340 ? '700 11px ' : '700 12.5px ') + GOTH;
