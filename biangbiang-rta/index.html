@@ -133,7 +133,7 @@ const CONFIG = {
   PENALTY: 3,            // にせものをはめた時に足される秒数
   DOUBLE_BONUS: 1,       // 両手で2個同時にはめた時に引かれる秒数（0にするとこのルールはなくなる）
   DOUBLE_SEC: 0.3,       // 「同時」とみなす、2つの指を離す間の秒数
-  RANK_SEC: [45, 65, 90, 130],   // 何秒以内ならその麺の状態か（速い順。どれもこえたら5番目）
+  RANK_SEC: [60, 90, 120, 180],   // 何秒以内ならその麺の状態か（速い順。どれもこえたら5番目）。仮想プレイヤーの計算で決めた：1回目の真ん中が約143秒、3回目99秒、10回目66秒、20回目53秒
   RANK_FAT: [1, 1, 1.15, 1.5, 2],   // できあがりの麺の太さの倍率（おそいほど、のびて太くなる）
   HELP_SEC: 8,           // 下書きなしの字で、何秒1つもはまらなかったら下書きをチラ見せするか
   STOP_SEC: 0.17,        // 最後の1個がはまった時に、画面を止める秒数
@@ -541,7 +541,7 @@ const shareText = () => t('shareText', { t: secText(elapsed), r: rankName(rankOf
 function fillResult() { // 結果の文字（言語を変えた時も呼ぶ）。| は改行する所
   const { prev, isNew } = last_, k = rankOf(elapsed), lim = CONFIG.RANK_SEC, T = (key, v) => t(key, v).replace('|', '\n');
   $('rRank').textContent = rankName(k); $('rRank').style.color = RANK_COL[k];
-  $('rNext').textContent = k ? T('next', { s: (Math.ceil((elapsed - lim[k - 1]) * 10) / 10).toFixed(1), r: rankName(k - 1) }) : T('nextTop');
+  $('rNext').textContent = k ? T('next', { s: (Math.ceil((elapsed - lim[k - 1]) * 10 - 1e-4) / 10).toFixed(1), r: rankName(k - 1) }) : T('nextTop');
   $('rBest').className = isNew ? 'new' : '';
   $('rBest').textContent = isNew ? (prev ? T('newBest', { d: (prev.t - elapsed).toFixed(2) }) : t('firstRec')) : T('bestIs', { t: fmt(prev.t), d: (elapsed - prev.t).toFixed(2) });
   $('rMiss').textContent = (misses ? t('fakeN', { n: misses, s: misses * CONFIG.PENALTY }) : t('fake0')) + '\n' + (doubles ? t('dblN', { n: doubles, s: doubles * CONFIG.DOUBLE_BONUS }) : t('dbl0'));
