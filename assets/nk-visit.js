@@ -29,5 +29,6 @@
   }
   if (!LIVE || inFrame) return;
   function later() { setTimeout(check, 3000); }     // ゲームの読みこみのじゃまをしない
-  if (document.readyState === 'complete') later(); else addEventListener('load', later);
+  // load（全部の読み込み完了）は待たない：広告の読み込みが終わらず、いつまでも来ないことがあるため（2026-12-17 に本番で確認）
+  if (document.readyState !== 'loading') later(); else document.addEventListener('DOMContentLoaded', later);
 })();
