@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ビャンビャン麺RTA | N.K. Works</title>
+<meta name="description" content="バラバラになった「ビャンビャン麺」の漢字を、指でつかんで組み立てるタイムアタック。2文字目は下書きなし、両手で2個同時にはめるとタイムが縮む。麺がのびる前に完成できる？ スマホ・パソコンで、無料ですぐ遊べます。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ビャンビャン麺RTA">
+<meta property="og:description" content="バラバラの超むずかしい漢字を、何秒で組み立てられる？ 麺がのびる前に完成させろ。">
+<meta property="og:url" content="https://nkworks-games.com/biangbiang-rta/">
+<meta property="og:image" content="https://nkworks-games.com/biangbiang-rta/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://nkworks-games.com/biangbiang-rta/card.png">
+<meta name="google-adsense-account" content="ca-pub-2073267239630350">
+<link rel="canonical" href="https://nkworks-games.com/biangbiang-rta/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#573821">
+<meta name="claude:search" content="バラバラになった「ビャン・ビャン・麺」の3つの漢字の部品を指でつかみ、どんぶりのうすい字の上にはめて、3文字そろうまでのタイムを競うブラウザゲーム。1文字ずつ組む版と、全部一気に散らばる版がある。日本語・英語・韓国語・中国語（簡体字）で遊べる漢字パズルのタイムアタック。">
+<style>
+/* ===== [SEC:BASE-FONT] ===== */
+html{font-family:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+html:lang(ko){font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+html:lang(zh-CN){font-family:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+/* ===== [SEC:NKW-UI-CSS] ===== */
+.nkw-bar{position:fixed;z-index:9000;display:flex;gap:6px;top:max(8px,env(safe-area-inset-top))}
+#nkw-left{left:max(8px,env(safe-area-inset-left))}
+#nkw-right{right:max(8px,env(safe-area-inset-right))}
+.nkw-btn{font:inherit;font-size:14px;line-height:1;color:#fff;background:rgba(24,10,4,.62);border:1px solid rgba(255,233,184,.38);border-radius:999px;padding:8px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nkw-btn:hover{background:rgba(24,10,4,.85)}
+.nkw-btn[hidden]{display:none}
+select.nkw-btn{appearance:none;-webkit-appearance:none;padding-right:12px}
+select.nkw-btn option{color:#000}
+/* 確認中は台を見せない（止めている間に部品をゆっくり探せてしまうのを防ぐ） */
+#nkw-confirm{position:fixed;inset:0;z-index:9500;background:rgba(36,18,9,.97);display:flex;align-items:center;justify-content:center}
+#nkw-confirm[hidden]{display:none}
+.nkw-box{background:#fff6e2;color:#2a1208;border-radius:14px;padding:20px;width:min(86vw,340px);text-align:center}
+.nkw-box p{margin:0 0 16px;font-size:16px;line-height:1.5;font-weight:700}
+.nkw-box button{font:inherit;font-size:15px;font-weight:700;border:0;border-radius:999px;padding:10px 22px;margin:0 6px;cursor:pointer}
+#nkw-yes{background:#a3200f;color:#fff}
+#nkw-no{background:#e2d3b4;color:#2a1208}
+/* ===== [SEC:CSS] ===== */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#573821;color:#fbeecb;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;overscroll-behavior:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#sa{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.nk-ad{display:none}                 /* 広告の枠。サイトで開いた時だけ /assets/nk-ads.js が出す */
+.panel{--k:1;position:fixed;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:calc(7px*var(--k));padding:0 10px}
+.panel.on{display:flex}
+#logo{display:block}
+#kana{font-size:calc(14px*var(--k));font-weight:800;color:#ffe9b8;margin-top:calc(-4px*var(--k))}
+.how{font-size:calc(14.5px*var(--k));line-height:1.65;font-weight:600;margin:calc(2px*var(--k)) 0 calc(4px*var(--k))}
+.how span{display:block}.how b{color:#ffd65a;font-weight:800}
+.b{font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;border:0;cursor:pointer;touch-action:manipulation;line-height:1.2;
+  height:calc(54px*var(--k));border-radius:12px;font-size:calc(19px*var(--k));font-weight:800;padding:0 6px;color:#4a1208;background:#ffd65a;box-shadow:0 4px 0 #b07a1a;flex:1 1 0;min-width:0}
+.b:active{transform:translateY(3px);box-shadow:0 1px 0 #b07a1a}
+.b small{display:block;font-size:calc(12px*var(--k));font-weight:700;opacity:.8;margin-top:1px;white-space:nowrap}
+.b.sub{height:calc(42px*var(--k));background:#7a5535;color:#fbeecb;box-shadow:0 4px 0 #472d18;font-size:calc(14px*var(--k))}
+.b.sub:active{box-shadow:0 1px 0 #472d18}
+.b[hidden]{display:none}
+.btns{display:flex;gap:10px;width:100%;max-width:400px;justify-content:center;margin-bottom:4px}
+.links{display:flex;gap:4px 18px;flex-wrap:wrap;justify-content:center;font-size:calc(12.5px*var(--k));font-weight:700}
+.links a{color:#ffe9b8;text-underline-offset:3px;padding:4px 0}
+#rRank{font-size:calc(30px*var(--k));line-height:1.15;font-weight:900;letter-spacing:.04em;opacity:0;transform:scale(1.9)}
+#rRank.show{opacity:1;transform:none;transition:transform .16s cubic-bezier(.2,.9,.3,1.3),opacity .08s}
+#rTime{font:800 calc(42px*var(--k))/1 "SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;color:#ffd65a;font-variant-numeric:tabular-nums}
+#rNext{font-size:calc(15px*var(--k));font-weight:800;color:#ffe9b8}
+#rBest{font-size:calc(15px*var(--k));font-weight:800}
+#rBest.new{color:#5dea7c}
+#rMiss{font-size:calc(13px*var(--k));font-weight:600;color:#e3cfa2}
+#rNext,#rBest,#rMiss{white-space:pre-line;line-height:1.35}
+/* 3文字いっぺん版：右のせまい台に出す結果 */
+.narrow{padding:0 2px;gap:calc(9px*var(--k))}
+.narrow #rTime{font-size:min(calc(31px*var(--k)),32px)}.narrow #rRank{font-size:calc(25px*var(--k))}.narrow #rNext,.narrow #rBest{font-size:calc(14px*var(--k))}
+.narrow .btns{flex-direction:column;align-items:stretch;gap:9px}.narrow .b{flex:none;width:100%;height:calc(50px*var(--k))}.narrow .b.sub{height:calc(40px*var(--k))}
+.narrow .links{flex-direction:column;align-items:center;gap:0}
+.narrow.tight .links{display:none}
+</style>
+</head>
+<body>
+<!-- ===== [SEC:NKW-UI-HTML] ===== -->
+<div id="nkw-left" class="nkw-bar">
+  <button id="nkw-home" class="nkw-btn" type="button">🏠 <span data-i18n="home">ホーム</span></button>
+  <button id="nkw-restart" class="nkw-btn" type="button">↻ <span data-i18n="restart">やり直す</span></button>
+</div>
+<div id="nkw-right" class="nkw-bar">
+  <select id="nkw-lang" class="nkw-btn" aria-label="Language">
+    <option value="ja">🌐 日本語</option>
+    <option value="en">🌐 English</option>
+    <option value="ko">🌐 한국어</option>
+    <option value="zh">🌐 简体中文</option>
+  </select>
+</div>
+<div id="nkw-confirm" hidden>
+  <div class="nkw-box">
+    <p id="nkw-msg"></p>
+    <button id="nkw-yes" type="button" data-i18n="yes">はい</button>
+    <button id="nkw-no" type="button" data-i18n="no">いいえ</button>
+  </div>
+</div>
+<canvas id="c"></canvas><div id="sa" aria-hidden="true"></div>
+
+<div class="panel" id="title">
+  <canvas id="logo" role="img" data-i18n-aria="title"></canvas>
+  <p id="kana" data-i18n="kana">ビャンビャン麺の字を、はやく組み立てろ</p>
+  <p class="how"><span data-rich="how1"></span><span data-rich="how2" data-n="DOUBLE_BONUS"></span><span data-rich="how3" data-n="PENALTY"></span></p>
+  <div class="btns"><button id="start" class="b" type="button"><span data-i18n="modeSeq">1文字ずつ</span><small id="bSeq"></small></button><button id="startAll" class="b" type="button"><span data-i18n="modeAll">ぜんぶ一気</span><small id="bAll"></small></button></div>
+  <div class="nk-ad" data-nk-ad></div>
+</div>
+<div class="panel" id="result">
+  <div id="rRank"></div>
+  <div id="rTime">0.00</div>
+  <div id="rNext"></div>
+  <div id="rBest"></div>
+  <div id="rMiss"></div>
+  <div class="btns"><button id="retry" class="b" type="button" data-i18n="again">もう1回</button></div>
+  <div class="btns"><a id="rShare" class="b sub" target="_blank" rel="noopener" data-i18n="share">Xでシェア</a><button id="rImg" class="b sub" type="button" data-i18n="shareImg" hidden>画像をシェア</button><button id="back" class="b sub" type="button" data-i18n="toTitle">タイトルへ</button></div>
+  <div class="links"><a href="https://x.com/intent/follow?screen_name=vyaPudzd1E54661" target="_blank" rel="noopener" data-i18n="follow">𝕏 作者をフォロー</a><a href="https://ofuse.me/nkworks_games" target="_blank" rel="noopener" data-i18n="ofuse">作者を応援する（100円〜）</a></div>
+  <div class="nk-ad" data-nk-ad="result"></div>
+</div>
+
+<script>
+'use strict';
+// ===== [SEC:CONFIG] =====  調整する数値はここだけ
+const CONFIG = {
+  FIXED: 1 / 120,        // 計算の刻み（秒）
+  MAX_FRAME: 0.1,        // 1フレームで進める最大の秒数
+  DECOYS: [6, 6, 5],     // にせものの数（1文字目・2文字目・麺）
+  DECOYS_ALL: 8,         // にせものの数（3文字いっぺん版）
+  PACK_STEPS: 600,       // 散らばらせる計算のねばり強さ
+  PACK_TRIES: 8,         // 散らばらせ方を試す回数（多いほど部品を大きく置けるが、始まりが遅くなる）
+  PENALTY: 3,            // にせものをはめた時に足される秒数
+  DOUBLE_BONUS: 1,       // 両手で2個同時にはめた時に引かれる秒数（0にするとこのルールはなくなる）
+  DOUBLE_SEC: 0.3,       // 「同時」とみなす、2つの指を離す間の秒数
+  RANK_SEC: { seq: [35, 50, 70, 100], all: [45, 65, 90, 130] },   // 何秒以内ならその状態か（1文字ずつ・ぜんぶ一気）
+  RANK_FAT: [1, 1, 1.15, 1.5, 2],   // できあがりの麺の太さの倍率（おそいほど、のびて太くなる）
+  HELP_SEC: 8,           // 下書きなしの字で、何秒1つもはまらなかったら下書きをチラ見せするか
+  STOP_SEC: 0.11,        // 1文字の最後の1個がはまった時に、画面を止める秒数
+  STOP_LAST: 0.17,       // 3文字ぜんぶの最後の1個の時
+  SKIP_AFTER: 0.25,      // 「めん！！」の何秒後から、タップで演出を飛ばせるか
+  SNAP: 0.14,            // 吸いつく距離（字の大きさに対する割合）
+  SNAP_MIN: 30,          // 吸いつく距離の最低（px。字が小さい3文字いっぺん版で効く）
+  LIFT: 16,              // 指で持った時、部品を指より何px上に出すか
+  HIT: 18,               // つかめる範囲のゆとり（px）
+  FOLLOW: 48,            // 指について来る速さ（大きいほどピッタリ）
+  BACK_SEC: 0.16,        // 元の場所へ戻る秒数
+  BLIND: 1,              // 下書きが消える字（0から数える。1＝2文字目の𰻞）
+  BLIND_FADE: 0.7,       // 下書きが消えるまでの秒数
+  BLIND_SNAP: 1.3,       // 下書きがない字の、吸いつく・光る距離の倍率（手がかり）
+  SNAP_SEC: 0.07,        // 吸いつく動きの秒数
+  HOLD_SEC: 0.28,        // 開始時に完成した字を見せる秒数
+  BURST_SEC: 0.62,       // バラバラに飛び散る秒数
+  FAKE_SEC: 0.75,        // にせものの「ちがう所」を赤く見せる秒数
+  NEXT_SEC: 0.85,        // 1文字できてから次の字が出るまでの秒数（この間タイムは止まっている）
+  NEXT_SLAM: 0.2,        // 1文字できてから「ビャン！」までの秒数
+  NEXT_FLY: 0.52,        // できた字がタイマーの横へ飛び始める時
+  FINALE_SEC: 2.35,      // 3文字そろった演出の秒数
+  FINALE_SLAM: [0.4, 0.66, 0.96], // ビャン・ビャン・めん！ の3回の「ドン」
+  GRAVITY: 1700,         // 壊れた破片が落ちる速さ（px/秒²）
+  STROKE: 1.95,          // 麺の太さ（字を100とした時）
+  MIN_STROKE_PX: 3.6,    // 小さく置いた部品の、麺の最低の太さ（px）
+  TILT: 0.13,            // 置いてある部品の傾き（ラジアン）
+  VOLUME: 0.8,
+  SMALL_BOWL: 0.74,      // タイトル・結果画面での、どんぶりの大きさ（遊んでいる時を1とした時）
+  AD_SPACE: 66,          // 画面の下にあけておく、広告のための高さ（px）
+  SHARE_URL: 'https://nkworks-games.com/biangbiang-rta/',
+  HOME_URL: 'https://nkworks-games.com/',
+  PORTAL: false,         // 配信サイト版(Playgama等)は true → ホームボタンを消す
+  LANGS: ['ja', 'en', 'ko', 'zh'],
+  FALLBACK_LANG: 'en',   // 4言語以外の人には英語
+};
+
+// ===== [SEC:I18N] =====
+// 文字は全部ここ。*で囲んだ所は強調、| はせまい画面だけ改行
+const I18N = {
+  ja: { title: 'ビャンビャン麺RTA', home: 'ホーム', restart: 'やり直す', yes: 'はい', no: 'いいえ',
+    confirmHome: 'ゲームをやめて、ホームに戻りますか？', confirmRestart: '最初からやり直しますか？',
+    kana: 'ビャンビャン麺の字を、はやく組み立てろ', how1: '部品をつかんで、*字の上で離す*', how2: '*両手で2個同時*にはめると −{n}秒', how3: '*にせもの*をはめると ＋{n}秒',
+    modeSeq: '1文字ずつ', modeAll: 'ぜんぶ一気', noRec: 'まだ記録なし',
+    rank0: '打ちたて', rank1: 'ゆでたて', rank2: 'アツアツ', rank3: 'のびかけ', rank4: 'のびのび',
+    next: 'あと{s}秒はやければ|「{r}」', nextTop: 'これ以上ない|できたての麺！', newBest: '自己ベスト更新！| −{d}秒', firstRec: 'はじめての記録！', bestIs: '自己ベスト {t}|（差 {d}秒）',
+    fake0: 'にせもの 0回', fakeN: 'にせもの {n}回（＋{s}秒）', dbl0: '両手同時 0回', dblN: '両手同時 {n}回（−{s}秒）',
+    again: 'もう1回', share: 'Xでシェア', shareImg: '画像をシェア', toTitle: 'タイトルへ', follow: '𝕏 作者をフォロー', ofuse: '作者を応援する（100円〜）',
+    hudBest: 'ベスト {t}', hudNone: 'ベスト —', pFake: 'にせもの！ ＋{n}秒', pDouble: '両手！ −{n}秒', pBlind: '下書きなし！', byan: 'ビャン！', men: 'めん！', men2: 'めん！！', sec: '{n}秒',
+    shareText: 'バラバラの「ビャンビャン麺」の漢字を組み立てました！\nタイム {t}（{m}）\n麺の状態：{r}\nあなたは何秒で組める？', hashtag: 'ビャンビャン麺RTA' },
+  en: { title: 'Biangbiang Noodles Speedrun', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
+    confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?',
+    kana: 'Biangbiang Noodles Speedrun', how1: 'Grab a piece, *drop it on the character*', how2: '*Two at once* with both hands: −{n}s', how3: '*Fake pieces* cost you +{n}s',
+    modeSeq: 'One by One', modeAll: 'All at Once', noRec: 'No record yet',
+    rank0: 'Fresh-Pulled', rank1: 'Al Dente', rank2: 'Piping Hot', rank3: 'Going Soggy', rank4: 'Total Mush',
+    next: 'Just {s}s off |“{r}”', nextTop: 'Noodles don’t get |fresher than this!', newBest: 'New best! |−{d}s', firstRec: 'First record!', bestIs: 'Best {t} |(+{d}s)',
+    fake0: 'Fakes: 0', fakeN: 'Fakes: {n} (+{s}s)', dbl0: 'Doubles: 0', dblN: 'Doubles: {n} (−{s}s)',
+    again: 'Play Again', share: 'Share on X', shareImg: 'Share image', toTitle: 'Title', follow: '𝕏 Follow the dev', ofuse: 'Tip the dev (¥100+)',
+    hudBest: 'Best {t}', hudNone: 'Best —', pFake: 'Fake! +{n}s', pDouble: 'Double! −{n}s', pBlind: 'No guide!', byan: 'BIANG!', men: 'MIAN!', men2: 'MIAN!!', sec: '{n}s',
+    shareText: 'I rebuilt the craziest noodle character ever from scattered pieces!\nTime: {t} ({m})\nNoodles: {r}\nHow fast can you do it?', hashtag: 'BiangbiangSpeedrun' },
+  ko: { title: '뱡뱡면 스피드런', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
+    confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?',
+    kana: '뱡뱡면 스피드런', how1: '조각을 잡아 *글자 위에 놓으세요*', how2: '*양손으로 2개 동시에* 놓으면 −{n}초', how3: '*가짜 조각*을 놓으면 +{n}초',
+    modeSeq: '한 글자씩', modeAll: '한꺼번에', noRec: '아직 기록 없음',
+    rank0: '갓 뽑은 면', rank1: '쫄깃한 면', rank2: '뜨끈한 면', rank3: '붇는 중', rank4: '퉁퉁 불음',
+    next: '{s}초만 빨랐으면 |‘{r}’', nextTop: '이보다 더 |갓 뽑은 면은 없어요!', newBest: '최고 기록 경신! |−{d}초', firstRec: '첫 기록이에요!', bestIs: '최고 기록 {t} |(+{d}초)',
+    fake0: '가짜 0번', fakeN: '가짜 {n}번 (+{s}초)', dbl0: '양손 동시 0번', dblN: '양손 동시 {n}번 (−{s}초)',
+    again: '한 번 더', share: 'X에 공유', shareImg: '이미지 공유', toTitle: '처음 화면', follow: '𝕏 제작자 팔로우', ofuse: '제작자 응원하기 (100엔부터)',
+    hudBest: '최고 {t}', hudNone: '최고 —', pFake: '가짜! +{n}초', pDouble: '양손! −{n}초', pBlind: '밑그림 없음!', byan: '뱡!', men: '면!', men2: '면!!', sec: '{n}초',
+    shareText: '흩어진 조각으로 뱡뱡면 한자를 맞췄어요!\n기록 {t} ({m})\n면 상태: {r}\n여러분은 몇 초 걸리나요?', hashtag: '뱡뱡면스피드런' },
+  zh: { title: 'biangbiang面速通', home: '主页', restart: '重新开始', yes: '是', no: '否',
+    confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？',
+    kana: 'biangbiang面速通', how1: '抓起零件，*放到字上松手*', how2: '*双手同时放2个*，−{n}秒', how3: '放了*假零件*，+{n}秒',
+    modeSeq: '一个字一个字', modeAll: '三个字一起', noRec: '暂无记录',
+    rank0: '现拉现煮', rank1: '筋道弹牙', rank2: '热气腾腾', rank3: '有点坨了', rank4: '全坨了',
+    next: '再快{s}秒就是|“{r}”', nextTop: '没有比这|更新鲜的面了！', newBest: '刷新最佳纪录！|−{d}秒', firstRec: '第一个纪录！', bestIs: '最佳 {t}|（+{d}秒）',
+    fake0: '假零件 0次', fakeN: '假零件 {n}次（+{s}秒）', dbl0: '双手同时 0次', dblN: '双手同时 {n}次（−{s}秒）',
+    again: '再来一次', share: '分享到 X', shareImg: '分享图片', toTitle: '返回标题', follow: '𝕏 关注作者', ofuse: '支持作者（100日元起）',
+    hudBest: '最佳 {t}', hudNone: '最佳 —', pFake: '假的！+{n}秒', pDouble: '双手！−{n}秒', pBlind: '没有底稿！', byan: 'Biáng！', men: '面！', men2: '面！！', sec: '{n}秒',
+    shareText: '我把打散的biangbiang面三个字拼好了！\n用时 {t}（{m}）\n面的状态：{r}\n你要几秒？', hashtag: 'biangbiang面速通' },
+};
+
+// ===== [SEC:NKW-UI-JS] =====
+let LANG = 'ja';
+const HTML_LANG = { ja: 'ja', en: 'en', ko: 'ko', zh: 'zh-CN' };
+
+function t(key, vars) {
+  let s = I18N[LANG]?.[key] ?? I18N[CONFIG.FALLBACK_LANG]?.[key] ?? I18N.ja[key] ?? key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+  return s;
+}
+function nkwNormLang(s) {
+  s = String(s || '').toLowerCase();
+  return s.startsWith('zh') ? 'zh' : s.slice(0, 2);
+}
+function nkwDetectLang() {
+  const ok = (l) => (CONFIG.LANGS.includes(l) ? l : null);
+  try { const q = ok(nkwNormLang(new URLSearchParams(location.search).get('lang'))); if (q) return q; } catch (e) {}
+  try { const s = ok(localStorage.getItem('nkw_lang')); if (s) return s; } catch (e) {}
+  try { const b = ok(nkwNormLang(window.bridge?.platform?.language)); if (b) return b; } catch (e) {}
+  for (const l of (navigator.languages || [navigator.language])) { const n = ok(nkwNormLang(l)); if (n) return n; }
+  return CONFIG.FALLBACK_LANG;
+}
+function setLang(l, save) {
+  if (!CONFIG.LANGS.includes(l)) l = CONFIG.FALLBACK_LANG;
+  LANG = l;
+  if (save) { try { localStorage.setItem('nkw_lang', l); } catch (e) {} }
+  document.documentElement.lang = HTML_LANG[l];
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  document.getElementById('nkw-home').setAttribute('aria-label', t('home'));
+  document.getElementById('nkw-restart').setAttribute('aria-label', t('restart'));
+  document.getElementById('nkw-lang').value = l;
+  if (typeof onLangChange === 'function') onLangChange();   // canvas/3Dの文字を描き直す
+}
+function nkwFont(px, weight = 'bold') {   // canvas/3Dの文字用（今の言語に合うフォント）
+  return `${weight} ${px}px ${getComputedStyle(document.documentElement).fontFamily}`;
+}
+function nkwIsPortal() {
+  if (CONFIG.PORTAL) return true;
+  try { return window.top !== window.self; } catch (e) { return true; }   // iframe内(配信サイト・itch.io)
+}
+function nkwConfirm(msg, onYes) {
+  const box = document.getElementById('nkw-confirm');
+  const wasPaused = PAUSED;
+  PAUSED = true;
+  document.getElementById('nkw-msg').textContent = msg;
+  box.hidden = false;
+  const close = (yes) => {
+    box.hidden = true;
+    document.getElementById('nkw-yes').onclick = null;
+    document.getElementById('nkw-no').onclick = null;
+    PAUSED = wasPaused;
+    if (yes) onYes();
+  };
+  document.getElementById('nkw-yes').onclick = () => close(true);
+  document.getElementById('nkw-no').onclick = () => close(false);
+}
+function nkwGoHome() {
+  const go = () => { location.href = CONFIG.HOME_URL; };
+  GAME_STATE === 'play' ? nkwConfirm(t('confirmHome'), go) : go();
+}
+function nkwRestart() {
+  GAME_STATE === 'play' ? nkwConfirm(t('confirmRestart'), restartGame) : restartGame();
+}
+function nkwUpdateUI() {   // GAME_STATE を変えたら必ず呼ぶ
+  document.getElementById('nkw-home').hidden = nkwIsPortal();
+  document.getElementById('nkw-restart').hidden = (GAME_STATE === 'title');
+}
+function nkwInitUI() {
+  // ボタンを押した時にゲーム側のタップ・クリックが反応しないようにする
+  ['nkw-left', 'nkw-right', 'nkw-confirm'].forEach((id) => {
+    const el = document.getElementById(id);
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'wheel'].forEach((ev) =>
+      el.addEventListener(ev, (e) => e.stopPropagation()));
+    el.addEventListener('keydown', (e) => e.stopPropagation());
+  });
+  document.getElementById('nkw-home').addEventListener('click', nkwGoHome);
+  document.getElementById('nkw-restart').addEventListener('click', nkwRestart);
+  const sel = document.getElementById('nkw-lang');
+  sel.addEventListener('change', () => { setLang(sel.value, true); sel.blur(); });
+  setLang(nkwDetectLang(), false);
+  nkwUpdateUI();
+}
+
+// ===== [SEC:GLYPH] =====  𰻞の字の形（0〜100の升目）。L=折れ線、C=なめらかな線
+const FAM = {
+  shinnyo:{ r:[0,7,100,91], s:[['L',.02,.03,.115,.17],['L',.0,.37,.135,.37,.135,.82],['C',.0,.97,.06,.90,.135,.82,.2,.88,.3,.945,.5,.975,1,.985]] },
+  ana:    { r:[18,1,80.5,17], s:[['L',.47,0,.53,.26],['L',0,.72,0,.32,1,.32,1,.72],['C',.4,.4,.37,.7,.28,.86,.13,1],['C',.62,.4,.66,.7,.75,.86,.9,1]] },
+  tsuki:  { r:[18.5,23,11.5,55], s:[['C',.17,0,.17,.35,.15,.75,0,1],['L',.17,0,1,0,1,1,.66,.97],['L',.17,.29,1,.29],['L',.17,.57,1,.57]] },
+  ito:    { r:[33,20,15,23], s:[['L',.52,0,.1,.3,.6,.38],['L',.86,.2,.06,.86,.86,.8],['L',.72,.56,1,1]] },
+  koto:   { r:[51,19.5,16.5,25], s:[['L',.4,0,.58,.08],['L',0,.2,1,.2],['L',.14,.37,.86,.37],['L',.14,.54,.86,.54],['L',.14,1,.14,.72,.86,.72,.86,1,.14,1]] },
+  naga:   { r:[32.5,47.5,16,28], s:[['L',.2,.52,.2,0,.92,0],['L',.2,.175,.86,.175],['L',.2,.35,.86,.35],['L',0,.53,1,.53],['L',.2,.53,.2,.97,.52,.86],['C',.5,.53,.62,.78,.78,.9,1,1],['L',.94,.64,.68,.78]] },
+  uma:    { r:[51,48,17,28], s:[['L',.1,.58,.1,0,.9,0],['L',.1,.195,.86,.195],['L',.1,.39,.86,.39],['L',.5,0,.5,.58],['L',.1,.585,1,.585,.96,.95,.78,1],['L',.06,.74,0,.97],['L',.25,.74,.3,.94],['L',.46,.74,.52,.91],['L',.66,.73,.73,.87]] },
+  to:     { r:[89,23,9.5,55], s:[['L',0,.1,0,.74],['L',1,0,1,1,.5,.97]] },
+  // ここから「麺」の5個
+  mugi:   { r:[2.5,1,42,38], s:[['L',.5,0,.5,1],['L',.04,.3,.96,.3],['L',.07,.65,.93,.65],['L',0,1,1,1]] },
+  nyo:    { r:[2,43.5,96.5,54], s:[['C',.2,0,.13,.28,0,.55],['L',.17,.2,.4,.2,.365,.42,.275,.64,.15,.85,.01,1],['C',.135,.36,.25,.73,.385,.915,.6,.955,1,.96]] },
+  mtop:   { r:[51,6.5,47,14.5], s:[['L',0,0,1,0],['L',.49,0,.43,1]] },
+  mbox:   { r:[53,24.5,43.5,56], s:[['L',0,1,0,0,1,0,1,1],['L',0,.9,1,.9]] },
+  hasigo: { r:[67,27.5,15.5,44.5], s:[['L',0,0,0,1],['L',1,0,1,1],['L',0,.33,1,.33],['L',0,.68,1,.68]] },
+  kokoro: { r:[27,80.5,58,10], s:[['L',.07,.2,0,1],['C',.2,0,.2,.6,.24,.95,.34,1,.62,1,.7,.95,.72,.5],['L',.38,-.12,.52,.5],['L',.86,0,1,.8]] },
+};
+const mkSlots = list => list.map(([f, x]) => { const r = FAM[f].r; return { fam: f, cx: (x ?? r[0]) + r[2] / 2, cy: r[1] + r[3] / 2 }; });
+const CHARS = { // 長と幺は左右どちらでもはまる
+  biang: mkSlots([['shinnyo'],['ana'],['tsuki'],['ito',33],['koto'],['ito',70.5],['naga',32.5],['uma'],['naga',69.5],['to'],['kokoro']]),
+  men: mkSlots([['nyo'],['mugi'],['mtop'],['mbox'],['hasigo']]),
+};
+const RUN = ['biang', 'biang', 'men'];                       // この順番に組み立てる
+const TOTAL = RUN.reduce((n, c) => n + CHARS[c].length, 0);  // 部品は全部で27個
+let SLOTS = [];                                              // いま組み立てている字の、はめる場所
+
+// にせもの：cut=抜く画の番号、add=足す画。sub=別の画に置きかえ
+const FAKES = {
+  shinnyo:[ { add:[['L',.0,.2,.1,.31]] }, { cut:[0] } ],
+  ana:    [ { cut:[0] }, { cut:[2,3], add:[['L',.3,.62,.7,.62],['L',.5,.62,.5,1],['L',.2,1,.8,1]] } ],
+  tsuki:  [ { add:[['L',.17,.82,1,.82]] }, { cut:[3] } ],
+  ito:    [ { cut:[2] }, { add:[['L',.3,.6,.02,1.04]] } ],
+  koto:   [ { cut:[3] }, { cut:[0] } ],
+  naga:   [ { cut:[2] }, { cut:[6] } ],
+  uma:    [ { cut:[7] }, { cut:[2] }, { cut:[3] } ],
+  to:     [ { add:[['L',.5,.06,.5,.8]] } ],
+  kokoro: [ { cut:[2] }, { add:[['L',.66,-.25,.1,1.15]] } ],
+  mugi:   [ { cut:[2] }, { add:[['L',.2,.02,.8,.02]] } ],
+  nyo:    [ { cut:[0] }, { add:[['L',.43,-.02,.5,.13]] } ],
+  mtop:   [ { cut:[1] }, { add:[['L',.14,.5,.86,.5]] } ],
+  mbox:   [ { cut:[1] }, { add:[['L',0,.45,1,.45]] } ],
+  hasigo: [ { cut:[3] }, { add:[['L',0,1,1,1]] } ],
+};
+
+// ===== [SEC:PATH] =====  画 → 手のべ麺のようにすこし波打つ線（Path2D）
+function hash(a, b) { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }
+function strokePts(fam, st) { // 部品の中心を原点にした升目の座標
+  const r = FAM[fam].r, smooth = st[0] === 'C', src = [];
+  for (let i = 1; i < st.length; i += 2) src.push([(st[i] - .5) * r[2], (st[i + 1] - .5) * r[3]]);
+  let pts = [];
+  if (smooth) { // Catmull-Rom
+    for (let i = 0; i < src.length - 1; i++) {
+      const a = src[Math.max(0, i - 1)], b = src[i], c = src[i + 1], d = src[Math.min(src.length - 1, i + 2)];
+      for (let k = 0; k < 8; k++) { const u = k / 8, u2 = u * u, u3 = u2 * u;
+        pts.push([0, 1].map(q => .5 * (2 * b[q] + (c[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * u3)));
+      }
+    }
+    pts.push(src[src.length - 1]);
+  } else { // 角をのこしながら、まっすぐな所をすこし波打たせる
+    pts.push(src[0]);
+    for (let i = 0; i < src.length - 1; i++) {
+      const [x0, y0] = src[i], [x1, y1] = src[i + 1], L = Math.hypot(x1 - x0, y1 - y0) || 1, n = Math.max(1, Math.round(L / 4));
+      const nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
+      for (let k = 1; k <= n; k++) { const u = k / n, w = k === n ? 0 : (hash(x0 + k, y0 + i) - .5) * .55; pts.push([x0 + (x1 - x0) * u + nx * w, y0 + (y1 - y0) * u + ny * w]); }
+    }
+  }
+  return pts;
+}
+function toPath(list) {
+  const p = new Path2D();
+  for (const pts of list) {
+    p.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i], [cx, cy] = pts[i + 1];
+      const turn = Math.abs(Math.atan2((bx - ax) * (cy - by) - (by - ay) * (cx - bx), (bx - ax) * (cx - bx) + (by - ay) * (cy - by)));
+      if (turn > .6) { p.lineTo(bx, by); } else p.quadraticCurveTo(bx, by, (bx + cx) / 2, (by + cy) / 2);
+    }
+    const e = pts[pts.length - 1]; p.lineTo(e[0], e[1]);
+  }
+  return p;
+}
+function makeShape(fam, fake) { // 部品1つの形（本物＝fakeなし）
+  const base = FAM[fam].s, cut = (fake && fake.cut) || [], add = (fake && fake.add) || [];
+  const keep = base.filter((_, i) => !cut.includes(i)).map(s => strokePts(fam, s));
+  const extra = add.map(s => strokePts(fam, s)), miss = cut.map(i => strokePts(fam, base[i])), all = keep.concat(extra);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const pts of base.map(s => strokePts(fam, s)).concat(extra)) for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return { fam, strokes: all, path: toPath(all), extra: extra.length ? toPath(extra) : null, miss: miss.length ? toPath(miss) : null,
+    w: Math.max(-x0, x1) * 2 + CONFIG.STROKE, h: Math.max(-y0, y1) * 2 + CONFIG.STROKE };
+}
+const REAL = {}, FAKE_SHAPES = {};
+for (const f in FAM) { REAL[f] = makeShape(f); FAKE_SHAPES[f] = FAKES[f].map(k => makeShape(f, k)); }
+
+const WHOLE = {}; // 字まるごとの線（下書き・タイマー横の小さい字・完成の演出で使う。真ん中が原点）
+for (const c in CHARS) WHOLE[c] = toPath(CHARS[c].flatMap(q => REAL[q.fam].strokes.map(st => st.map(([x, y]) => [x + q.cx - 50, y + q.cy - 50]))));
+
+// ===== [SEC:STATE] =====
+let GAME_STATE = 'title';      // 'title' | 'play' | 'result'
+let MODE = 'seq';              // 'seq'＝1文字ずつ ｜ 'all'＝3文字いっぺんにバラバラ
+let cells = [];                // いま出ている字の場所 { c:字, x, y:左上, pop:はずみ }（seqは1つ、allは3つ）
+let PAUSED = false;            // 確認ダイアログ中は true
+let phase = '';                // play の中の段階：'burst'（飛び散る）→'run'（組み立て）→'next'（1文字完成）→…→'finale'（3文字完成）
+let phaseT = 0, elapsed = 0, runTime = 0, placed = 0, misses = 0, inputs = 0, runNo = 0, wallT = 0;
+let stage = 0, done = 0, skipped = 0;   // 何文字目か・前の字までにはめた数・テストで飛ばした数
+let pieces = [], debris = [], parts = [], texts = [], rings = [];
+let shake = 0, shakeX = 0, flash = 0, penT = 0, oil = 0, slams = 0;
+let rng = Math.random;
+const pointers = new Map();    // 指の番号 → { x, y, touch, piece }
+function seeded(s) { let a = (s >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let q = Math.imul(a ^ a >>> 15, 1 | a); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+let doubles = 0, lastSnap = null;         // 両手同時の回数・直前にはめた指の記録 { id, t, with:その時まだ持っていた指, s:場所 }
+let splits = [], idleT = 0, rankNow = 0, rankPop = 0, bonusT = 0, shakeY = 0;   // 1文字ごとのタイム・何もはまらない秒数・今の麺の状態
+let hitstop = 0, stopMax = 1, stopP = null, stopped = false, resT = 0;          // 最後の1個で画面を止める
+const BEST_KEYS = { seq: 'biangRTA_3moji_best_v3', all: 'biangRTA_all_best_v3' }, bests = { seq: null, all: null };  // { t:タイム, s:1文字ごとのタイム }
+for (const m in bests) try { const v = JSON.parse(localStorage.getItem(BEST_KEYS[m])); if (v && v.t > 0 && Array.isArray(v.s)) bests[m] = v; } catch (e) {}
+let tutor = !bests.seq && !bests.all;     // はじめて遊ぶ人にだけ、指の動きのお手本を出す
+const rankOf = t => { const i = CONFIG.RANK_SEC[MODE].findIndex(x => t <= x); return i < 0 ? CONFIG.RANK_SEC[MODE].length : i; };
+const rankName = i => t('rank' + i);
+let bowlK = 1, shareFile = null, shareNo = 0;   // どんぶりの見た目の大きさ・シェア用の画像
+
+const RANK_COL = ['#ffd65a', '#a8e878', '#ff9d4a', '#d8c39a', '#b5a794'];
+function calcTime() { elapsed = Math.max(0, runTime + misses * CONFIG.PENALTY - doubles * CONFIG.DOUBLE_BONUS); } // タイムはいつもここで計算する
+
+// ===== [SEC:LAYOUT] =====
+const $ = id => document.getElementById(id);
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, q) { const a = Math.max(0, Math.min(q, w / 2, h / 2)); this.moveTo(x + a, y); this.arcTo(x + w, y, x + w, y + h, a); this.arcTo(x + w, y + h, x, y + h, a); this.arcTo(x, y + h, x, y, a); this.arcTo(x, y, x + w, y, a); this.closePath(); };   // 古いブラウザ用
+const cv = $('c'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, CW = 0, CX = 0, BOX = 0, BX = 0, BY = 0, BOWL = 0, TRAY = { x: 0, y: 0, w: 0, h: 0 }, HUD = { x: 0, y: 0, w: 0, h: 0 }, PL = { x: 0, y: 0, w: 0, h: 0 }, LOGO = 50, bg = null, bowl = null;   // PL＝どんぶり（お皿）の外側
+function layout() {
+  W = Math.max(280, innerWidth); H = Math.max(420, innerHeight); DPR = Math.min(3, devicePixelRatio || 1);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  const sa = getComputedStyle($('sa')), sT = parseFloat(sa.paddingTop) || 0, sB = parseFloat(sa.paddingBottom) || 0, HH = H - sT - sB;   // 画面の上下の、使えない部分
+  CW = Math.min(W, HH * .68, 620); CX = W / 2;
+  const hudH = 36, hudW = Math.min(CW - 24, 366), end = H - sB;
+  if (MODE === 'all') { // 左に縦長のお皿（3文字を縦書き）、右に部品の台、下にタイマー
+    const top = sT + 50, hudY = end - 10 - hudH, av = hudY - 10 - top, pad = 13;
+    BOX = Math.min((av - pad * 2) / 3, CW * .47); BOWL = BOX + pad * 2;
+    PL = { x: CX - CW / 2 + 6, y: top + (av - BOX * 3 - pad * 2) / 2, w: BOWL, h: BOX * 3 + pad * 2 };
+    BX = PL.x + pad; BY = PL.y + pad; HUD = { x: CX - hudW / 2, y: hudY, w: hudW, h: hudH };
+    const tx = PL.x + PL.w + 8; TRAY = { x: tx, y: top, w: CX + CW / 2 - 8 - tx, h: av };
+  } else {
+    BOX = Math.min(CW * .745, HH * .425); BOWL = BOX * 1.17;
+    const top = sT + Math.max(46, HH * .05), hudY = top + BOWL - 14, ty = hudY + hudH + 8;
+    BX = CX - BOX / 2; BY = top + (BOWL - BOX) / 2; PL = { x: CX - BOWL / 2, y: top, w: BOWL, h: BOWL };
+    HUD = { x: CX - hudW / 2, y: hudY, w: hudW, h: hudH };
+    TRAY = { x: CX - CW / 2 + 8, y: ty, w: CW - 16, h: end - ty - 10 };
+  }
+  setCells();
+  // タイトル・結果の枠：1文字ずつ版は小さくしたどんぶりの下、いっぺん版は右の台
+  const py = PL.y + PL.h * CONFIG.SMALL_BOWL + 8, box = MODE === 'all' ? TRAY : { x: CX - CW / 2 + 4, y: py, w: CW - 8, h: end - py - 4 }, k = (box.h - CONFIG.AD_SPACE) / (MODE === 'all' ? 474 : 316);
+  for (const id of ['title', 'result']) { Object.assign($(id).style, { left: box.x + 'px', top: box.y + 'px', width: box.w + 'px', height: box.h + 'px' }); $(id).style.setProperty('--k', Math.max(.6, Math.min(1.25, k)).toFixed(3)); }
+  $('result').classList.toggle('tight', k < .86); LOGO = Math.max(30, Math.min(58, 50 * k, box.w * .15));
+  drawBackground(); drawLogo();
+  if (pieces.length) { packTray(); for (const p of pieces) if (p.st === 'tray' || p.st === 'back') { p.st = 'tray'; p.x = p.hx; p.y = p.hy; p.sc = p.hs; } else if (p.st === 'placed') { p.x = slotX(p.slot); p.y = slotY(p.slot); } }
+}
+function setCells() { cells = (MODE === 'all' ? RUN : [RUN[stage]]).map((c, i) => ({ c, x: BX, y: BY + i * BOX, pop: 0, blind: (MODE === 'all' ? i : stage) === CONFIG.BLIND })); }
+const guideAlpha = c => !c.blind || phase === 'burst' ? 1 : Math.max(0, 1 - phaseT / CONFIG.BLIND_FADE, idleT > CONFIG.HELP_SEC ? .85 * Math.sin(Math.PI * Math.min(1, (idleT - CONFIG.HELP_SEC) % 4)) : 0);   // 下書きの濃さ（2文字目は組み立てが始まると消える）
+const slotX = s => cells[s.cell].x + s.cx / 100 * BOX, slotY = s => cells[s.cell].y + s.cy / 100 * BOX;
+
+// 部品を台の上に、重ならないように散らす
+function trayScale(sh, n) { // 数が少ない時は大きめに置く
+  const u = BOX / 100, w = sh.w * u, h = sh.h * u;
+  if (MODE === 'all') { // いっぺん版：数が多いので、大きい部品ほど縮めて、細かい部品を大きく見せる
+    const m = { shinnyo: [70, 68], ana: [80, 60], kokoro: [78, 60], tsuki: [60, 78], to: [60, 74], mugi: [58, 54], nyo: [80, 56], mtop: [60, 50], mbox: [52, 62], hasigo: [50, 62] }[sh.fam] || [56, 56];
+    return Math.min(1.35, m[0] / w, m[1] / h);
+  }
+  const k = Math.max(.72, Math.min(1.3, Math.sqrt(TRAY.w * TRAY.h / (374 * 258) * 17 / Math.max(n, 8))));
+  const lim = { shinnyo: [88, 84], ana: [104, 60], kokoro: [104, 60], tsuki: [60, 92], to: [60, 88], mugi: [70, 66], nyo: [104, 62], mtop: [80, 50], mbox: [66, 80], hasigo: [50, 80] }[sh.fam] || [62, 64];
+  return Math.min(1, lim[0] * k / w, lim[1] * k / h);
+}
+function packTray() { // 小さく置いてから少しずつ大きくし、重ならずに置ける一番大きい所で止める
+  const list = pieces.filter(p => p.st !== 'gone' && p.st !== 'placed' && p.st !== 'snap'), n = list.length;
+  if (!n) return;
+  const u = BOX / 100, all = MODE === 'all', gap = all ? 6 : 9, minW = all ? 20 : 26, full = list.map(p => trayScale(REAL[p.fam], n)), X = TRAY.x, Y = TRAY.y, TW = TRAY.w, TH = TRAY.h;
+  const P = list.map(() => ({ x: 0, y: 0, w: 0, h: 0 })); let top = 0, keep = null;
+  const over = (a, b) => Math.max(0, (a.w + b.w) / 2 - Math.abs(a.x - b.x)) * Math.max(0, (a.h + b.h) / 2 - Math.abs(a.y - b.y));
+  const crowd = (a, i) => { let t = 0; for (let j = 0; j < n; j++) if (j !== i) t += over(a, P[j]); return t; };
+  const relax = its => { // 重なった物どうしを押しはなし、つまったら一番こんでいる物を空いた所へ移す。全部はなれたら true
+    for (let it = 1; it <= its; it++) {
+      let hit = 0;
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const a = P[i], b = P[j], ox = (a.w + b.w) / 2 - Math.abs(a.x - b.x), oy = (a.h + b.h) / 2 - Math.abs(a.y - b.y);
+        if (ox <= .4 || oy <= .4) continue; hit++;
+        if (ox < oy) { const d = (a.x < b.x ? -1 : 1) * ox * .51; a.x += d; b.x -= d; } else { const d = (a.y < b.y ? -1 : 1) * oy * .51; a.y += d; b.y -= d; }
+      }
+      for (const a of P) { a.x = Math.max(X + a.w / 2, Math.min(X + TW - a.w / 2, a.x)); a.y = Math.max(Y + a.h / 2, Math.min(Y + TH - a.h / 2, a.y)); }
+      if (!hit) return true;
+      if (it % 14 === 0) {
+        let w = 0, wi = 0; P.forEach((a, i) => { const t = crowd(a, i) / (a.w * a.h); if (t > w) { w = t; wi = i; } });
+        const a = P[wi]; let bx = a.x, by = a.y, bt = crowd(a, wi);
+        for (let k = 0; k < 70; k++) { a.x = X + a.w / 2 + rng() * (TW - a.w); a.y = Y + a.h / 2 + rng() * (TH - a.h); const t = crowd(a, wi); if (t < bt) { bt = t; bx = a.x; by = a.y; } }
+        a.x = bx; a.y = by;
+      }
+    }
+    return false;
+  };
+  for (let tr = 0; tr < CONFIG.PACK_TRIES && top < 1; tr++) {
+    for (const a of P) { a.x = X + rng() * TW; a.y = Y + rng() * TH; }
+    for (let k = 0, f; k <= 14; k++) {
+      f = k === 14 ? 1 : .44 + k * .04;
+      list.forEach((p, i) => { P[i].w = Math.max(p.sh.w * u * full[i] * f, minW) + gap; P[i].h = p.sh.h * u * full[i] * f + gap; });
+      if (!relax(CONFIG.PACK_STEPS)) break;
+      if (f > top) { top = f; keep = P.map(a => ({ x: a.x, y: a.y })); }
+    }
+  }
+  if (!keep) { top = .4; keep = P; }
+  list.forEach((p, i) => { p.hs = full[i] * Math.min(1, top); p.hx = keep[i].x; p.hy = keep[i].y; });
+  packTray.last = top;
+}
+
+// ===== [SEC:FLOW] =====  始まり・終わり
+function begin(mode) { if (MODE !== mode) { MODE = mode; stage = 0; pieces = []; layout(); } restartGame(); }
+function goTitle() { Sound.stopFinale(); MODE = 'seq'; stage = 0; phase = ''; elapsed = 0; pieces = []; debris = []; parts = []; texts = []; rings = []; oil = shake = flash = hitstop = 0; stopP = null; layout(); setState('title'); }
+function restartGame(seed) {
+  rng = seed === undefined ? Math.random : seeded(seed * 7919 + 13);
+  runTime = 0; misses = 0; doubles = 0; done = 0; skipped = 0; runNo++; calcTime(); splits = []; rankNow = 0; rankPop = bonusT = shakeY = 0;
+  debris = []; parts = []; texts = []; rings = []; shake = shakeX = flash = penT = oil = 0;
+  Sound.stopFinale(); startStage(0); setState('play');
+}
+function startStage(n) { // n文字目（いっぺん版は3文字とも）を出して、バラバラにする
+  stage = n; placed = 0; slams = 0; phase = 'burst'; phaseT = 0; idleT = 0; lastSnap = null; hitstop = 0; stopP = null; stopped = false; setCells();
+  SLOTS = cells.flatMap((c, i) => CHARS[c.c].map(s => ({ ...s, cell: i, full: false })));
+  for (const pt of pointers.values()) pt.piece = null; pointers.clear();
+  pieces = SLOTS.map(s => newPiece(REAL[s.fam], s, false));
+  const fams = shuffle([...new Set(SLOTS.map(s => s.fam))]), m = Math.min(MODE === 'all' ? CONFIG.DECOYS_ALL : CONFIG.DECOYS[n], fams.length);
+  for (let i = 0; i < m; i++) { const f = fams[i], sh = FAKE_SHAPES[f][Math.floor(rng() * FAKE_SHAPES[f].length)]; const same = SLOTS.filter(s => s.fam === f); pieces.push(newPiece(sh, same[Math.floor(rng() * same.length)], true)); }
+  shuffle(pieces); packTray(); Sound.burst();
+}
+function newPiece(sh, slot, fake) {
+  return { sh, fam: sh.fam, fake, slot, st: 'burst', x: slotX(slot), y: slotY(slot), sc: 1, rot: 0, hx: 0, hy: 0, hs: 1, hr: (rng() - .5) * 2 * CONFIG.TILT, at: 0, fx: 0, fy: 0, fs: 1, fr: 0, pop: 0, delay: rng() * .16, tx: 0, ty: 0 };
+}
+function setState(s) {
+  GAME_STATE = s; if (s !== 'result') bowlK = s === 'title' ? CONFIG.SMALL_BOWL : 1;
+  $('title').classList.toggle('on', s === 'title'); $('result').classList.toggle('on', s === 'result'); $('result').classList.toggle('narrow', MODE === 'all');
+  if (s === 'title') fillTitle();
+  nkwUpdateUI();
+}
+function fillTitle() { // タイトルの文字（言語を変えた時も呼ぶ）。*で囲んだ所は強調
+  document.querySelectorAll('[data-rich]').forEach(el => { el.textContent = ''; t(el.dataset.rich, { n: CONFIG[el.dataset.n] }).split('*').forEach((x, i) => { const e = document.createElement(i % 2 ? 'b' : 'i'); e.style.fontStyle = 'normal'; e.textContent = x; el.appendChild(e); }); });
+  for (const [id, m] of [['bSeq', 'seq'], ['bAll', 'all']]) { const k = MODE; MODE = m; $(id).textContent = bests[m] ? fmt(bests[m].t) + '  ' + rankName(rankOf(bests[m].t)) : t('noRec'); MODE = k; }
+}
+function charDone() { // 1文字できた：タイムはここで止まる。3文字目（いっぺん版は27個目）なら終わり
+  splits.push(elapsed); phase = MODE === 'seq' && stage < RUN.length - 1 ? 'next' : 'finale'; phaseT = 0; slams = 0; lastSnap = null;
+  for (const [id, pt] of pointers) { if (pt.piece) goBack(pt.piece); pointers.delete(id); }
+}
+function splitText(x, y) { // 自己ベストの時とくらべて、ここまで何秒速い・遅い
+  const k = splits.length - 1, b = bests[MODE]; if (!b || k < 0 || k > 1 || !(b.s[k] > 0)) return; const d = splits[k] - b.s[k];
+  texts.push({ s: (d <= 0 ? '−' : '+') + Math.abs(d).toFixed(2), x, y, t: 0, life: 1, size: MODE === 'all' ? 24 : 32, col: d <= 0 ? '#7dffa0' : '#ff8a70' });
+}
+const cellFull = i => SLOTS.every(s => s.cell !== i || s.full);
+let last_ = null;   // 直前の結果 { prev:前のベスト, isNew }
+function showResult() {
+  const prev = bests[MODE], isNew = !prev || elapsed < prev.t - 1e-9;
+  phaseT = Math.max(phaseT, CONFIG.FINALE_SEC); resT = 0; tutor = false; texts = []; last_ = { prev, isNew };
+  if (isNew) { bests[MODE] = { t: elapsed, s: splits.slice() }; try { localStorage.setItem(BEST_KEYS[MODE], JSON.stringify(bests[MODE])); } catch (e) {} if (prev) Sound.best(); }
+  $('rRank').classList.remove('show'); $('rTime').textContent = fmt(0); fillResult(); setState('result');
+}
+const secText = x => x < 60 ? t('sec', { n: x.toFixed(2) }) : fmt(x);
+const shareText = () => t('shareText', { t: secText(elapsed), r: rankName(rankOf(elapsed)), m: t(MODE === 'all' ? 'modeAll' : 'modeSeq') }) + '\n#' + t('hashtag');
+function fillResult() { // 結果の文字（言語を変えた時も呼ぶ）。| は、せまい画面だけ改行する所
+  const { prev, isNew } = last_, k = rankOf(elapsed), lim = CONFIG.RANK_SEC[MODE], T = (key, v) => t(key, v).replace('|', MODE === 'all' ? '\n' : '');
+  $('rRank').textContent = rankName(k); $('rRank').style.color = RANK_COL[k];
+  $('rNext').textContent = k ? T('next', { s: (Math.ceil((elapsed - lim[k - 1]) * 10) / 10).toFixed(1), r: rankName(k - 1) }) : T('nextTop');
+  $('rBest').className = isNew ? 'new' : '';
+  $('rBest').textContent = isNew ? (prev ? T('newBest', { d: (prev.t - elapsed).toFixed(2) }) : t('firstRec')) : T('bestIs', { t: fmt(prev.t), d: (elapsed - prev.t).toFixed(2) });
+  $('rMiss').textContent = (misses ? t('fakeN', { n: misses, s: misses * CONFIG.PENALTY }) : t('fake0')) + (MODE === 'all' ? '\n' : '   ') + (doubles ? t('dblN', { n: doubles, s: doubles * CONFIG.DOUBLE_BONUS }) : t('dbl0'));
+  $('rShare').href = 'https://x.com/intent/post?text=' + encodeURIComponent(shareText()) + '&url=' + encodeURIComponent(CONFIG.SHARE_URL);
+  makeShareImage();
+}
+function onLangChange() { GOTH = getComputedStyle(document.documentElement).fontFamily; drawLogo(); fillTitle(); if (GAME_STATE === 'result') fillResult(); }
+const fmt = s => s < 60 ? s.toFixed(2) : Math.floor(s / 60) + ':' + (s % 60).toFixed(2).padStart(5, '0');
+
+// ===== [SEC:INPUT] =====  本物の指もテストも、この3つの関数を通る
+function strokeDist(p, x, y) { // 指から、その部品の麺までの近さ
+  const u = BOX / 100 * p.sc, c = Math.cos(-p.rot), s = Math.sin(-p.rot), dx = x - p.x, dy = y - p.y, lx = (dx * c - dy * s) / u, ly = (dx * s + dy * c) / u;
+  let m = 1e9; for (const st of p.sh.strokes) for (let i = 1; i < st.length; i++) {
+    const [ax, ay] = st[i - 1], [bx, by] = st[i], vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy || 1e-9, k = Math.max(0, Math.min(1, ((lx - ax) * vx + (ly - ay) * vy) / L));
+    m = Math.min(m, Math.hypot(lx - ax - vx * k, ly - ay - vy * k)); }
+  return m * u;
+}
+function pDown(id, x, y, touch) {
+  if (GAME_STATE === 'play' && phase === 'finale' && slams === 3 && phaseT >= CONFIG.FINALE_SLAM[2] + CONFIG.SKIP_AFTER) { showResult(); return false; }   // 演出はタップで飛ばせる
+  if (GAME_STATE !== 'play' || phase !== 'run' || PAUSED || pointers.has(id)) return false;
+  let hit = null, bd = CONFIG.HIT;
+  for (const p of pieces) if (p.st === 'tray' || p.st === 'back') { const d = strokeDist(p, x, y); if (d < bd) { bd = d; hit = p; } }
+  if (!hit) return false;
+  inputs++; hit.st = 'held'; hit.pop = 1; pieces.splice(pieces.indexOf(hit), 1); pieces.push(hit);   // いちばん手前に描く
+  pointers.set(id, { x, y, touch, piece: hit }); aim(pointers.get(id)); Sound.grab();
+  return true;
+}
+function pMove(id, x, y) { const pt = pointers.get(id); if (!pt) return; pt.x = x; pt.y = y; aim(pt); }
+function aim(pt) { const p = pt.piece, u = BOX / 100; p.tx = pt.x; p.ty = pt.touch ? pt.y - p.sh.h * u / 2 - CONFIG.LIFT : pt.y; }
+function pUp(id, cancel) {
+  if (PAUSED) cancel = true;   // 確認ダイアログを出している間に指を離したら、はめずに元へ戻す
+  const pt = pointers.get(id); if (!pt) return; pointers.delete(id); const p = pt.piece; if (!p || p.st !== 'held') return;
+  const s = cancel ? null : nearSlot(p);
+  if (!s) { goBack(p); if (!cancel) Sound.back(); return; }
+  if (p.fake) return snapFake(p, s);
+  s.full = true; p.slot = s; p.st = 'snap'; p.at = 0; p.fx = p.x; p.fy = p.y; p.fs = p.sc; p.fr = p.rot; placed++; idleT = 0; tutor = false;
+  Sound.snap(SLOTS.filter(q => q.cell === s.cell && q.full).length);
+  if (CONFIG.DOUBLE_BONUS && lastSnap && lastSnap.with.includes(id) && runTime - lastSnap.t <= CONFIG.DOUBLE_SEC) { doubleSnap(lastSnap.s, s); lastSnap = null; }
+  else lastSnap = { id, t: runTime, with: [...pointers.keys()], s };
+  if (placed === SLOTS.length) charDone(); else if (MODE === 'all' && cellFull(s.cell)) { splits.push(elapsed); slamCell(s.cell); }
+}
+function nearSlot(p) { // いちばん近い、まだ空いている同じ種類の場所（吸いつく距離の中だけ）
+  const lim = Math.max(CONFIG.SNAP * BOX, CONFIG.SNAP_MIN); let r = null, bd = 1e9;
+  for (const s of SLOTS) if (s.fam === p.fam && !s.full) { const d = Math.hypot(slotX(s) - p.tx, slotY(s) - p.ty); if (d < bd && d < lim * (cells[s.cell].blind ? CONFIG.BLIND_SNAP : 1)) { bd = d; r = s; } }
+  return r;
+}
+function doubleSnap(a, b) { // 両手で2個同時にはめた：タイムが縮む
+  doubles++; calcTime(); bonusT = .9; Sound.double();
+  for (const s of [a, b]) { rings.push({ x: slotX(s), y: slotY(s), t: 0, life: .38, r: BOX * .34, col: '125,255,160' }); spray(slotX(s), slotY(s), 7, 12, 380); }
+  texts.push({ s: t('pDouble', { n: CONFIG.DOUBLE_BONUS }), x: PL.x + PL.w / 2, y: Math.max(PL.y + 40, Math.min(PL.y + PL.h - 44, (slotY(a) + slotY(b)) / 2)), t: 0, life: .95, size: MODE === 'all' ? 27 : 36, col: '#7dffa0' });
+}
+function goBack(p) { p.st = 'back'; p.at = 0; p.fx = p.x; p.fy = p.y; p.fs = p.sc; p.fr = p.rot; }
+function snapFake(p, s) { // にせもの：ちがう所を赤く見せてから壊れる
+  p.slot = s; p.st = 'fake'; p.at = 0; misses++; calcTime(); penT = .9; lastSnap = null; shakeX = 1; Sound.miss();
+  texts.push({ s: t('pFake', { n: CONFIG.PENALTY }), x: PL.x + PL.w / 2, y: Math.max(PL.y + 34, Math.min(PL.y + PL.h - 40, slotY(s) - Math.min(p.sh.h * BOX / 200, 46) - 22)), t: 0, life: 1.15, size: MODE === 'all' ? 21 : 25, col: '#ff5a43' });
+}
+function pos(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
+cv.addEventListener('pointerdown', e => { Sound.unlock(); if (e.pointerType === 'mouse' && e.button !== 0) return; const [x, y] = pos(e); if (pDown(e.pointerId, x, y, e.pointerType !== 'mouse')) { try { cv.setPointerCapture(e.pointerId); } catch (_) {} } e.preventDefault(); });
+cv.addEventListener('pointermove', e => { const [x, y] = pos(e); pMove(e.pointerId, x, y); });
+cv.addEventListener('pointerup', e => { Sound.unlock(); const [x, y] = pos(e); pMove(e.pointerId, x, y); pUp(e.pointerId, false); });
+cv.addEventListener('pointercancel', e => pUp(e.pointerId, true));
+for (const ev of ['touchmove', 'gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+$('start').addEventListener('click', () => { Sound.unlock(); if (GAME_STATE === 'title') begin('seq'); });
+$('startAll').addEventListener('click', () => { Sound.unlock(); if (GAME_STATE === 'title') begin('all'); });
+$('back').addEventListener('click', () => { if (GAME_STATE === 'result') goTitle(); });
+$('retry').addEventListener('click', () => { Sound.unlock(); if (GAME_STATE === 'result') restartGame(); });
+$('rImg').addEventListener('click', async () => { if (!shareFile) return; try { await navigator.share({ files: [shareFile], text: shareText() + '\n' + CONFIG.SHARE_URL }); } catch (e) {} });
+addEventListener('resize', layout);
+
+// ===== [SEC:TICK] =====  1刻みぶん進める
+const ease = u => 1 - Math.pow(1 - u, 3), lerp = (a, b, u) => a + (b - a) * u;
+function tick(dt) {
+  wallT += dt;
+  if (hitstop > 0) { hitstop -= dt; return; }   // 最後の1個がはまった瞬間：全部止める（その部品だけ震わせて見せる）
+  if (GAME_STATE === 'result') { if (MODE === 'seq') bowlK = lerp(1, CONFIG.SMALL_BOWL, ease(Math.min(1, resT / .35))); const a = resT; resT += dt; $('rTime').textContent = fmt(elapsed * ease(Math.min(1, resT / .45))); if (a < .45 && resT >= .45) { $('rRank').classList.add('show'); Sound.rank(rankOf(elapsed)); } }
+  if (GAME_STATE === 'play') {
+    phaseT += dt;
+    if (phase === 'run') { runTime += dt; idleT += dt; calcTime(); const k = rankOf(elapsed); if (k > rankNow) { rankPop = 1; Sound.rankDown(); } rankNow = k; }
+    else if (phase === 'burst' && phaseT >= CONFIG.HOLD_SEC + CONFIG.BURST_SEC) { phase = 'run'; phaseT = 0; for (const p of pieces) { p.st = 'tray'; p.x = p.hx; p.y = p.hy; p.sc = p.hs; p.rot = p.hr; } Sound.go(); const b = cells.find(c => c.blind); if (b) { Sound.vanish(); texts.push({ s: t('pBlind'), x: b.x + BOX / 2, y: b.y + BOX / 2, t: 0, life: 1.15, size: BOX * .145, col: '#ffd65a', big: 1 }); } }
+    else if (phase === 'next') { if (!slams && phaseT >= CONFIG.NEXT_SLAM) slamChar(); if (phaseT >= CONFIG.NEXT_SEC) { done += placed; startStage(stage + 1); } }
+    else if (phase === 'finale') { if (slams < 3 && phaseT >= CONFIG.FINALE_SLAM[slams]) slamFinale(slams); if (phaseT >= CONFIG.FINALE_SEC) showResult(); }
+  }
+  for (const p of pieces) tickPiece(p, dt);
+  for (const c of cells) c.pop = Math.max(0, c.pop - dt * 3.2);
+  pieces = pieces.filter(p => p.st !== 'gone');
+  for (const d of debris) { d.vy += CONFIG.GRAVITY * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.rot += d.vr * dt; }
+  debris = debris.filter(d => d.y < H + 160);
+  for (const q of parts) { q.t += dt; q.vx *= 1 - q.drag * dt; q.vy = q.vy * (1 - q.drag * dt) + q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
+  parts = parts.filter(q => q.t < q.life);
+  for (const x of texts) x.t += dt; texts = texts.filter(x => x.t < x.life);
+  for (const r of rings) r.t += dt; rings = rings.filter(r => r.t < r.life);
+  shake = Math.max(0, shake - dt * 2.6); shakeX = Math.max(0, shakeX - dt * 3.4); flash = Math.max(0, flash - dt * 3.2); penT = Math.max(0, penT - dt); bonusT = Math.max(0, bonusT - dt); rankPop = Math.max(0, rankPop - dt * 1.6); shakeY = Math.max(0, shakeY - dt * 7);
+  if (oil || GAME_STATE === 'title') { if (hash(Math.floor(wallT * 120), 3) < (GAME_STATE === 'play' ? .09 : .03)) steam(); }
+}
+function tickPiece(p, dt) {
+  p.pop = Math.max(0, p.pop - dt * 6);
+  if (p.st === 'burst') {
+    const u = Math.max(0, Math.min(1, (phaseT - CONFIG.HOLD_SEC - p.delay) / (CONFIG.BURST_SEC - .16))), e = ease(u), x0 = slotX(p.slot), y0 = slotY(p.slot);
+    const b = 1 + .35 * Math.pow(Math.max(0, 1 - phaseT / .14), 2), mx = cells[p.slot.cell].x + BOX / 2, my = cells[p.slot.cell].y + BOX / 2;
+    p.x = lerp(mx + (x0 - mx) * b, p.hx, e); p.y = lerp(my + (y0 - my) * b, p.hy, e) - Math.sin(Math.PI * u) * 70; p.sc = lerp(b, p.hs, e); p.rot = p.hr * e + Math.sin(Math.PI * u) * p.hr * 9;
+  } else if (p.st === 'held') {
+    const k = 1 - Math.exp(-CONFIG.FOLLOW * dt); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.sc += (1 - p.sc) * k; p.rot += -p.rot * k;
+  } else if (p.st === 'back') {
+    p.at += dt; const u = Math.min(1, p.at / CONFIG.BACK_SEC), e = ease(u);
+    p.x = lerp(p.fx, p.hx, e); p.y = lerp(p.fy, p.hy, e); p.sc = lerp(p.fs, p.hs, e); p.rot = lerp(p.fr, p.hr, e); if (u >= 1) p.st = 'tray';
+  } else if (p.st === 'snap' || p.st === 'fake') {
+    p.at += dt; const u = Math.min(1, p.at / CONFIG.SNAP_SEC); if (p.at - dt === 0 || p.fx === undefined) { p.fx = p.x; p.fy = p.y; }
+    p.x = lerp(p.x, slotX(p.slot), u); p.y = lerp(p.y, slotY(p.slot), u); p.sc = lerp(p.sc, 1, u); p.rot = lerp(p.rot, 0, u);
+    if (p.st === 'snap' && u >= 1) { p.st = 'placed'; p.pop = 1; p.x = slotX(p.slot); p.y = slotY(p.slot); p.sc = 1; p.rot = 0; shakeY = 1; puff(p);
+      if ((phase === 'next' || phase === 'finale') && !stopped) { stopped = true; stopP = p; stopMax = hitstop = phase === 'next' ? CONFIG.STOP_SEC : CONFIG.STOP_LAST; Sound.stop(); } }
+    if (p.st === 'fake' && p.at >= CONFIG.FAKE_SEC) { crumble(p, 0); p.st = 'gone'; }
+  }
+}
+function crumble(p, boom) { // 1画ずつバラバラになって落ちる
+  for (const st of p.sh.strokes) debris.push({ path: toPath([st]), x: p.x, y: p.y, sc: p.sc, rot: p.rot, vx: (rng() - .5) * (boom ? 900 : 360), vy: -(boom ? 500 : 180) - rng() * 320, vr: (rng() - .5) * 9 });
+}
+function breakFakes() { for (const p of pieces) if (p.st !== 'placed' && p.st !== 'snap') { crumble(p, 1); p.st = 'gone'; } }
+function spray(x, y, n, r, v0) { for (let i = 0; i < n; i++) { const a = rng() * 6.283, v = v0 * (.35 + rng() * .85); parts.push({ k: i % 3 ? 'flake' : 'oil', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 160, g: 900, drag: 1.2, t: 0, life: .55 + rng() * .6, r: 2 + rng() * 4 }); } }
+function slamChar() { // 1文字完成の「ビャン！」
+  const cx = BX + BOX / 2, cy = BY + BOX / 2; splitText(cx, cy + BOX * .3); slams = 1; shake = .8; flash = .7; Sound.slam(stage); breakFakes();
+  rings.push({ x: cx, y: cy, t: 0, life: .4, r: BOX * .8 }); spray(cx, cy, 20, BOX * .3, 640);
+  texts.push({ s: t('byan'), x: cx, y: cy, t: 0, life: .55, size: BOX * .27, col: '#ffd65a', big: 1 });
+}
+const FIN_POS = [[-.255, -.25], [.255, -.25], [0, .262]], FIN_SIZE = .48;   // 3文字がどんぶりに並ぶ場所（字の大きさに対する割合）
+const finX = i => MODE === 'all' ? cells[i].x + BOX / 2 : BX + BOX / 2 + FIN_POS[i][0] * BOX, finY = i => MODE === 'all' ? cells[i].y + BOX / 2 : BY + BOX / 2 + FIN_POS[i][1] * BOX;
+function slamCell(i) { // いっぺん版：組み立ての途中で1文字そろった（操作は止めない）
+  const x = finX(i), y = finY(i); splitText(x, y + BOX * .3); cells[i].pop = 1; shake = Math.max(shake, .45); Sound.slam(i); rings.push({ x, y, t: 0, life: .4, r: BOX * .75 }); spray(x, y, 16, BOX * .25, 520);
+  texts.push({ s: t(cells[i].c === 'men' ? 'men' : 'byan'), x, y, t: 0, life: .6, size: BOX * .25, col: '#ffd65a', big: 1 });
+}
+function slamFinale(i) { // 3文字そろった時の「ビャン・ビャン・めん！！」
+  const x = finX(i), y = finY(i), last = i === 2, all = MODE === 'all'; slams = i + 1; if (i === 0) breakFakes(); if (all) cells[i].pop = 1;
+  shake = last ? 1 : .6; flash = last ? 1 : .45; if (last) { oil = 1; Sound.finale(); } else Sound.slam(i);
+  rings.push({ x, y, t: 0, life: last ? .5 : .32, r: BOX * (last ? .95 : .42) }); spray(x, y, last ? 46 : 14, BOX * .2, last ? 860 : 520);
+  texts.push({ s: t(last ? 'men2' : 'byan'), x, y: last ? y + BOX * .04 : y - BOX * .02, t: 0, life: last ? .95 : .42, size: BOX * (all ? .26 : last ? .25 : .15), col: '#ffd65a', big: 1 });
+}
+function puff(p) { const u = BOX / 200; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + rng() * .4, v = 70 + rng() * 120; parts.push({ k: 'flour', x: p.x + Math.cos(a) * Math.min(p.sh.w * u, 60), y: p.y + Math.sin(a) * Math.min(p.sh.h * u, 60), vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0, drag: 4, t: 0, life: .3 + rng() * .2, r: 2.5 + rng() * 4 }); } }
+function steam() { parts.push({ k: 'steam', x: PL.x + PL.w * (.12 + .76 * Math.random()), y: PL.y + PL.h * (.25 + .6 * Math.random()), vx: (Math.random() - .5) * 16, vy: -42 - Math.random() * 26, g: 0, drag: .2, t: 0, life: 1.7, r: BOX * (.09 + Math.random() * .09) }); }
+
+// ===== [SEC:DRAW] =====
+const COL = { noodle: '#f8e8bf', edge: '#a8743a', hi: '#fffaf0', guide: 'rgba(255,208,155,.36)' };
+function strokeW(scalePx) { return Math.max(CONFIG.STROKE, CONFIG.MIN_STROKE_PX / scalePx); } // 升目の単位での太さ
+function drawNoodle(g, path, x, y, rot, scalePx, lift, width) {
+  const w = width || strokeW(scalePx), px = 1 / scalePx; g.save(); g.lineCap = g.lineJoin = 'round';
+  g.translate(x, y); g.rotate(rot); g.scale(scalePx, scalePx);
+  g.save(); g.translate((1 + lift * 5) * px, (2 + lift * 9) * px); g.lineWidth = w + (1 + lift * 2) * px; g.strokeStyle = lift ? 'rgba(20,4,0,.32)' : 'rgba(30,6,0,.45)'; g.stroke(path); g.restore();
+  g.lineWidth = w + 1.5 * px; g.strokeStyle = COL.edge; g.stroke(path);
+  g.lineWidth = w; g.strokeStyle = COL.noodle; g.stroke(path);
+  g.translate(-w * .14, -w * .2); g.lineWidth = w * .28; g.strokeStyle = COL.hi; g.stroke(path);
+  g.restore();
+}
+function fatNow() { // できあがった麺の太さ：おそいほど、最後にぷくっとのびる
+  if (GAME_STATE === 'title' || phase !== 'finale') return 1; return lerp(1, CONFIG.RANK_FAT[rankOf(elapsed)], ease(Math.max(0, Math.min(1, (phaseT - CONFIG.FINALE_SLAM[2] - .2) / .6))));
+}
+function drawPiece(p) {
+  const u = BOX / 100, lift = p.st === 'held' ? 1 : 0; let s = p.sc * u * (1 + (p.st === 'placed' ? .13 : .1) * p.pop), x = p.x, y = p.y;
+  if (p.st === 'placed' && (MODE === 'all' || phase === 'next' || phase === 'finale')) { const c = cells[p.slot.cell], k = MODE === 'all' ? 1 + .13 * Math.sin(c.pop * Math.PI) : doneScale(); s *= k; const cx = c.x + BOX / 2, cy = c.y + BOX / 2; x = cx + (x - cx) * k; y = cy + (y - cy) * k; }
+  if (p === stopP && hitstop > 0) x += Math.sin(wallT * 170) * 7 * (hitstop / stopMax);
+  drawNoodle(ctx, p.sh.path, x, y, p.rot, s, lift, p.st === 'placed' && MODE === 'all' ? strokeW(s) * fatNow() : 0);
+  if (p.st === 'placed' && p.pop > .35) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = CONFIG.STROKE * 1.5; ctx.strokeStyle = `rgba(255,255,255,${(p.pop - .35) * 1.5})`; ctx.stroke(p.sh.path); ctx.restore(); }   // はまった瞬間だけ白く光る
+  if (p.st === 'fake' && p.at > CONFIG.SNAP_SEC) { // 足りない画・多い画を赤く光らせる
+    const on = .55 + .45 * Math.cos(p.at * 22); ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = CONFIG.STROKE * 1.25; ctx.strokeStyle = `rgba(255,50,30,${.55 + .45 * on})`;
+    if (p.sh.extra) ctx.stroke(p.sh.extra);
+    if (p.sh.miss) { ctx.lineWidth = CONFIG.STROKE * 1.15; ctx.setLineDash([.1, 2.7]); ctx.stroke(p.sh.miss); }
+    ctx.restore();
+  }
+}
+function doneScale() { const at = phase === 'next' ? CONFIG.NEXT_SLAM : .2, u = phaseT / at; if (u < 1) return 1 + .16 * ease(u); const v = Math.min(1, (phaseT - at) / .3); return 1 - .07 * Math.sin(v * Math.PI * 2) * (1 - v); }
+function drawWhole(c, x, y, size) { drawNoodle(ctx, WHOLE[c], x, y, 0, size / 100, 0, Math.max(CONFIG.STROKE, 1.75 / (size / 100)) * fatNow()); }
+function drawBowlChars() { // どんぶりの中の、下書き・完成した字
+  const cx = BX + BOX / 2, cy = BY + BOX / 2;
+  if (GAME_STATE === 'title') return drawWhole('biang', cx, cy, BOX);
+  if (phase === 'burst' || phase === 'run') for (const c of cells) { const a = guideAlpha(c); if (!a) continue; ctx.save(); ctx.globalAlpha = a; ctx.translate(c.x + BOX / 2, c.y + BOX / 2); ctx.scale(BOX / 100, BOX / 100); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = CONFIG.STROKE * .92; ctx.strokeStyle = COL.guide; ctx.stroke(WHOLE[c.c]); ctx.restore(); }
+  if (phase === 'next' && phaseT >= CONFIG.NEXT_FLY) { // できた字が小さくなってタイマーの横へ
+    const u = Math.min(1, (phaseT - CONFIG.NEXT_FLY) / (CONFIG.NEXT_SEC - CONFIG.NEXT_FLY)), e = u * u * (3 - 2 * u); return { c: RUN[stage], x: lerp(cx, iconX(stage), e), y: lerp(cy, HUD.y + HUD.h / 2, e), size: lerp(BOX, ICON, e) };
+  }
+  if (phase === 'finale' && MODE === 'seq') {
+    for (let i = 0; i < 3; i++) { const t0 = CONFIG.FINALE_SLAM[i], S = FIN_SIZE * BOX, a = phaseT - t0;
+      if (i === 2 && a < 0) { if (phaseT >= .2) { const e = ease(Math.min(1, (phaseT - .2) / .2)), dn = Math.max(0, 1 + a / .1), k = lerp(lerp(1, FIN_SIZE * 1.3, e), FIN_SIZE, dn * dn); drawWhole('men', lerp(cx, finX(2), e), lerp(cy, finY(2), e), BOX * k); } }
+      else if (a >= -.1) { const dn = Math.min(1, 1 + a / .1), v = Math.max(0, Math.min(1, a / .3)); ctx.globalAlpha = dn; drawWhole(RUN[i], finX(i), finY(i), S * (a < 0 ? lerp(2, 1, dn * dn) : 1 - .08 * Math.sin(v * Math.PI * 2) * (1 - v))); ctx.globalAlpha = 1; }
+    }
+  }
+}
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.drawImage(bg, 0, 0, W, H);
+  ctx.save();
+  if (bowlK < 1) { ctx.translate(CX, PL.y); ctx.scale(bowlK, bowlK); ctx.translate(-CX, -PL.y); }   // タイトル・結果ではどんぶりを小さく
+  ctx.drawImage(bowl, 0, 0, W, H);
+  if (shake || shakeX) ctx.translate(Math.sin(wallT * 95) * shakeX * 9 + (hash(wallT * 60 | 0, 1) - .5) * 22 * shake * shake, (hash(wallT * 60 | 0, 2) - .5) * 22 * shake * shake);
+  if (shakeY) ctx.translate(0, Math.sin(wallT * 120) * shakeY * 1.8);   // 小さい手応えは縦ゆれだけ
+  if (oil) { // 熱い油の光
+    const a = Math.min(1, (phaseT - CONFIG.FINALE_SLAM[2]) * 4) * (GAME_STATE === 'result' ? .32 : .6), g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(255,150,40,${a})`); g.addColorStop(1, 'rgba(255,90,20,0)');
+    ctx.save(); ctx.translate(PL.x + PL.w / 2, PL.y + PL.h / 2); ctx.scale(PL.w * .53, PL.h * .53); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill(); ctx.restore(); }
+  const fly = drawBowlChars();
+  if (!(MODE === 'seq' && phase === 'finale' && phaseT >= .2) && !fly) for (const p of pieces) if (p.st === 'placed' || p.st === 'snap' || p.st === 'fake') drawPiece(p);
+  for (const pt of pointers.values()) if (pt.piece) { const s = nearSlot(pt.piece); if (s) { ctx.save(); ctx.translate(slotX(s), slotY(s)); ctx.scale(BOX / 100, BOX / 100); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = CONFIG.STROKE * 2.1; ctx.strokeStyle = 'rgba(255,214,90,.75)'; ctx.stroke(REAL[s.fam].path); ctx.restore(); } }
+  if (GAME_STATE === 'play') drawHud(); if (fly) drawWhole(fly.c, fly.x, fly.y, fly.size);
+  for (const p of pieces) if (p.st === 'tray' || p.st === 'back' || (p.st === 'burst' && !(p.fake && phaseT < CONFIG.HOLD_SEC + p.delay))) drawPiece(p);
+  for (const d of debris) drawNoodle(ctx, d.path, d.x, d.y, d.rot, d.sc * BOX / 100, 0);
+  for (const q of parts) drawPart(q);
+  if (tutor) drawTutor();
+  for (const p of pieces) if (p.st === 'held') drawPiece(p);
+  for (const r of rings) { const u = r.t / r.life; ctx.lineWidth = 16 * (1 - u); ctx.strokeStyle = `rgba(${r.col || '255,236,190'},${1 - u})`; ctx.beginPath(); ctx.arc(r.x, r.y, r.r * ease(u), 0, 7); ctx.stroke(); }
+  for (const t of texts) drawText(t);
+  if (hitstop > 0 && stopP) { ctx.fillStyle = 'rgba(20,4,0,.55)'; ctx.fillRect(-30, -30, W + 60, H + 60); drawPiece(stopP); }   // 止まっている間は暗くして、最後の1個だけ見せる
+  ctx.restore();
+  if (flash) { ctx.fillStyle = `rgba(255,240,205,${flash * flash * .38})`; ctx.fillRect(0, 0, W, H); }
+}
+function drawPart(q) {
+  const u = q.t / q.life;
+  if (q.k === 'steam') { const a = Math.sin(Math.PI * u) * .13, r = q.r * (1 + u), g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, r); g.addColorStop(0, `rgba(255,250,240,${a})`); g.addColorStop(1, 'rgba(255,250,240,0)'); ctx.fillStyle = g; ctx.fillRect(q.x - r, q.y - r, r * 2, r * 2); return; }
+  ctx.globalAlpha = 1 - u * u; ctx.fillStyle = q.k === 'flour' ? '#fff6dd' : q.k === 'oil' ? '#ffae3c' : '#d8301a';
+  ctx.beginPath(); if (q.k === 'flake') ctx.ellipse(q.x, q.y, q.r * 1.4, q.r * .7, q.t * 14 + q.r, 0, 7); else ctx.arc(q.x, q.y, q.r * (q.k === 'flour' ? 1 - u * .6 : 1), 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+}
+function drawText(t) {
+  const u = t.t / t.life, inS = Math.min(1, t.t / .11), a = t.big ? Math.max(0, Math.min(1, (1 - u) * 3.2)) : Math.min(1, (1 - u) * 4), s = t.big ? lerp(2.1, 1, ease(inS)) : lerp(1.4, 1, ease(inS));
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(t.x, t.y); if (t.big) ctx.rotate(-.12); ctx.scale(s, s);
+  ctx.font = `900 ${t.size}px ${GOTH}`; const fit = PL.w * 1.02 / ctx.measureText(t.s).width; if (fit < 1) ctx.scale(fit, fit);   // 長い言葉はお皿の幅に収める
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.lineWidth = t.big ? t.size * .22 : 7; ctx.strokeStyle = t.big ? '#8e1409' : '#1c0a05'; ctx.strokeText(t.s, 0, 0); ctx.fillStyle = t.col; ctx.fillText(t.s, 0, 0); ctx.restore();
+}
+function drawTutor() { // はじめて遊ぶ人へ：指の動きのお手本（1個はめたら消える）
+  if (GAME_STATE !== 'play' || phase !== 'run' || pointers.size || phaseT < .5) return;
+  const q = ['uma', 'koto', 'ana', 'naga'].map(f => pieces.find(p => p.fam === f && !p.fake && p.st === 'tray')).find(Boolean); if (!q) return;
+  const s = SLOTS.find(s => s.fam === q.fam && !s.full), u = BOX / 100, c = ((phaseT - .5) % 2.1) / 2.1, m = Math.max(0, Math.min(1, (c - .2) / .45)), e = m * m * (3 - 2 * m), a = c < .85 ? 1 : (1 - c) / .15, up = q.sh.h * u / 2 + CONFIG.LIFT;
+  const x = lerp(q.x, slotX(s), e), y = lerp(q.y, slotY(s), e), grab = Math.min(1, Math.max(0, (c - .12) / .08)), fx = x, fy = y + up * Math.min(1, grab * (.3 + e)), press = c < .12 ? 1 + (.12 - c) * 3 : c > .72 ? 1.12 : 1;
+  ctx.save(); ctx.globalAlpha = a * .85; if (grab) drawNoodle(ctx, q.sh.path, x, y, q.rot * (1 - e), lerp(q.sc, 1, e) * u, 1);
+  ctx.translate(fx, fy); ctx.scale(press, press); ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(255,214,90,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 17, 0, 7); ctx.stroke();
+  ctx.rotate(-.35); ctx.fillStyle = '#ffe0c0'; ctx.strokeStyle = '#5a2412'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(-10, -8, 20, 64, 10); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff4e8'; ctx.beginPath(); ctx.roundRect(-5.5, -4, 11, 13, 5); ctx.fill(); ctx.restore();
+}
+const ICON = 24, iconX = i => HUD.x + 24 + i * 30;
+const MONO = '"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace';
+let GOTH = 'sans-serif';   // 今の言語に合うフォント（onLangChange で決まる）
+function drawHud() { // どんぶりの下の電光タイマー。持っている部品はこの上を通る
+  const h = HUD, my = h.y + h.h / 2 + 1; ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.roundRect(h.x, h.y + 3, h.w, h.h + 1, 8); ctx.fill();
+  ctx.fillStyle = '#10130f'; ctx.strokeStyle = penT > 0 ? '#ff5a43' : bonusT > 0 ? '#7dffa0' : '#6d4a2c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(h.x + 1, h.y + 1, h.w - 2, h.h - 2, 7); ctx.fill(); ctx.stroke();
+  ctx.textBaseline = 'middle'; ctx.fillStyle = '#c9b88d'; ctx.font = (h.w < 340 ? '700 11px ' : '700 12.5px ') + GOTH;
+  for (let i = 0; i < RUN.length; i++) { // 3文字の進みぐあい：できた字は白く、いまの字は枠つき
+    const all = MODE === 'all', ok = phase === 'finale' || (all ? GAME_STATE === 'play' && cellFull(i) : i < stage), now = !all && GAME_STATE === 'play' && i === stage && phase !== 'finale' && phase !== 'next';
+    if (now) { ctx.strokeStyle = '#ffd65a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(iconX(i) - ICON / 2 - 2, h.y + h.h / 2 - ICON / 2 - 2, ICON + 4, ICON + 4, 4); ctx.stroke(); }
+    ctx.save(); ctx.translate(iconX(i), h.y + h.h / 2); ctx.scale(ICON / 100, ICON / 100); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = 3.2; ctx.strokeStyle = ok ? '#fff3cf' : now || all ? '#a58b55' : '#574c36'; ctx.stroke(WHOLE[RUN[i]]); ctx.restore();
+  }
+  const small = h.w < 340;
+  if (GAME_STATE !== 'title') { // 右：今の麺の状態とベスト。下の線：次の状態に落ちるまでの残り
+    const k = rankOf(elapsed), lim = CONFIG.RANK_SEC[MODE], lo = k ? lim[k - 1] : 0, left = k < lim.length ? Math.max(0, 1 - (elapsed - lo) / (lim[k] - lo)) : 0;
+    ctx.textAlign = 'right'; ctx.font = '700 ' + (small ? 10 : 11) + 'px ' + GOTH; ctx.fillStyle = '#c9b88d'; ctx.fillText(bests[MODE] ? t('hudBest', { t: fmt(bests[MODE].t) }) : t('hudNone'), h.x + h.w - 12, my + 6);
+    const rs = small ? 11.5 : 13, rn = rankName(k); ctx.font = '800 ' + rs + 'px ' + GOTH; const rw = Math.min(1, h.w * .25 / ctx.measureText(rn).width); ctx.font = '800 ' + rs * rw * (1 + rankPop * .35) + 'px ' + GOTH; ctx.fillStyle = RANK_COL[k]; ctx.fillText(rn, h.x + h.w - 12, my - 8);
+    ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(h.x + 10, h.y + h.h - 5, h.w - 20, 2.5); ctx.fillStyle = RANK_COL[k]; ctx.fillRect(h.x + 10, h.y + h.h - 5, (h.w - 20) * left, 2.5);
+  }
+  ctx.textAlign = 'center'; ctx.font = (small ? '800 19px ' : '800 24px ') + MONO; ctx.fillStyle = GAME_STATE === 'title' || (phase === 'burst' && !stage) ? '#6f7a6a' : penT > 0 ? '#ff5a43' : bonusT > 0 ? '#d8ffe2' : phase === 'run' ? '#5dea7c' : '#ffd65a'; ctx.fillText(fmt(elapsed), h.x + h.w / 2 + 10, my - 1);
+  ctx.restore();
+}
+
+// ===== [SEC:BACKGROUND] =====  台と、どんぶり・スープ（別々に1回だけ描いて使い回す）
+function squircle(g, cx, cy, r, n) { g.beginPath(); for (let i = 0; i <= 120; i++) { const a = i / 120 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), x = cx + Math.sign(c) * Math.pow(Math.abs(c), 2 / n) * r, y = cy + Math.sign(s) * Math.pow(Math.abs(s), 2 / n) * r; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); }
+function drawBackground() {
+  const sheet = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; return c; };
+  bg = sheet(); bowl = sheet(); let g = bg.getContext('2d'); g.scale(DPR, DPR);
+  const r = seeded(42);
+  g.fillStyle = '#573821'; g.fillRect(0, 0, W, H);                                   // 木の台
+  const plank = 92; for (let y = -20, i = 0; y < H; y += plank, i++) {
+    g.fillStyle = ['#5a3a23', '#523420', '#5f3e26', '#553722'][i % 4]; g.fillRect(0, y, W, plank);
+    for (let k = 0; k < 15; k++) { const yy = y + r() * plank, amp = 1 + r() * 4, f = .004 + r() * .01, ph = r() * 6; g.strokeStyle = `rgba(${r() < .5 ? '30,15,6' : '135,92,54'},${.1 + r() * .16})`; g.lineWidth = .6 + r() * 1.4; g.beginPath(); for (let x = 0; x <= W + 12; x += 12) g.lineTo(x, yy + Math.sin(x * f + ph) * amp); g.stroke(); }
+    g.fillStyle = 'rgba(18,8,3,.55)'; g.fillRect(0, y + plank - 1.5, W, 2);
+  }
+  for (let i = 0; i < 260; i++) { const x = TRAY.x + r() * TRAY.w, y = TRAY.y + r() * TRAY.h; g.fillStyle = `rgba(255,246,222,${r() * .16})`; g.beginPath(); g.arc(x, y, .5 + r() * 1.5, 0, 7); g.fill(); } // 打ち粉
+  for (let i = 0; i < 6; i++) { const x = TRAY.x + r() * TRAY.w, y = TRAY.y + r() * TRAY.h, R = 50 + r() * 70, q = g.createRadialGradient(x, y, 0, x, y, R); q.addColorStop(0, 'rgba(255,246,222,.075)'); q.addColorStop(1, 'rgba(255,246,222,0)'); g.fillStyle = q; g.fillRect(x - R, y - R, R * 2, R * 2); }
+  g = bowl.getContext('2d'); g.scale(DPR, DPR);
+  const cx = PL.x + PL.w / 2, cy = PL.y + PL.h / 2, R = Math.max(PL.w, PL.h) / 2, inset = MODE === 'all' ? 9 : Math.max(11, BOWL * .038);   // どんぶり（いっぺん版は縦長のお皿）
+  const rim = d => { if (MODE === 'all') { g.beginPath(); g.roundRect(PL.x + d, PL.y + d, PL.w - d * 2, PL.h - d * 2, Math.max(4, 26 - d)); } else squircle(g, cx, cy, PL.w / 2 - d, 5); };
+  g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 26 * DPR; g.shadowOffsetY = 9 * DPR; rim(0); g.fillStyle = '#efe6d4'; g.fill(); g.restore();
+  let q = g.createLinearGradient(0, PL.y, 0, PL.y + PL.h); q.addColorStop(0, '#fffaf0'); q.addColorStop(1, '#d6c8ae'); rim(0); g.fillStyle = q; g.fill();
+  g.strokeStyle = '#a3200f'; if (MODE === 'all') { g.lineWidth = 2; rim(4.5); g.stroke(); }
+  else { g.lineWidth = 2.2; rim(4); g.stroke(); g.save(); g.setLineDash([6, 5]); g.lineWidth = 2.6; rim((4 + inset) / 2); g.stroke(); g.restore(); }   // ふちの模様
+  q = g.createRadialGradient(cx, cy - R * .1, R * .1, cx, cy, R * 1.25); q.addColorStop(0, '#9a2413'); q.addColorStop(.6, '#7d180d'); q.addColorStop(1, '#4c0b06'); rim(inset); g.fillStyle = q; g.fill();
+  g.save(); rim(inset); g.clip();
+  g.strokeStyle = 'rgba(25,3,0,.55)'; g.lineWidth = MODE === 'all' ? 8 : 12; rim(inset - 2); g.stroke();
+  for (let i = 0; i < 34; i++) { const x = PL.x + r() * PL.w, y = PL.y + r() * PL.h, z = 2 + r() * r() * 11; g.fillStyle = `rgba(255,120,40,${.05 + r() * .09})`; g.strokeStyle = 'rgba(255,170,90,.13)'; g.lineWidth = .8; g.beginPath(); g.arc(x, y, z, 0, 7); g.fill(); g.stroke(); } // 油の玉
+  g.restore();
+}
+function drawLogo() {
+  const L = $('logo'), s = LOGO, font = `900 ${s * .92}px "Hiragino Sans","Noto Sans JP",${GOTH}`, g = L.getContext('2d');
+  g.font = font; const tw = g.measureText('麺RTA').width, w = s * 2.2 + tw + 8, h = s * 1.2;
+  L.width = w * DPR; L.height = h * DPR; L.style.width = w + 'px'; L.style.height = h + 'px'; g.scale(DPR, DPR);
+  g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = '#ffe9b8';
+  for (let i = 0; i < 2; i++) { g.save(); g.translate(4 + (i * 1.07 + .5) * s, h / 2); g.scale(s / 100, s / 100); g.lineWidth = 2.5; g.stroke(WHOLE.biang); g.restore(); }
+  g.font = font; g.textBaseline = 'middle'; g.fillText('麺RTA', 4 + s * 2.16, h / 2 + 1);
+}
+
+// ===== [SEC:SHARE] =====  シェア用の画像（できた3文字・麺の状態・タイム）
+const CAN_IMG = (() => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'a.png', { type: 'image/png' })] })); } catch (e) { return false; } })();
+function drawShareImage() {
+  const S = 1080, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), k = rankOf(elapsed), r = seeded(7), fat = CONFIG.RANK_FAT[k];
+  for (let y = 0, i = 0; y < S; y += 135, i++) { g.fillStyle = ['#5a3a23', '#523420', '#5f3e26', '#553722'][i % 4]; g.fillRect(0, y, S, 135); for (let j = 0; j < 12; j++) { g.strokeStyle = `rgba(30,15,6,${.1 + r() * .15})`; g.lineWidth = 1 + r() * 2; const yy = y + r() * 135, f = .003 + r() * .006, ph = r() * 6; g.beginPath(); for (let x = 0; x <= S; x += 20) g.lineTo(x, yy + Math.sin(x * f + ph) * 5); g.stroke(); } g.fillStyle = 'rgba(18,8,3,.5)'; g.fillRect(0, y + 132, S, 3); }
+  const bx = (d, col) => { g.beginPath(); g.roundRect(40 + d, 190 + d, S - 80 - d * 2, 420 - d * 2, 46 - d); g.fillStyle = col; };
+  g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 40; g.shadowOffsetY = 14; bx(0, '#f7efdf'); g.fill(); g.restore(); bx(9, 'rgba(0,0,0,0)'); g.strokeStyle = '#a3200f'; g.lineWidth = 4; g.stroke();
+  const q = g.createRadialGradient(S / 2, 400, 40, S / 2, 400, 620); q.addColorStop(0, '#b8391a'); q.addColorStop(.6, '#7d180d'); q.addColorStop(1, '#4c0b06'); bx(20, q); g.fill();
+  RUN.forEach((w, i) => drawNoodle(g, WHOLE[w], S / 2 + (i - 1) * 318, 400, 0, 2.95, 0, CONFIG.STROKE * fat));
+  const tx = (str, y, size, col, font, w = 900) => { g.font = `${w} ${size}px ${font}`; const m = Math.min(1, (S - 120) / g.measureText(str).width); g.font = `${w} ${size * m}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(str, S / 2, y); };
+  tx(t('title'), 104, 72, '#ffe9b8', GOTH); tx(rankName(k), 712, 118, RANK_COL[k], GOTH); tx(secText(elapsed), 846, 104, '#ffd65a', GOTH); tx(t(MODE === 'all' ? 'modeAll' : 'modeSeq'), 940, 40, '#fbeecb', GOTH, 700); tx('nkworks-games.com/biangbiang-rta', 1012, 34, '#d8c39a', GOTH, 700);
+  return c;
+}
+function makeShareImage() { // スマホで画像つきの共有ができる時だけ、ボタンを出す
+  const no = ++shareNo; shareFile = null; $('rImg').hidden = true; if (!CAN_IMG) return;
+  drawShareImage().toBlob(b => { if (!b || no !== shareNo) return; shareFile = new File([b], 'biangbiang-rta.png', { type: 'image/png' }); $('rImg').hidden = false; }, 'image/png');
+}
+
+// ===== [SEC:SOUND] =====  音は全部その場で作る
+const Sound = (() => {
+  let ac = null, out = null, nb = null, fin = null;
+  function unlock() {
+    try {
+      if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); const c = ac.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 14; c.attack.value = .002; c.release.value = .12; out = ac.createGain(); out.gain.value = CONFIG.VOLUME; out.connect(c); c.connect(ac.destination);
+        nb = ac.createBuffer(1, ac.sampleRate * 2.5, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      if (ac.state !== 'running') ac.resume();
+    } catch (e) {}
+  }
+  const ok = () => ac && ac.state === 'running' && !manual;
+  function tone(type, f0, f1, at, dur, vol, dst) { const t0 = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t0); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur); g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + .004); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur); o.connect(g); g.connect(dst || out); o.start(t0); o.stop(t0 + dur + .02); }
+  function noise(ft, f0, f1, q, at, dur, vol, dst) { const t0 = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; f.type = ft; f.Q.value = q; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + dur); g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + .004); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur); s.connect(f); f.connect(g); g.connect(dst || out); s.start(t0, Math.random() * .4); s.stop(t0 + dur + .02); }
+  const PENTA = [0, 2, 4, 7, 9];
+  return {
+    unlock, get ctx() { return ac; },
+    grab() { if (!ok()) return; noise('bandpass', 900, 3400, .8, 0, .09, 1); tone('sine', 520, 820, 0, .07, .4); },
+    snap(n) { if (!ok()) return; const i = n - 1, f = 392 * Math.pow(2, (PENTA[i % 5] + 12 * Math.floor(i / 5)) / 12); noise('highpass', 2200, 4200, .7, 0, .04, 1); tone('square', 230, 80, 0, .06, .5); tone('triangle', f, f, 0, .5, .75); tone('sine', f * 2, f * 2, 0, .3, .32); tone('sine', f * 3.01, f * 3, 0, .14, .14); },
+    back() { if (!ok()) return; tone('sine', 210, 100, 0, .11, .8); noise('lowpass', 900, 400, .7, 0, .06, .7); },
+    miss() { if (!ok()) return; for (const [a, d] of [[0, .11], [.15, .34]]) { tone('sawtooth', 118, 112, a, d, .3); tone('square', 88, 84, a, d, .2); } },
+    burst() { if (!ok()) return; const h = CONFIG.HOLD_SEC; noise('lowpass', 1800, 300, .7, h, .16, .8); tone('sine', 170, 55, h, .2, .6); for (let i = 0; i < 11; i++) noise('bandpass', 1500 + Math.random() * 2200, 900, 3, h + .16 + Math.random() * .34, .035, .5); },
+    go() { if (!ok()) return; tone('square', 880, 880, 0, .2, .3); tone('triangle', 1760, 1760, 0, .28, .35); },
+    slam(i) { if (!ok()) return; const f = [196, 220][i] || 196; noise('lowpass', 3000, 300, .6, 0, .16, 1); tone('sine', 150, 45, 0, .3, 1); tone('triangle', 300, 80, 0, .1, .5); tone('sine', f, f * .985, .01, .7, .3); tone('sine', f * 1.5, f * 1.49, .01, .5, .16); },
+    double() { if (!ok()) return; noise('highpass', 3000, 7000, .7, 0, .05, .9); [0, 4, 7, 12].forEach((s, i) => { const f = 1046 * Math.pow(2, s / 12); tone('triangle', f, f, i * .035, .3, .42); tone('sine', f * 2, f * 2, i * .035, .16, .16); }); },
+    stop() { if (!ok()) return; tone('sine', 95, 42, 0, .22, 1); noise('highpass', 5000, 2500, .8, 0, .09, .7); },
+    rankDown() { if (!ok()) return; tone('sine', 440, 215, 0, .24, .45); tone('triangle', 330, 165, .06, .22, .25); },
+    rank(k) { if (!ok()) return; if (k < 3) { noise('lowpass', 2600, 400, .6, 0, .1, .8); [0, 7, 12].slice(0, 3 - k).forEach((s, i) => tone('triangle', 523 * Math.pow(2, s / 12), 523 * Math.pow(2, s / 12), i * .07, .5, .5)); } else tone('sine', 300, 120, 0, .4, .6); },
+    vanish() { if (!ok()) return; noise('bandpass', 2600, 300, .9, .05, .5, .8); tone('sine', 620, 180, .05, .45, .25); },
+    best() { if (!ok()) return; [0, 4, 7, 12].forEach((s, i) => tone('triangle', 784 * Math.pow(2, s / 12), 784 * Math.pow(2, s / 12), i * .085, .3, .28)); },
+    finale() { if (!ok()) return; fin = ac.createGain(); fin.connect(out);
+      noise('lowpass', 3200, 260, .6, 0, .2, 1, fin); tone('sine', 150, 38, 0, .55, 1, fin); tone('triangle', 300, 70, 0, .12, .5, fin);              // 台に麺をたたきつける
+      for (const [f, v, d] of [[131, .3, 2.6], [197, .16, 2.1], [262, .12, 1.9], [349, .1, 1.5], [553, .06, 1.1], [787, .04, .8]]) tone('sine', f * 1.02, f, .01, d, v, fin); // どら
+      noise('highpass', 3200, 6200, .5, .12, 2.2, .42, fin); for (let i = 0; i < 26; i++) noise('bandpass', 3000 + Math.random() * 4500, 2600, 5, .15 + Math.random() * 1.7, .025, .5, fin); }, // 熱い油がジュワー
+    stopFinale() { if (fin && ac) { try { fin.gain.setTargetAtTime(0, ac.currentTime, .03); } catch (e) {} fin = null; } },
+  };
+})();
+document.addEventListener('visibilitychange', () => { const a = Sound.ctx; if (!a) return; if (document.hidden) a.suspend(); else a.resume(); });
+
+// ===== [SEC:LOOP] =====
+let acc = 0, last = performance.now(), manual = false;
+function update(frameDt) {
+  if (PAUSED || document.hidden) return;
+  acc += Math.min(frameDt, CONFIG.MAX_FRAME);
+  while (acc >= CONFIG.FIXED) { tick(CONFIG.FIXED); acc -= CONFIG.FIXED; }
+}
+function frame(now) { if (!manual) update((now - last) / 1000); last = now; render(); requestAnimationFrame(frame); }
+layout(); setState('title'); nkwInitUI(); requestAnimationFrame(frame);
+
+// ===== [SEC:TEST] =====  自動チェック用（画面には何も出ない）
+let chk = { run: -1, e: 0, d: 0 };
+function testPut(id, p, s) { const u = BOX / 100; pMove(id, slotX(s), slotY(s) + p.sh.h * u / 2 + CONFIG.LIFT); }
+function testGrab(id, p) { // 部品の麺の上を実際に押す（重なっていて別の部品をつかんだら false）
+  const u = BOX / 100 * p.sc, c = Math.cos(p.rot), s = Math.sin(p.rot);
+  for (const st of p.sh.strokes) { const q = st[st.length >> 1], x = p.x + (q[0] * c - q[1] * s) * u, y = p.y + (q[0] * s + q[1] * c) * u; if (pDown(id, x, y, true)) { if (pointers.get(id).piece === p) return true; pUp(id, true); } }
+  return false;
+}
+const T_ALL = /[?&]all\b/.test(location.search); // ?all を付けて開くと、いっぺん版だけを調べる
+window.__TEST__ = {
+  keys: [], ui: { start: T_ALL ? '#startAll' : '#start', retry: '#retry', touch: true }, stages: T_ALL ? 1 : 4,
+  autoplay() { // お手本：本物だけを1つずつ、つかんで→はめる
+    if (phase !== 'run') return; const pt = pointers.get(900);
+    if (pt) { const s = SLOTS.find(s => s.fam === pt.piece.fam && !s.full); testPut(900, pt.piece, s); pUp(900, false); return; }
+    const p = pieces.find(p => !p.fake && p.st === 'tray'); if (p) testGrab(900, p);
+  },
+  randomInput(r) { // でたらめ：本物・にせものを見分けずにつかみ、どんぶりの適当な所か、その部品の場所のあたりで離す（2本指）
+    const a = (r * 97) % 1, b = (r * 1013) % 1, id = 800 + (r * 7919 % 1 < .5 ? 0 : 1);
+    if (pointers.has(id)) { const p = pointers.get(id).piece, s = SLOTS.find(s => s.fam === p.fam && !s.full); if (s && b < .4) { testPut(id, p, s); const q = pointers.get(id); pMove(id, q.x + (a - .5) * 90, q.y + (b - .2) * 90); } else pMove(id, PL.x + a * PL.w, PL.y + b * PL.h * 1.15); if (r < .8) pUp(id, r < .08); return; }
+    const L = pieces.filter(p => p.st === 'tray' || p.st === 'back'); if (L.length) testGrab(id, L[Math.floor(r * L.length)]);
+  },
+  reset(seed, n) { // n＝0〜2：1文字ずつ版のn文字目から、3：いっぺん版
+    const m = T_ALL || n === 3 ? 'all' : 'seq'; manual = true; if (MODE !== m) { MODE = m; stage = 0; pieces = []; layout(); } restartGame(seed); if (n && m === 'seq') { for (let i = 0; i < n; i++) skipped += CHARS[RUN[i]].length; startStage(n); }
+  },
+  finish() { // 本物と同じ操作で、残りを全部はめる
+    if (GAME_STATE !== 'play') return; for (const id of [...pointers.keys()]) pUp(id, true);
+    const go = () => { if (GAME_STATE !== 'play' || phase === 'finale') return; if (phase === 'run') for (const p of pieces.filter(p => !p.fake && (p.st === 'tray' || p.st === 'back'))) { if (testGrab(901, p)) { testPut(901, p, SLOTS.find(s => s.fam === p.fam && !s.full)); pUp(901, false); } } setTimeout(go, 60); }; go();
+  },
+  step(sec, frameDt) { for (let s = 0; s < sec - 1e-9; s += frameDt) update(frameDt); render(); },
+  state() { return { screen: GAME_STATE, mode: MODE, time: elapsed, score: done + placed, stage, inputs, over: GAME_STATE === 'result', phase, misses, doubles, held: pointers.size, pieces: pieces.length }; },
+  check() {
+    const v = [], bad = n => !Number.isFinite(n), real = pieces.filter(p => !p.fake), u = BOX / 100;
+    for (const p of pieces) {
+      const nm = p.fam + (p.fake ? ' (fake)' : '');
+      if ([p.x, p.y, p.sc, p.rot].some(bad)) v.push(nm + ' position is not a number');
+      if (p.st === 'placed' && Math.hypot(p.x - slotX(p.slot), p.y - slotY(p.slot)) > .5) v.push(nm + ' is off its slot');
+      if (p.st === 'placed' && p.fake) v.push(nm + ' (fake) stayed in a slot');
+      if (p.st === 'tray') { const hw = p.sh.w * u * p.sc / 2, hh = p.sh.h * u * p.sc / 2; if (p.x - hw < TRAY.x - 6 || p.x + hw > TRAY.x + TRAY.w + 6 || p.y - hh < TRAY.y - 6 || p.y + hh > H + 2) v.push(nm + ' is outside the tray'); if (Math.hypot(p.x - p.hx, p.y - p.hy) > .5) v.push(nm + ' is off its home'); }
+      if (p.st === 'held' && ![...pointers.values()].some(q => q.piece === p)) v.push(nm + ' floats without a finger');
+    }
+    const T = pieces.filter(p => p.st === 'tray');
+    for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i], b = T[j], ox = (a.sh.w * a.sc + b.sh.w * b.sc) * u / 2 - Math.abs(a.x - b.x), oy = (a.sh.h * a.sc + b.sh.h * b.sc) * u / 2 - Math.abs(a.y - b.y); if (ox > 0 && oy > 0) { const sm = Math.min(a.sh.w * a.sc * a.sh.h * a.sc, b.sh.w * b.sc * b.sh.h * b.sc) * u * u; if (ox * oy > sm * .15) v.push(a.fam + ' and ' + b.fam + ' overlap too much'); } }
+    if (GAME_STATE !== 'title') {
+      if (real.length !== SLOTS.length) v.push('only ' + real.length + ' real pieces');
+      if (real.filter(p => p.st === 'placed' || p.st === 'snap').length !== placed || SLOTS.filter(s => s.full).length !== placed) v.push('placed count mismatch');
+      if (Math.abs(elapsed - Math.max(0, runTime + misses * CONFIG.PENALTY - doubles * CONFIG.DOUBLE_BONUS)) > 1e-6) v.push('time and penalties do not add up');
+      if (GAME_STATE === 'result' && done + placed !== TOTAL - skipped) v.push('finished before all pieces were placed');
+      if (['rank0', 'next', 'pFake'].some(k => !t(k) || t(k) === k)) v.push('missing text');
+      if (chk.run === runNo && elapsed < chk.e - (doubles - chk.d) * CONFIG.DOUBLE_BONUS - 1e-9) v.push('time went down without a double');
+      if (doubles * 2 > done + placed) v.push('too many doubles');
+      if (GAME_STATE === 'result' && !skipped && (splits.length !== 3 || Math.abs(splits[2] - elapsed) > 1e-9)) v.push('split times do not match');
+    }
+    if (bad(elapsed) || elapsed < 0) v.push('bad time');
+    if (pointers.size !== pieces.filter(p => p.st === 'held').length) v.push('fingers and held pieces do not match');
+    if (parts.length > 400 || debris.length > 250) v.push('too many particles');
+    if (hitstop > .5) v.push('stuck in hitstop'); chk = { run: runNo, e: elapsed, d: doubles }; return v;
+  },
+  ready: true,
+};
+</script>
+<script src="/assets/nk-ads.js" data-published="2026-12-17" defer></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "747b6a03970a41c9aae7804501eb411a"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
