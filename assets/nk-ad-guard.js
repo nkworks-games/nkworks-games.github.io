@@ -10,6 +10,7 @@
  * ・AdSense が広告の高さを勝手に大きくした時や、画面の大きさ・結果画面の中身が変わった時も、1コマごとに確かめる。
  * ・見張らないもの：画面の下に出しっぱなしにする枠（data-nk-ad="sticky" の中）、AdSense の自動広告（全画面広告など）、
  *   data-nk-guard="off" の中、画面の半分より大きいボタン（画面全体をタップする場所など）。
+ *   .ad-box の中（トップ・紹介ページの文章の間の広告。流すと上に付いてくる言語の帯の下を通るだけなので、重なりに数えない）。
  * 使い方：<script src="/assets/nk-ad-guard.js" defer></script>
  *         （nk-ads.js と nk-ad-gate.js を使っているゲームは、そちらが自動で読み込む）
  */
@@ -31,7 +32,7 @@
       var e = list[i];
       if (e.tagName === 'INS' && (!e.hasAttribute('data-ad-slot') || e.classList.contains('adsbygoogle-noablate') ||
         e.hasAttribute('data-vignette-loaded') || e.hasAttribute('data-anchor-status'))) continue;
-      if (e.closest('[data-nk-ad="sticky"],[data-nk-guard="off"]')) continue;
+      if (e.closest('[data-nk-ad="sticky"],[data-nk-guard="off"],.ad-box')) continue;
       out.push(e);
     }
     return out;
