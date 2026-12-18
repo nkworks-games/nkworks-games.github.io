@@ -1658,7 +1658,7 @@ for (const [s, d] of [['#turnL', 1], ['#turnR', -1]]) { const b = $(s); let id =
 press('#dexbtn', openDex); press('#rdex', openDex); press('#dexback', closeDex);
 press('#start', () => { SE.open(); gift = got; restartGame(); }); press('#retry', () => { SE.open(); restartGame(); }); press('#guess', () => openChoose(false)); press('#next', () => { SE.tap(); next(); }); document.querySelectorAll('.ch').forEach((b, i) => b.addEventListener('click', () => { if (PAUSED) return; inputs++; SE.tap(); answer(i); }));
 // ===== [SEC:LOOP] =====
-let acc = 0, last = performance.now(), manual = false, slow = 0, shownPts = -1;
+let acc = 0, last = performance.now(), manual = false, slow = 0, heavy = 0, shownPts = -1;
 function update(frameDt) { if (PAUSED || document.hidden) return; acc += Math.min(frameDt, CONFIG.MAX_FRAME); while (acc >= CONFIG.FIXED - 1e-9) { tick(CONFIG.FIXED); acc -= CONFIG.FIXED; } }
 function render() {
   placeCam(1 / 60); RH.mesh.visible = H.vis; { glassU.uGlass.value = DARK ? H.glass : 0; const on = glassU.uGlass.value > .02; RH.pre.visible = RH.spre.visible = H.vis && on; } RH.sleeve.visible = H.vis; dentU.uDent.value.set(dent.c.x, dent.c.y, dent.c.z, dent.d); dentU.uDentR.value = dent.r; if (cur) { tn.copy(H.N).negate().transformDirection(inv); dentU.uDentDir.value.copy(tn); }
@@ -1673,7 +1673,7 @@ function render() {
 let hush = false;   // 確認の画面が出ている間は、音も止める
 function frame(now) {
   if (PAUSED !== hush) { hush = PAUSED; if (AC) hush ? AC.suspend?.() : AC.resume?.(); }
-  const dt = (now - last) / 1000; last = now; if (!manual) { update(dt); if (dt < .5) { slow = lerp(slow, dt, .05); if (slow > .03 && quality > .5) { quality *= .82; slow = .016; resize(); } } } render(); requestAnimationFrame(frame);
+  const dt = (now - last) / 1000; last = now; if (!manual) { update(dt); if (dt < .5) { slow = lerp(slow, Math.min(dt, .12), .05); heavy = dt > .07 ? heavy + 1 : 0; if ((slow > .038 || heavy > 3) && quality > .5) { heavy = 0; quality *= .82;   /* 1秒26コマより遅い時と、とても重いコマが4回続いた時だけ画質を下げる。低電力モード（30コマ）では下げない */ slow = .016; resize(); } } } render(); requestAnimationFrame(frame);
 }
 // ===== [SEC:MAKE] ===== 自分の箱を作って送る画面
 const mk = { chars: [], tex: 0, from: '' }; let toastT = 0;
