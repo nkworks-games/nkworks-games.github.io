@@ -1105,6 +1105,10 @@ function frame(now){const d=now-last;if(!manual){if(GAME_STATE==='play'&&!HAND.v
 resetRun();HAND.virtual=true;Object.assign(G,{uOpen:1,uOpenTo:1});
 for(const k of[...ELS,'open'])circ(k); // 魔法陣の絵を先に用意
 document.fonts?.ready.then(()=>{for(const k in CT){const T=[circleTex(k,0),circleTex(k,1)];CT[k].forEach((o,i)=>{o.image=T[i].image;o.needsUpdate=true})}});
+// 技や敵の絵の部品を、始まる前に全部準備しておく（初めて出る瞬間に引っかからないように）
+function prewarm(){const hid=[];for(const sc of[far,near])sc.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});const tx=castC.l[0].material.uniforms.uT.value;castC.set('ougi');skyC.set('ougi');gateC.forEach((g,i)=>g.set(i%2?ELS[(i>>1)%4]:'ougi'));handC.set('open');
+  renderer.setRenderTarget(rtM);renderer.render(far,camera);renderer.render(hqScene,oc);renderer.render(near,camera);for(const k in CT)CT[k].forEach(x=>renderer.initTexture(x));renderer.setRenderTarget(null);hid.forEach(o=>o.visible=false)}
+camera.updateMatrixWorld();prewarm();
 requestAnimationFrame(frame);
 if(!qs.get('nopre'))setTimeout(preload,600);
 
