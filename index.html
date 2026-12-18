@@ -85,6 +85,9 @@
 <script>
 // ===== [SEC:途中の広告] ===== ジャンルの間の枠（data-nk-mid）に、あと1画面くらいで見える所まで来た時だけ広告を入れる。
 // 見ないで帰る人の分まで読みこまない（映らない広告を増やさない）ため。広告が来ない時は、まだ画面の下にあるうちに枠をたたむ
+// full-width-responsive は false：true だとスマホで高さ375px（画面の半分近く）まで大きくなり、あけてある場所からはみ出す
+// AdSense が受けとった枠（data-adsbygoogle-status がある）は、もっと近くに来るまで広告を入れずに待つことがあるので、時間切れでもたたまない
+// unfill-optimized は、広告の代わりに AdSense が中身を入れた状態なので、たたまない
 (function(){
 var SLOT='9035609578', NEAR=800, WAIT=10000;
 var LIVE=/(^|\.)nkworks-games\.com$/.test(location.hostname), TEST=!LIVE&&/[?&]nkadtest\b/.test(location.search);
@@ -93,10 +96,10 @@ function fold(b){if(b.getBoundingClientRect().top>innerHeight)b.classList.add('n
 function put(b){
 if(TEST){b.insertAdjacentHTML('beforeend','<div class="roll-test">広告（途中）</div>');return}
 if(!(window.adsbygoogle&&adsbygoogle.loaded)&&Date.now()-t0>4000){fold(b);return}   // 広告ブロックなどで読みこめていない
-b.insertAdjacentHTML('beforeend','<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2073267239630350" data-ad-slot="'+SLOT+'" data-ad-format="rectangle" data-full-width-responsive="true"></ins>');
+b.insertAdjacentHTML('beforeend','<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2073267239630350" data-ad-slot="'+SLOT+'" data-ad-format="rectangle" data-full-width-responsive="false"></ins>');
 try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}
 var ins=b.querySelector('ins'), t1=Date.now(), t=setInterval(function(){var st=ins.getAttribute('data-ad-status');
-if(st==='filled')clearInterval(t);else if(st==='unfilled'||Date.now()-t1>WAIT){clearInterval(t);fold(b)}},300);
+if(st==='filled'||st==='unfill-optimized')clearInterval(t);else if(st==='unfilled'||(Date.now()-t1>WAIT&&!ins.hasAttribute('data-adsbygoogle-status'))){clearInterval(t);fold(b)}},300);
 }
 if((!LIVE&&!TEST)||!window.IntersectionObserver){for(var i=0;i<list.length;i++)list[i].classList.add('none');return}
 var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);put(e.target)}})},{rootMargin:NEAR+'px 0px'});
