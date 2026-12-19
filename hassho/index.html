@@ -104,6 +104,8 @@ const CONFIG = {
   ROOM: 1.7,           // 最初に自分の部屋が映っている時間（秒）
   FRAME_H: 900,        // 自分の映像の細かさ（高さ）
   AI_H: 384,           // ポーズを見分けるAIに渡す絵の高さ
+  LIFT: 0.42,          // AIに渡す絵の明るさ（暗い部屋では、ここまで自動で明るくしてから見分ける）
+  PERSON_LUM: 0.46,    // 自分の映りの明るさの目標（暗い部屋でも体が背景に沈まないように）
   HAIR_EVERY: 3,       // 髪の見分けを何コマに1回やるか
   MAX_H: 1150,         // 描く画面の高さの上限（重い時は自動で下がる）
   DEPTH: 3.4,          // 目から自分までの距離（奥行きの強さ）
@@ -255,11 +257,11 @@ const ac = document.createElement('canvas'), ax = ac.getContext('2d', { alpha: f
 const texVid = new THREE.CanvasTexture(fc); texVid.generateMipmaps = false; texVid.minFilter = THREE.LinearFilter;
 let texMask = null, texHair = null, maskBuf = null, hairBuf = null, hairOK = false;
 function dataTex(w, h) { const t = new THREE.DataTexture(new Uint8Array(w * h), w, h, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.flipY = true; t.unpackAlignment = 1; t.needsUpdate = true; return t; }
-function writeMask(which, m) { // 0〜1の見分け結果を絵にする（前のコマと少し混ぜて、ふちのチラつきを減らす）
+function writeMask(which, m) { // 0〜1の見分け結果を絵にする（前のコマと少し混ぜて、ふちのチラつきを減らす。消える時だけゆっくり＝一瞬の見のがしで体が欠けない）
   const a = m.getAsFloat32Array(), w = m.width, h = m.height; let t = which ? texHair : texMask;
   if (!t || t.image.width !== w || t.image.height !== h || !t.isDataTexture) { t?.dispose(); t = dataTex(w, h); if (which) texHair = t; else texMask = t; }
-  const d = t.image.data; let sum = 0; const k = which ? .55 : .3;
-  for (let i = 0; i < d.length; i++) { const v = a[i]; sum += v; d[i] = d[i] * k + v * 255 * (1 - k); }
+  const d = t.image.data; let sum = 0; const up = which ? .55 : .22, dn = which ? .55 : .5;
+  for (let i = 0; i < d.length; i++) { const v = a[i] * 255, o = d[i], k = v > o ? up : dn; sum += a[i]; d[i] = o * k + v * (1 - k); }
   t.needsUpdate = true; return sum / d.length;
 }
 function sizeSource() {
@@ -278,15 +280,50 @@ async function openCamera() {
 function closeCamera() { stream?.getTracks().forEach(t => t.stop()); stream = null; camOn = false; video.srcObject = null; }
 
 // ===== [SEC:VISION] AIで体の点と切り抜きを出す =====
-const VIS = { ready: false, pose: null, seg: null, hair: null, ms: 0, n: 0, lastT: -1, lastNow: 0, want: false, hairLoading: false, V: null, fs: null, low: 0, segCPU: false };
+const VIS = { src: null, lum: .4, plum: .4, gain: 1, q: 1, fresh: false, segOn: '', ready: false, pose: null, seg: null, hair: null, ms: 0, n: 0, lastT: -1, lastNow: 0, want: false, hairLoading: false, V: null, fs: null, low: 0, swap: false };
 async function mk(C, path, opt) { const o = d => ({ baseOptions: { modelAssetPath: path, delegate: d }, runningMode: 'VIDEO', ...opt });
   try { return await C.createFromOptions(VIS.fs, o('GPU')); } catch (e) { return await C.createFromOptions(VIS.fs, o('CPU')); } }
+const segOpt = { outputCategoryMask: false, outputConfidenceMasks: true };
+const mkSeg = d => VIS.V.ImageSegmenter.createFromOptions(VIS.fs, { baseOptions: { modelAssetPath: MODEL.seg, delegate: d }, runningMode: 'VIDEO', ...segOpt });
+// 切り抜きAIは GPU と CPU の2通りで動かせる。端末によって GPU だと結果がおかしくなるので、本物の映像で両方試して、正しくて速い方を使う
+async function pickSeg() {
+  const cpu = await mkSeg('CPU').catch(() => null), gpu = await mkSeg('GPU').catch(() => null); if (!cpu || !gpu) { VIS.segOn = cpu ? 'CPU' : 'GPU'; return cpu || gpu || mk(VIS.V.ImageSegmenter, MODEL.seg, segOpt); }
+  for (let i = 0; i < 40 && !grabFrame(); i++) await new Promise(r => setTimeout(r, 50)); measureLum(); liftInput();
+  const run = s => { let o = null, ms = 1e9; try { for (let i = 0; i < 4; i++) { const t = performance.now(); VIS.lastNow = Math.max(t, VIS.lastNow + 1); s.segmentForVideo(ac, VIS.lastNow, r => { o = Float32Array.from(r.confidenceMasks[r.confidenceMasks.length - 1].getAsFloat32Array()); }); if (i) ms = Math.min(ms, performance.now() - t); } } catch (e) { o = null; } return { o, ms }; };
+  const a = run(cpu), b = run(gpu); let df = 1; if (a.o && b.o && a.o.length === b.o.length) { df = 0; for (let i = 0; i < a.o.length; i++) df += Math.abs(a.o[i] - b.o[i]); df /= a.o.length; }
+  const useCPU = !!a.o && (!b.o || df > .05 || a.ms < 13 || a.ms < b.ms * 1.2); VIS.segOn = useCPU ? 'CPU' : 'GPU'; VIS.segTest = [a.ms, b.ms, df]; (useCPU ? gpu : cpu).close(); return useCPU ? cpu : gpu;
+}
+// カメラの1コマを fc に写す
+function grabFrame() {
+  const v = VIS.src || video; if (!VIS.src && (!camOn || video.readyState < 2)) return false; const vw = v.videoWidth || v.width, vh = v.videoHeight || v.height; if (!vw) return false;
+  const sw = Math.min(vw, vh * ASP), sh = Math.min(vh, vw / ASP), sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+  fx2.setTransform(-1, 0, 0, 1, fc.width, 0); fx2.drawImage(v, sx, sy, sw, sh, 0, 0, fc.width, fc.height); fx2.setTransform(1, 0, 0, 1, 0, 0); texVid.needsUpdate = true; return true;
+}
+// 部屋と自分の明るさを測る（とても小さい絵にして数える）
+const lc = document.createElement('canvas'), lx = lc.getContext('2d', { alpha: false, willReadFrequently: true }); lc.width = 24; lc.height = 32;
+function measureLum(k = 1) {
+  lx.drawImage(fc, 0, 0, 24, 32); const d = lx.getImageData(0, 0, 24, 32).data, M = texMask?.isDataTexture ? texMask.image : null; let s = 0, ps = 0, pw = 0;
+  for (let i = 0; i < 768; i++) { const l = (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255; s += l; if (M) { const w = M.data[Math.floor((Math.floor(i / 24) + .5) / 32 * M.height) * M.width + Math.floor((i % 24 + .5) / 24 * M.width)] / 255; if (w > .6) { ps += l; pw++; } } }
+  const kk = (a, b) => Math.min(1, k + Math.abs(a - b) * 4); VIS.lum = lerp(VIS.lum, s / 768, kk(VIS.lum, s / 768)); if (pw > 20) VIS.plum = lerp(VIS.plum, ps / pw, kk(VIS.plum, ps / pw)); // 急に暗くなった時は、すぐ合わせる
+}
+// AIに渡す絵：暗い時は「スクリーン」で重ねて明るくする（明るい所は白く飛ばない）
+function liftInput() {
+  ax.globalCompositeOperation = 'source-over'; ax.globalAlpha = 1; ax.drawImage(fc, 0, 0, ac.width, ac.height); let m = Math.max(.012, VIS.lum);
+  for (let n = 0; n < 5 && m < CONFIG.LIFT - .01; n++) { const e = m * (2 - m), k = Math.min(1, (CONFIG.LIFT - m) / Math.max(.004, e - m)); ax.globalCompositeOperation = 'screen'; ax.globalAlpha = k; ax.drawImage(ac, 0, 0); m += (e - m) * k; }
+  ax.globalCompositeOperation = 'source-over'; ax.globalAlpha = 1;
+}
+// 体の真ん中（顔・胸・肩）がちゃんと切り抜けているか 0〜1
+function maskQuality() {
+  const M = texMask.image, at = (x, y) => { const u = x / W + .5, v = .5 - y / H; return u < .02 || u > .98 || v < .02 || v > .98 ? -1 : M.data[Math.floor(v * M.height) * M.width + Math.floor(u * M.width)] / 255; };
+  const P = BODY.P, n = A.neck, u = BODY.u, L = [at(A.head.x, A.head.y), at(A.head.x, A.head.y - A.headR * .5), at(n.x, n.y - u * .2), at(n.x, n.y - u * .5), at(n.x, n.y - u * .85), at(lerp(n.x, P[11].x, .6), n.y - u * .12), at(lerp(n.x, P[12].x, .6), n.y - u * .12)].filter(v => v >= 0);
+  return L.length ? L.reduce((a, b) => a + b, 0) / L.length : 1;
+}
 let visP = null;
 function loadVision(on) {
   return visP ||= (async () => {
     VIS.V = await import(CDN + '/vision_bundle.mjs'); on?.(.2);
     VIS.fs = await VIS.V.FilesetResolver.forVisionTasks(CDN + '/wasm'); on?.(.4);
-    VIS.seg = await mk(VIS.V.ImageSegmenter, MODEL.seg, { outputCategoryMask: false, outputConfidenceMasks: true }); on?.(.65);
+    VIS.seg = await pickSeg(); on?.(.65);
     VIS.pose = await mk(VIS.V.PoseLandmarker, MODEL.pose, { numPoses: 1, minPoseDetectionConfidence: .5, minTrackingConfidence: .5 }); on?.(1);
     VIS.ready = true;
   })().catch(e => { visP = null; throw e; });
@@ -294,14 +331,10 @@ function loadVision(on) {
 async function loadHair() { if (VIS.hair || VIS.hairLoading || !VIS.ready) return; VIS.hairLoading = true;
   try { VIS.hair = await mk(VIS.V.ImageSegmenter, MODEL.hair, { outputCategoryMask: false, outputConfidenceMasks: true }); } catch (e) { console.warn('hair', e); } }
 function visionFrame(force) {
-  if (!camOn || video.readyState < 2) return;
-  if (video.currentTime === VIS.lastT && !force) return; VIS.lastT = video.currentTime;
-  const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return;
-  const sw = Math.min(vw, vh * ASP), sh = Math.min(vh, vw / ASP), sx = (vw - sw) / 2, sy = (vh - sh) / 2;
-  fx2.setTransform(-1, 0, 0, 1, fc.width, 0); fx2.drawImage(video, sx, sy, sw, sh, 0, 0, fc.width, fc.height); fx2.setTransform(1, 0, 0, 1, 0, 0);
-  texVid.needsUpdate = true; if (!VIS.ready) return;
+  if (!VIS.src) { if (!camOn || video.readyState < 2) return; if (video.currentTime === VIS.lastT && !force) return; VIS.lastT = video.currentTime; }
+  if (!grabFrame() || !VIS.ready) return;
   const t0 = performance.now(); VIS.n++;
-  ax.drawImage(fc, 0, 0, ac.width, ac.height);
+  if (VIS.n % 10 === 1) measureLum(VIS.n < 30 ? .7 : .4); liftInput();
   try {
     const ts = Math.max(t0, VIS.lastNow + 1), dt = (ts - VIS.lastNow) / 1000; 
     VIS.seg.segmentForVideo(ac, ts, r => { const ms = r.confidenceMasks; VIS.mean = writeMask(0, ms[ms.length - 1]); });
@@ -309,8 +342,9 @@ function visionFrame(force) {
       if (r.landmarks?.[0]) { feedBody(r.landmarks[0], r.worldLandmarks?.[0], VIS.poseAt ? (ts - VIS.poseAt) / 1000 : dt); VIS.poseAt = ts; BODY.ok = true; BODY.seenAt = performance.now() / 1000; } }
     if (VIS.want && VIS.hair && VIS.n % CONFIG.HAIR_EVERY === 0) VIS.hair.segmentForVideo(ac, ts, r => { writeMask(1, r.confidenceMasks[r.confidenceMasks.length - 1]); hairOK = true; });
     VIS.lastNow = ts;
-    // 体は見えているのに切り抜きが空なら、別の計算方法に切りかえる（一部の端末の対策）
-    if (BODY.ok && VIS.mean < .004) { if (++VIS.low > 25 && !VIS.segCPU) { VIS.segCPU = true; VIS.V.ImageSegmenter.createFromOptions(VIS.fs, { baseOptions: { modelAssetPath: MODEL.seg, delegate: 'CPU' }, runningMode: 'VIDEO', outputCategoryMask: false, outputConfidenceMasks: true }).then(s => { VIS.seg = s; }); } } else VIS.low = 0;
+    // 体は見えているのに切り抜けていない状態が続いたら、もう一方の計算方法に切りかえる（一部の端末の対策）
+    const seen = BODY.ok && performance.now() / 1000 - BODY.seenAt < .4; VIS.q = seen ? lerp(VIS.q, maskQuality(), .5) : 1; VIS.fresh = true;
+    if (VIS.q < .3) { if (++VIS.low > 30 && !VIS.swap) { VIS.swap = true; const d = VIS.segOn === 'CPU' ? 'GPU' : 'CPU'; mkSeg(d).then(s => { const o = VIS.seg; VIS.seg = s; VIS.segOn = d; VIS.low = 0; o.close(); }).catch(() => { }); } } else VIS.low = 0;
   } catch (e) { console.warn('vision', e); }
   VIS.ms = lerp(VIS.ms, performance.now() - t0, .08);
 }
@@ -399,9 +433,9 @@ const SM = (fs, u = {}, o = {}, vs = VSP) => new THREE.ShaderMaterial({ vertexSh
 const quad = new THREE.PlaneGeometry(1, 1), fsq = new THREE.PlaneGeometry(2, 2); quad.userData.keep = fsq.userData.keep = true;
 
 // ---- 自分 ----
-const PU = { tVid: { value: texVid }, tMask: { value: null }, tHair: { value: null }, tN: { value: texN }, uT: { value: 0 }, uAsp: { value: 1 }, uAmb: { value: col('#8a7ca8') }, uRimL: { value: col('#ff3344') }, uRimR: { value: col('#5566ff') }, uKey: { value: col('#000') }, uKeyP: { value: new THREE.Vector2() }, uCoat: { value: 0 }, uSilver: { value: 0 }, uHead: { value: new THREE.Vector4() }, uHA: { value: new THREE.Vector3() }, uHB: { value: new THREE.Vector3() }, uFade: { value: 1 }, uSig: { value: 0 }, uSigC: { value: col('#ff2040') }, tSig: { value: null }, uChest: { value: new THREE.Vector3() } };
+const PU = { uExp: { value: 1 }, tVid: { value: texVid }, tMask: { value: null }, tHair: { value: null }, tN: { value: texN }, uT: { value: 0 }, uAsp: { value: 1 }, uAmb: { value: col('#8a7ca8') }, uRimL: { value: col('#ff3344') }, uRimR: { value: col('#5566ff') }, uKey: { value: col('#000') }, uKeyP: { value: new THREE.Vector2() }, uCoat: { value: 0 }, uSilver: { value: 0 }, uHead: { value: new THREE.Vector4() }, uHA: { value: new THREE.Vector3() }, uHB: { value: new THREE.Vector3() }, uFade: { value: 1 }, uSig: { value: 0 }, uSigC: { value: col('#ff2040') }, tSig: { value: null }, uChest: { value: new THREE.Vector3() } };
 const personFS = `
-uniform sampler2D tVid,tMask,tHair,tSig; uniform float uT,uAsp,uCoat,uSilver,uFade,uSig; uniform vec3 uAmb,uRimL,uRimR,uKey,uSigC,uHA,uHB,uChest; uniform vec2 uKeyP; uniform vec4 uHead;
+uniform sampler2D tVid,tMask,tHair,tSig; uniform float uT,uAsp,uCoat,uSilver,uFade,uSig,uExp; uniform vec3 uAmb,uRimL,uRimR,uKey,uSigC,uHA,uHB,uChest; uniform vec2 uKeyP; uniform vec4 uHead;
 float M(vec2 p){return smoothstep(.36,.74,texture2D(tMask,p).r);}
 void main(){
  float a=M(vUv);
@@ -410,8 +444,14 @@ void main(){
  a*=max(1.-smoothstep(uHA.z*.8,uHA.z,length(ha)), 1.-smoothstep(uHB.z*.8,uHB.z,length(hb)));
  #endif
  if(a<.01) discard;
- vec3 raw=pow(texture2D(tVid,vUv).rgb,vec3(2.2)); float L=lum(raw);
- vec3 c=mix(vec3(L),raw,.7); c=c*.60+c*c*.40; c/=1.+.30*lum(c);
+ vec3 raw=texture2D(tVid,vUv).rgb; vec2 e1=vec2(1./uAsp,1.);
+ // ふちに残る部屋の色を、体の内側の色に置きかえる
+ float ei=1.; if(uExp>0.){ float mi=1.; for(int i=0;i<6;i++){ float an=float(i)*1.0472; mi=min(mi,texture2D(tMask,vUv+vec2(cos(an),sin(an))*e1*.005).r); } ei=mi; }
+ if(ei<.9){ vec3 s=raw*.02; float w=.02; for(int i=0;i<12;i++){ float f=float(i)+.5,an=f*2.39996,r=.004+.011*sqrt(f/12.); vec2 u=vUv+vec2(cos(an),sin(an))*e1*r; float q=texture2D(tMask,u).r; q*=q; q*=q; q*=q; s+=texture2D(tVid,u).rgb*q; w+=q; } raw=mix(s/w,raw,smoothstep(.55,.95,ei)); }
+ // 暗い部屋：明るく持ち上げ、ざらつきをならす
+ if(uExp>1.6){ vec2 g=e1*.0022; vec3 s=texture2D(tVid,vUv+vec2(g.x,0.)).rgb+texture2D(tVid,vUv-vec2(g.x,0.)).rgb+texture2D(tVid,vUv+vec2(0.,g.y)).rgb+texture2D(tVid,vUv-vec2(0.,g.y)).rgb; raw=mix(raw,(raw+s)*.2,min(1.,(uExp-1.6)*.25)*smoothstep(.5,.95,ei)); }
+ raw=pow(raw,vec3(2.2)); raw=raw*uExp/(1.+lum(raw)*max(0.,uExp-1.)); float L=lum(raw);
+ vec3 c=mix(vec3(L),raw,.7); c=c*.82+c*c*.18; c/=1.+.30*lum(c);
  vec2 q=(vUv-uHead.xy)*vec2(uAsp,1.); float head=1.-smoothstep(.85,1.1,length(q/vec2(uHead.z,uHead.w)));
  vec2 ha2=(vUv-uHA.xy)*vec2(uAsp,1.), hb2=(vUv-uHB.xy)*vec2(uAsp,1.);
  float hand=max(1.-smoothstep(uHA.z*.62,uHA.z*.8,length(ha2)),1.-smoothstep(uHB.z*.62,uHB.z*.8,length(hb2)));
@@ -423,8 +463,8 @@ void main(){
  vec3 sv=vec3(.86,.92,1.06)*(.30+2.3*pow(L,.45)); c*=uAmb; c=mix(c,sv*mix(vec3(.62),uAmb,.45),h*.95);
  // ふちの光
  float d=.0065; vec2 px=vec2(d/uAsp,d);
- float inR=M(vUv+vec2(px.x,px.y*.35)), inL=M(vUv+vec2(-px.x,px.y*.35)); float inR2=M(vUv+vec2(px.x*2.4,px.y)), inL2=M(vUv+vec2(-px.x*2.4,px.y));
- float rr=(1.-inR)*.75+(1.-inR2)*.20, rl=(1.-inL)*.75+(1.-inL2)*.20;
+ float sr=0.,sl=0.,jr=texture2D(tN,vUv*vec2(uAsp,1.)*7.3).b; for(int i=0;i<6;i++){ float k=(float(i)+.3+jr*.7)/6.; vec2 o=vec2(px.x,px.y*.38)*k*2.5; sr+=1.-M(vUv+o); sl+=1.-M(vUv+vec2(-o.x,o.y)); }
+ float rr=pow(sr/6.,1.7)*1.05, rl=pow(sl/6.,1.7)*1.05;
  c+=(uRimR*rr+uRimL*rl)*(.16+1.1*hl);
  // 技の光
  vec2 kd=(vUv-uKeyP)*vec2(uAsp,1.); float kf=exp(-dot(kd,kd)*8.); c+=(mix(raw,vec3(.07),cloth)*.55+.04)*min(uKey,vec3(1.5))*kf;
@@ -491,9 +531,42 @@ const shard = (() => { // 割れ目の中心から外へ向かう三角の破片
     fragmentShader: `uniform sampler2D tS; uniform float uP; varying vec2 vU; varying float vL; varying vec3 vB; void main(){ vec2 u=clamp(vU+(vB.z-.5)*.012*vB.x*4.,vec2(.002),vec2(.998)); vec3 c=texture2D(tS,u).rgb; c*=mix(1.,vL*1.25,min(1.,vB.y*3.)); c+=vec3(.7,.78,1.)*(vB.x*.35+pow(vL,14.)*min(1.,vB.y*3.)*.5); gl_FragColor=vec4(c,1.-smoothstep(.8,1.3,uP)); }` });
   const me = new THREE.Mesh(g, m); me.frustumCulled = false; const s = new THREE.Scene(); s.add(me); return { s, m }; })();
 
+// ===== [SEC:CUTOUT] 切り抜きの仕上げ：AIの粗い形を、カメラの絵の色の境目にそろえ、体の骨組みで欠けをうめる =====
+const rtMask0 = new THREE.WebGLRenderTarget(8, 8, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false }), rtMask = rtMask0.clone();
+const mSoft = SM(`uniform sampler2D tS; uniform vec2 uP; void main(){ float m=texture2D(tS,vUv).r*.28; for(int i=0;i<8;i++){ float a=float(i)*.7854; m+=texture2D(tS,vUv+vec2(cos(a),sin(a))*uP*1.5).r*.09; } gl_FragColor=vec4(vec3(m),1.); }`, { tS: null, uP: new THREE.Vector2() }); // ふちのギザギザをならす
+const BN = 11, mCut = SM(`uniform sampler2D tM,tV; uniform float uAsp,uPr,uFail,uK; uniform vec4 uB[${BN}]; uniform vec4 uR[${BN}];
+float cap(vec2 p,vec4 b){ vec2 q=p-b.xy,e=b.zw-b.xy; return length(q-e*clamp(dot(q,e)/max(dot(e,e),1e-6),0.,1.)); }
+void main(){
+ float m=texture2D(tM,vUv).r; vec3 c=texture2D(tV,vUv).rgb; vec2 r0=vec2(1./uAsp,1.);
+ // ふちの近くだけ：まわりの「色が似ていて、はっきり決まっている所」の答えに合わせる
+ float lo=m,hi=m; for(int i=0;i<6;i++){ float a=float(i)*1.0472; float q=texture2D(tM,vUv+vec2(cos(a),sin(a))*r0*.014).r; lo=min(lo,q); hi=max(hi,q); }
+ if(hi-lo>.12||(m>.08&&m<.92)){ float s=0.,w=0.; for(int i=0;i<26;i++){ float f=float(i)+.5,r=sqrt(f/26.)*.017,a=f*2.39996; vec2 u=vUv+vec2(cos(a),sin(a))*r*r0; vec3 d=texture2D(tV,u).rgb-c; float q=texture2D(tM,u).r; float k=exp(-dot(d,d)*uK)*(1.-.55*f/26.)*(.12+abs(q-.5)*2.); s+=q*k; w+=k; } m=mix(m,s/max(w,1e-4),.85); }
+ m=clamp((m-.2)/.58,0.,1.);
+ // 骨組み：芯は必ず残す（消えない）、体から遠い所は消す（後ろの物が混ざらない）
+ if(uPr>.001){ vec2 p=(vUv-.5)*vec2(uAsp,1.); float core=0.,hull=0.; for(int i=0;i<${BN};i++){ vec4 R=uR[i]; if(R.w<.01) continue; float d=cap(p,uB[i]),rr=mix(R.x,R.y,uFail); core=max(core,(1.-smoothstep(rr*.72,rr*1.12,d))*R.w); hull=max(hull,1.-smoothstep(R.z,R.z*1.35,d)); }
+  m=max(m*mix(1.,hull,uPr),core*uPr); }
+ gl_FragColor=vec4(m,m,m,1.); }`, { tM: null, tV: texVid, uAsp: 1, uPr: 0, uFail: 0, uK: 60, uB: Array.from({ length: BN }, () => new THREE.Vector4()), uR: Array.from({ length: BN }, () => new THREE.Vector4()) });
+const CUT2 = { pr: 0, fail: 0, expo: 1, t: 0 };
+function cutout() { // 本物のカメラの時だけ。戻り値＝みんなが使う切り抜きの絵
+  if (PUP.on || !texMask?.isDataTexture) { CUT2.expo = 1; return texMask; }
+  const now = performance.now() / 1000, dt = Math.min(.1, now - CUT2.t); CUT2.t = now; const seen = BODY.ok && now - BODY.seenAt < .35;
+  CUT2.pr = damp(CUT2.pr, seen ? 1 : 0, seen ? 12 : 5, dt); CUT2.fail = damp(CUT2.fail, ss(.62, .3, VIS.q), 10, dt); const e = Math.pow(CONFIG.PERSON_LUM / Math.max(.02, VIS.plum), 2); CUT2.expo = damp(CUT2.expo, clamp(e, .9, 45), 3, dt);
+  if (!VIS.fresh) return rtMask.texture; VIS.fresh = false;
+  const w = Math.round(fc.width * .72), h = Math.round(fc.height * .72); if (rtMask.width !== w || rtMask.height !== h) { rtMask0.setSize(w, h); rtMask.setSize(w, h); }
+  const U = mCut.uniforms, P = BODY.P, v = BODY.vis, hp = V3().copy(P[23]).add(P[24]).multiplyScalar(.5), nk = A.neck, hr = A.headR, ear = V3().copy(P[7]).add(P[8]).multiplyScalar(.5);
+  const tl = Math.min(2.6 * BODY.u, Math.hypot(nk.x - hp.x, nk.y - hp.y)), u = BODY.u, hu = Math.max(u, tl * .6, Math.hypot(ear.x - nk.x, ear.y - nk.y) * 1.25), dn = V3(hp.x - nk.x, hp.y - nk.y).normalize(); if (!(dn.y < -.3)) dn.set(0, -1, 0); const tz = Math.max(tl, 1.4 * u), low = V3(nk.x + dn.x * tz, nk.y + dn.y * tz);
+  let i = 0; const B = (ax, ay, bx, by, c, f, g, k) => { U.uB.value[i].set(ax / H, ay / H, bx / H, by / H); U.uR.value[i++].set(c / H, f / H, g / H, k); };
+  B(A.head.x, A.head.y - hr * .25, A.head.x, A.head.y + hr * .35, hr * .66, hr * 1.06, hr * 1.5 + hu * .3, 1); B(A.head.x, A.head.y, nk.x, nk.y, u * .10, u * .17, hu * .6, 1);
+  B(nk.x + dn.x * u * .22, nk.y + dn.y * u * .22, low.x, low.y, u * .24, u * .47, hu * 1.0, 1); B(lerp(nk.x, P[11].x, .84), lerp(nk.y, P[11].y, .84) - u * .05, lerp(nk.x, P[12].x, .84), lerp(nk.y, P[12].y, .84) - u * .05, u * .07, u * .13, hu * .6, 1);
+  for (const o of [0, 1]) { const s = P[11 + o], e = P[13 + o], w = P[15 + o], hx = w.x + (P[19 + o].x - w.x) * .9, hy = w.y + (P[19 + o].y - w.y) * .9, ke = ss(.5, .8, v[13 + o]), kw = ss(.55, .85, v[15 + o]) * ke; B(s.x, s.y, e.x, e.y, u * .065, u * .125, hu * .55, Math.max(.02, ke)); B(e.x, e.y, hx, hy, u * .045, u * .10, hu * .6, Math.max(.02, kw)); }
+  for (const o of [0, 1]) { const s = P[11 + o], x = lerp(nk.x, s.x, .74), y = lerp(nk.y, s.y, .8) - u * .1; B(x, y, x + dn.x * tz, y + dn.y * tz, u * .04, u * .24, hu * .9, 1); }
+  B(low.x, low.y, low.x, low.y - 3.5 * u, u * .2, u * .52, hu * 1.15, Math.max(.02, CUT2.fail)); // 腰から下
+  U.tM.value = texMask; U.uAsp.value = ASP; U.uPr.value = CUT2.pr; U.uFail.value = CUT2.fail; U.uK.value = 55 * clamp(Math.pow(.42 / Math.max(.05, VIS.lum), 1.6), .8, 14); fsPass(mCut, rtMask0); mSoft.uniforms.tS.value = rtMask0.texture; mSoft.uniforms.uP.value.set(1 / w, 1 / h); fsPass(mSoft, rtMask); return rtMask.texture;
+}
 function render() {
+  const cutTex = cutout() || texN; PU.uExp.value = CUT2.expo;
   const t = elapsed + acc; ren.info.reset();
-  PU.uT.value = visT; PU.uAsp.value = ASP; PU.tMask.value = auraMat.uniforms.tMask.value = mComp.uniforms.tMask.value = texMask || texN; PU.tHair.value = texHair || texBlack;
+  PU.uT.value = visT; PU.uAsp.value = ASP; PU.tMask.value = auraMat.uniforms.tMask.value = mComp.uniforms.tMask.value = cutTex; PU.tHair.value = texHair || texBlack;
   // のぞき窓の形の視点（z=0 の面が必ず画面いっぱいになる）
   cam.position.copy(eye); const n = .12, f = 160, k = n / D; cam.projectionMatrix.makePerspective((-W / 2 - eye.x) * k, (W / 2 - eye.x) * k, (H / 2 - eye.y) * k, (-H / 2 - eye.y) * k, n, f); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   if (post.raw < 1) {
@@ -766,7 +839,7 @@ const BUILD = [stageRoof, stageChurch, stageAbyss];
 function setStage(i) {
   if (stageG) { const keep = new Set(); stageG.traverse(m => { for (const k of ['map', 'normalMap']) { const t = m.material?.[k]; if (t && !Object.values(TX).includes(t)) t.dispose(); } }); disposeTree(stageG); }
   gs = 1000 + i * 37; stageI = i; stageG = new THREE.Group(); scene.add(stageG); stageAnim = BUILD[i](stageG); const s = STAGES[i];
-  PU.uAmb.value.set(s.amb).multiplyScalar(1.15); PU.uRimL.value.set(s.rimL).multiplyScalar(1.1); PU.uRimR.value.set(s.rimR).multiplyScalar(1.1); sun.color.set(s.sun); sun.intensity = s.sunI; hemi.color.set(s.hemi[0]); hemi.groundColor.set(s.hemi[1]); hemi.intensity = .9;
+  PU.uAmb.value.set(s.amb).multiplyScalar(1.5); PU.uRimL.value.set(s.rimL).multiplyScalar(1.1); PU.uRimR.value.set(s.rimR).multiplyScalar(1.1); sun.color.set(s.sun); sun.intensity = s.sunI; hemi.color.set(s.hemi[0]); hemi.groundColor.set(s.hemi[1]); hemi.intensity = .9;
   scene.fog = null;
 }
 
@@ -1129,11 +1202,11 @@ addEventListener('touchmove', e => { if (!e.target.closest('#result')) e.prevent
 // ===== [SEC:LOOP] =====
 setScreen('title'); resize(); setStage(0); requestAnimationFrame(frame);
 // ?debug を付けて開くと、いま見分けているポーズ名と処理の重さを出す（見分けの調整用）
-if (new URLSearchParams(location.search).has('debug')) { const e = document.createElement('div'); e.style.cssText = 'position:fixed;left:12px;top:104px;font:13px/1.5 monospace;background:#000a;padding:4px 8px;white-space:pre;z-index:8;pointer-events:none'; document.body.append(e); setInterval(() => { const c = GAME.cls || { id: '-' }, p = POSES.find(q => q.id === c.id); e.textContent = `見分け: ${p ? p.name : 'なし'} ${c.id === 'none' ? '' : c.s > 0 ? '(画面右)' : '(画面左)'}\n止まった時間: ${GAME.hold.toFixed(1)}秒\nうつむき: ${(BODY.pitch - pitchBase).toFixed(2)} (0.27で反応)\nAI ${VIS.ms.toFixed(0)}ms / 1コマ ${fAvg.toFixed(0)}ms / 細かさ ${quality}`; }, 150); }
+if (new URLSearchParams(location.search).has('debug')) { const e = document.createElement('div'); e.style.cssText = 'position:fixed;left:12px;top:104px;font:13px/1.5 monospace;background:#000a;padding:4px 8px;white-space:pre;z-index:8;pointer-events:none'; document.body.append(e); setInterval(() => { const c = GAME.cls || { id: '-' }, p = POSES.find(q => q.id === c.id); e.textContent = `見分け: ${p ? p.name : 'なし'} ${c.id === 'none' ? '' : c.s > 0 ? '(画面右)' : '(画面左)'}\n止まった時間: ${GAME.hold.toFixed(1)}秒\nうつむき: ${(BODY.pitch - pitchBase).toFixed(2)} (0.27で反応)\n切り抜き: ${VIS.segOn} ${(VIS.q * 100).toFixed(0)}% 部屋の明るさ${(VIS.lum * 100).toFixed(0)} 自分${(VIS.plum * 100).toFixed(0)}${VIS.segTest ? ' (' + VIS.segTest.map(v => v.toFixed(2)).join('/') + ')' : ''}\nAI ${VIS.ms.toFixed(0)}ms / 1コマ ${fAvg.toFixed(0)}ms / 細かさ ${quality}`; }, 150); }
 
 // ===== [SEC:TEST] =====
 let autoI = 0;
-window.__TEST__ = { snd: SND, keys: [], ui: { start: '#start', retry: '#retry', touch: true, controls: ['#pad button:nth-child(3)', '#pad button:nth-child(7)', '#pad button:nth-child(11)'] }, stages: 3,
+window.__TEST__ = { snd: SND, feed(c) { VIS.src = c; camOn = true; }, load: () => loadVision(), cut: CUT2, body: () => ({ u: BODY.u, seen: BODY.seenAt }), keys: [], ui: { start: '#start', retry: '#retry', touch: true, controls: ['#pad button:nth-child(3)', '#pad button:nth-child(7)', '#pad button:nth-child(11)'] }, stages: 3,
   autoplay() { if (GAME.intro >= 0 || GAME.leap) return; if (GAME.fx && GAME.fx.t < 2.4) return; if (PUP.pose === 'none' || !GAME.armed) { const un = POSES.filter(p => p.id !== PUP.pose && FXBY[p.id].some(d => !GAME.seen.has(d.i))); if (un.length) tapPose(un[0].id, 1); } },
   randomInput(r) { if (r < .5) tapPose(POSES[Math.floor(r * 24)].id, r < .25 ? 1 : -1); },
   reset(seed, stage) { manual = true; PUP.on = true; restartGame(seed); if (stage) setStage(stage); },
