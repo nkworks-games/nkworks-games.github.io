@@ -97,12 +97,12 @@ button:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
 #paper .alias b{font-size:26px;line-height:1.35;font-weight:800;display:block}
 #paper dl{display:grid;grid-template-columns:5.2em 1fr;font-size:14px;line-height:1.6;border-top:1px solid #1a1712}
 #paper dt,#paper dd{padding:7px 0;border-bottom:1px solid rgba(26,23,18,.35)}
-#paper dt{font-size:12px;padding-top:9px}
+#paper dt{font-size:12px;padding-top:9px}#rSpd{font-size:11px;text-align:center;color:#6a6252;margin-top:4px}
 #rTop{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}#rTop div{text-align:center}#rTop small{display:block;font-size:12px}#rTop b{font-size:25px;font-weight:800;line-height:1.25;display:block}#rTop div:first-child b{color:var(--blood);font-size:34px;line-height:1}#rTop em{font-style:normal;font-size:12px}#rTop div+div b{font-size:17px;margin-top:7px}
 #stamp{position:absolute;right:12px;top:8px;width:58px;height:58px;border:3px solid var(--blood);color:var(--blood);border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;line-height:1.1;text-align:center;transform:rotate(13deg);opacity:.86}
 #pickHand2{display:block;margin:10px auto 0;padding:8px 14px;font-size:14px;font-weight:800;letter-spacing:.06em;text-decoration:underline;text-underline-offset:5px;color:#1a1712}
 #retry{display:block;width:100%;margin-top:16px;padding:14px;background:#1a1712;color:#eee7d6;font-weight:800;font-size:18px;letter-spacing:.14em;border-radius:2px}
-#nkDebug{position:absolute;left:8px;bottom:220px;font:12px/1.5 ui-monospace,monospace;background:rgba(0,0,0,.7);padding:6px;white-space:pre}
+#nkDebug{pointer-events:none;position:absolute;left:8px;bottom:220px;font:12px/1.5 ui-monospace,monospace;background:rgba(0,0,0,.7);padding:6px;white-space:pre}
 @media (min-width:700px){#name{left:8vw}#name.right{left:auto;right:8vw}}
 @media (max-height:620px){#name{font-size:30px}#paper{padding:14px 20px 12px}#paper h2{font-size:20px;padding-bottom:7px}#paper.pic .alias{margin:8px 0 6px}#photo{width:88px;height:110px}#paper .alias b{font-size:23px}#paper dt,#paper dd{padding:4px 0}#paper dt{padding-top:6px}}
 @media (max-height:590px){#title p{display:none}}
@@ -145,7 +145,7 @@ button:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
   <div class="alias"><canvas id="photo" class="hide" width="240" height="300"></canvas><div><small>真の名</small><b id="rAlias"></b></div></div>
   <div id="rTop"><div><small>倒した影</small><b id="rLevel"></b><em id="rBest"></em></div><div><small>たどり着いた夜</small><b id="rKill"></b></div></div>
   <dl><dt>四影葬</dt><dd id="rZk"></dd><dt>ぴったり</dt><dd id="rMvp"></dd><dt>処方</dt><dd id="rRx"></dd></dl>
-  <button id="retry">もう一度、うずく</button><button id="pickHand2">手を変える</button>
+  <button id="retry">もう一度、うずく</button><button id="pickHand2">手を変える</button><div id="rSpd"></div>
 </div></div>
 <div id="nkDebug" class="hide"></div>
 <script type="module">
@@ -252,9 +252,9 @@ const mixC={};function mixPose(m){if(mixC[m])return mixC[m];const O=POSES.open.p
 
 // ===== [SEC:CAMERA] カメラと読み取り =====
 // 読み取りの計算は重いので、画面を描く係とは別の係（ワーカー）に任せる。画面は止まらず、読み取りも続けてできる
-const CAM={el:$('cam'),on:false,mode:'rear',vw:480,vh:640,facing:'environment',stream:null,hl:null,wk:null,ready:false,loading:null,busy:false,gen:0,job:null,lastT:-1,ms:0,lag:0,rate:0,rT:0,n:0,delegate:'',w:480,h:640};
+const CAM={el:$('cam'),on:false,mode:'rear',vw:480,vh:640,facing:'environment',stream:null,hl:null,wk:null,ready:false,loading:null,busy:false,bad:0,gen:0,job:null,lastT:-1,ms:0,lag:0,rate:0,rT:0,n:0,delegate:'',w:480,h:640};
 const WORKER=`let hl=null,V=null,FS=null,ts=0;const up=async d=>{const o=x=>V.HandLandmarker.createFromOptions(FS,{baseOptions:{modelAssetPath:d.model,delegate:x},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5});let h,k=d.delegate;try{h=await o(k)}catch(e){if(k==='CPU')throw e;h=await o(k='CPU')}const c=new OffscreenCanvas(360,480);c.getContext('2d').fillRect(0,0,360,480);for(let i=0;i<3;i++)h.detectForVideo(c,ts+=33);const z=hl;hl=h;if(z)z.close();postMessage({ready:k})};
-onmessage=async e=>{const d=e.data;try{if(d.vision){const t=await(await fetch(d.vision+'/vision_bundle.cjs')).text(),m={exports:{}};new Function('exports','module',t)(m.exports,m);V=m.exports;FS=await V.FilesetResolver.forVisionTasks(d.vision+'/wasm');await up(d)}else if(d.swap)await up(d);else if(d.img){const a=performance.now();ts=Math.max(ts+1,a);let r=null;try{r=hl.detectForVideo(d.img,ts)}catch(x){}if(d.img.close)d.img.close();postMessage({gen:d.gen,lm:r&&r.landmarks[0]||null,wl:r&&r.worldLandmarks[0]||null,ms:performance.now()-a})}}catch(x){postMessage({fail:String(x)})}}`;
+onmessage=async e=>{const d=e.data;try{if(d.vision){const t=await(await fetch(d.vision+'/vision_bundle.cjs')).text(),m={exports:{}};new Function('exports','module',t)(m.exports,m);V=m.exports;FS=await V.FilesetResolver.forVisionTasks(d.vision+'/wasm');await up(d)}else if(d.swap)await up(d);else if(d.img){const a=performance.now();ts=Math.max(ts+1,a);let r=null,bad='';try{r=hl.detectForVideo(d.img,ts)}catch(x){bad=String(x)}if(d.img.close)d.img.close();postMessage({bad,gen:d.gen,lm:r&&r.landmarks[0]||null,wl:r&&r.worldLandmarks[0]||null,ms:performance.now()-a})}}catch(x){postMessage({fail:String(x)})}}`;
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function loadWorker(delegate){return new Promise((ok,ng)=>{
   if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined'||qs.get('wk')==='0')return ng(new Error('noworker'));
@@ -262,6 +262,7 @@ function loadWorker(delegate){return new Promise((ok,ng)=>{
   w.onerror=e=>{clearTimeout(tm);w.terminate();ng(new Error(e.message||'worker'))};
   w.onmessage=e=>{const d=e.data;if(d.fail){if(CAM.wk!==w){clearTimeout(tm);w.terminate();ng(new Error(d.fail))}return}
     if(d.ready){clearTimeout(tm);CAM.delegate=d.ready;CAM.wk=w;CAM.ms=0;CAM.n=0;ok(true);return}
+    if(d.bad&&++CAM.bad>3){w.terminate();CAM.wk=null;CAM.ready=false;loadMain('CPU').then(()=>{CAM.ready=true;CAM.busy=false});return}
     onRead(d.gen,d.lm,d.wl,d.ms)};
   w.postMessage({vision:CONFIG.VISION,model:new URL(CONFIG.MODEL,location.href).href,delegate})})}
 async function loadMain(delegate){ // 別の係を使えない端末だけ、こちらで計算する
@@ -274,7 +275,7 @@ function preload(){const d=qs.get('d')||(IOS?'CPU':'GPU'); // iPhoneは計算を
 async function openCamera(facing){
   closeCamera();
   if(!navigator.mediaDevices?.getUserMedia)throw new Error('none');
-  const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:960},height:{ideal:720},frameRate:{ideal:+qs.get('cfps')||60}}});
+  const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:960},height:{ideal:720},frameRate:{ideal:+qs.get('cfps')||30}}});
   CAM.stream=st;CAM.el.srcObject=st;await CAM.el.play().catch(()=>{});
   const set=st.getVideoTracks()[0]?.getSettings?.()||{};
   CAM.facing=set.facingMode||(matchMedia('(pointer:coarse)').matches?facing:'user');CAM.on=true;CAM.lastT=-1;CAM.gen++;CAM.busy=false;
@@ -302,7 +303,7 @@ function capture(){ // 読み取り係の手が空いていて、新しいコマ
   const v=CAM.el;if(manual||GAME_STATE!=='play'||HAND.virtual||!CAM.on||CAM.busy||!CAM.ready||v.readyState<2||v.currentTime===CAM.lastT)return;
   CAM.lastT=v.currentTime;CAM.vw=v.videoWidth||480;CAM.vh=v.videoHeight||640;const av=avatar(),k=Math.min(1,CONFIG.CAM_LONG/Math.max(CAM.vw,CAM.vh)),w=Math.round(CAM.vw*k),h=Math.round(CAM.vh*k);
   const c=CAM.cv||(CAM.cv=document.createElement('canvas'));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.drawImage(v,0,0,w,h);
-  if(!av){const t=texCam[CAM.ti=1-(CAM.ti||0)];t.image=v;t.needsUpdate=true;renderer.initTexture(t)} // 読み取るコマを、絵としても控える（先に進んだコマを映すと、手とずれる）
+  if(!av){const t=texCam[CAM.ti=hq.material.uniforms.uV.value===texCam[0]?1:0];t.image=v;t.needsUpdate=true;renderer.initTexture(t)} // 読み取るコマを、いま映していない方の絵に控える（先に進んだコマを映すと、手とずれる）
   CAM.busy=true;const gen=CAM.gen;CAM.job={t:performance.now(),av,mi:!av&&mirror()};
   if(CAM.wk){const go=b=>{if(gen===CAM.gen)CAM.wk.postMessage({img:b,gen},b.close?[b]:[b.data.buffer]);else b.close?.()};createImageBitmap(c).then(go).catch(()=>go(g.getImageData(0,0,w,h)))}
   else{const t0=performance.now();let x=null;CAM.ts=Math.max((CAM.ts||0)+1,t0);try{x=CAM.hl.detectForVideo(c,CAM.ts)}catch(e){}onRead(gen,x?.landmarks?.[0],x?.worldLandmarks?.[0],performance.now()-t0)}
@@ -1086,12 +1087,13 @@ function cast(c){
   const fix=!HAND.virtual&&clockT-G.lastT<CONFIG.FIX&&c>G.lastC&&!G.used.includes(c)&&G.used[G.used.length-1]===G.lastC&&!G.rec[G.rec.length-1].fit; // 3本を立てる途中の「2本」で出てしまった時は、3本に直す
   if(!fix){if(G.cool>0||!E.length)return;if(G.used.includes(c)){if(G.pendT>.3){G.pend=0;if(c!==G.lastC)spent()}return}if(isLast())return} // 影がいない時は、手を使わない。最後の手は四影葬になる
   G.pend=0;const was=fix?G.lastC:0;if(fix){G.used.pop();G.rec.pop();G.casts--}
-  const[mot,sg]=cutDir(),el=CEL[c],col=EL[el].c,need=fix?G.lastNeed:E.reduce((t,e)=>t+e.hp-e.q,0),fit=need===c,n=c-was,over=.16+n*CONFIG.TEMPO;G.lastC=c;G.lastT=clockT;G.lastNeed=need;G.cool=.1;G.casts++;G.idle=0;banner('');
+  const[mot,sg]=cutDir(),el=CEL[c],col=EL[el].c,need=fix?G.lastNeed:E.reduce((t,e)=>t+e.hp-e.q,0),fit=need===c,n=c-was,over=.1+n*CONFIG.TEMPO;G.lastC=c;G.lastT=clockT;G.lastNeed=need;G.cool=over+.12; // 斬っている間に次の手を出すと、斬り終わった瞬間に続けて出る（押した分は消えない）
+  G.casts++;G.idle=0;banner('');
   G.used.push(c);G.rec.push({c,mot,sg,fit,ang:HAND.ang,pts:snapHand(),col});if(HAND.virtual)VH.push=1;
   openCast(el,col,handLen(3.4)*(1.15+.14*c));burstHand(col,16+c*7);SE.cast(.45+.08*c);G.tintTo=EL[el].env;showName(techName(CM[c],mot),el,false,.75);buzz(24+c*12);shake(.14+.05*c);flash(.05+.02*c,col.map(x=>.5+x*.5));
   if(fit){G.fits++;score+=5;after(over,()=>{if(phase==='battle'){pop(null,'ぴったり','255,214,106',true);SE.crit0();refreshCards()}})}
   E.sort((p,q)=>(p.boss?1:0)-(q.boss?1:0)||p.d-q.d);let last=E[0];if(last)for(let i=0;i<n;i++){const t=E.find(e=>e.hp-e.q>0)||last;t.q++;last=t;after(.01+i*CONFIG.TEMPO,()=>blow(t,i,mot,sg,el,col))}
-  const rest=E.filter(e=>e.hp-e.q>0&&!e.calm&&!e.boss);if(rest.length)after(over+.12,()=>{const L=rest.filter(e=>alive(e)&&e.hp-e.q>0);if(L.length&&phase==='battle'&&!G.og)toOrbs(L)});else if(bossUp())after(over+.3,()=>{if(phase==='battle'&&!G.og&&alive(BS)&&BS.st!=='tele'){BS.st='tele';BS.tm=0;G.idle=0;SE.tele(true)}}); // 足りなければ、残った影が玉になる。主は、斬るたびに投げ返す
+  const rest=E.filter(e=>e.hp-e.q>0&&!e.calm&&!e.boss);if(rest.length)after(over+.08,()=>{const L=rest.filter(e=>alive(e)&&e.hp-e.q>0);if(L.length&&phase==='battle'&&!G.og)toOrbs(L)});else if(bossUp())after(over+.3,()=>{if(phase==='battle'&&!G.og&&alive(BS)&&BS.st!=='tele'){BS.st='tele';BS.tm=0;G.idle=0;SE.tele(true)}}); // 足りなければ、残った影が玉になる。主は、斬るたびに投げ返す
   refreshHud();refreshCards()}
 function spent(){if(clockT-(G.spentT??-9)<.7)return;
   G.spentT=clockT;G.miss++;SE.guard(false);pop(null,'その手は、使った','190,185,175',true);shake(.12);const b=$('cards4');b.classList.remove('no');void b.offsetWidth;b.classList.add('no')}
@@ -1135,6 +1137,7 @@ function finishRun(){
   $('rZk').textContent=G.bigs?`${G.bigs}回（最大の威力 ${G.best}）`:'0回';$('rMvp').textContent=`${G.fits}回`;
   $('rRx').textContent=!G.casts?'まず、指を1本立てること':!G.bigs?'3つの手を使いきること':G.best<10?'パーを最後まで残すこと':!G.backs?'赤い輪に、拳を重ねること':L>1?'黒い包帯 七日分':'黒い包帯 三日分';$('stamp').textContent=L>=3?'手遅れ':L>=2?'要観察':'正常';
   $('photo').classList.toggle('hide',!G.shot);$('paper').classList.toggle('pic',!!G.shot);
+  $('rSpd').textContent=HAND.virtual?'':`画面 ${(1000/fAvg).toFixed(0)}回/秒 ・ 手の読み取り ${CAM.rate.toFixed(0)}回/秒 ・ ${CAM.lag.toFixed(0)}ms${CAM.wk?'':' ・ 同じ係'}`;
   GAME_STATE='result';cleanPlay();SE.bell();$('hud').classList.add('hide');$('result').classList.remove('hide')}
 function cleanPlay(){timers=[];jobs=[];resetEnemies();HO.on=false;hole.visible=false;castC.a=0;for(const q of PIP)q.visible=false;for(const q of SHD){q.on=false;q.go=0;q.m.visible=false}for(const q of BL)q.visible=false;bigWord('');for(const s of ST){s.t=-1;s.m.visible=false}BF.L=[];BNr.L=[];CR.forEach(c=>c.on=false);PF.clear();PN.clear();$('name').innerHTML='';banner('');uiPops.forEach(p=>{p.t=0;p.el.style.opacity=0});SW.t=-1;FL.a=0}
 function restartGame(seed){
@@ -1239,7 +1242,7 @@ function guide(dt){ // 声かけ：1つずつ覚える
 const CAMERR=e=>e.message==='model'?'手の読み取りを準備できませんでした。電波のよい所でもう一度。今は、下の手を押して遊べます。':e.name==='NotAllowedError'?'カメラが許可されていません。今は、下の手を押して遊べます。':'カメラが使えません（アプリの中で開いている時は、SafariかChromeで開くと使えます）。今は、下の手を押して遊べます。';
 async function setMode(m,say){ // カメラの見え方を切り替える
   const f=m==='rear'?'environment':'user';if(!CAM.on||CAM.want!==f){await openCamera(f);CAM.want=f}if(say)say('手の読み取りを準備中…');if(!await preload())throw new Error('model');
-  CAM.mode=m;VH.snap=true;ARM.t=ARM.P=null;ARM.v=0;HAND.virtual=false;HAND.present=false;HAND.shape=HAND.cand=null}
+  CAM.mode=m;hq.material.uniforms.uV.value=texVideo;VH.snap=true;ARM.t=ARM.P=null;ARM.v=0;HAND.virtual=false;HAND.present=false;HAND.shape=HAND.cand=null}
 async function begin(m){
   inputs++;audioOn();let msg='';
   if(m){if(m==='rear')gyroOnce();const bt=$(m==='rear'?'start':'startIn'),old=bt.innerHTML;$('start').disabled=$('startIn').disabled=true;bt.textContent='カメラを準備中…';
