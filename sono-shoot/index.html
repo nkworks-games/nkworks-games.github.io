@@ -593,7 +593,11 @@ const HQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(.5,.75,.22));
 // ===== [SEC:LOOP] =====
 let last=performance.now();
 function update(frameDt){if(manual)perfAt+=frameDt;if(PAUSED||document.hidden)return;acc+=Math.min(frameDt,CONFIG.MAX_FRAME);while(acc>=CONFIG.FIXED){tick(CONFIG.FIXED);acc-=CONFIG.FIXED}}
-const PF={ms:16,n:0,lv:0};function perf(dt){if(dt>.2||document.hidden)return;PF.ms=lerp(PF.ms,dt*1000,.04);if(++PF.n<90||PF.lv>2||GAME_STATE!=='play')return;if(PF.ms>(PF.lv?24:21)){PF.lv++;PF.n=0;PF.ms=16;if(PF.lv===1)R.setPixelRatio(Math.min(devicePixelRatio,1.5));else if(PF.lv===2){R.setPixelRatio(Math.min(devicePixelRatio,1.2));RF.on=false;RF.k.value=0}else{sun.castShadow=false;R.setPixelRatio(1)}vw=0}}
+const PF={ms:16,n:0,lv:0,was:0,lock:false};
+function quality(l){PF.lv=l;PF.n=0;PF.ms=16;R.setPixelRatio(Math.min(devicePixelRatio,[2,1.5,1.2,1][l]));RF.on=l<2;RF.k.value=l<2?1:0;sun.castShadow=l<3;vw=0}
+function perf(dt){if(dt>.2||document.hidden||PF.lock)return;PF.ms=lerp(PF.ms,dt*1000,.04);if(++PF.n<90||GAME_STATE!=='play'||PF.ms<=(PF.lv?24:21))return;
+  if(PF.lv&&PF.ms>PF.was*.93){PF.lock=true;quality(0);return} // 画質を下げても速くならない＝端末が表示回数を抑えている（省電力など）。元の画質に戻す
+  if(PF.lv<3){PF.was=PF.ms;quality(PF.lv+1)}}
 function frame(now){if(!manual){const dt=(now-last)/1000;perf(dt);update(dt);if(GAME_STATE==='setup')setupStep(Math.min(dt,.1));if(GAME_STATE==='result'&&MODE==='cam'&&P.up>1){P.up=0;restartGame()}render()}last=now;requestAnimationFrame(frame)}
 setGM('ft','cup');await ASSETS;$('start').disabled=$('finger').disabled=false;$('start').textContent='カメラで打つ';requestAnimationFrame(frame);
 
