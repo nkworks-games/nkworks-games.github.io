@@ -1086,13 +1086,14 @@ function warmStep() {
   ren.setRenderTarget(rtS); for (const g of d === FX[0] ? [f.g, gearG, handMesh, aura, person] : [f.g, gearG]) { ren.compile(g, cam, scene); g.traverse(m => { if (m.material) { m.material.userData.keep = true; const t = m.material.map; if (t && !Object.values(TX).includes(t)) t.dispose(); } }); } ren.setRenderTarget(null);
   f.end(); gearOff(); VIS.want = false; return true;
 }
-let fAvg = 16, fN = 0, fSlow = 0;
-function autoQuality(dt) { // 重い端末では、描く細かさを自動で下げる
-  if (document.hidden || dt > 3) return; fSlow = dt > .14 ? fSlow + 1 : 0; if (GAME_STATE === 'play' && dt < .25) fAvg = lerp(fAvg, dt * 1000, .04);
-  const low = fSlow >= 4 && quality > .4, set = q => { quality = q; if (q < .8 && rtS.samples) { rtS.dispose(); rtS.samples = 0; } fN = 0; fSlow = 0; resize(); };
-  if (low) { AQ.lock = true; set(.4); } else if (++fN > 150 && !AQ.lock) { if (AQ.from && fAvg > AQ.from * .9) { AQ.lock = true; set(AQ.q); } // 下げても速くならない＝画面側の決まり（30コマ固定など）なので元に戻す
-    else if (fAvg > 38 && quality > .55) { AQ.from = fAvg; AQ.q = quality; set(Math.max(.55, quality - .18)); } else fN = 0; } }
-const AQ = { from: 0, q: 1, lock: false };
+let fAvg = 16, fSlow = 0;
+function autoQuality(dt) { // 重い端末では、描く細かさを自動で下げる。下げても速くならない時（裏に回った・30コマ固定の画面など）は元に戻す
+  if (document.hidden || dt > 3 || dt <= 0) return; AQ.avg = lerp(AQ.avg, dt * 1000, .12); if (GAME_STATE === 'play' && dt < .25) fAvg = lerp(fAvg, dt * 1000, .04); AQ.n++;
+  const set = q => { quality = q; const ms = q < .8 ? 0 : 4; if (rtS.samples !== ms) { rtS.dispose(); rtS.samples = ms; } AQ.n = 0; fSlow = 0; resize(); };
+  if (AQ.from) { if (AQ.n < 24) return; if (AQ.avg > AQ.from * .82) { AQ.stop = performance.now() + 20000; set(AQ.q); } AQ.from = 0; return; }
+  if (performance.now() < AQ.stop) return; fSlow = dt > .14 ? fSlow + 1 : 0;
+  if (fSlow >= 4 && quality > .4) { AQ.from = AQ.avg; AQ.q = quality; set(.4); } else if (AQ.n > 150 && GAME_STATE === 'play' && fAvg > 38 && quality > .55) { AQ.from = AQ.avg; AQ.q = quality; set(Math.max(.55, quality - .18)); } }
+const AQ = { from: 0, q: 1, avg: 16, n: 0, stop: 0 };
 function frame(now) { const dt = (now - last) / 1000; last = now; if (!manual) { visionFrame(); update(dt); SND.music(); paint(); autoQuality(dt - WARM.ms); const w0 = performance.now(); if (now > 900) warmStep(); WARM.ms = (performance.now() - w0) / 1000; } // 下ごしらえにかかった分は、重さの計算に入れない
   requestAnimationFrame(frame); }
 
