@@ -30,6 +30,21 @@ button:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
 .main.in{margin-top:16px;padding:9px 24px;font-size:18px;background:rgba(7,7,12,.72);color:var(--ivory);box-shadow:0 0 0 1px rgba(241,233,214,.75)}
 .main:active{transform:translateY(2px)}
 .sub{pointer-events:auto;margin-top:16px;padding:10px 14px;font-size:14px;color:rgba(241,233,214,.86);text-decoration:underline;text-underline-offset:5px}
+.row{display:flex;gap:12px;align-items:center;margin-top:12px}.row .sub{margin-top:0}
+.pick{pointer-events:auto;padding:10px 18px;font-size:15px;font-weight:800;letter-spacing:.08em;border:1px solid rgba(241,233,214,.55);background:rgba(7,7,12,.62);border-radius:2px}
+/* 手を選ぶ */
+#cust{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 14px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(7,7,12,0) 46%,rgba(7,7,12,.9) 68%)}
+#cName{position:absolute;top:calc(58px + env(safe-area-inset-top));left:22px;writing-mode:vertical-rl;font-weight:800;font-size:clamp(30px,5.6vh,44px);letter-spacing:.08em;line-height:1.1;text-shadow:0 0 22px #000,0 2px 0 rgba(0,0,0,.7)}
+#cName rt{font-size:13px;letter-spacing:.12em;font-weight:500}
+#cDesc{font-size:14px;line-height:1.6;text-align:center;text-shadow:0 1px 8px #000;min-height:1.6em;margin-bottom:8px}
+#cust .g{display:grid;grid-template-columns:44px 1fr;align-items:center;width:100%;max-width:440px;margin-bottom:8px}
+#cust .g>b{font-size:13px;font-weight:500;letter-spacing:.04em;color:rgba(241,233,214,.86)}
+#cust .o{display:grid;gap:6px}
+#cust .o button{pointer-events:auto;min-height:46px;border:1px solid rgba(241,233,214,.26);background:rgba(7,7,12,.66);border-radius:2px;font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;padding:0}
+#cust .o button.on{border-color:#fff;background:rgba(241,233,214,.2);box-shadow:0 0 14px rgba(var(--c,241,233,214),.75)}
+#cust .o i{display:block;width:22px;height:22px;transform:rotate(45deg);background:rgb(var(--c));box-shadow:0 0 12px rgb(var(--c))}
+#cust .o canvas{width:34px;height:34px}#cust .o small{font-size:13px}
+#cOk{margin-top:8px}
 #note{font-size:12px;color:rgba(241,233,214,.66);margin-top:6px;text-align:center;line-height:1.7}
 /* 遊んでいる時 */
 #hint{position:absolute;left:0;right:0;top:calc(122px + env(safe-area-inset-top));text-align:center;font-size:20px;font-weight:800;letter-spacing:.1em;line-height:1.7;text-shadow:0 0 12px #000,0 0 3px #000;transition:opacity .3s;padding:0 18px}
@@ -111,6 +126,7 @@ button:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
 #paper dt{font-size:12px;padding-top:9px}
 #rTop{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}#rTop div{text-align:center}#rTop small{display:block;font-size:12px}#rTop b{font-size:25px;font-weight:800;line-height:1.25;display:block}#rTop div:first-child b{color:var(--blood);font-size:34px;line-height:1}#rTop em{font-style:normal;font-size:12px}#rTop div+div b{font-size:17px;margin-top:7px}
 #stamp{position:absolute;right:12px;top:8px;width:58px;height:58px;border:3px solid var(--blood);color:var(--blood);border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;line-height:1.1;text-align:center;transform:rotate(13deg);opacity:.86}
+#pickHand2{display:block;margin:10px auto 0;padding:8px 14px;font-size:14px;font-weight:800;letter-spacing:.06em;text-decoration:underline;text-underline-offset:5px;color:#1a1712}
 #retry{display:block;width:100%;margin-top:16px;padding:14px;background:#1a1712;color:#eee7d6;font-weight:800;font-size:18px;letter-spacing:.14em;border-radius:2px}
 #nkDebug{position:absolute;left:8px;bottom:220px;font:12px/1.5 ui-monospace,monospace;background:rgba(0,0,0,.7);padding:6px;white-space:pre}
 @media (min-width:700px){#name{left:8vw}#name.right{left:auto;right:8vw}#chant{right:9vw}}
@@ -127,8 +143,15 @@ button:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
   <p>せまる影を、その手で退けろ。</p>
   <button id="start" class="main">右手を解放する<small>裏のカメラで、目の前に手を出す</small></button>
   <button id="startIn" class="main in">内カメで遊ぶ<small>腕だけが映る。顔は出ない</small></button>
-  <button id="startNo" class="sub">カメラなしで試す</button>
+  <div class="row"><button id="pickHand" class="pick">手を選ぶ</button><button id="startNo" class="sub">カメラなしで試す</button></div>
   <div id="note">カメラの映像は、この端末の外へ出ません。</div>
+</div>
+<div id="cust" class="layer hide">
+  <div id="cName"></div><div id="cDesc"></div>
+  <div class="g"><b>手</b><div class="o" id="cSkin" style="grid-template-columns:repeat(7,1fr)"></div></div>
+  <div class="g"><b>紋章</b><div class="o" id="cEmb" style="grid-template-columns:repeat(5,1fr)"></div></div>
+  <div class="g"><b>闇の色</b><div class="o" id="cCol" style="grid-template-columns:repeat(5,1fr)"></div></div>
+  <button id="cOk" class="main">この手にする</button>
 </div>
 <div id="hud" class="layer hide">
   <div id="stat"><b id="lv">Lv.1</b><div id="life" aria-label="のこりの結界"></div><div id="prog"><i></i></div></div>
@@ -150,7 +173,7 @@ button:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
   <div class="alias"><small>真の名</small><b id="rAlias"></b></div>
   <div id="rTop"><div><small>到達</small><b id="rLevel"></b><em id="rBest"></em></div><div><small>倒した影</small><b id="rKill"></b></div></div>
   <dl><dt>厨二病度</dt><dd id="rPct"></dd><dt>症状</dt><dd id="rSym"></dd><dt>処方</dt><dd id="rRx"></dd></dl>
-  <button id="retry">もう一度、うずく</button>
+  <button id="retry">もう一度、うずく</button><button id="pickHand2">手を変える</button>
 </div></div>
 <div id="nkDebug" class="hide"></div>
 <script type="module">
@@ -178,6 +201,7 @@ const CONFIG={
   EXT_ON:1.14, EXT_OFF:1.06, // 指が伸びている／曲がっている境目
   FOV:62, HAND_Z:2.4, FLOOR:-2.4, PITCH:-.15, VHAND_Y:.64, ARM_MAX:.2, ARM_FOLLOW:34, // 内カメの腕：いちばん大きい時の大きさ・追いかける速さ（大きいほど遅れず、小さいほどなめらか）
  
+  DARK0:.12, DARK_UP:.04, DARK_HIT:.07, DARK_MAX:.58, // 闇の進み（0〜1）：最初・1レベルごと・ヒビ1つごと・ふだんの限度（うずきと暴発では、これを越えて腕まで飲む）
   MODEL:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
   VISION:'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21', // この版は使用記録を送信しない
 };
@@ -209,6 +233,29 @@ const CHANT={
   open:['――右手よ、開け。'],
 };
 
+// ===== [SEC:SKIN] 手の姿・紋章・闇の色 =====
+const SKINS=[
+  {id:'raw',k:'素',n:'現ノ手',y:'うつつのて',d:'カメラに映った、そのままの手'},
+  {id:'book',k:'書',n:'禁書ノ手',y:'きんしょのて',d:'魔導書の挿絵から、抜け出した手'},
+  {id:'shade',k:'影',n:'影喰イ',y:'かげくい',d:'影の魔物と、同じものでできた手',claw:1},
+  {id:'bone',k:'骨',n:'骸',y:'むくろ',d:'肉が透けて、骨だけが見える手'},
+  {id:'drake',k:'竜',n:'竜鱗',y:'りゅうりん',d:'うろこと爪に、おおわれた手',claw:1},
+  {id:'iron',k:'鉄',n:'黒鉄',y:'くろがね',d:'継ぎ目の光る、籠手になった手',claw:1},
+  {id:'gem',k:'晶',n:'晶',y:'しょう',d:'中で光がゆれる、結晶の手',claw:1},
+];
+const DKC=[{n:'常闇',css:'150,70,255',c:[.46,.14,1]},{n:'鮮血',css:'235,40,50',c:[1,.07,.09]},{n:'蒼炎',css:'60,150,255',c:[.1,.46,1]},{n:'翠毒',css:'50,225,130',c:[.07,.9,.38]},{n:'白夜',css:'241,233,214',c:[.95,.88,.72]}];
+const EMBS=['瞳','日蝕','剣','七星','なし'];
+const CUST={on:false,t:0,pt:0}; // 手を選ぶ画面
+const HD={skin:1,col:0,emb:0}; // 選んだ手（この端末に覚える）
+try{const o=JSON.parse(localStorage.getItem('uzuki_hand')||'{}');for(const[k,n]of[['skin',SKINS.length],['col',DKC.length],['emb',EMBS.length]])if(Number.isInteger(o[k])&&o[k]>=0&&o[k]<n)HD[k]=o[k]}catch(e){}
+function drawEmblem(g,i,r){ // 紋章の線（中心0,0・半径r）
+  g.lineCap=g.lineJoin='round';const C=(x,y,q)=>{g.beginPath();g.arc(x,y,q,0,6.2832);g.stroke()},P=(n,q,o=0,st=1)=>{g.beginPath();for(let k=0;k<=n;k++){const a=(k*st)/n*6.2832+o;g[k?'lineTo':'moveTo'](Math.sin(a)*q,-Math.cos(a)*q)}g.stroke()},L=(...v)=>{g.beginPath();g.moveTo(v[0],v[1]);for(let k=2;k<v.length;k+=2)g.lineTo(v[k],v[k+1]);g.stroke()};
+  if(i===0){C(0,0,r);P(3,r);g.beginPath();g.ellipse(0,r*.06,r*.42,r*.24,0,0,6.2832);g.stroke();g.beginPath();g.ellipse(0,r*.06,r*.07,r*.2,0,0,6.2832);g.fill()}
+  if(i===1){C(0,0,r*.52);g.beginPath();g.arc(r*.1,-r*.08,r*.42,0,6.2832);g.fill();for(let k=0;k<16;k++){const a=k/16*6.2832,e=k%2?.78:1;L(Math.sin(a)*r*.64,-Math.cos(a)*r*.64,Math.sin(a)*r*e,-Math.cos(a)*r*e)}}
+  if(i===2){L(0,-r,0,r*.62);L(-r*.13,-r*.72,0,-r,r*.13,-r*.72,r*.1,r*.3,-r*.1,r*.3,-r*.13,-r*.72);L(-r*.34,r*.3,r*.34,r*.3);L(0,r*.3,0,r*.8);C(0,r*.9,r*.08);for(const o of[0,Math.PI]){g.beginPath();g.arc(0,0,r*.86,o-.95,o+.95);g.stroke();g.beginPath();g.arc(0,0,r*.68,o-.5,o+.5);g.stroke()}}
+  if(i===3){C(0,0,r);P(7,r,0,3);C(0,0,r*.24)}
+}
+
 // ===== [SEC:STATE] =====
 let GAME_STATE='title', PAUSED=false, manual=false;
 let acc=0, last=performance.now(), elapsed=0, inputs=0, score=0;
@@ -223,7 +270,7 @@ function resetRun(){
   Object.assign(G,{seals:[],charge:0,full:false,found:new Set(),casts:0,count:{fire:0,ice:0,bolt:0,dark:0},openHold:0,cool:0,chant:null,pct:0,nameT:0,lostT:0,noHand:0,
     level:1,life:CONFIG.LIFE,gauge:0,kills:0,lvKills:0,guards:0,justs:0,bosses:0,over:0,numb:0,beatT:0,misf:0,crits:0,reacts:0,rset:new Set(),throws:0,held:null,shapeT:9,fromOpen:false,chrono:0,mkN:0,mkT:0,drill:false,ougiN:0,ougiFull:0,dmg:0,shT:9,slow:1,slowTo:1,stop:0,clearT:0,lockT:9,crackT:9,pick:null,hq:null,seenHint:new Set(),beat:0,bs:0,
     up:{fire:1,ice:1,bolt:1,dark:1,fireR:0,iceT:0,chain:0,darkR:0,chg:1,shield:0,just:0,ougi:1,weakMul:CONFIG.WEAK,lim:0,limP:0,critW:0,critP:0,rev:0,wild:0,statue:0,tguard:0,grav:0,chrono:0,pin:0,react:1},upN:{},
-    uOpen:0,uOpenTo:0,shatter:0,shake:0,flash:0,flashC:[1,1,1],tint:[.3,.28,.24],tintTo:[.3,.28,.24],dim:0,dimTo:0,roomT:0});
+    uOpen:0,uOpenTo:0,shatter:0,shake:0,flash:0,flashC:[1,1,1],tint:[.3,.28,.24],tintTo:[.3,.28,.24],dim:0,dimTo:0,roomT:0,dark:.1,gcK:0});
   timers=[]; elapsed=0; score=0;
 }
 
@@ -344,28 +391,48 @@ function drawVirtual(){
     path();g.lineJoin='round';g.lineWidth=S*.17+6;g.strokeStyle=edge;g.stroke();path();g.lineWidth=S*.17;g.strokeStyle=skin;g.stroke();g.fillStyle=skin;g.fill();for(const f of fs){const w=f[0]===1?S*.25:f[0]===17?S*.2:S*.235,a=p[f[0]],b=p[f[1]];g.strokeStyle=skin;g.lineWidth=w;g.lineCap='butt';g.beginPath();g.moveTo(lerp(a[0],p[0][0],.12),lerp(a[1],p[0][1],.12));g.lineTo(lerp(a[0],b[0],.3),lerp(a[1],b[1],.3));g.stroke()}g.strokeStyle='rgba(120,82,62,.4)';g.lineWidth=S*.03;g.lineCap='round';for(const i of[5,9,13,17]){g.beginPath();g.moveTo(lerp(p[i][0],p[0][0],.08),lerp(p[i][1],p[0][1],.08));g.lineTo(lerp(p[i][0],p[0][0],.5),lerp(p[i][1],p[0][1],.5));g.stroke();g.beginPath();g.arc(p[i][0],p[i][1],S*.07,0,6.2832);g.stroke()}
     g.strokeStyle='#efe9da';g.lineWidth=S*.2;g.lineCap='butt';const q=(i,j,k)=>[lerp(p[i][0],p[j][0],k),lerp(p[i][1],p[j][1],k)],a=q(2,5,.1),b=q(0,17,.3);g.beginPath();g.moveTo(a[0]+(a[0]-b[0])*.12,a[1]+(a[1]-b[1])*.12);g.lineTo(b[0]-(a[0]-b[0])*.2,b[1]-(a[1]-b[1])*.2);g.stroke()}
   line([0,1],av?.01:S*.26,skin);
-  const mx=p[0][0]*.36+p[9][0]*.64,my=p[0][1]*.36+p[9][1]*.64; // 手のひらの紋章
-  if(av||VH.pose==='open'){const o=G.over||0,kc=`rgba(${Math.round(lerp(78,255,o))},${Math.round(lerp(16,120,o))},${Math.round(lerp(34,60,o))},.92)`;g.save();g.translate(mx,my);g.rotate(HAND.ang);g.strokeStyle=av?kc:'rgba(78,16,34,.85)';g.lineWidth=3;g.lineCap='round';g.beginPath();g.arc(0,0,S*.27,0,6.2832);g.stroke();g.beginPath();for(let i=0;i<=3;i++){const a=i*2.0944;g[i?'lineTo':'moveTo'](Math.sin(a)*S*.27,-Math.cos(a)*S*.27)}g.stroke();g.beginPath();g.ellipse(0,0,S*.12,S*.07,0,0,6.2832);g.stroke();g.beginPath();g.arc(0,0,S*.035,0,6.2832);g.fillStyle='rgba(78,16,34,.9)';g.fill();g.restore()}
   drawMask(p.map(q=>({x:q[0]/480,y:q[1]/720})),480/720);texVideo.image=VH.cv;texVideo.needsUpdate=true;
 }
 
 // ===== [SEC:MASK] 手だけを切り抜く型 =====
-const MC=document.createElement('canvas');MC.width=180;MC.height=240;
+// 赤=手の形 緑=指先(1)〜ひじ(0)の位置 青=丸みの高さ。色も絵がらも、この3つから作る＝本物の手でも絵の手でも同じ姿になる
+const MC=document.createElement('canvas');MC.width=240;MC.height=320;
+const BC=document.createElement('canvas');BC.width=240;BC.height=320; // 骨の手の時だけ使う、骨の型
+const caps={};function cap(k){return caps[k]||(caps[k]=[[64,4,(x)=>Math.sqrt(1-x*x)],[64,64,(x,y)=>Math.sqrt(Math.max(0,1-x*x-y*y))]].map(([w,h,f])=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),d=g.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;d.data[i+2]=255*k*f((x+.5)/w*2-1,(y+.5)/h*2-1);d.data[i+3]=255}g.putImageData(d,0,0);return c}))} // 丸太の断面と、玉の断面（高さk）
+function tube(g,a,b,r,k,r2=r){ // 2点のあいだに丸みを置く（kは高さ）
+  const dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy),[capS,capD]=cap(k);
+  if(n>.5){g.save();g.translate(a[0],a[1]);g.rotate(Math.atan2(dy,dx)-Math.PI/2);g.drawImage(capS,-r,0,r*2,n);g.restore()}
+  g.drawImage(capD,a[0]-r,a[1]-r,r*2,r*2);g.drawImage(capD,b[0]-r2,b[1]-r2,r2*2,r2*2)}
+const FGS=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]],FGW=[.25,.235,.235,.225,.2],ALONG=[[.42,.27,.15,.04],[.38,.22,.12,.04]];
 function drawMask(lm,A,fade=false){
-  const g=MC.getContext('2d'),H=240,W=Math.round(240*A);if(MC.width!==W){MC.width=W;texMask.dispose()}
-  g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);g.globalCompositeOperation='lighten';
-  const p=lm.map(q=>[q.x*W,q.y*H]),D=(a,b)=>Math.hypot(p[a][0]-p[b][0],p[a][1]-p[b][1]),S=Math.max(D(0,9),D(5,17)*1.25);
-  const dx=p[0][0]-p[9][0],dy=p[0][1]-p[9][1],l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l;
+  const H=320,W=Math.round(H*A);if(MC.width!==W){MC.width=BC.width=W;texMask.dispose();texBone.dispose()}
+  const g=MC.getContext('2d');g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);g.globalCompositeOperation='lighten';
+  const p=lm.map(q=>[q.x*W,q.y*H]),D=(a,b)=>Math.hypot(p[a][0]-p[b][0],p[a][1]-p[b][1]),S=Math.max(D(0,9),D(5,17)*1.25),fw=fade?.86:1;
+  const dx=p[0][0]-p[9][0],dy=p[0][1]-p[9][1],l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,mid=(a,b,k)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k)];
+  const a=(k,w)=>[p[0][0]+ux*S*k-uy*w*S,p[0][1]+uy*S*k+ux*w*S],path=L=>{g.beginPath();L.forEach((q,n)=>n?g.lineTo(...q):g.moveTo(...q));g.closePath();g.stroke();g.fill()};
+  const claw=SKINS[HD.skin].claw?FGS.map((f,n)=>{const t=p[f[3]],b=p[f[2]],m=Math.hypot(t[0]-b[0],t[1]-b[1])||1,x=(t[0]-b[0])/m,y=(t[1]-b[1])/m,w=S*FGW[n]*.36,k=S*.3*Math.min(1,m/(S*.16));return[[t[0]-y*w,t[1]+x*w],[t[0]+x*k+y*w*.5,t[1]+y*k-x*w*.5],[t[0]+y*w,t[1]-x*w]]}):[];
+  const quad4=e=>path([a(-.2,-.24),a(-.2,.24),a(.45,.31),a(e,.34+e*.032),a(e,-.34-e*.032),a(.45,-.31)]),pal=[0,1,2,5,9,13,17].map(i=>p[i]);
+  g.lineCap=g.lineJoin='round';
   for(const[ex,v]of[[.16,70],[.08,150],[0,255]]){
-    g.strokeStyle=g.fillStyle=`rgb(${v},${v},${v})`;g.lineCap=g.lineJoin='round';
-    const ln=(ids,w)=>{g.lineWidth=S*(w*(fade?.86:1)+ex);g.beginPath();ids.forEach((i,n)=>n?g.lineTo(...p[i]):g.moveTo(...p[i]));g.stroke()};
-    ln([0,1,2,3,4],.25);ln([5,6,7,8],.235);ln([9,10,11,12],.235);ln([13,14,15,16],.225);ln([17,18,19,20],.2);
-    g.lineWidth=S*(.28+ex);g.beginPath();[0,1,2,5,9,13,17].forEach((i,n)=>n?g.lineTo(...p[i]):g.moveTo(...p[i]));g.closePath();g.stroke();g.fill();
-    const a=(k,w)=>[p[0][0]+ux*S*k-uy*w*S,p[0][1]+uy*S*k+ux*w*S];g.lineWidth=S*ex+1; // 腕
-    const quad4=(e)=>{g.beginPath();[a(-.15,-.34),a(-.15,.34),a(e,.34+e*.032),a(e,-.34-e*.032)].forEach((q,n)=>n?g.lineTo(...q):g.moveTo(...q));g.closePath();g.stroke();g.fill()};
-    if(!fade)quad4(5);else for(let j=0;j<8;j++){const c=Math.round(v*(j+1)/8);g.strokeStyle=g.fillStyle=`rgb(${c},${c},${c})`;quad4(3.4-j*.28)}
+    g.strokeStyle=g.fillStyle=`rgb(${v},0,0)`;
+    FGS.forEach((f,n)=>{g.lineWidth=S*(FGW[n]*fw+ex);g.beginPath();(n?f:[0,...f]).forEach((i,k)=>k?g.lineTo(...p[i]):g.moveTo(...p[i]));g.stroke()});
+    g.lineWidth=S*(.28+ex);path(pal);g.lineWidth=S*ex*.6+1;claw.forEach(path);
+    g.lineWidth=S*ex+1;if(!fade)quad4(5);else for(let j=0;j<8;j++){g.strokeStyle=g.fillStyle=`rgb(${Math.round(v*(j+1)/8)},0,0)`;quad4(3.4-j*.28)} // 腕
   }
+  const gr=(a,b,v,w)=>{const e=.7,x=(b[0]-a[0])*e,y=(b[1]-a[1])*e,d=(w-v)*e,q=g.createLinearGradient(a[0]-x,a[1]-y,b[0]+x+.01,b[1]+y),c=k=>`rgb(0,${Math.round(255*(1-clamp(k,.02,1)))},0)`;q.addColorStop(0,c(v-d));q.addColorStop(1,c(w+d));return q}; // 端の先まで同じ割合でのばす＝関節に段がつかない
+  g.lineWidth=S*.2;g.strokeStyle=g.fillStyle=gr(p[0],a(5,0),.6,1);quad4(5);g.lineWidth=S*.46;g.strokeStyle=g.fillStyle=gr(p[9],p[0],.38,.6);path(pal);
+  FGS.forEach((f,n)=>{g.lineWidth=S*(FGW[n]+.2);const L=ALONG[n?1:0];for(let k=0;k<3;k++){g.strokeStyle=gr(p[f[k]],p[f[k+1]],L[k],L[k+1]);g.beginPath();g.moveTo(...p[f[k]]);g.lineTo(...p[f[k+1]]);g.stroke()}});
+  if(claw.length){g.strokeStyle=g.fillStyle='rgb(0,255,0)';g.lineWidth=S*.05;claw.forEach(path)}
+  // 丸み
+  tube(g,a(-.05,0),a(5,0),S*.4,.62,S*.5);for(const i of[5,9,13,17])tube(g,p[0],p[i],S*.3,.5,S*.17);tube(g,p[5],p[17],S*.2,.5,S*.17);tube(g,p[0],p[2],S*.24,.6,S*.16);
+  FGS.forEach((f,n)=>{const r=S*(FGW[n]*.5+.035);for(let k=n?0:1;k<3;k++)tube(g,p[f[k]],p[f[k+1]],r*(1.04-.07*k),1,r*(.97-.07*k))});claw.forEach(c=>tube(g,mid(c[0],c[2],.5),mid(mid(c[0],c[2],.5),c[1],.7),S*.07,1,S*.03));
   texMask.needsUpdate=true;
+  if(SKINS[HD.skin].id==='bone'){ // 骨
+    const b=BC.getContext('2d');b.globalCompositeOperation='source-over';b.fillStyle='#000';b.fillRect(0,0,W,H);b.globalCompositeOperation='lighten';
+    const bone=(A0,B0,r,k=.9)=>{const A1=mid(A0,B0,.07),B1=mid(A0,B0,.93),n=Math.hypot(B1[0]-A1[0],B1[1]-A1[1])||1,nx=-(B1[1]-A1[1])/n*r*.55,ny=(B1[0]-A1[0])/n*r*.55;tube(b,A1,B1,r*.62,k,r*.62);for(const q of[A1,B1])for(const e of[-1,1])b.drawImage(cap(k)[1],q[0]+nx*e-r*.72,q[1]+ny*e-r*.72,r*1.44,r*1.44)};
+    FGS.forEach((f,n)=>{bone(mid(p[0],p[f[0]],n?.36:.3),p[f[0]],S*.075,.8);for(let k=0;k<3;k++)bone(p[f[k]],k===2?mid(p[f[2]],p[f[3]],1.12):p[f[k+1]],S*(.07-.011*k))});
+    for(const[k,w,r]of[[-.27,-.15,.085],[-.31,.0,.09],[-.27,.15,.08],[-.15,-.08,.085],[-.15,.09,.085]]){const q=a(k,w);b.drawImage(cap(.85)[1],q[0]-r*S,q[1]-r*S,r*2*S,r*2*S)}
+    bone(a(-.27,-.15),a(5,-.2),S*.115);bone(a(-.22,.15),a(5,.2),S*.1);texBone.needsUpdate=true}
 }
 
 // ===== [SEC:RENDER] 描画の土台 =====
@@ -376,7 +443,7 @@ const V3=THREE.Vector3, v3=(x=0,y=0,z=0)=>new V3(x,y,z);
 const far=new THREE.Scene(), near=new THREE.Scene(), camera=new THREE.PerspectiveCamera(CONFIG.FOV,1,.1,400);
 const camFar=new THREE.Group(), camNear=new THREE.Group();far.add(camFar);near.add(camNear); // カメラにくっつく物
 const mkTex=s=>{const x=new THREE.Texture(s);x.minFilter=x.magFilter=THREE.LinearFilter;x.generateMipmaps=false;x.flipY=false;return x};
-const texVideo=mkTex(VH.cv), texMask=mkTex(MC);texVideo.isVideoTexture=true;texVideo.update=()=>{}; // 映像の大きさが変わっても、ずれないようにする
+const texVideo=mkTex(VH.cv), texMask=mkTex(MC), texBone=mkTex(BC);texVideo.isVideoTexture=true;texVideo.update=()=>{}; // 映像の大きさが変わっても、ずれないようにする
 const texNoise=(()=>{ // くり返せる雲模様
   const N=256,d=new Uint8Array(N*N*4),r=mulberry(7);
   const layer=(f)=>{const g=Array.from({length:f*f},()=>r());return(x,y)=>{const X=x*f/N,Y=y*f/N,i=X|0,j=Y|0,u=X-i,v=Y-j,a=u*u*(3-2*u),b=v*v*(3-2*v),q=(m,n)=>g[(n%f)*f+m%f];return lerp(lerp(q(i,j),q(i+1,j),a),lerp(q(i,j+1),q(i+1,j+1),a),b)}};
@@ -717,11 +784,16 @@ const blade=new THREE.Mesh(new THREE.PlaneGeometry(1,1).translate(0,.5,0),addMat
 blade.visible=false;blade.renderOrder=18;camNear.add(blade);
 
 // ===== [SEC:HANDQUAD] 部屋の映像と、切り抜いた手 =====
-const hq=new THREE.Mesh(quad,new THREE.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,uniforms:{uTime:U.time,uNoise:U.noise,uV:{value:texVideo},uM:{value:texMask},uCov:{value:new THREE.Vector2(1,1)},uMir:{value:0},uOpen:{value:0},uC0:{value:new THREE.Vector2(.5,.5)},uAsp:{value:.6},uEl:{value:v3(1,.9,.7)},uPow:{value:0},uVis:{value:0},uGhost:{value:0},uPriv:{value:0},uShat:{value:0},uDmg:{value:new THREE.Vector2()},uHand:{value:new THREE.Vector3(.5,.5,.2)},uTint:U.tint},
+// 紋章の絵（線）
+const texEmb=(()=>{const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,512,128);g.strokeStyle=g.fillStyle='#fff';g.lineWidth=3.6;for(let i=0;i<4;i++){g.save();g.translate(64+i*128,64);drawEmblem(g,i,46);g.restore()}const x=new THREE.CanvasTexture(c);x.flipY=false;x.generateMipmaps=true;x.minFilter=THREE.LinearMipmapLinearFilter;x.anisotropy=4;return x})();
+const hq=new THREE.Mesh(quad,new THREE.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,uniforms:{uTime:U.time,uNoise:U.noise,uV:{value:texVideo},uM:{value:texMask},uCov:{value:new THREE.Vector2(1,1)},uMir:{value:0},uOpen:{value:0},uC0:{value:new THREE.Vector2(.5,.5)},uAsp:{value:.6},uEl:{value:v3(1,.9,.7)},uPow:{value:0},uVis:{value:0},uGhost:{value:0},uPriv:{value:0},uShat:{value:0},uDmg:{value:new THREE.Vector2()},uHand:{value:new THREE.Vector3(.5,.5,.2)},uTint:U.tint,uB:{value:texBone},uE:{value:texEmb},uSkin:{value:1},uDark:{value:0},uEmb:{value:0},uDk:{value:v3(.46,.14,1)},uGc:{value:v3(.46,.14,1)},uPc:{value:new THREE.Vector2(.5,.5)},uR0:{value:new THREE.Vector2(1,0)},uR1:{value:new THREE.Vector2(0,1)},uI0:{value:new THREE.Vector2(1,0)},uI1:{value:new THREE.Vector2(0,1)},uFl:{value:1}},
  vertexShader:`varying vec2 vU;void main(){vU=vec2(position.x*.5+.5,.5-position.y*.5);gl_Position=vec4(position.xy,0.,1.);}`,
- fragmentShader:`varying vec2 vU;uniform sampler2D uV,uM,uNoise;uniform vec2 uCov,uC0;uniform float uMir,uOpen,uAsp,uTime,uPow,uVis,uGhost,uPriv,uShat;uniform vec2 uDmg;uniform vec3 uEl,uHand,uTint;
+ fragmentShader:`varying vec2 vU;uniform sampler2D uV,uM,uNoise;uniform vec2 uCov,uC0;uniform float uMir,uOpen,uAsp,uTime,uPow,uVis,uGhost,uPriv,uShat;uniform vec2 uDmg;uniform vec3 uEl,uHand,uTint,uDk,uGc;uniform sampler2D uB,uE;uniform float uSkin,uDark,uEmb,uFl;uniform vec2 uPc,uR0,uR1,uI0,uI1;
  vec2 vv(vec2 s){vec2 p=(s-.5)*uCov;if(uMir>.5)p.x=-p.x;return p+.5;}
  float mk(vec2 s){return texture2D(uM,vv(s)).r;}
+ float nz(vec2 p){return texture2D(uNoise,p).g;}
+ vec3 vd(vec2 s){return texture2D(uV,vv(s)).rgb;}
+ float lu(vec3 c){return dot(c,vec3(.3,.59,.11));}
  vec2 hh(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
  void main(){vec2 A=vec2(uAsp,1.);vec3 vid=texture2D(uV,vv(vU)).rgb;
   float n=texture2D(uNoise,vU*A*1.3+vec2(0.,uTime*.05)).g;
@@ -735,22 +807,69 @@ const hq=new THREE.Mesh(quad,new THREE.ShaderMaterial({depthTest:false,depthWrit
     room=max(room,op);crack+=smoothstep(.075,.0,w)*step(.12,rg*hh(id+2.).y+rg*.4)*(.55+.45*op)*.8;}
   if(uShat>0.){vec2 g=vU*A*7.;vec2 ip=floor(g),fp=fract(g);float m1=9.,m2=9.;vec2 id=vec2(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(float(i),float(j));vec2 q=o+hh(ip+o)-fp;float l=dot(q,q);if(l<m1){m2=m1;m1=l;id=ip+o;}else if(l<m2)m2=l;}
     float w=sqrt(m2)-sqrt(m1);float rr=hh(id+9.).x*.55+length(id/7.-A*.5)*.35;float k=smoothstep(rr,rr+.02,uShat*1.15);room=max(room,k);crack=smoothstep(.07,.0,w)*smoothstep(0.,.12,uShat)*(1.-k)+smoothstep(.09,.0,abs(uShat*1.15-rr-.03))*.8;}
-  float m=mk(vU);float cut=smoothstep(.62,.9,m)*uVis;
-  // 手：まわりを暗くし、力の色で照らす
-  vec2 hd=(vU-uHand.xy)*A/uHand.z;float gl=exp(-dot(hd,hd)*.9);
-  float lum=dot(vid,vec3(.3,.59,.11));vec3 base=mix(vid,vec3(lum),.4)*(.3+.12*uTint);
-  vec3 hand=base+vid*uEl*(.14+gl*(.2+uPow*.5))*1.;hand*=mix(.12,1.,smoothstep(.66,.99,m));hand+=uEl*pow(smoothstep(1.,.6,m),2.)*(.2+.6*uPow);
+  vec3 tm=texture2D(uM,vv(vU)).rgb;float m=tm.r;float cut=smoothstep(.62,.9,m)*uVis;
+  vec2 hd=(vU-uHand.xy)*A/uHand.z;float gl=exp(-dot(hd,hd)*.9);float lum=lu(vid);vec3 hand=vec3(0.);
+  float a0=1.-tm.g;vec2 pA=(vU-uPc)*A,q=vec2(dot(pA,uR0),dot(pA,uR1)); // q=手にくっついた座標（上が指先、1=手のひらの長さ）
+  float n1=texture2D(uNoise,vec2(q.x*.8,q.y*.22+uTime*.015)).r;float fr0=uDark*1.2-.1;float dist=fr0-a0+(n1-.5)*.3;float sw=smoothstep(0.,.06,dist)*step(.001,uDark);
+  if(m>.3&&uVis>.01){
+    float ee=.03*uHand.z;vec2 ex=vec2(ee/uAsp,0.),ey=vec2(0.,ee);
+    float hL=texture2D(uM,vv(vU-ex)).b,hR=texture2D(uM,vv(vU+ex)).b,hU=texture2D(uM,vv(vU-ey)).b,hD=texture2D(uM,vv(vU+ey)).b;
+    vec3 N=normalize(vec3(vec2(hL-hR,hD-hU)*mix(1.,2.8,smoothstep(.5,.7,a0)),.34));vec3 L=vec3(.48,.64,.6);float df=clamp(dot(N,L),0.,1.);float sp=pow(clamp(2.*df*N.z-L.z,0.,1.),18.);float fre=pow(1.-N.z,2.2);
+    float claw=smoothstep(.02,.0,a0);
+    if(uSkin<.5){vec3 base=mix(vid,vec3(lum),.4)*(.3+.12*uTint);hand=base+vid*uEl*(.14+gl*(.2+uPow*.5));hand*=mix(.12,1.,smoothstep(.66,.99,m));}
+    else if(uSkin<1.5){ // 書：銅版画の線で描く
+    float lm=.02+.25*(lu(vd(uPc+vec2(.05/uAsp,0.)*uHand.z*5.*.3))+lu(vd(uPc-vec2(.05/uAsp,0.)*uHand.z*5.*.3))+lu(vd(uPc+vec2(0.,.07)*uHand.z*5.*.3))+lu(vd(uPc-vec2(0.,.07)*uHand.z*5.*.3)));
+    float hp=(lum-.25*(lu(vd(vU+ex))+lu(vd(vU-ex))+lu(vd(vU+ey))+lu(vd(vU-ey))))/lm;float rl=clamp(lum/lm,.2,1.7); // 写真のしわと明るさ（手の平均とくらべて）
+      float tn=clamp(.12+df*.62+(rl-1.)*.5,0.,1.);float w1=(q.x*.74+q.y*.67)*21.+tm.b*3.5,w2=(q.x*.74-q.y*.67)*21.-tm.b*3.;float l1=abs(fract(w1)-.5)*2.,l2=abs(fract(w2)-.5)*2.;
+      float ink=smoothstep(-.2,.2,(1.-tn)*.92-l1);ink=max(ink,smoothstep(-.2,.2,(1.-tn)*1.7-.95-l2));ink=max(ink,smoothstep(.045,.11,-hp));ink=max(ink,smoothstep(.985,.9,m));
+      vec3 pap=vec3(.80,.68,.49)*(.42+uTint*.95)*(.62+.5*df)*(.9+.2*nz(q*1.7));pap+=uEl*gl*uPow*.34*(.4+df);hand=mix(pap,vec3(.035,.022,.035),ink*.94);}
+    else if(uSkin<2.5){ // 影：魔物と同じ黒い体に、光るひび
+      float r1=abs(nz(q*.30+.13)-.5),r2=abs(nz(q*.75+.31)-.5);float ck=smoothstep(.03,.0,r1)+.45*smoothstep(.018,.0,r2);
+      hand=vec3(.016,.012,.026)+uTint*.13*df+uGc*fre*.75+uGc*ck*(.45+1.5*uPow)*(.7+.3*sin(uTime*2.2+q.y*5.))+vec3(.5)*sp*.25;}
+    else if(uSkin<3.5){ // 骨
+      float b0=texture2D(uB,vv(vU)).b,e2=.6;vec2 x2=ex*e2,y2=ey*e2;vec3 Nb=normalize(vec3(texture2D(uB,vv(vU-x2)).b-texture2D(uB,vv(vU+x2)).b,texture2D(uB,vv(vU+y2)).b-texture2D(uB,vv(vU-y2)).b,.4));
+      float dfb=clamp(dot(Nb,L),0.,1.),bm=smoothstep(.1,.34,b0);hand=vec3(.02,.015,.032)+uTint*.05*df+uGc*(fre*.55+.10*smoothstep(.0,.2,b0)*(1.-bm)*(1.+3.*uPow));
+      vec3 bc=vec3(.86,.76,.57)*(.10+1.05*dfb)*(.72+.5*nz(q*1.9))*(.55+uTint*.9);bc*=1.-.6*smoothstep(.06,.0,abs(nz(q*1.1+.7)-.5)*2.);bc+=uGc*.35*pow(1.-Nb.z,2.)+uEl*uPow*.22*dfb;hand=mix(hand,bc,bm);}
+    else if(uSkin<4.5){ // 竜：うろこ
+      vec2 g=vec2(q.x*7.5,q.y*9.5);float tt=1.,idn=0.;for(int i=0;i<3;i++){float rw=floor(g.y)+1.-float(i);float ox=mod(rw,2.)*.5;float cx=floor(g.x-ox)+.5+ox;vec2 d=vec2(g.x-cx,(g.y-rw)*.62);float rr=length(d)/.64;if(rr<1.){tt=rr;idn=hh(vec2(cx,rw)).x;break;}}
+      vec3 bs=mix(vec3(.13,.12,.13),uDk*.24+.02,.55+.3*idn)*(.6+.8*idn);hand=bs*(.10+1.75*df*df)*(1.5-1.35*pow(tt,1.8));hand+=(uDk*.4+.5)*sp*.8*smoothstep(1.,.4,tt)+uTint*.22*df*smoothstep(.9,.2,tt)+uGc*smoothstep(.82,1.,tt)*(.05+.9*uPow*gl)+uDk*fre*.3;hand=mix(hand,vec3(.05,.045,.05)+vec3(.9,.85,.8)*sp*.9+uTint*df*.25,claw);}
+    else if(uSkin<5.5){ // 鉄：籠手
+      float y=.5+.42*N.y+.22*N.x;vec3 ev=mix(vec3(.018,.018,.028),uTint*.85+vec3(.10,.10,.12),smoothstep(.42,.95,y))+(uTint*.8+.22)*smoothstep(.11,.0,abs(y-.74));
+      float jo=min(min(abs(a0-.12),abs(a0-.22)),min(abs(a0-.38),abs(a0-.60)));if(a0>.52)jo=abs(fract((-q.y-.84)/.46+.5)-.5)*.2;
+      float gr=smoothstep(.003,.008,jo),tr=smoothstep(.02,.015,jo)*gr;float fl=smoothstep(.02,.004,abs(nz(q*.9+.2)-.5))*smoothstep(.36,.42,a0);
+      hand=ev*(.8+.35*nz(q*3.1));hand=mix(hand,vec3(.95,.62,.22)*(.10+.85*df)+vec3(1.,.85,.5)*sp,max(tr,fl*.55));hand=mix(vec3(.008)+uGc*(.35+1.9*uPow),hand,gr);hand+=vec3(1.,.95,.85)*sp*.5;}
+    else{ // 晶
+      vec2 g=q*vec2(5.6,4.4),ip=floor(g),fp=fract(g);float m1=9.,m2=9.;vec2 id=vec2(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(float(i),float(j));vec2 w=o+hh(ip+o)-fp;float l=dot(w,w);if(l<m1){m2=m1;m1=l;id=ip+o;}else if(l<m2)m2=l;}
+      float w=sqrt(m2)-sqrt(m1);vec2 rd=hh(id+5.3)-.5;vec3 Nc=normalize(N+vec3(rd*1.9,0.));float dc=clamp(dot(Nc,L),0.,1.),sc=pow(clamp(2.*dc*Nc.z-L.z,0.,1.),10.);
+      hand=uDk*(.03+.42*dc*dc*dc)+vec3(.02,.024,.035)+uTint*.30*dc*dc+(uDk*.35+.75)*sc*.7+(uDk*.5+.45)*smoothstep(.055,.0,w)*(.08+.3*df)+uGc*fre*.6+uGc*uPow*(.25+.75*hh(id).y)*gl*(.7+.3*sin(uTime*3.+id.x*2.+id.y));}
+    // 紋章
+    vec2 qe=vec2(dot(pA,uI0),dot(pA,uI1))/.84+.5;float eA=0.;if(uEmb<3.5&&qe.x>0.&&qe.x<1.&&qe.y>0.&&qe.y<1.){vec2 ue=vec2((qe.x+uEmb)*.25,1.-qe.y);float e1=textureLod(uE,ue,.35).r,e3=textureLod(uE,ue,3.).r;eA=e1*uFl;
+      hand=mix(hand,vec3(.10,.01,.03),eA*(uSkin<1.5?.85:.3));hand+=uGc*(e1*(.5+1.6*uPow)+e3*(.12+.8*uPow))*uFl;}
+    // 闇に飲まれた所：黒く、ふちが燃え、目がひらく
+    float rv=1.-abs(nz(q*vec2(.62,.36)+.4)*2.-1.);float vn=smoothstep(.88,.985,rv)*smoothstep(-.34,-.02,dist)*(1.-sw)*step(.001,uDark);
+    hand=mix(hand,vec3(.012,.006,.02),vn*.92);hand+=uGc*vn*.12;
+    float sh=nz(vec2(q.x*.9+uTime*.02,q.y*.7-uTime*.05));vec3 dk=min(hand*.16,vec3(.16))+vec3(.010,.007,.018)+uGc*(pow(fre,1.5)*.85+.10*smoothstep(.56,.75,sh))+uEl*pow(fre,2.)*uPow*.5+uGc*eA*(.7+1.5*uPow);
+    hand=mix(hand,dk,sw);hand+=uGc*exp(-abs(dist-.01)*62.)*(.8+1.2*uPow)*step(.001,uDark)*(.6+.8*n1);
+    if(sw>.01&&fr0>.3)for(int i=0;i<5;i++){vec3 E=i==0?vec3(.36,.46,.15):i==1?vec3(-.27,.34,.12):i==2?vec3(.16,-.62,.13):i==3?vec3(-.24,-.98,.16):vec3(.10,-1.65,.17);float fi=float(i);
+      vec2 d=(q-E.xy);float an=.35*sin(fi*2.4);d=mat2(cos(an),-sin(an),sin(an),cos(an))*d/E.z;float op=smoothstep(.16,.34,fr0-(.46-E.y*.20))*smoothstep(.0,.12,abs(fract(uTime*(.13+fi*.021)+fi*.37)-.5)-.0);
+      float lid=.46*op*(1.-d.x*d.x);float in2=smoothstep(.0,.07,lid-abs(d.y))*step(abs(d.x),1.);float ir=length(d*vec2(1.,1.)-vec2(.12*sin(uTime*.7+fi),0.));float pu=smoothstep(.0,.05,length((d-vec2(.12*sin(uTime*.7+fi),0.))*vec2(3.6,.9))-.30);
+      vec3 ec=mix(uGc*1.5+.25,vec3(.02),smoothstep(.30,.46,ir))*pu;ec+=uGc*.10;float ln=smoothstep(.10,.0,abs(lid-abs(d.y)))*step(abs(d.x),1.)*op;hand=mix(hand,ec,in2*sw);hand+=uGc*ln*.45*sw;}
+    cut=mix(cut,smoothstep(.60+.36*nz(vec2(q.x*1.6,q.y*1.2-uTime*.18)),1.02,m)*uVis,sw*.8); // 飲まれた所は、ふちが煙のようにほどける
+    hand+=uEl*pow(smoothstep(1.,.6,m),2.)*(.2+.6*uPow)*(1.-sw*.6);
+  }
+  float smk=0.;if(uDark>.001&&uVis>.01&&dot(hd,hd)<22.){for(int i=1;i<=5;i++){float f=float(i);vec2 o=vec2((texture2D(uNoise,vec2(vU.x*A.x*1.7+f*.21,vU.y*1.5+uTime*.35)).r-.5)*.5*f*.2,f*.085)*uHand.z;vec3 t=texture2D(uM,vv(vU+o/vec2(uAsp,1.))).rgb;smk+=t.r*smoothstep(-.02,.14,fr0-(1.-t.g))*(1.-f*.15);}
+    smk=clamp(smk*.42,0.,1.)*smoothstep(.22,.7,nz(vec2(vU.x*A.x*1.9,vU.y*1.5+uTime*.45))+smk*.16)*uVis*.8*smoothstep(22.,12.,dot(hd,hd));}
   // 手から立ちのぼる力
-  float au=0.;for(int i=1;i<=6;i++){float f=float(i);vec2 o=vec2((texture2D(uNoise,vec2(vU.x*A.x*2.2+f*.13,vU.y*2.2+uTime*.9)).r-.5)*.05*f,f*.017)*(.35+uPow)*(uHand.z/.2);au+=mk(vU+o/vec2(uAsp,1.)*vec2(1.,1.))*(1.-f*.14);}
+  float hf=dot(hd,hd);float au=0.;if(hf<16.)for(int i=1;i<=6;i++){float f=float(i);vec2 o=vec2((texture2D(uNoise,vec2(vU.x*A.x*2.2+f*.13,vU.y*2.2+uTime*.9)).r-.5)*.05*f,f*.017)*(.35+uPow)*(uHand.z/.2);au+=mk(vU+o/vec2(uAsp,1.)*vec2(1.,1.))*(1.-f*.14);}
   au*=.34;float an=texture2D(uNoise,vec2(vU.x*A.x*3.,vU.y*2.+uTime*1.1)).g;au*=smoothstep(.2,.75,an+au*.35);
   float near=exp(-dot(hd,hd)*.28);
   vec3 aura=(uEl*au*1.15+vec3(1.)*pow(au,3.)*.3)*uVis*(.1+uPow*.95)*near;
   vec3 wall=vec3(.5,.47,.42)*(.62+.38*smoothstep(1.,.1,vU.y))*(1.-.1*smoothstep(.012,.004,abs(fract(vU.x*3.)-.5)));vec3 rm=mix(vid*.82,mix(wall,vid*.95,cut),uPriv); // 内カメの時は、部屋と顔のかわりに壁を出す
   float g2=lum;vec3 gh=(vec3(g2)*(.16+uTint*.5))*uGhost;
-  vec3 hc=mix(hand,rm,room);float a=max(room,cut);
+  smk*=(1.-room)*(1.-cut);vec3 hc=mix(hand,rm,room);float a=max(room,cut);
   vec3 col=mix(gh,hc,a);float al=max(a,uGhost*.55);
   vec3 ad=aura*(1.-cut*.8)*(1.-room*.35)+(uEl*.8+.3)*edge*1.5+vec3(1.,.97,.9)*crack*1.6;
-  gl_FragColor=vec4(col*al+ad,al);}`,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}));
+  gl_FragColor=vec4(col*al+ad+uGc*smk*.05,al+(1.-al)*smk);}`,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}));
 hq.frustumCulled=false;const hqScene=new THREE.Scene();hqScene.add(hq);const oc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 
 // ===== [SEC:POST] 光のにじみ・衝撃波 =====
@@ -774,6 +893,12 @@ addEventListener('resize',resize);resize();
 const SW={t:-1,p:v3(),a:1};
 function shock(p,a=1){SW.t=0;SW.p.copy(p);SW.a=a}
 function toScreen(p){tmp.copy(p).project(camera);return[tmp.x*.5+.5,tmp.y*.5+.5,tmp.z]}
+function handFrame(h){ // 手にくっついて動く座標を作る
+  const A=innerWidth/innerHeight,p=HAND.lm,vx=(p[9].x-p[0].x)*A,vy=p[9].y-p[0].y,S=Math.max(.03,HAND.s),n=Math.hypot(vx,vy)||1,ex=-vy/n,ey=vx/n;
+  h.uPc.value.set(p[0].x*.36+p[9].x*.64,p[0].y*.36+p[9].y*.64);h.uR0.value.set(ex/S,ey/S);h.uR1.value.set(vx/n/S,vy/n/S);
+  let ux=(p[5].x-p[17].x)*A/.8,uy=(p[5].y-p[17].y)/.8,wx=vx,wy=vy;if(ux*ex+uy*ey<0){ux=-ux;uy=-uy}const N2=S*S,d=ux*wy-uy*wx,k=smooth(.22,.5,Math.abs(d)/N2);const D=Math.abs(d)<N2*.12?N2*.12*Math.sign(d||-1):d;
+  h.uI0.value.set(wy/D,-wx/D);h.uI1.value.set(-uy/D,ux/D);h.uFl.value=k;
+  h.uSkin.value=HD.skin;h.uEmb.value=HD.emb;h.uDark.value=G.dark}
 function rpass(p,target){renderer.setRenderTarget(target);renderer.render(p.s,oc)}
 function render(){
   drawVirtual();
@@ -782,7 +907,7 @@ function render(){
   camera.quaternion.copy(view.q);if(sk>0){E3.set((Math.random()-.5)*sk*.05,(Math.random()-.5)*sk*.05,(Math.random()-.5)*sk*.06);camera.quaternion.multiply(Q.setFromEuler(E3))}
   camera.updateMatrixWorld();camFar.position.copy(camera.position);camFar.quaternion.copy(camera.quaternion);camNear.position.copy(camera.position);camNear.quaternion.copy(camera.quaternion);skyMesh.position.copy(camera.position);
   drawRocks();drawEnemies();drawCry();PF.flush();PN.flush();
-  const h=hq.material.uniforms,c=cover();h.uCov.value.set(c[0],c[1]);h.uMir.value=mirror()?1:0;h.uOpen.value=G.uOpen;h.uAsp.value=innerWidth/innerHeight;h.uC0.value.set(HAND.cx0??HAND.cx,HAND.cy0??HAND.cy);h.uVis.value=HAND.vis;h.uHand.value.set(HAND.cx,HAND.cy,Math.max(.05,HAND.s));h.uShat.value=G.shatter;h.uDmg.value.set(phase==='room'?0:smooth(0,.25,G.life<CONFIG.LIFE?(G.life===CONFIG.LIFE-1?G.crackT:9):0),phase==='room'?0:smooth(0,.25,G.life<CONFIG.LIFE-1?G.crackT:0));h.uGhost.value=0;h.uPriv.value=mirror()&&CAM.on?1:0;
+  const h=hq.material.uniforms,c=cover();h.uCov.value.set(c[0],c[1]);h.uMir.value=mirror()?1:0;h.uOpen.value=G.uOpen;h.uAsp.value=innerWidth/innerHeight;h.uC0.value.set(HAND.cx0??HAND.cx,HAND.cy0??HAND.cy);h.uVis.value=HAND.vis;h.uHand.value.set(HAND.cx,HAND.cy,Math.max(.05,HAND.s));h.uShat.value=G.shatter;h.uDmg.value.set(phase==='room'?0:smooth(0,.25,G.life<CONFIG.LIFE?(G.life===CONFIG.LIFE-1?G.crackT:9):0),phase==='room'?0:smooth(0,.25,G.life<CONFIG.LIFE-1?G.crackT:0));handFrame(h);h.uGhost.value=0;h.uPriv.value=mirror()&&CAM.on?1:0;
   renderer.setRenderTarget(rtM);renderer.clear();if(G.uOpen>0)renderer.render(far,camera);else renderer.clear();renderer.clearDepth();renderer.render(hqScene,oc);if(G.uOpen>0||HAND.vis>.1)renderer.render(near,camera);
   pBright.u.t0.value=rtM.texture;pBright.u.px.value.set(1/rtM.width,1/rtM.height);rpass(pBright,rtA);
   const bl=(a,b)=>{pBlur.u.t0.value=a.texture;pBlur.u.d.value.set(1/a.width,0);rpass(pBlur,b);pBlur.u.t0.value=b.texture;pBlur.u.d.value.set(0,1/a.height);rpass(pBlur,a)};
@@ -1218,8 +1343,8 @@ function tick(dt){
   for(let i=timers.length-1;i>=0;i--){const o=timers[i];o.s-=dt;if(o.s<=0){timers.splice(i,1);o.fn()}}
   {const J=jobs;jobs=[];const keep=J.filter(f=>f(dt)!==false);jobs=keep.concat(jobs)} // 動きの中で足した動きも消さない
   G.cool=Math.max(0,G.cool-dt);
-  if(GAME_STATE==='title')attract(dt);
-  const el=HAND.shape,isEl=ELS.includes(el);
+  if(CUST.on)stepCust(dt);else if(GAME_STATE==='title')attract(dt);
+  const el=CUST.on?null:HAND.shape,isEl=ELS.includes(el);
   if(GAME_STATE==='play'){
     if(phase==='room'){G.roomT+=dt;
       if(el==='open'&&G.roomT>.5)G.openHold+=dt;else G.openHold=Math.max(0,G.openHold-dt*2);
@@ -1252,11 +1377,17 @@ function tick(dt){
   uiTick();
 }
 const hu=hq.material.uniforms,elC=v3(1,.9,.7);
+const darkBase=()=>phase==='room'||phase==='opening'?.1:clamp(CONFIG.DARK0+CONFIG.DARK_UP*(G.level-1)+CONFIG.DARK_HIT*(CONFIG.LIFE-G.life),0,CONFIG.DARK_MAX);
+function stepDark(dt,el){ // 闇が、指先から腕へ広がる：レベルが上がるほど・ヒビが入るほど深い。うずくと一気に進み、放つと引く
+  let d=darkBase();if(GAME_STATE==='play'){if(phase==='battle'&&G.over>0)d+=(1-d)*.85*G.over;if(G.numb>0)d=1.02;if(phase==='ougi')d=1.02;if(phase==='chant')d=Math.max(d,.35+.2*(G.chant?.ok||0));if(phase==='levelup')d+=.12}
+  if(GAME_STATE==='title')d=.3+.5*smooth(.2,1,G.charge);if(CUST.on)d=.16+.84*smooth(-.55,1,Math.sin(CUST.t*.75-1.5));
+  G.dark=damp(G.dark,d,d>G.dark?(G.numb>0?14:4.5):2.6,dt);
+  const c=DKC[HD.col].c,k=ELS.includes(el)||G.seals.length?1:0;G.gcK=damp(G.gcK||0,k,7,dt);hu.uDk.value.set(...c);hu.uGc.value.set(...c).lerp(elC,G.gcK*.85)}
 function handFx(dt,el){ // 手元の光・魔法陣・炎
   const last=G.seals[G.seals.length-1],k=ELS.includes(el)?el:(last||'open'),E=EL[k],live=G.uOpen>.25||GAME_STATE==='title',act=live&&HAND.present&&phase!=='back';
   for(const[a,i]of[['x',0],['y',1],['z',2]])elC[a]=damp(elC[a],E.c[i],10,dt);hu.uEl.value.copy(elC);
   const pow=!act?(phase==='room'?G.openHold*.9:0):G.numb>0?.05:ELS.includes(el)?.45+.55*G.charge+.9*G.over:el==='open'?.35:.15+.3*G.charge;hu.uPow.value=damp(hu.uPow.value,pow,9,dt);
-  const pw=palmW(2.1);U.lpos.value.copy(pw);U.lcol.value.copy(elC).multiplyScalar(act?(.6+2.2*hu.uPow.value):0);
+  stepDark(dt,el);const pw=palmW(2.1);U.lpos.value.copy(pw);U.lcol.value.copy(elC).multiplyScalar(act?(.6+2.2*hu.uPow.value):0);
   // 手の後ろの魔法陣
   const shS=phase==='battle'&&el==='open'?clamp(1-G.shT/shieldDur(),0,1):0; // 盾の残り
   const L=handLen(2.9),on=act||(phase==='room'&&G.openHold>0);handC.set(phase==='ougi'?'ougi':k,[elC.x,elC.y,elC.z]);palmC(2.9,handC.g.position);
@@ -1354,13 +1485,25 @@ async function begin(m){
 $('start').addEventListener('click',()=>begin('rear'));$('startIn').addEventListener('click',()=>begin('arm'));$('startNo').addEventListener('click',()=>begin(null));
 $('retry').addEventListener('click',()=>{inputs++;audioOn();restartGame()});
 $('bChant').addEventListener('click',()=>{inputs++;startChant()});
-const NEXT={rear:'arm',arm:'self',self:'rear'},MODE_T={rear:'裏のカメラ：目の前の手が、そのまま映る',arm:'内カメ：包帯の腕が、自分の腕どおりに動く',self:'内カメ：本物の腕だけを切り抜いて映す'};
+const NEXT={rear:'arm',arm:'self',self:'rear'},MODE_T={rear:'裏のカメラ：目の前の手が、そのまま映る',arm:'内カメ：絵の腕が、自分の腕どおりに動く',self:'内カメ：本物の腕だけを切り抜いて映す'};
 $('bCam').addEventListener('click',async()=>{inputs++;const b=$('bCam');b.disabled=true;const m=HAND.virtual?'arm':NEXT[CAM.mode];try{if(m==='rear')gyroOnce();await setMode(m);toast(MODE_T[m],3.5)}catch(e){if(!CAM.on||!CAM.hl){closeCamera();HAND.virtual=true}toast('カメラを切り替えられませんでした。',4)}b.disabled=false;refreshHud()});
 let gy1=false;function gyroOnce(){if(!gy1&&!view.gy){gy1=true;gyroOn()}}
 function moveHand(e){const r=$('gl').getBoundingClientRect();VH.tx=clamp((e.clientX-r.left)/r.width,.08,.92);VH.ty=clamp((e.clientY-r.top)/r.height-.1,.2,.72)}
 let drag=false;$('gl').addEventListener('pointerdown',e=>{if(GAME_STATE!=='play')return;inputs++;drag=true;if(HAND.virtual)moveHand(e)});addEventListener('pointermove',e=>{if(drag&&HAND.virtual&&GAME_STATE==='play')moveHand(e)});for(const n of['pointerup','pointercancel'])addEventListener(n,()=>drag=false);
 addEventListener('keydown',e=>{if(e.repeat)return;const k={Digit1:'fire',Digit2:'ice',Digit3:'bolt',Digit4:'dark',Space:'open'}[e.code];if(k&&GAME_STATE==='play'){if(e.code==='Space')e.preventDefault();inputs++;if(HAND.virtual)VH.pose=k}if(e.code==='Enter'&&GAME_STATE==='play'){inputs++;startChant()}});
 document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('visibilitychange',()=>{if(!document.hidden){AU.ac?.resume?.();if(CAM.on)CAM.el.play().catch(()=>{})}});
+
+// ===== [SEC:CUST] 手を選ぶ画面（うしろで、選んだ手が動いて見える） =====
+(function buildCust(){const mk=(box,n,key,fill)=>{for(let i=0;i<n;i++){const b=document.createElement('button');b.type='button';fill(b,i);b.addEventListener('click',()=>{inputs++;HD[key]=i;try{localStorage.setItem('uzuki_hand',JSON.stringify(HD))}catch(e){}audioOn();SE.seal(ELS[i%4]);G.flash=.1;G.flashC=[1,1,1];if(key==='skin'){CUST.pt=CUST.t=0;G.dark=.12}syncCust()});$(box).append(b)}};
+  mk('cSkin',SKINS.length,'skin',(b,i)=>{b.textContent=SKINS[i].k;b.setAttribute('aria-label',SKINS[i].n)});
+  mk('cEmb',EMBS.length,'emb',(b,i)=>{b.setAttribute('aria-label','紋章 '+EMBS[i]);if(i>3){b.innerHTML='<small>なし</small>';return}const c=document.createElement('canvas');c.width=c.height=80;const g=c.getContext('2d');g.strokeStyle=g.fillStyle='#f1e9d6';g.lineWidth=2.6;g.translate(40,40);drawEmblem(g,i,33);b.append(c)});
+  mk('cCol',DKC.length,'col',(b,i)=>{b.style.setProperty('--c',DKC[i].css);b.setAttribute('aria-label',DKC[i].n);b.innerHTML='<i></i>'});
+})();
+function syncCust(){const k=SKINS[HD.skin];$('cName').innerHTML=`<ruby>${k.n}<rt>${k.y}</rt></ruby>`;$('cDesc').textContent=k.d;for(const[b,v]of[['cSkin',HD.skin],['cEmb',HD.emb],['cCol',HD.col]])[...$(b).children].forEach((x,i)=>x.classList.toggle('on',i===v))}
+function openCust(from){inputs++;CUST.on=true;CUST.from=from;CUST.t=0;CUST.pt=0;CUST.vir=HAND.virtual;cleanPlay();G.seals=[];G.charge=G.over=G.numb=0;G.cool=0;G.tintTo=[.3,.28,.24];HAND.virtual=true;HAND.present=true;CUST.uo=G.uOpen;CUST.life=G.life;G.life=CONFIG.LIFE;G.shatter=0;$(from).classList.add('hide');$('cust').classList.remove('hide');syncCust()}
+function closeCust(){inputs++;CUST.on=false;HAND.virtual=CUST.vir;G.uOpen=G.uOpenTo=CUST.uo;G.life=CUST.life;AT.tm=0;$('cust').classList.add('hide');$(CUST.from).classList.remove('hide')}
+function stepCust(dt){CUST.t+=dt;CUST.pt+=dt;G.uOpen=G.uOpenTo=1;VH.tx=.56+Math.sin(CUST.t*.8)*.02;VH.ty=(innerWidth>innerHeight?.5:.40)+Math.sin(CUST.t*1.1)*.008;const k=CUST.pt%6.4;VH.pose=k<2.6?'open':k<3.8?'fire':k<5?'dark':'bolt'}
+$('pickHand').addEventListener('click',()=>openCust('title'));$('pickHand2').addEventListener('click',()=>openCust('result'));$('cOk').addEventListener('click',closeCust);
 
 // ===== [SEC:LOOP] =====
 function update(frameDt){if(PAUSED||document.hidden)return;acc+=Math.min(frameDt,CONFIG.MAX_FRAME);while(acc>=CONFIG.FIXED){tick(CONFIG.FIXED);acc-=CONFIG.FIXED}}
@@ -1401,7 +1544,7 @@ function bestMove(){HAND.virtual=true;if(BOT.wait>0){BOT.wait-=.1;return}
   if(!B.lock){if(HAND.shape==='open'&&!G.seals.length)VH.pose='fire';return}
   if(!G.seals.includes(B.lock.w)&&G.seals.length<3){botSet(B.lock.w);return}
   if(G.charge>=BOT.charge||!ELS.includes(VH.pose)){if(BOT.greed>0&&G.over<BOT.greed&&ELS.includes(VH.pose)&&G.level>(G.drill?0:0))return;botSet('open')}}
-window.__TEST__={keys:['Digit1','Digit2','Digit3','Digit4','Space'],ui:{start:'#start',retry:'#retry',touch:true,controls:['#signs button:nth-child(1)','#signs button:nth-child(5)']},stages:6, // 0=最初から 1〜5=各ボスのレベルから
+window.__TEST__={HD,CUST,G,keys:['Digit1','Digit2','Digit3','Digit4','Space'],ui:{start:'#start',retry:'#retry',touch:true,controls:['#signs button:nth-child(1)','#signs button:nth-child(5)']},stages:6, // 0=最初から 1〜5=各ボスのレベルから
   autoplay:bestMove,randomInput(r){if(r<.08){if(phase==='battle')startChant()}else if(r<.6)VH.pose=PK[Math.floor((r-.08)/.52*5)%5];else{VH.tx=.1+(r*97%1)*.8;VH.ty=.3+(r*53%1)*.4}inputs++},
   reset(seed,stage=0){manual=true;acc=0;HAND.virtual=true;restartGame(seed);if(stage){G.uOpen=G.uOpenTo=1;HAND.cx0=HAND.cx;HAND.cy0=HAND.cy;startLevel(CONFIG.BOSS_FROM+(stage-1)*CONFIG.BOSS_EVERY)}},
   finish(){G.uOpen=G.uOpenTo=1;if(phase==='room'||phase==='opening'||phase==='levelup'||phase==='chant'){$('cards').classList.add('hide');G.pick=null;startLevel(G.level)}VH.pose='fire';HAND.shape=null;G.life=1;B.q.push({k:'shade',w:'ice'});B.left++;spawn(B.q.pop());const e=EN.filter(alive).pop();if(e){e.in_=1;e.d=e.K.range;e.st='tele';e.tm=0;e.tt=.3}},
@@ -1409,7 +1552,7 @@ window.__TEST__={keys:['Digit1','Digit2','Digit3','Digit4','Space'],ui:{start:'#
   sim(sec){for(let i=0;i<sec*10&&GAME_STATE==='play';i++){bestMove();for(let k=0;k<6;k++)update(1/60)}},
   step(sec,f=1/60){for(let s=0;s<sec-1e-9;s+=f)update(f);render()},
   state(){return{screen:GAME_STATE,time:elapsed,score,inputs,over:GAME_STATE==='result',phase,shape:HAND.shape,seals:G.seals.join(),charge:+G.charge.toFixed(2),level:G.level,life:G.life,kills:G.kills,gauge:Math.round(G.gauge),over:+G.over.toFixed(2),crits:G.crits,throws:G.throws,reacts:G.reacts,misf:G.misf,guards:G.guards,bosses:G.bosses,casts:G.casts,found:G.found.size,en:EN.filter(e=>e.on).map(e=>[e.k,e.w,e.st,+e.d.toFixed(1),+e.hp.toFixed(1)].join(' '))}},
-  check(){const v=[],ok=x=>Number.isFinite(x);if(![HAND.cx,HAND.cy,HAND.s,G.charge,G.uOpen,G.gauge,score,G.slow].every(ok))v.push('手や力の数字がおかしい');
+  check(){const v=[],ok=x=>Number.isFinite(x);if(!(G.dark>=0&&G.dark<=1.05))v.push('闇の進みがおかしい '+G.dark);if(![HAND.cx,HAND.cy,HAND.s,G.charge,G.uOpen,G.gauge,score,G.slow].every(ok))v.push('手や力の数字がおかしい');
     const A=EN.filter(alive);for(const e of EN){if(!e.on)continue;if(![e.x,e.d,e.hp,e.p.x,e.p.y,e.p.z,e.t].every(ok)){v.push('敵の数字がおかしい');break}if(e.st!=='die'&&e.hp<=0)v.push('体力0の敵が残っている');if(e.hp>e.max+.01)v.push('体力が最大をこえた');if(e.d<e.K.range-.1||e.d>(e.bs?CONFIG.EN.FAR_BOSS:CONFIG.EN.FAR)+4.1)v.push('敵が外に出た');if(Math.abs(e.x)>1.001)v.push('敵が左右の外に出た');if(e.p.y<CONFIG.FLOOR-.3)v.push('敵が床にめり込み')}
     for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if(!a.bs&&!b.bs&&Math.abs(a.d-b.d)<.4&&Math.abs(a.p.x-b.p.x)<Math.min(a.K.r,b.K.r)*.35&&a.st==='walk'&&b.st==='walk'&&a.in_>=1&&b.in_>=1&&!a.pd&&!b.pd&&!a.ice&&!b.ice){a.ov=(a.ov||0)+1;if(a.ov>6)v.push('敵どうしが重なったまま')}else a.ov=0}
     const bo=BS;if(alive(bo)){const n=bo.K.co.length;if(bo.seg>=n)v.push('ボスの核の数がおかしい');if(bo.hp<bo.max*(1-(bo.seg+1)/n)-.01||bo.hp>bo.max*(1-bo.seg/n)+.01)v.push('ボスの体力と核が合わない')}
