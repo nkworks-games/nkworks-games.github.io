@@ -104,7 +104,7 @@ const CONFIG = {
   PLACE_MIN: 1.0, PLACE_MAX: 1.75, // 物を置ける距離（m）
   STARE: 2.8,                      // いたずらの前に、猫がこちらをじっと見る秒数
   UNSEEN: .28,                     // これだけ画面から外れたら「目を離した」
-  WALK: .62, TROT: 1.15, RUN: 3.0, // 歩く・急ぐ・走る（m/秒）
+  WALK: .50, TROT: 1.05, RUN: 2.6, // 歩く・急ぐ・走る（m/秒）
   FUR_LAYERS: 12,                  // 毛の重ね枚数（多いほどふさふさ、重い）
   FUR_FINE: 3.6,                   // 毛の細かさ
   ZOOMIES_AFTER: 6,                // 猫から目を離して、この秒数で運動会
@@ -126,6 +126,7 @@ const COATS = {
   mike: { name: '三毛', lid: 0x8a6644, eye: [0.52, 0.62, 0.20], chip: 'conic-gradient(#d07a34 0 33%,#f5eee2 33% 66%,#241f1e 66%)' },
   hachi: { name: 'ハチワレ', lid: 0x2a2422, eye: [0.70, 0.68, 0.16], chip: 'linear-gradient(120deg,#1f1c1d 0 35%,#f6f2ea 35% 65%,#1f1c1d 65%)' },
 };
+const breathU = { value: 0 }; // 息で胸とおなかがふくらむ量（m）
 const catBones = {}, boneRest = {}, boneParent = {};
 const tailRest = [0, 0, 0, 0, 0, 0]; // もとの姿勢で、しっぽの各部が下がっている角度
 let catRoot, catMesh, furShells = [], catSkeleton, catTex = {}, furNoise, eyeL, eyeR, lidMat, eyeUniform = { uPupil: { value: .32 }, uIris: { value: new THREE.Vector3(.8, .5, .1) } };
@@ -157,10 +158,10 @@ function makeFurNoise() {           // 毛1本1本のもとになる、ざらざ
 function furMaterial(h) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: .55 });
   m.onBeforeCompile = sh => {
-    sh.uniforms.uH = { value: h }; sh.uniforms.uNoise = { value: furNoise }; Object.assign(sh.uniforms, strokeU);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float furLen; uniform float uH; varying float vFur; varying vec2 vFuv; varying float vPr; uniform vec4 uSp[10]; uniform vec4 uSd[10];')
+    sh.uniforms.uH = { value: h }; sh.uniforms.uNoise = { value: furNoise }; Object.assign(sh.uniforms, strokeU); sh.uniforms.uBreath = breathU;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float furLen; uniform float uH; varying float vFur; varying vec2 vFuv; varying float vPr; uniform float uBreath; uniform vec4 uSp[10]; uniform vec4 uSd[10];')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vFur = furLen; vFuv = uv; { vec3 n0 = normalize(normal); float L = furLen * 255. / 12. * .001;
+        vFur = furLen; vFuv = uv; { vec3 n0 = normalize(normal); float L = furLen * 255. / 12. * .001; transformed += n0 * uBreath * exp(-pow((position.z + .01) / .085, 2.)) * smoothstep(.12, .19, position.y);
         float leg = smoothstep(.165, .12, position.y) * step(-.19, position.z);
         vec3 c = mix(vec3(0., -.22, -1.), vec3(0., -1., -.15), leg); c -= n0 * dot(c, n0);
         vec3 c1 = c; float pr = 0.; for (int i = 0; i < 10; i++) { float w = uSp[i].w; if (w > 0.) { float g = exp(-dot(position - uSp[i].xyz, position - uSp[i].xyz) / (.024 * .024)) * smoothstep(0., .45, w); vec3 d = uSd[i].xyz; d -= n0 * dot(d, n0); c1 = mix(c1, d * 1.9, g * uSd[i].w); pr = max(pr, g); } }
@@ -206,29 +207,32 @@ function setCoat(k) { const c = COATS[k]; [catMesh, ...furShells].forEach(m => {
 const q0 = new THREE.Quaternion(), XA = V3(1, 0, 0), YA = V3(0, 1, 0), ZA = V3(0, 0, 1), MQ = {}, MX = {};
 const quatX = a => new THREE.Quaternion().setFromAxisAngle(XA, a), quatY = a => new THREE.Quaternion().setFromAxisAngle(YA, a), quatZ = a => new THREE.Quaternion().setFromAxisAngle(ZA, a);
 const FEET = ['FL', 'FR', 'HL', 'HR'], R_FOOT = {};
-function bonePos(n) { const p = boneParent[n]; return boneRest[n].clone().sub(boneRest[p]).applyQuaternion(MQ[p]).add(MX[p]); }
+const OFF = {}; // 肩甲骨と股関節のずれ（親の骨から見た向き）
+function bonePos(n) { const p = boneParent[n], r = boneRest[n].clone().sub(boneRest[p]); if (OFF[n]) r.add(OFF[n]); return r.applyQuaternion(MQ[p]).add(MX[p]); }
+function shiftJoint(n, d) { // 関節そのものを、体の中で d だけ動かす
+  const p = boneParent[n]; OFF[n] = d.clone().applyQuaternion(MQ[p].clone().invert()); catBones[n].position.copy(boneRest[n]).sub(boneRest[p]).add(OFF[n]); }
 function setB(n, qm) { const p = boneParent[n]; MX[n] = bonePos(n); MQ[n] = qm; catBones[n].quaternion.copy(MQ[p]).invert().multiply(qm); }
 function ik2(root, tgt, l1, l2, pole) { // 2本の骨で tgt に届くひじ（ひざ）の位置
   const d = tgt.clone().sub(root); let L = d.length(); const mx = (l1 + l2) * .9985, mn = Math.abs(l1 - l2) * 1.02 + .004; if (L < 1e-5) { d.set(0, -1, 0); L = 1; } const n = d.clone().divideScalar(L); L = clamp(L, mn, mx);
   const a = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), p = pole.clone().addScaledVector(n, -pole.dot(n)); if (p.lengthSq() < 1e-8) p.set(0, 0, 1).addScaledVector(n, -n.z); p.normalize();
   return { mid: root.clone().addScaledVector(n, a).addScaledVector(p, h), end: root.clone().addScaledVector(n, L) };
 }
-function keepUp(root, mid, L, y = .022) { // ひじ・ひざが床より下に行かないように、長さを保って持ち上げる
-  if (mid.y >= y) return; const dy = clamp(y - root.y, -L * .999, L * .999), h = Math.hypot(mid.x - root.x, mid.z - root.z) || 1e-6, w = Math.sqrt(L * L - dy * dy); mid.set(root.x + (mid.x - root.x) / h * w, root.y + dy, root.z + (mid.z - root.z) / h * w);
+function keepUp(root, mid, L, y = .022, bz = 0) { // ひじ・ひざが床より下に行かないように、長さを保って持ち上げる
+  if (mid.y >= y) return; const dy = clamp(y - root.y, -L * .999, L * .999), k = smooth((y - mid.y) / .03), hx = mid.x - root.x, hz = mid.z - root.z - bz * k, h = Math.hypot(hx, hz) || 1e-6, w = Math.sqrt(L * L - dy * dy); mid.set(root.x + hx / h * w, root.y + dy, root.z + hz / h * w);
 }
 function aim(n, child, to) { // 骨 n を、子 child の位置が to に来る向きへ
   const p = boneParent[n]; MX[n] = bonePos(n); const r = boneRest[child].clone().sub(boneRest[n]).normalize().applyQuaternion(MQ[p]), t = to.clone().sub(MX[n]).normalize(); setB(n, new THREE.Quaternion().setFromUnitVectors(r, t).multiply(MQ[p]));
 }
-const POSE0 = { py: .232, pz: 0, a0: 0, a1: 0, a2: 0, a3: 0, bend: 0, t0: 0, tc: 0, ty: 0, tyc: 0, ear: 0, roll: 0, ry: .075,
+const POSE0 = { py: .232, pz: 0, px: 0, pr: 0, pw: 0, cr: 0, cw: 0, a0: 0, a1: 0, a2: 0, a3: 0, bend: 0, t0: 0, tc: 0, ty: 0, tyc: 0, ear: 0, roll: 0, ry: .075,
   FL: [.036, .030, .112, 0], FR: [-.036, .030, .112, 0], HL: [.041, .016, -.142, 27], HR: [-.041, .016, -.142, 27] };
-const mkPose = o => Object.assign({}, POSE0, o);
+const mkPose = o => { const p = Object.assign({}, POSE0, o); for (const f of FEET) p[f] = p[f].slice(); return p; }; // 足の数字は、姿勢ごとに別々に持つ
 const POSES = {
   stand: mkPose({ t0: 25, tc: 4 }),
   walk: mkPose({ t0: 38, tc: 7 }),
-  sit: mkPose({ py: .084, pz: -.020, a0: -53, a1: 6, a2: 20, a3: 16, t0: -13, tc: 2, ty: 50, tyc: 24, FL: [.028, .030, .058, 0], FR: [-.028, .030, .058, 0], HL: [.064, .017, -.058, 84], HR: [-.064, .017, -.058, 84] }),
-  loaf: mkPose({ py: .088, pz: -.01, a0: -4, a1: 3, a2: 2, a3: -6, t0: -20, tc: 4, ty: 55, tyc: 25, FL: [.024, .034, .085, 0], FR: [-.024, .034, .085, 0], HL: [.058, .017, -.075, 84], HR: [-.058, .017, -.075, 84] }),
+  sit: mkPose({ py: .076, pz: .004, a0: -64, a1: 13, a2: 26, a3: 14, t0: -18, tc: 2, ty: 50, tyc: 24, FL: [.028, .030, .058, 0], FR: [-.028, .030, .058, 0], HL: [.068, .017, -.018, 84], HR: [-.068, .017, -.018, 84] }),
+  loaf: mkPose({ py: .084, pz: -.004, a0: -11, a1: 3, a2: 1, a3: -14, t0: -50, tc: 7, ty: 70, tyc: 32, FL: [.030, .016, .148, -6], FR: [-.030, .016, .138, -6], HL: [.052, .017, -.052, 84], HR: [-.052, .017, -.052, 84] }),
   crouch: mkPose({ py: .150, a0: 4, a1: 2, a2: -4, a3: 8, t0: -10, tc: 4, FL: [.042, .030, .150, 0], FR: [-.042, .030, .150, 0], HL: [.052, .016, -.135, 50], HR: [-.052, .016, -.135, 50] }),
-  stretch: mkPose({ py: .232, pz: -.04, a0: 24, a1: 8, a2: 2, a3: -36, t0: 80, tc: 6, FL: [.040, .024, .255, 0], FR: [-.040, .024, .255, 0], HL: [.044, .016, -.160, 24], HR: [-.044, .016, -.160, 24] }),
+  stretch: mkPose({ py: .226, pz: -.030, a0: 25, a1: 8, a2: -4, a3: -30, t0: 80, tc: 6, FL: [.040, .026, .226, 0], FR: [-.040, .026, .226, 0], HL: [.044, .016, -.160, 24], HR: [-.044, .016, -.160, 24] }),
   beg: mkPose({ py: .120, pz: -.02, a0: -74, a1: -2, a2: 10, a3: 40, t0: 10, tc: 2, ty: 20, tyc: 6, FL: [.030, .235, .075, 60], FR: [-.030, .235, .075, 60], HL: [.064, .017, -.050, 80], HR: [-.064, .017, -.050, 80] }),
   side: mkPose({ py: .232, roll: 84, ry: .072, a0: 6, a1: 10, a2: 8, a3: 10, t0: -20, tc: -6, FL: [.030, .060, .175, 40], FR: [-.036, .050, .165, 40], HL: [.030, .065, -.070, 40], HR: [-.036, .055, -.060, 40] }),
   belly: mkPose({ py: .232, roll: 176, ry: .066, a0: 2, a1: 8, a2: 8, a3: 14, t0: -20, tc: -4, ty: 10, tyc: 8, FL: [.050, .085, .130, 70], FR: [-.050, .100, .120, 70], HL: [.080, .090, -.150, 10], HR: [-.080, .085, -.140, 10] }),
@@ -241,26 +245,39 @@ function fitPoses() { // 姿勢の数字を、このモデルの足の位置に�
   const j = { FL: 'handL', FR: 'handR', HL: 'footL', HR: 'footR' }; HAND_UP.v = boneRest.handL.y - .030; for (const f of FEET) { const r = boneRest[j[f]], o = OLD_FEET[f], h = f[0] === 'H' ? boneRest['hock' + f[1]] : null, mu = h ? Math.atan2(r.z - h.z, h.y - r.y) / D2R - 27 : 0; for (const n in POSES) { const p = POSES[n][f]; p[0] += r.x - o[0]; p[1] += r.y - o[1]; p[2] += r.z - o[2]; if (p[3] < 45) p[3] += mu; } }
 }
 let catHeadQ = new THREE.Quaternion();
-const SEG = {}; // 骨の長さ
-// p:姿勢 / look:{yaw,pitch,roll,w} / lid 0開〜1閉 / override:{FR:Vector3…}（猫から見た座標で足先の場所を上書き）
-function solveCat(p, look, lid, over) {
+const SEG = {}, legErr = { FL: 0, FR: 0, HL: 0, HR: 0 }, earTw = { L: 0, R: 0 }, eyeOff = { y: 0, p: 0 }; // 骨の長さ・足の届かなさ・耳と目の動き
+function solveSpine(p) {
+  MX.pelvis = V3(p.px, p.py, boneRest.pelvis.z + p.pz); MQ.pelvis = quatY(p.pw * D2R).multiply(quatX(p.a0 * D2R)).multiply(quatZ(p.pr * D2R)); const by = quatY(p.bend * .5), cy = quatY(p.cw * .5 * D2R), cz = quatZ(p.cr * .5 * D2R);
+  setB('spine', by.clone().multiply(MQ.pelvis).multiply(quatX(p.a1 * D2R)).multiply(cy).multiply(cz)); setB('chest', by.clone().multiply(MQ.spine).multiply(quatX(p.a2 * D2R)).multiply(cy).multiply(cz));
+}
+const HEEL = new THREE.Vector3(0, .040, -.030); // つま先から見た手首の位置。かかとを返す時の支点に使う
+function footTarget(p, f, over) { if (over && over[f]) return over[f].clone(); const t = V3(p[f][0], p[f][1], p[f][2]), h = (p[f][4] || 0) * D2R; if (h && f[0] === 'F') t.add(HEEL.clone().applyAxisAngle(XA, h)).sub(HEEL); return t; }
+const fitS = { y: 0, a: 0, t: 0 }, elbow = { FL: V3(.2, 0, -1), FR: V3(-.2, 0, -1) }, elbN = { FL: V3(0, -1, 0), FR: V3(0, -1, 0) }; let elbT = 0; // ひじの向きも急に変えない
+function fitReach(p, over, free, snap) { // 足が床に届くように、胸と腰を下げる（足を浮かせない）。下げすぎない。急に戻さない
+  const y0 = p.py, t0 = p.a0, top = Math.max(t0, Math.min(t0 + 16, 20)); for (let i = 0; i < 4; i++) { solveSpine(p); let f = 0, h = 0; for (const [k, n] of [['FL', 'L'], ['FR', 'R']]) if (!free[k]) f = Math.max(f, bonePos('arm' + n).distanceTo(footTarget(p, k, over)) - (SEG.arm + SEG.fore + .030)); for (const [k, n] of [['HL', 'L'], ['HR', 'R']]) if (!free[k]) { const mu = p[k][3] * D2R, t = V3(p[k][0], p[k][1] + Math.cos(mu) * SEG.hock, p[k][2] - Math.sin(mu) * SEG.hock); h = Math.max(h, bonePos('thigh' + n).distanceTo(t) - (SEG.thigh + SEG.shin + .006)); } if (f < .0008 && h < .0008) break; if (f > 0) { p.py -= f * .45; p.a0 = Math.min(top, p.a0 + f * .75 / .21 / D2R); } if (h > 0) p.py -= h * .9; p.py = Math.max(p.py, y0 - .055); }
+  const dt = clamp(elapsed - fitS.t, 0, .1), y = y0 - p.py, a = p.a0 - t0; fitS.t = elapsed; if (fitS.snap) { fitS.snap = false; fitS.y = y; fitS.a = a; } fitS.y += (y - fitS.y) * (1 - Math.exp(-dt * (y > fitS.y ? 34 : 9))); fitS.a += (a - fitS.a) * (1 - Math.exp(-dt * (a > fitS.a ? 34 : 9))); p.py = y0 - fitS.y; p.a0 = t0 + fitS.a;
+}
+// p:姿勢 / look:{yaw,pitch,roll,w} / lid 0開〜1閉 / over:{FR:Vector3…}（猫から見た座標で足先の場所を上書き） / free:床についていない足
+function solveCat(p, look, lid, over, free = {}) {
   if (!SEG.arm) { const d = (a, b) => boneRest[a].distanceTo(boneRest[b]); SEG.arm = d('armL', 'foreL'); SEG.fore = d('foreL', 'handL'); SEG.thigh = d('thighL', 'shinL'); SEG.shin = d('shinL', 'hockL'); SEG.hock = d('hockL', 'footL'); }
-  const pel = catBones.pelvis; MX.pelvis = V3(0, p.py, boneRest.pelvis.z + p.pz); MQ.pelvis = quatX(p.a0 * D2R); pel.position.copy(MX.pelvis); pel.quaternion.copy(MQ.pelvis);
-  const by = quatY(p.bend * .5); setB('spine', by.clone().multiply(MQ.pelvis).multiply(quatX(p.a1 * D2R))); setB('chest', by.clone().multiply(MQ.spine).multiply(quatX(p.a2 * D2R)));
+  for (const n of ['armL', 'armR', 'thighL', 'thighR']) OFF[n] = null; const kE = 1 - Math.exp(-clamp(elapsed - elbT, 0, .1) * 16); elbT = elapsed; if (Math.abs(p.roll) < 15) fitReach(p, over, free); else fitS.y = fitS.a = 0; solveSpine(p); const pel = catBones.pelvis; pel.position.copy(MX.pelvis); pel.quaternion.copy(MQ.pelvis); const low = p.roll < 40;
   const hq = new THREE.Quaternion().setFromEuler(new THREE.Euler(look.pitch, look.yaw, look.roll || 0, 'YXZ')), hc = MQ.chest.clone().multiply(quatX(p.a3 * D2R)); catHeadQ.copy(hc).slerp(hq, look.w);
   const nk = MQ.chest.clone().multiply(quatX(p.a3 * D2R * .8)); setB('neck', nk.slerp(catHeadQ, .42)); setB('head', catHeadQ.clone());
-  for (const [n, s] of [['earL', 1], ['earR', -1]]) setB(n, MQ.head.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.5 * p.ear, s * .55 * p.ear, -s * .85 * p.ear))));
-  for (let i = 0, D = MQ.pelvis; i < 6; i++) { D = D.clone().multiply(quatY(-(i === 0 ? p.ty * .4 : p.tyc + p.ty * .12) * D2R)).multiply(quatX((i === 0 ? p.t0 - p.a0 * .9 : p.tc) * D2R)); setB('tail' + i, D.clone().multiply(quatX(tailRest[i]))); }
+  for (const [n, s, e] of [['earL', 1, earTw.L], ['earR', -1, earTw.R]]) setB(n, MQ.head.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.5 * p.ear, s * (.55 * p.ear + e), -s * .85 * p.ear))));
+  for (let i = 0, D = MQ.pelvis; i < 6; i++) { D = D.clone().multiply(quatY(-(i === 0 ? p.ty * .4 : p.tyc + p.ty * .12) * D2R + tailDyn.y[i])).multiply(quatX((i === 0 ? p.t0 - p.a0 * .9 : p.tc) * D2R + tailDyn.p[i])); let q = D.clone().multiply(quatX(tailRest[i])); if (low) { const nx = i < 5 ? 'tail' + (i + 1) : null, L = nx ? boneRest[nx].clone().sub(boneRest['tail' + i]) : V3(0, 0, -.04), y = bonePos('tail' + i).y; for (let n = 0; n < 12 && y + L.clone().applyQuaternion(q).y < .016; n++) { D.multiply(quatX(.07)); q = D.clone().multiply(quatX(tailRest[i])); } } setB('tail' + i, q); } // しっぽは床より下に行かせない
   for (const [f, n, s] of [['FL', 'L', 1], ['FR', 'R', -1]]) {
-    const t = over && over[f] ? over[f].clone() : V3(p[f][0], p[f][1], p[f][2]), r = bonePos('arm' + n), k = ik2(r, t, SEG.arm, SEG.fore, V3(s * .12, .1, -1)); if (p.roll < 40) keepUp(r, k.mid, SEG.arm); aim('arm' + n, 'fore' + n, k.mid); aim('fore' + n, 'hand' + n, k.end);
-    const fl = quatX(p[f][3] * D2R); if (over && over[f]) { const dir = k.end.clone().sub(k.mid); fl.setFromAxisAngle(XA, clamp(Math.atan2(-dir.y, dir.z) - .9, -.9, 1.2)); } setB('hand' + n, fl);
+    const A = 'arm' + n, t = footTarget(p, f, over); let r = bonePos(A); const R = (SEG.arm + SEG.fore) * .985, fw = V3(0, 0, 1).applyQuaternion(MQ.chest), sh = fw.multiplyScalar(clamp((t.z - r.z) * .24, -.026, .028)); sh.y += (p[f][5] || 0) * .007; const d = t.clone().sub(r).sub(sh), L = d.length(); if (L > R) sh.addScaledVector(d, Math.min(L - R, .030) / L); shiftJoint(A, sh); r = bonePos(A);
+    const nd = t.clone().sub(r).normalize(), k = ik2(r, t, SEG.arm, SEG.fore, elbow[f].applyQuaternion(new THREE.Quaternion().setFromUnitVectors(elbN[f], nd)).lerp(V3(nd.x * .2 + s * .22, -nd.z, nd.y).normalize(), kE)); elbN[f].copy(nd); legErr[f] = k.end.distanceTo(t); if (low) keepUp(r, k.mid, SEG.arm, .022, .05); aim(A, 'fore' + n, k.mid); aim('fore' + n, 'hand' + n, k.end);
+    const fl = quatX((p[f][3] + (p[f][4] || 0)) * D2R); if (over && over[f]) { const dir = k.end.clone().sub(k.mid); fl.setFromAxisAngle(XA, clamp(Math.atan2(-dir.y, dir.z) - .9, -.9, 1.2)); } setB('hand' + n, fl);
   }
   for (const [f, n, s] of [['HL', 'L', 1], ['HR', 'R', -1]]) {
-    const t = over && over[f] ? over[f] : V3(p[f][0], p[f][1], p[f][2]), mu = p[f][3] * D2R, hk = t.clone().add(V3(0, Math.cos(mu), -Math.sin(mu)).multiplyScalar(SEG.hock)), r = bonePos('thigh' + n), k = ik2(r, hk, SEG.thigh, SEG.shin, V3(s * .30, .15, 1)); if (p.roll < 40) keepUp(r, k.mid, SEG.thigh); aim('thigh' + n, 'shin' + n, k.mid); aim('shin' + n, 'hock' + n, k.end);
-    const ft = k.end.clone().add(V3(0, -Math.cos(mu), Math.sin(mu)).multiplyScalar(SEG.hock)); aim('hock' + n, 'foot' + n, ft); setB('foot' + n, p.roll > 40 ? quatX((p[f][3] - 27) * -D2R * .6) : new THREE.Quaternion());
+    const A = 'thigh' + n, t = footTarget(p, f, over), mu = p[f][3] * D2R, hk = t.clone().add(V3(0, Math.cos(mu), -Math.sin(mu)).multiplyScalar(SEG.hock)); let r = bonePos(A); const d = hk.clone().sub(r), L = d.length(), R = (SEG.thigh + SEG.shin) * .99; const mn = Math.abs(SEG.thigh - SEG.shin) * 1.02 + .0045; shiftJoint(A, L > R ? d.multiplyScalar(Math.min(L - R, .010) / L) : L < mn ? d.multiplyScalar(-Math.min(mn - L, .016) / Math.max(L, .004)) : V3()); r = bonePos(A);
+    const k = ik2(r, hk, SEG.thigh, SEG.shin, V3(s * .30, .15, 1)); legErr[f] = k.end.distanceTo(hk); if (low) keepUp(r, k.mid, SEG.thigh); aim(A, 'shin' + n, k.mid); aim('shin' + n, 'hock' + n, k.end);
+    const ft = k.end.clone().add(V3(0, -Math.cos(mu), Math.sin(mu)).multiplyScalar(SEG.hock)); aim('hock' + n, 'foot' + n, ft); setB('foot' + n, p.roll > 40 ? quatX((p[f][3] - 27) * -D2R * .6) : quatX((p[f][4] || 0) * D2R));
   }
-  for (const e of [eyeL, eyeR]) { const u = e.userData; u.up.rotation.x = lerp(-1.05, .30, lid); u.lo.rotation.x = lerp(1.05, .28, lid); }
+  for (const e of [eyeL, eyeR]) { const u = e.userData; u.up.rotation.x = lerp(-1.05, .30, lid) + eyeOff.p * .35 * (1 - lid); u.lo.rotation.x = lerp(1.05, .28, lid); u.ball.rotation.set(eyeOff.p, eyeOff.y, 0, 'YXZ'); }
 }
+const tailDyn = { y: [0, 0, 0, 0, 0, 0], p: [0, 0, 0, 0, 0, 0], vy: [0, 0, 0, 0, 0, 0], vp: [0, 0, 0, 0, 0, 0] };
 
 // ===== [SEC:PROPS] ===== 置ける物
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.userData = { c, g }; return tx; };
@@ -421,12 +438,15 @@ function hitSkin(r) {
 }
 
 // ===== [SEC:CAT_MOVE] ===== 猫の移動・姿勢・視線
-const cat = { x: 0, z: -1.35, y: 0, yaw: 0, vy: 0, pose: clonePose(POSES.sit), want: 'sit', rate: 7, mod: {}, speed: 0, px: 0, pz: 0, gait: 0, ph: 0, look: 'me', lookW: .9, ly: 0, lp: 0, lr: 0, roll: 0, lid: .12, lidT: .12, blink: 2, ear: 0, earT: 0, pupil: .32, pupilT: .32, over: {}, overW: {}, tailAmp: 1, tailSpd: 1, hide: false, shake: 0, kick: 0, curl: 0, carried: null, walking: false, solid: true };
-const catPos = () => V3(cat.x, cat.y, cat.z), distXZ = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
+const cat = { x: 0, z: -1.35, y: 0, yaw: 0, vy: 0, pose: clonePose(POSES.sit), pv: clonePose(POSES.sit), want: 'sit', rate: 7, mod: {}, speed: 0, px: 0, pz: 0, pyaw: 0, vx: 0, vz: 0, vs: 0, yr: 0, gait: 0, run: 0, trot: 0, ph: 0, lead: 0, look: 'me', lookW: .9, gy: 0, gp: 0, ly: 0, lp: 0, lr: 0, lvy: 0, lvp: 0, roll: 0, pitch: 0, lid: .12, lidT: .12, blink: 2, ear: 0, earT: 0, pupil: .32, pupilT: .32, over: {}, overW: {}, tailAmp: 1, tailSpd: 1, hide: false, shake: 0, kick: 0, curl: 0, nod: 0, exert: 0, carried: null, walking: false, solid: true, air: false, carry: false };
+const catPos = () => V3(cat.x, cat.y, cat.z), distXZ = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz), DT = CONFIG.FIXED;
 const setPose = (n, rate = 7) => { cat.want = n; cat.rate = rate; };
-function* wait(s) { for (let e = 0; e < s - 1e-9; e += CONFIG.FIXED) yield; }
+const snapPose = n => { setPose(n); mixPose(cat.pose, POSES[n], 1); zeroPose(cat.pv); cat.curl = 0; plantFeet(); fitS.snap = true; };
+function* wait(s) { for (let e = 0; e < s - 1e-9; e += DT) yield; }
 function* pose(n, s = .5, rate = 8) { setPose(n, rate); yield* wait(s); }
-function* faceTo(x, z, rate = 5) { let g = 0; while (g++ < 360) { const d = angDiff(Math.atan2(x - cat.x, z - cat.z), cat.yaw); if (Math.abs(d) < .05) break; const s = clamp(d * 6, -rate, rate) * CONFIG.FIXED; cat.yaw += s; cat.turning = .2; yield; } }
+function* faceTo(x, z, rate = 5) { // その場で向きを変える。座っていて大きく回る時は、いったん立つ
+  const back = /^(sit|loaf|boxsit)$/.test(cat.want) ? cat.want : '', br = cat.rate, R = Math.min(4, 1.7 + rate * .26); let yr = 0, g = 0; while (g++ < 420) { const d = angDiff(Math.atan2(x - cat.x, z - cat.z), cat.yaw); if (Math.abs(d) < .05 && Math.abs(yr) < .5) break; if (g === 1 && back && Math.abs(d) > .5) setPose('stand', 8); cat.lead = d; yr += clamp(clamp(d * 5, -R, R) - yr, -DT * 16, DT * 16); cat.yaw += yr * DT; yield; } cat.lead = 0; if (back) setPose(back, br);
+}
 const segDist = (ax, az, bx, bz, px, pz) => { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1e-9, k = clamp(((px - ax) * dx + (pz - az) * dz) / L, 0, 1); return Math.hypot(ax + dx * k - px, az + dz * k - pz); };
 function wayPoints(tx, tz, ignoreProp) { // 人と物をよける道順
   const obs = [[0, 0, .78]]; if (prop && !ignoreProp) obs.push([prop.x, prop.z, prop.R0 + .26]); const out = []; let sx = cat.x, sz = cat.z;
@@ -434,47 +454,94 @@ function wayPoints(tx, tz, ignoreProp) { // 人と物をよける道順
     const a = Math.atan2(sx - hit[0], sz - hit[1]), b = Math.atan2(tx - hit[0], tz - hit[1]), d = angDiff(b, a), st = Math.sign(d || 1) * Math.min(Math.abs(d), .62), r = hit[2] + .06; sx = hit[0] + Math.sin(a + st) * r; sz = hit[1] + Math.cos(a + st) * r; out.push([sx, sz]); }
   out.push([tx, tz]); return out;
 }
-function* goTo(x, z, v = CONFIG.WALK, o = {}) {
-  cat.walking = true; setPose(o.pose || 'walk', 9); if (!o.look) cat.look = 'path';
-  for (const [wx, wz] of o.straight ? [[x, z]] : wayPoints(x, z, o.ignoreProp)) { const lastP = wx === x && wz === z; let g = 0; while (g++ < 1400) { const dx = wx - cat.x, dz = wz - cat.z, d = Math.hypot(dx, dz); if (d < (lastP ? .012 : .10)) break; const a = angDiff(Math.atan2(dx, dz), cat.yaw), tr = (2.6 + v * 2.2); cat.yaw += clamp(a * 7, -tr, tr) * CONFIG.FIXED; const al = Math.max(0, Math.cos(a)); cat.speed = lerp(cat.speed, Math.min(v, lastP ? .06 + d * 5 : v) * (al < .2 ? .06 : al), 1 - Math.exp(-CONFIG.FIXED * 9)); const s = Math.min(cat.speed * CONFIG.FIXED, d); if (d < .10 && lastP) { cat.x += dx / d * s; cat.z += dz / d * s; } else { cat.x += Math.sin(cat.yaw) * s; cat.z += Math.cos(cat.yaw) * s; } yield; } }
-  cat.speed = 0; cat.walking = false; if (cat.look === 'path') cat.look = null;
+function* goTo(x, z, v = CONFIG.WALK, o = {}) { // 立ち上がってから歩き出し、ゆっくり止まる
+  const T = POSES[o.pose || 'walk'].py; cat.walking = true; setPose(o.pose || 'walk', 8); if (!o.look) cat.look = 'path'; let yr = 0;
+  for (const [wx, wz] of o.straight ? [[x, z]] : wayPoints(x, z, o.ignoreProp)) { const lastP = wx === x && wz === z; let g = 0; while (g++ < 1800) { const dx = wx - cat.x, dz = wz - cat.z, d = Math.hypot(dx, dz); if (d < (lastP ? .012 : .12)) break; const a = angDiff(Math.atan2(dx, dz), cat.yaw), tr = 2.3 + v * 1.7, up = clamp((cat.pose.py - T * .62) / (T * .26), 0, 1); cat.lead = a; yr += clamp(clamp(a * 5.5, -tr, tr) * lerp(.5, 1, up) - yr, -DT * 18, DT * 18); if (!(d < .10 && lastP)) cat.yaw += yr * DT; const al = Math.max(0, Math.cos(a)), top = Math.min(v, lastP ? .09 + d * 3.2 : v) * (al < .2 ? .08 : al) * up; cat.speed += (top - cat.speed) * (1 - Math.exp(-DT * (top > cat.speed ? 4.2 : 11))); const s = Math.min(cat.speed * DT, d); if (d < .10 && lastP) { cat.x += dx / d * s; cat.z += dz / d * s; } else { cat.x += Math.sin(cat.yaw) * s; cat.z += Math.cos(cat.yaw) * s; } yield; } }
+  cat.speed = 0; cat.walking = false; cat.lead = 0; if (cat.look === 'path') cat.look = null;
 }
-function* hop(x, z, y, T = .46, h = .16) { // 跳びのる・跳びおりる
-  yield* faceTo(x, z, 9); cat.look = V3(x, y, z); yield* pose('crouch', .30, 13); const sx = cat.x, sz = cat.z, sy = cat.y, d = y - sy; setPose('leap', 16); snd.hop(); cat.solid = false;
-  for (let e = 0; e < T; e += CONFIG.FIXED) { const k = Math.min(1, e / T); cat.x = lerp(sx, x, k); cat.z = lerp(sz, z, k); cat.y = sy + d * k + 4 * (Math.max(h, d > 0 ? h : h * .5)) * k * (1 - k); if (k > .68) setPose('crouch', 15); yield; } cat.x = x; cat.z = z; cat.y = y; snd.step(1); yield* wait(.12);
+function* hop(x, z, y, T = .46, h = .16) { // 跳びのる・跳びおりる。ねらう→沈む→けり出す→前足から着く
+  yield* faceTo(x, z, 9); cat.look = V3(x, y, z); setPose('crouch', 9); yield* wait(.26); cat.shake = .22; yield* wait(.22); const sx = cat.x, sz = cat.z, sy = cat.y, d = y - sy, H = 4 * Math.max(h, d > 0 ? h : h * .5), L = distXZ(x, z, sx, sz); setPose('leap', 17); snd.hop(); cat.solid = false; cat.air = true; yield* wait(.05);
+  for (let e = 0; e < T; e += DT) { const k = Math.min(1, e / T), vy = (d + H * (1 - 2 * k)) / T; cat.x = lerp(sx, x, k); cat.z = lerp(sz, z, k); cat.y = sy + d * k + H * k * (1 - k); cat.pitch = -Math.atan2(vy, Math.max(.4, L / T)) * .62 * Math.pow(Math.sin(Math.PI * clamp(k, .001, .999)), .7); if (k > .60) setPose('reach', 15); yield; } cat.x = x; cat.z = z; cat.y = y; cat.pitch = 0; cat.air = false; setPose('crouch', 16); plantFeet(); cat.pv.py = -.5; snd.step(1); yield* wait(.16); setPose('stand', 7); yield* wait(.14);
 }
 const paw = (f, v, w = 1) => { if (v) { v = v.clone(); v.y += HAND_UP.v; cat.over[f] = cat.over[f] || { p: v.clone(), t: v.clone(), w: 0, wt: w }; cat.over[f].t.copy(v); cat.over[f].wt = w; } else if (cat.over[f]) cat.over[f].wt = 0; };
 const freePaws = () => { for (const f of FEET) paw(f, null); };
 function* swipe(f, a, b, T = .16) { paw(f, a); yield* wait(T); paw(f, b); yield* wait(T * .7); }
 POSES.leap = mkPose({ py: .245, a0: -10, a1: 4, a2: 4, t0: 4, tc: 2, FL: [.034, .060, .200, 25], FR: [-.034, .060, .200, 25], HL: [.040, .040, -.250, -10], HR: [-.040, .040, -.250, -10] });
+POSES.reach = mkPose({ py: .225, a0: -2, a1: 4, a2: 6, a3: 4, t0: 30, tc: 2, FL: [.036, .040, .175, 10], FR: [-.036, .040, .175, 10], HL: [.042, .060, -.110, 30], HR: [-.042, .060, -.110, 30] });
 POSES.eat = mkPose({ py: .215, a0: 12, a1: 4, a2: 4, a3: 30, t0: 2, tc: 3, FL: [.042, .030, .118, 0], FR: [-.042, .030, .118, 0], HL: [.046, .016, -.145, 32], HR: [-.046, .016, -.145, 32] });
+POSES.sniff = mkPose({ py: .214, a0: 7, a1: 3, a2: 5, a3: 12, t0: 8, tc: 5, HL: [.044, .016, -.146, 32], HR: [-.044, .016, -.146, 32] });
 POSES.arch = mkPose({ py: .243, a0: 7, a1: -9, a2: -4, a3: 4, t0: 78, tc: 3 });
 POSES.boxsit = mkPose({ py: .098, pz: .02, a0: -14, a1: 2, a2: 4, a3: -12, t0: 96, tc: -5, FL: [.028, .030, .135, 0], FR: [-.028, .030, .135, 0], HL: [.058, .017, -.050, 84], HR: [-.058, .017, -.050, 84] });
 POSES.duck = mkPose({ py: .080, pz: -.02, a0: 2, a1: 6, a2: 8, a3: 22, t0: 96, tc: -5, FL: [.036, .030, .140, 0], FR: [-.036, .030, .140, 0], HL: [.062, .017, -.060, 84], HR: [-.062, .017, -.060, 84] });
 POSES.sneak = mkPose({ py: .172, a0: 4, a1: 4, a2: 4, a3: 22, t0: -62, tc: 13 });
 
-function tickCat(dt) {
-  const p = cat.pose, T = POSES[cat.want]; mixPose(p, T, 1 - Math.exp(-dt * cat.rate));
-  const mv = Math.hypot(cat.x - cat.px, cat.z - cat.pz) / dt; cat.px = cat.x; cat.pz = cat.z; cat.vel = mv < 8 ? mv : 0; cat.turning = Math.max(0, (cat.turning || 0) - dt); const going = cat.walking && cat.vel > .03; cat.gait += ((going || cat.turning > 0 ? 1 : 0) - cat.gait) * (1 - Math.exp(-dt * 10));
-  const v = Math.max(cat.vel, cat.turning > 0 ? .3 : 0), st = clamp(.13 + v * .15, .13, .40); cat.stride = st; const od = cat.ph; if (cat.gait > .02) cat.ph = (cat.ph + v / (st * 1.55) * dt) % 1; if (going && (od * 4 | 0) !== (cat.ph * 4 | 0)) snd.step(clamp(v / 2, .12, 1));
-  cat.blink -= dt; if (cat.blink < -.16) cat.blink = rr(2, 6); cat.lid += (cat.lidT - cat.lid) * (1 - Math.exp(-dt * 8)); cat.ear += (cat.earT - cat.ear) * (1 - Math.exp(-dt * 10)); cat.pupil += (cat.pupilT - cat.pupil) * (1 - Math.exp(-dt * 5)); cat.shake = Math.max(0, cat.shake - dt);
-  // 視線
-  let tgt = cat.look === 'me' ? camera.position : cat.look === 'path' || !cat.look ? null : cat.look, ty = 0, tp = cat.look === 'path' ? .05 : .02; const hy = cat.y + p.py + .062;
-  if (tgt) { const dx = tgt.x - cat.x - Math.sin(cat.yaw) * .18, dz = tgt.z - cat.z - Math.cos(cat.yaw) * .18; ty = clamp(angDiff(Math.atan2(dx, dz), cat.yaw), -1.25, 1.25); tp = clamp(-Math.atan2(tgt.y - hy, Math.hypot(dx, dz)), -.95, .95); if (p.roll > 40) { ty *= .2; tp *= .2; } }
-  const k = 1 - Math.exp(-dt * 7); cat.ly += (ty - cat.ly) * k; cat.lp += (tp - cat.lp) * k; cat.lr += ((cat.tilt || 0) - cat.lr) * k;
-  for (const f in cat.over) { const o = cat.over[f]; o.p.lerp(o.t, 1 - Math.exp(-dt * 26)); o.w += (o.wt - o.w) * (1 - Math.exp(-dt * 18)); if (!o.wt && o.w < .02) delete cat.over[f]; }
+// ===== [SEC:GAIT] ===== 足運び。床についた足は、その場から1mmも動かさない。離れすぎたら1歩ふみ出す
+// 順番は 左後→左前→右後→右前。床についている割合は、猫の歩きの実測（前60%・後55%）に合わせる
+const foot = {}; for (const f of FEET) foot[f] = { p: V3(), a: V3(), b: V3(), sw: -1, T: .2, lift: 0, y: 0, gy: 0, done: false, air: 0, duty: .6 }; const gaitV = { T: .8, v: 0 };
+function catToWorld(x, z, out, cx = cat.x, cz = cat.z, yaw = cat.yaw) { const c = Math.cos(yaw), s = Math.sin(yaw); return out.set(cx + x * c + z * s, 0, cz - x * s + z * c); }
+function footLocal(F) { const dx = F.p.x - cat.x, dz = F.p.z - cat.z, c = Math.cos(cat.yaw), s = Math.sin(cat.yaw); return [dx * c - dz * s, dx * s + dz * c]; }
+function plantFeet() { const T = POSES[cat.want]; for (const f of FEET) { const F = foot[f]; catToWorld(T[f][0], T[f][2], F.p); F.sw = -1; F.y = 0; F.gy = cat.y; F.done = false; } cat.px = cat.x; cat.pz = cat.z; cat.pyaw = cat.yaw; cat.vs = cat.vx = cat.vz = cat.yr = 0; }
+const aimStep = (F, x, z, dt, cx, cz, yaw) => { const b = catToWorld(x, z, _b, cx, cz, yaw); if (F.sw < .06) F.b.copy(b); else F.b.lerp(b, 1 - Math.exp(-dt * 16)); }, _b = V3();
+const beginStep = (F, T, lift) => { F.a.copy(F.p); F.b.copy(F.p); F.sw = 0; F.T = T; F.lift = lift; };
+function tickFeet(dt, moved) {
+  const T = POSES[cat.want], S = POSES.stand, jump = moved > .05 || cat.carry; if (jump) for (const f of FEET) { const F = foot[f], dx = F.p.x - cat.px, dz = F.p.z - cat.pz, c = Math.cos(cat.pyaw), s = Math.sin(cat.pyaw); catToWorld(dx * c - dz * s, dx * s + dz * c, F.p); catToWorld(dx * c - dz * s, dx * s + dz * c, F.a); }
+  const v = cat.vs, ve = v + Math.abs(cat.yr) * .11, going = cat.walking && ve > .05 && !cat.air && !jump; const run = cat.run = smooth((v - 1.7) / .7), trot = cat.trot = smooth((v - .78) / .25) * (1 - run);
+  const dF = lerp(lerp(.60, .47, trot), .30, run), dH = lerp(lerp(.55, .45, trot), .30, run), per = clamp(Math.min(.30 + .28 * ve, .235 / dF) / Math.max(ve, .05), .27, .88); gaitV.T = per; cat.gait += ((going ? 1 : 0) - cat.gait) * (1 - Math.exp(-dt * 9)); if (going) { if (cat.gait < .12 && !cat.go) { cat.ph = dH - .01; foot.FR.done = true; } cat.ph = (cat.ph + dt / per) % 1; } cat.go = going;
+  const offs = { HL: 0, FL: lerp(lerp(.75, .5, trot), .5, run), HR: lerp(.5, .9, run), FR: lerp(lerp(.25, 0, trot), .38, run) }; let busy = 0, worst = null, we = .022; const spin = Math.abs(cat.yr);
+  for (const f of FEET) { const F = foot[f], H = f[0] === 'H', d = H ? dH : dF; F.duty = d; const up = cat.air || Math.abs(T.roll) > 12 || Math.abs(cat.pose.roll) > 12 || T[f][1] > S[f][1] + .025; if (up) { F.air = Math.min(1, F.air + dt * (H ? 7 : 11)); F.sw = -1; F.y *= .9; if (F.air >= 1) catToWorld(T[f][0], T[f][2], F.p); continue; } F.gy = cat.y; F.air = Math.max(0, F.air - dt * 9);
+    if (going) { const u = (cat.ph + offs[f]) % 1; if (u < d) F.done = false; const hx = S[f][0] * lerp(.55, .80, run), hz = S[f][2], st = d * per; if (F.sw < 0) { const [, lz] = footLocal(F), [lx] = footLocal(F), lag = Math.hypot(lz - hz, lx - hx); if ((u >= d && !F.done) || lag > Math.min(ve * st * .5 + .045, H ? .145 : .125)) beginStep(F, (1 - d) * per, lerp(H ? .020 : .026, .050, run) + trot * .012); }
+      if (F.sw >= 0) { const tr = (1 - F.sw) * F.T, yw = cat.yaw + cat.yr * (tr + st * .5); aimStep(F, hx, hz, dt, cat.x + cat.vx * (tr + st * .5), cat.z + cat.vz * (tr + st * .5), yw); } }
+    else { const lead = spin > .3 ? cat.yr * .20 : 0, tq = T[f][2] - S[f][2] > .07 ? cat.pose[f] : T[f]; /* 遠くへのばす足は、体が沈むのに合わせて少しずつ出す */ if (F.sw >= 0) { busy++; aimStep(F, tq[0], tq[2], dt, cat.x, cat.z, cat.yaw + lead); } else if (!(cat.over[f] && cat.over[f].wt)) { const h = catToWorld(tq[0], tq[2], V3()), e = distXZ(h.x, h.z, F.p.x, F.p.z) * (H ? 1.4 : 1); if (e > we) { we = e; worst = f; } } }
+    if (F.sw >= 0) { F.sw += dt / F.T; const w = Math.min(1, F.sw), k = lerp(w, smooth(w), .8); F.p.x = lerp(F.a.x, F.b.x, k); F.p.z = lerp(F.a.z, F.b.z, k); F.y = F.lift * Math.sin(Math.PI * Math.pow(w, .82)); if (w >= 1) { F.sw = -1; F.y = 0; F.done = true; if (cat.y >= 0 && !cat.hide) snd.step(clamp(ve / 2, .08, 1)); } } }
+  if (!going && worst && busy < (spin > 1.2 || we > .09 ? 2 : 1) && !FEET.some(o => foot[o].sw >= 0 && (foot[o].sw < .45 || o[0] === worst[0]))) beginStep(foot[worst], spin > 1.2 ? .15 : .18, .022);
 }
-const _rp = clonePose(POSES.stand), PHASE = { HL: 0, FL: .25, HR: .5, FR: .75 };
-function poseCatForRender() { // 歩き・呼吸・しっぽ・なでられた反応を重ねて、骨に渡す
-  const p = _rp; mixPose(p, cat.pose, 1); const g = cat.gait * clamp(1 - Math.abs(p.roll) / 30, 0, 1), st = cat.stride || .15, run = smooth((cat.vel - 1.5) / 1.2);
-  if (g > .01) { for (const f of FEET) { const rest = POSES.stand[f], gp = run > .5 ? { HL: 0, HR: .12, FL: .55, FR: .67 }[f] : PHASE[f], u = (cat.ph + gp) % 1, duty = lerp(.62, .42, run); let z, y = 0; if (u < duty) z = .5 - u / duty; else { const w = (u - duty) / (1 - duty); z = -.5 + smooth(w); y = Math.sin(w * Math.PI); } p[f][0] = lerp(p[f][0], rest[0] * .86, g); p[f][1] = lerp(p[f][1], rest[1] + y * (.030 + .03 * run), g); p[f][2] = lerp(p[f][2], rest[2] + z * st, g); p[f][3] = lerp(p[f][3], rest[3] + (f[0] === 'F' ? y * 35 : y * -18 - z * 22), g); }
-    const c = cat.ph * Math.PI * 2; p.py += g * (Math.sin(c * 2) * .004 + run * Math.sin(c) * .022); p.a0 += g * run * Math.sin(c + .6) * 11; p.a1 -= g * run * Math.sin(c + .6) * 16; p.bend += g * (1 - run) * Math.sin(c) * .10; }
-  const tt = elapsed; p.a1 += Math.sin(tt * 1.9) * .7; p.ty += Math.sin(tt * 1.1 * cat.tailSpd) * 9 * cat.tailAmp; p.tyc += Math.sin(tt * 1.1 * cat.tailSpd - 1) * 6 * cat.tailAmp; p.bend += cat.curl; p.ear = cat.ear; for (const m in cat.mod) p[m] += cat.mod[m];
+
+// ===== [SEC:LIFE] ===== じっとしている時も生きている（息・耳・目・しっぽ・重心）
+const nz = (t, s) => (Math.sin(t + s) + .6 * Math.sin(t * 1.73 + s * 2.1) + .4 * Math.sin(t * 2.91 + s * 4.3)) / 1.6;
+const life = { g: 1, gaze: 'me', e: [0, 0], eT: [0, 0], et: [1, 2], br: 0, slow: 0, st: 5, sh: 0, shT: 0, shn: 3, tip: 2 };
+function tickLife(dt) {
+  if (cat.look === 'free' && (life.g -= dt) <= 0) { const r = rand(); if (r < .46) { life.gaze = 'me'; life.g = rr(2, 5); } else if (r < .60 && prop) { life.gaze = V3(prop.x, .08, prop.z); life.g = rr(1, 2.4); } else if (r < .86) { const a = cat.yaw + rr(.35, 1.05) * (rand() < .5 ? -1 : 1), d = rr(1.2, 2.6); life.gaze = V3(cat.x + Math.sin(a) * d, rr(.05, 1.3), cat.z + Math.cos(a) * d); life.g = rr(.9, 2.8); } else { const a = cat.yaw + rr(-.4, .4); life.gaze = V3(cat.x + Math.sin(a) * .55, 0, cat.z + Math.cos(a) * .55); life.g = rr(.8, 1.6); } }
+  life.st -= dt; if (life.st < 0) { life.st = rr(7, 14); if (cat.want === 'sit' || cat.want === 'loaf') life.slow = 1.9; } life.slow = Math.max(0, life.slow - dt);
+  for (let i = 0; i < 2; i++) { if ((life.et[i] -= dt) < 0) { const back = Math.abs(life.eT[i]) > .5; if (back) { life.eT[i] = rr(-.05, .12); life.et[i] = rr(.5, 3); } else if (rand() < .38) { life.eT[i] = rr(.55, .85); life.et[i] = .07; } else { life.eT[i] = rr(-.15, .42); life.et[i] = rr(.8, 3.6); } } life.e[i] += (life.eT[i] - life.e[i]) * (1 - Math.exp(-dt * (Math.abs(life.eT[i]) > .5 ? 34 : 13))); } earTw.L = life.e[0]; earTw.R = life.e[1];
+  cat.exert = clamp(cat.exert + (cat.vs > 1.5 ? dt * .5 : -dt * .09), 0, 1); life.br += dt * Math.PI * 2 * lerp(.44, 2.3, cat.exert); breathU.value = lerp(.0026, .0040, cat.exert) * (.5 - .5 * Math.cos(life.br + .35 * Math.sin(life.br)));
+  if ((life.shn -= dt) < 0) { life.shn = rr(2.6, 7); life.shT = rr(-1, 1); } life.sh += (life.shT - life.sh) * (1 - Math.exp(-dt * 2.6));
+  const dy = angDiff(cat.yaw, cat.pyaw); if (Math.abs(dy) < .2 && !cat.carry) for (let i = 1; i < 6; i++) tailDyn.y[i] = clamp(tailDyn.y[i] + dy * .30, -.55, .55); // 体が回ると、しっぽは遅れてついてくる
+  if ((life.tip -= dt) < 0) { life.tip = rr(.8, 4.5) / cat.tailSpd; const s = (rand() < .5 ? -1 : 1) * rr(4, 9) * Math.sqrt(cat.tailSpd); tailDyn.vy[5] += s; tailDyn.vy[4] += s * .7; tailDyn.vy[3] += s * .3; }
+  const amp = cat.tailAmp * (cat.gait > .5 ? .75 : 1), tt = elapsed * cat.tailSpd; for (let i = 0; i < 6; i++) { const k = 90 - i * 9, c = 11 - i, g = nz(tt * .9 - i * .55, 1) * (.02 + i * .024) * amp + Math.sin(cat.ph * Math.PI * 2 - i * .6) * .035 * cat.gait * (1 - cat.run); tailDyn.vy[i] += ((g - tailDyn.y[i]) * k - tailDyn.vy[i] * c) * dt; tailDyn.y[i] += tailDyn.vy[i] * dt; const gp = nz(tt * .6 - i * .5, 4) * .03 * amp; tailDyn.vp[i] += ((gp - tailDyn.p[i]) * k - tailDyn.vp[i] * c) * dt; tailDyn.p[i] += tailDyn.vp[i] * dt; }
+}
+// 姿勢は、ばねで動かす（動き出しと止まりぎわがなめらかになり、腰→背中→首→しっぽの順に遅れる）
+const KEYW = { py: 1.1, pz: 1, a0: 1, a1: .9, a2: .82, a3: 1.1, t0: .62, tc: .55, ty: .55, tyc: .48, roll: 1.05, ry: 1.05 };
+const zeroPose = p => { for (const k of NUMK) p[k] = 0; for (const f of FEET) for (let i = 0; i < 4; i++) p[f][i] = 0; };
+function springPose(p, v, T, rate, dt) { const st = (o, u, k, t, w) => { u[k] += ((t - o[k]) * w * w - 1.76 * w * u[k]) * dt; o[k] += u[k] * dt; }; const r = rate * 1.3; for (const k of NUMK) st(p, v, k, T[k], r * (KEYW[k] || 1)); for (const f of FEET) for (let i = 0; i < 4; i++) st(p[f], v[f], i, T[f][i], r * 1.15); }
+
+function tickCat(dt) {
+  const p = cat.pose; springPose(p, cat.pv, POSES[cat.want], cat.rate, dt);
+  const mx = cat.x - cat.px, mz = cat.z - cat.pz, moved = Math.hypot(mx, mz), mv = moved / dt, ok = moved <= .05 && !cat.carry; cat.vel = mv < 8 ? mv : 0; const kv = 1 - Math.exp(-dt * 14); cat.vx += ((ok ? mx / dt : 0) - cat.vx) * kv; cat.vz += ((ok ? mz / dt : 0) - cat.vz) * kv; cat.vs = Math.hypot(cat.vx, cat.vz); const dy = angDiff(cat.yaw, cat.pyaw); cat.yr += ((Math.abs(dy) < .2 && !cat.carry ? dy / dt : 0) - cat.yr) * kv;
+  tickFeet(dt, moved); tickLife(dt); cat.px = cat.x; cat.pz = cat.z; cat.pyaw = cat.yaw;
+  cat.blink -= dt; if (cat.blink < -.16) cat.blink = rand() < .2 ? .12 : rr(3, 9); cat.lid += (cat.lidT - cat.lid) * (1 - Math.exp(-dt * 8)); cat.ear += (cat.earT - cat.ear) * (1 - Math.exp(-dt * 10)); cat.pupil += (cat.pupilT - cat.pupil) * (1 - Math.exp(-dt * 5)); cat.shake = Math.max(0, cat.shake - dt);
+  // 視線：目が先に動き、頭があとから追いつく。少しのずれなら頭は動かさない
+  const lk = cat.look === 'free' ? life.gaze : cat.look, tgt = lk === 'me' ? camera.position : lk === 'path' || !lk ? null : lk, hy = cat.y + p.py + .062; let ty = clamp(cat.lead * .9 + cat.yr * .10, -1, 1), tp = cat.walking ? .16 : .06;
+  if (tgt) { const dx = tgt.x - cat.x - Math.sin(cat.yaw) * .18, dz = tgt.z - cat.z - Math.cos(cat.yaw) * .18; ty = clamp(angDiff(Math.atan2(dx, dz), cat.yaw), -1.25, 1.25); tp = clamp(-Math.atan2(tgt.y - hy, Math.hypot(dx, dz)), -.95, .95); if (p.roll > 40) { ty *= .2; tp *= .2; } }
+  if (Math.hypot(ty - cat.gy, tp - cat.gp) > (tgt ? .085 : .03)) { cat.gy = ty; cat.gp = tp; } const w = tgt ? 13 : 8; cat.lvy += ((cat.gy - cat.ly) * w * w - 1.7 * w * cat.lvy) * dt; cat.ly += cat.lvy * dt; cat.lvp += ((cat.gp - cat.lp) * w * w - 1.7 * w * cat.lvp) * dt; cat.lp += cat.lvp * dt; cat.lr += ((cat.tilt || 0) + clamp(-cat.lvy * .03, -.12, .12) - cat.lr) * (1 - Math.exp(-dt * 8));
+  const ke = 1 - Math.exp(-dt * 38); eyeOff.y += (clamp(ty - cat.ly, -.34, .34) - eyeOff.y) * ke; eyeOff.p += (clamp(tp - cat.lp, -.22, .22) - eyeOff.p) * ke;
+  for (const f in cat.over) { const o = cat.over[f]; o.p.lerp(o.t, 1 - Math.exp(-dt * 26)); o.k = (o.k || 0) + clamp(o.wt - (o.k || 0), -dt * 6, dt * 9); o.w = smooth(o.k); if (!o.wt && o.k <= 0) delete cat.over[f]; }
+}
+const _rp = clonePose(POSES.stand), TAU = Math.PI * 2;
+function poseCatForRender() { // 足運び・背中のしなり・呼吸・なでられた反応を重ねて、骨に渡す
+  const p = _rp, tt = elapsed; mixPose(p, cat.pose, 1); for (const f of FEET) { p[f][4] = 0; p[f][5] = 0; } for (const m in cat.mod) p[m] += cat.mod[m]; const g = cat.gait, run = cat.run, wk = g * (1 - run), c = cat.ph * TAU, still = clamp(1 - g * 1.5, 0, 1) * (cat.air ? 0 : 1);
+  if (g > .01) { // 腰と肩は、ふみ出した足の側が前に出て、浮かせた足の側が下がる
+    const k = lerp(1, .55, cat.trot), pw = -6 * Math.cos(c) * k, cw = -5 * Math.cos(c - Math.PI / 2) * k, pr = 4.2 * Math.cos(c - .275 * TAU) * k, cr = 4.0 * Math.cos(c - .55 * TAU) * k; p.pw += pw * wk; p.cw += (cw - pw) * wk; p.pr += pr * wk; p.cr += (cr - pr) * wk; p.px += .0065 * Math.cos(c - .275 * TAU) * wk * k; p.py += (.0035 * Math.cos(2 * c - .55 * TAU) + cat.trot * .006 * Math.cos(2 * c)) * wk; p.a0 += 1.4 * Math.cos(2 * c - .2 * TAU) * wk; p.a3 += 2.2 * Math.cos(2 * c + .6) * wk;
+    const b = Math.cos(c - .05 * TAU); p.a0 += g * run * (-4 - 13 * b); p.a1 += g * run * (2 + 13 * b); p.a2 += g * run * 11 * b; p.py += g * run * (.016 * Math.cos(c - .42 * TAU) - .012); p.pz -= g * run * .012 * b; }
+  p.bend += cat.curl + clamp(cat.yr * .17, -.55, .55) * (1 - .4 * run) + nz(tt * .31, 7) * .03 * still; p.pw -= clamp(cat.yr * 2.2, -8, 8); p.pr -= clamp(cat.yr * cat.vs * 2.4, -9, 9); p.ear = cat.ear;
+  const bi = .5 - .5 * Math.cos(life.br); p.a1 -= (.5 + cat.exert) * bi; p.a2 += .4 * bi; p.py += .0008 * bi * still; if (Math.abs(p.roll) < 10) { p.px += life.sh * .0055 * still; p.pr += life.sh * 1.7 * still; p.cr -= life.sh * 2.2 * still; if (cat.shake > 0) { const s = Math.sin(tt * TAU * 3.4) * Math.min(1, cat.shake * 6); p.px += s * .009; p.pw += s * 6; p.cw -= s * 6; p.pr += s * 4; } }
   petPose(p); if (cat.kick > 0) { p.HL[2] += Math.sin(tt * 34) * .045 * cat.kick; p.HL[1] += Math.cos(tt * 34) * .02 * cat.kick; p.HR[2] -= Math.sin(tt * 34) * .045 * cat.kick; p.HR[1] -= Math.cos(tt * 34) * .02 * cat.kick; }
-  if (Math.abs(p.roll) > 8 && Math.abs(p.roll) < 165 && cat.want !== 'side') { const c = 1 - Math.sin((Math.abs(p.roll) - 8) / 157 * Math.PI) * .9; p.ty *= c; p.tyc *= c; p.tc *= c; p.t0 *= c; }
-  const roll = p.roll * D2R, fr = smooth(Math.abs(p.roll) / 80), rl = Math.abs(p.roll), rk = rl > 8 && rl < 165 && cat.want !== 'side' ? Math.sin((rl - 8) / 157 * Math.PI) : 0, h = rk * .02 + lerp(p.py, p.ry, fr) + (rl < 90 ? Math.sin(Math.sqrt(rl / 90) * Math.PI) * .10 : Math.sin((rl - 90) / 86 * Math.PI) * .03); catRoot.quaternion.copy(quatY(cat.yaw)).multiply(quatZ(-roll)); const off = V3(-Math.sin(roll) * p.py, 0, 0).applyQuaternion(quatY(cat.yaw)); catRoot.position.set(cat.x + off.x + (cat.shake ? Math.sin(tt * 70) * .003 : 0), cat.y + h - p.py * Math.cos(roll), cat.z + off.z); catRoot.updateMatrixWorld(true); catRoot.visible = !cat.hide;
-  const ov = {}, inv = new THREE.Matrix4().copy(catRoot.matrixWorld).invert(); for (const f in cat.over) { const o = cat.over[f]; ov[f] = V3(p[f][0], p[f][1], p[f][2]).lerp(o.p.clone().applyMatrix4(inv), o.w); }
-  const bl = cat.blink < 0 ? 1 - Math.abs(cat.blink + .08) / .08 : 0; solveCat(p, { yaw: cat.ly, pitch: cat.lp, roll: cat.lr + pet.tilt, w: cat.lookW * (1 - fr * .85) }, Math.max(cat.lid, bl, pet.lid), ov); eyeUniform.uPupil.value = cat.pupil; catRoot.updateMatrixWorld(true);
+  if (Math.abs(p.roll) > 8 && Math.abs(p.roll) < 165 && cat.want !== 'side') { const q = 1 - Math.sin((Math.abs(p.roll) - 8) / 157 * Math.PI) * .9; p.ty *= q; p.tyc *= q; p.tc *= q; p.t0 *= q; }
+  const roll = p.roll * D2R, fr = smooth(Math.abs(p.roll) / 80), rl = Math.abs(p.roll), rk = rl > 8 && rl < 165 && cat.want !== 'side' ? Math.sin((rl - 8) / 157 * Math.PI) : 0, h = rk * .02 + lerp(p.py, p.ry, fr) + (rl < 90 ? Math.sin(Math.sqrt(rl / 90) * Math.PI) * .10 : Math.sin((rl - 90) / 86 * Math.PI) * .03); catRoot.quaternion.copy(quatY(cat.yaw)).multiply(quatX(cat.pitch)).multiply(quatZ(-roll)); const off = V3(-Math.sin(roll) * p.py, 0, 0).add(V3(0, .15, 0)).sub(V3(0, .15, 0).applyQuaternion(quatX(cat.pitch))).applyQuaternion(quatY(cat.yaw)); catRoot.position.set(cat.x + off.x, cat.y + h - p.py * Math.cos(roll) + off.y, cat.z + off.z); catRoot.updateMatrixWorld(true); catRoot.visible = !cat.hide;
+  const ov = {}, free = {}, inv = new THREE.Matrix4().copy(catRoot.matrixWorld).invert(), S = POSES.stand;
+  for (const f of FEET) { const F = foot[f], q = p[f], H = f[0] === 'H'; free[f] = F.sw >= 0 || F.air > .3 || !!cat.over[f]; if (F.air < 1) { const y0 = q[1], lw = _b.set(F.p.x, F.gy, F.p.z).applyMatrix4(inv), lx = lw.x, lz = lw.z, a = smooth(F.air), lag = clamp(S[f][2] - lz, -.12, .15), w = Math.max(0, F.sw), sw = F.sw >= 0 ? Math.sin(Math.PI * Math.pow(w, .72)) : 0; q[0] = lerp(lx, q[0], a); q[2] = lerp(lz, q[2], a); q[1] = lerp(Math.min(y0, S[f][1] + .004) + F.y + lw.y, y0, a);
+      if (H) { q[3] += (-lag * 250 * (lag > 0 ? 1 : .5) * g + sw * 14) * (1 - a); q[4] = sw * 42 * (1 - a); } else { q[4] = smooth((lag - .015) / .10) * 58 * g * (1 - a); q[3] += sw * (34 + 30 * g) * (1 - a); } q[5] = (F.sw >= 0 ? -sw : clamp(1 - Math.abs(lag) / .11, 0, 1)) * g; } }
+  for (const f in cat.over) { const o = cat.over[f]; ov[f] = V3(p[f][0], p[f][1], p[f][2]).lerp(o.p.clone().applyMatrix4(inv), o.w); }
+  const bl = cat.blink < 0 ? 1 - Math.abs(cat.blink + .08) / .08 : 0, sl = life.slow > 0 ? smooth(Math.min(1.9 - life.slow, .6) / .6) * smooth(life.slow / .9) * .94 : 0; solveCat(p, { yaw: cat.ly + nz(tt * .7, 3) * .012, pitch: cat.lp + cat.nod + nz(tt * .6, 9) * .010, roll: cat.lr + pet.tilt, w: cat.lookW * (1 - fr * .85) }, Math.max(cat.lid, bl, sl, pet.lid), ov, free); eyeUniform.uPupil.value = cat.pupil; catRoot.updateMatrixWorld(true);
 }
 
 // ===== [SEC:PET] ===== なでる。指の下の毛が、なでた向きに寝て、ゆっくり戻る
@@ -522,21 +589,23 @@ const unseen = () => watch.away > CONFIG.UNSEEN;
 
 // ===== [SEC:GAGS] ===== いたずらの台本（1行ずつ順番に進む）
 const tapWobble = (o, a) => { o.wob = a; };
+function* sniff(v, T) { // 首をのばして、においをかぐ
+  setPose('sniff', 6); cat.look = v; cat.pupilT = .7; yield* wait(.4); for (let e = 0; e < T; e += DT) { const q = Math.max(0, Math.sin(e * 3.1)); cat.nod = Math.sin(e * 24) * .035 * q + .04 * Math.sin(e * 1.7); cat.mod.pz = Math.sin(e * 2.2) * .006; yield; } cat.mod = {}; cat.nod = 0; }
+const headPt = (x, y, z) => catBones.head.localToWorld(V3(x, y, z));
 function* stareAtMe(o, lx, lz) { // 物のうしろに来て、こちらをじっと見る。目を離したら true
-  const [x, z] = P(lx, lz); const sd = angDiff(Math.atan2(cat.x - o.x, cat.z - o.z), o.yaw) >= 0 ? 1 : -1; if (!lx) { yield* goTo(...P(sd * (o.R0 + .32), lz - .04), CONFIG.TROT); } yield* goTo(x, z, lx ? CONFIG.TROT : CONFIG.WALK, { ignoreProp: !lx, straight: !lx }); setPose('sit', 8); yield* faceTo(...P(0, 3), 7); cat.look = V3(o.x, .08, o.z); yield* wait(.7); cat.look = 'me'; cat.pupilT = .75; hint('じっと見てくる。目を離すと…？', 3.2);
+  const [x, z] = P(lx, lz); if (!lx) { yield* goTo(...P(0, Math.min(lz - .13, -Math.min(o.R0, .28) - .25)), CONFIG.TROT); yield* faceTo(o.x, o.z); yield* sniff(V3(o.x, .05, o.z), .9); cat.solid = false; } yield* goTo(x, z, lx ? CONFIG.TROT : CONFIG.WALK, { ignoreProp: !lx, straight: !lx }); setPose('sit', 8); yield* faceTo(...P(0, 3), 7); cat.look = V3(o.x, .08, o.z); yield* wait(.7); cat.look = 'me'; cat.pupilT = .75; hint('じっと見てくる。目を離すと…？', 3.2);
   for (let e = 0; e < CONFIG.STARE; e += CONFIG.FIXED) { if (unseen()) return true; yield; } cat.pupilT = .32; return false;
 }
 function* untilSeen(sound, every = 2.2, hold = .9, max = 22) { // 見つかるまで音を出しながら続ける
   let n = every * .6, v = 0; for (let e = 0; e < max; e += CONFIG.FIXED) { n += CONFIG.FIXED; if (n > every && !watch.seen) { n = 0; sound && sound(); } if (watch.seen) { v += CONFIG.FIXED; if (v >= hold) return true; } else v = 0; yield; } return false;
 }
 const warp = (lx, lz, face = [0, 3]) => { const [x, z] = P(lx, lz); cat.x = cat.px = x; cat.z = cat.pz = z; cat.y = 0; const f = P(...face); cat.yaw = Math.atan2(f[0] - x, f[1] - z); };
-const snapPose = n => { setPose(n); mixPose(cat.pose, POSES[n], 1); };
 const looseTo = (o, obj) => { scene.attach(obj); o.loose.push(obj); };
 const SCRIPTS = {
   // ---- ペットボトル ----
   *bottleA(o) {
     cat.look = V3(o.x, .12, o.z); o.wob = 0; o.wv = 0; o.tick = dt => { if (o.fall) return; o.wv += (-o.wob * 160 - o.wv * 7) * dt; o.wob += o.wv * dt; o.tilt.rotation.x = Math.max(0, o.wob); }; yield* wait(.5);
-    for (let i = 0; i < 3; i++) { yield* swipe('FR', PV(-.02, .15, -.085), PV(-.005, .14, -.040), .15); o.wv += .9 + i * .5; snd.tap(o.x); paw('FR', null); yield* wait(.28); cat.look = 'me'; yield* wait(.55); cat.look = V3(o.x, .12, o.z); yield* wait(.3); }
+    for (let i = 0; i < 3; i++) { yield* swipe('FR', PV(-.02, .15, -.085), PV(-.005, .14, -.040), .15); o.wv += .9 + i * .5; snd.tap(o.x); paw('FR', null); yield* wait(.24); cat.look = 'me'; yield* wait(.45); cat.look = V3(o.x, .12, o.z); yield* wait(.25); }
     paw('FR', PV(-.03, .17, -.10)); yield* wait(.28); paw('FR', PV(.01, .17, .02)); yield* wait(.09); o.fall = true; let a = Math.max(0, o.wob), w = 1.6, s = 0, vs = 0, hit = 0; const r = .0328; o.g.rotation.y = o.yaw + .55;
     o.tick = dt => { if (a < Math.PI / 2 || w < 0) { w += 48 * Math.sin(Math.max(a, .12)) * dt; a += w * dt; if (a >= Math.PI / 2) { a = Math.PI / 2; if (hit++ < 2) { snd.bottle(o.x, 1 / hit); w *= -.22; vs = vs || .42; } else w = 0; } } else w = 0; if (hit) { vs *= Math.exp(-dt * 1.1); if (vs < .015) vs = 0; s += vs * dt; } o.tilt.rotation.x = a; o.tilt.position.set(-s, 0, .032); o.body.rotation.y = s / r; };
     paw('FR', null); discover('bottleA'); const e0 = elapsed; while (elapsed - e0 < 1.6) { const w2 = new THREE.Vector3(); o.body.getWorldPosition(w2); cat.look = w2; yield; } cat.look = 'me'; cat.lidT = .45; yield* wait(1.8);
@@ -602,43 +671,57 @@ const SCRIPTS = {
   *robotB(o) { cat.x = cat.px = o.x; cat.z = cat.pz = o.z; cat.y = o.H; cat.yaw = o.yaw; snapPose('loaf'); cat.lidT = cat.lid = 1; cat.look = V3(o.x, 0, o.z); cat.lookW = .25; cat.solid = false; yield* ride(o, 13, 'robotB', .9, true); cat.lidT = .3; cat.look = 'me'; cat.lookW = .9; yield* wait(1.6); yield* hop(...P(0, -.52), 0, .42, .06); setPose('sit'); cat.lidT = .12; },
   // ---- ごはん ----
   *bowlA(o) {
-    yield* goTo(...P(0, -.275), .4, { straight: true, ignoreProp: true }); yield* faceTo(...P(0, 3)); setPose('eat', 6); cat.look = PV(0, .03, 0); cat.lookW = .8; let c = 0; for (let e = 0; e < 4.2; e += CONFIG.FIXED) { cat.mod.a3 = Math.sin(e * 17) * 4; cat.mod.py = Math.sin(e * 17) * .002; const n = Math.round(o.n * (1 - e / 4.0)); if (n >= 0) o.food.count = Math.max(0, n); if ((c += CONFIG.FIXED) > .37) { c = 0; snd.crunch(o.x); } yield; } o.food.count = 0; cat.mod = {}; cat.lookW = .9; setPose('sit', 6); cat.look = 'me'; yield* wait(1.1);
+    yield* goTo(...P(0, -.275), .4, { straight: true, ignoreProp: true }); yield* faceTo(...P(0, 3)); setPose('eat', 6); cat.look = PV(0, .03, 0); cat.lookW = .8; let c = 0; for (let e = 0; e < 4.2; e += CONFIG.FIXED) { cat.nod = Math.sin(e * 17) * .05; cat.mod.a3 = Math.sin(e * 17) * 2; cat.mod.py = Math.sin(e * 17) * .002; const n = Math.round(o.n * (1 - e / 4.0)); if (n >= 0) o.food.count = Math.max(0, n); if ((c += CONFIG.FIXED) > .37) { c = 0; snd.crunch(o.x); } yield; } o.food.count = 0; cat.mod = {}; cat.nod = 0; cat.lookW = .9; setPose('sit', 6); cat.look = 'me'; yield* wait(1.1);
     for (let i = 0; i < 4; i++) { yield* swipe('FR', PV(-.02, .10, -.10), PV(-.015, .052, -.070), .11); snd.bowl(o.x); cat.look = 'me'; } paw('FR', null); discover('bowlA'); yield* wait(.3); snd.meow(1.0, .5); yield* wait(2);
   },
   *bowlB(o) {
     warp(0, -.12); snapPose('sit'); cat.look = 'me'; cat.lookW = 1; cat.solid = false; o.food.count = 0; catBones.head.add(o.bowl); o.loose.push(o.bowl); o.held = true; placeHat(o.bowl); const ok = yield* untilSeen(() => snd.bowl(cat.x), 1.8); if (ok) discover('bowlB'); yield* wait(1.2); cat.tilt = .3; yield* wait(1.2); cat.tilt = -.3; yield* wait(1); cat.tilt = 0; snd.meow(1.2, .4); yield* wait(1.6); o.g.add(o.bowl); o.bowl.position.set(.16, 0, .26); o.bowl.rotation.set(0, 0, 0); o.held = false; snd.bowl(o.x); yield* wait(.6);
   },
   // ---- 何も置かない時 ----
-  *zoom() { cat.pupilT = 1; cat.earT = .5; const dir = rand() < .5 ? 1 : -1; let a = Math.atan2(cat.x, cat.z), R = Math.max(1, Math.hypot(cat.x, cat.z)), seen = 0, tot = 0; setPose('walk', 10); cat.walking = true; cat.look = null; cat.tailAmp = .3; snd.hop(); const lap = Math.PI * 2 * rr(1.8, 2.3); while (tot < lap) { const v = CONFIG.RUN * clamp(Math.min(tot * 1.5 + .25, (lap - tot) * 1.2 + .15), .2, 1); R += (1.5 - R) * CONFIG.FIXED * 2.5; const da = v / R * CONFIG.FIXED; a += da * dir; tot += da; cat.x = Math.sin(a) * R; cat.z = Math.cos(a) * R; const want = a + dir * Math.PI / 2; cat.yaw += clamp(angDiff(want, cat.yaw) * 10, -9, 9) * CONFIG.FIXED; if (watch.seen) seen += CONFIG.FIXED; if (seen > .25) discover('zoom'); yield; } cat.walking = false; cat.tailAmp = 1; cat.look = 'me'; cat.earT = 0; cat.pupilT = .8; yield* pose('sit', 1.6); },
-  *tail() { cat.look = null; cat.pupilT = 1; setPose('walk', 8); cat.mod = { ty: 35, tyc: 14 }; cat.walking = true; let w = 0; for (let e = 0; e < 3.6; e += CONFIG.FIXED) { w = lerp(w, e < 3.1 ? 6.2 : .4, CONFIG.FIXED * 4); cat.curl = lerp(cat.curl, .85, CONFIG.FIXED * 5); cat.yaw += w * CONFIG.FIXED; cat.x += Math.sin(cat.yaw) * .42 * CONFIG.FIXED * (w / 6); cat.z += Math.cos(cat.yaw) * .42 * CONFIG.FIXED * (w / 6); if (e > 1.2) discover('tail'); yield; } cat.walking = false; cat.mod = {}; for (let e = 0; e < .5; e += CONFIG.FIXED) { cat.curl *= .96; yield; } cat.curl = 0; yield* pose('sit', .4); cat.tilt = .3; yield* wait(.5); cat.tilt = -.3; yield* wait(.5); cat.tilt = 0; cat.look = 'me'; yield* wait(1); },
+  *zoom() { cat.pupilT = 1; cat.earT = .5; const dir = rand() < .5 ? 1 : -1; let a = Math.atan2(cat.x, cat.z), R = Math.max(1, Math.hypot(cat.x, cat.z)), seen = 0, tot = 0; setPose('walk', 10); cat.look = null; yield* wait(.35); cat.walking = true; cat.tailAmp = .3; snd.hop(); const lap = Math.PI * 2 * rr(1.8, 2.3); while (tot < lap) { const v = CONFIG.RUN * clamp(Math.min(tot * 1.5 + .25, (lap - tot) * 1.2 + .15), .2, 1); R += (1.5 - R) * CONFIG.FIXED * 2.5; const da = v / R * CONFIG.FIXED; a += da * dir; tot += da; cat.x = Math.sin(a) * R; cat.z = Math.cos(a) * R; const want = a + dir * Math.PI / 2; cat.yaw += clamp(angDiff(want, cat.yaw) * 10, -9, 9) * CONFIG.FIXED; if (watch.seen) seen += CONFIG.FIXED; if (seen > .25) discover('zoom'); yield; } cat.walking = false; cat.tailAmp = 1; cat.look = 'me'; cat.earT = 0; cat.pupilT = .8; yield* pose('sit', 1.6); },
+  *tail() { yield* pose('stand', .6, 6); cat.look = null; cat.pupilT = 1; setPose('walk', 8); cat.walking = true; let w = 0; for (let e = 0; e < 3.6; e += CONFIG.FIXED) { const m = smooth(e / .8) * (1 - smooth((e - 2.9) / .7)); cat.mod = { ty: 35 * m, tyc: 14 * m }; w = lerp(w, e < 3.1 ? 4.9 : .3, CONFIG.FIXED * 4); cat.curl = lerp(cat.curl, .60, CONFIG.FIXED * 5); cat.yaw += w * CONFIG.FIXED; cat.x += Math.sin(cat.yaw) * .42 * CONFIG.FIXED * (w / 6); cat.z += Math.cos(cat.yaw) * .42 * CONFIG.FIXED * (w / 6); if (e > 1.2) discover('tail'); yield; } cat.walking = false; cat.mod = {}; for (let e = 0; e < .5; e += CONFIG.FIXED) { cat.curl *= .96; yield; } cat.curl = 0; yield* pose('sit', .4); cat.tilt = .3; yield* wait(.5); cat.tilt = -.3; yield* wait(.5); cat.tilt = 0; cat.look = 'me'; yield* wait(1); },
   *stare() { setPose('sit'); const a = Math.atan2(cat.x, cat.z) + .9; cat.look = V3(Math.sin(a) * 2.6, 1.9, Math.cos(a) * 2.6); cat.pupilT = 1; yield* wait(2.6); discover('stare'); yield* wait(2.2); cat.look = 'me'; yield* wait(1.2); cat.look = V3(Math.sin(a) * 2.6, 1.9, Math.cos(a) * 2.6); yield* wait(1.5); cat.pupilT = .32; cat.look = 'me'; },
   *stretch() { yield* pose('stand', .5); cat.look = null; cat.lidT = .95; setPose('stretch', 3.2); cat.earT = .4; yield* wait(1.2); discover('stretch'); yield* wait(1.1); cat.lidT = .12; cat.earT = 0; yield* pose('stand', .6, 5); cat.look = 'me'; },
-  *petA() { cat.look = null; cat.solid = false; cat.lidT = .55; yield* pose('loaf', .55, 9); setPose('belly', 5); yield* wait(.5); cat.look = 'me'; yield* wait(.6); discover('petA'); for (let e = 0; e < 7; e += CONFIG.FIXED) { cat.mod.roll = Math.sin(e * 1.7) * 9; if (pet.t > .2 && pet.part === 'belly') { pet.belly = (pet.belly || 0) + CONFIG.FIXED; if (pet.belly > .7) { cat.mod = {}; return yield* SCRIPTS.petB(); } } yield; } cat.mod = {}; setPose('loaf', 5); cat.lidT = .12; yield* wait(1); },
+  *groom() { // 前足をなめて、顔をぬぐう
+    setPose('sit', 6); cat.look = null; cat.lidT = .5; yield* wait(.5); cat.mod = { a2: 7 }; const R0 = () => headPt(-.004, -.036, .048), to = function* (n, t, l, T) { const n0 = cat.nod, t0 = cat.tilt, l0 = cat.lead; for (let e = 0; e < T; e += DT) { const k = smooth(e / T); cat.nod = lerp(n0, n, k); cat.tilt = lerp(t0, t, k); cat.lead = lerp(l0, l, k); paw('FR', R0()); yield; } };
+    for (let n = 0; n < 2; n++) { yield* to(.34, -.14, -.22, .45); for (let e = 0; e < 1.9; e += DT) { cat.nod = .34 - Math.sin(e * TAU * 2.6) * .11 * Math.min(1, e * 5); paw('FR', R0()); yield; }
+      for (let k = 0; k < 3; k++) for (let e = 0; e < .66; e += DT) { const u = e / .66, d = smooth(u / .74), bk = smooth((u - .74) / .26), w = Math.sin(Math.PI * Math.min(1, u * 1.15)); cat.tilt = -.14 - .26 * w; cat.nod = .34 + .22 * w; paw('FR', headPt(lerp(-.048, -.016, d) - .014 * Math.sin(Math.PI * bk) - .032 * bk, lerp(.026, -.034, d) + .06 * bk, lerp(.016, .052, d) - .036 * bk)); yield; } }
+    yield* to(.10, 0, 0, .3); freePaws(); cat.nod = 0; cat.mod = {}; yield* wait(.5); cat.lidT = .12; cat.look = 'me'; yield* wait(1);
+  },
+  *lick() { // わき腹をなめる
+    setPose('sit', 6); const sd = rand() < .5 ? 1 : -1, turn = k => { cat.curl = .50 * sd * k; cat.lead = 1.15 * sd * k; cat.nod = .78 * k; cat.tilt = .20 * sd * k; }; cat.look = null; cat.lidT = .6; for (let e = 0; e < .6; e += DT) { turn(smooth(e / .6)); yield; }
+    for (let e = 0; e < 3.6; e += DT) { const q = e % 1.8 < 1.4 ? 1 : 0; turn(1); cat.nod += Math.sin(e * TAU * 2.4) * .14 * q; cat.mod.a1 = Math.sin(e * TAU * 2.4 + .6) * 1.2 * q; yield; } cat.mod = {}; for (let e = 0; e < .6; e += DT) { turn(1 - smooth(e / .6)); yield; } turn(0); cat.lidT = .12; cat.look = 'me'; yield* wait(.8);
+  },
+  *rest() { setPose('loaf', 4.2); cat.look = 'free'; cat.lidT = .42; for (let e = 0; e < 8; e += DT) { if (callTo || pet.t > 0 || prop || !watch.seen) break; yield; } cat.lidT = .12; setPose('sit', 5); yield* wait(.5); }, // 丸くなって休む
+  *petA() { cat.look = null; cat.solid = false; cat.lidT = .55; yield* pose('loaf', .55, 9); setPose('belly', 3.7); yield* wait(.7); cat.look = 'me'; yield* wait(.6); discover('petA'); for (let e = 0; e < 7; e += CONFIG.FIXED) { cat.mod.roll = Math.sin(e * 1.7) * 9; if (pet.t > .2 && pet.part === 'belly') { pet.belly = (pet.belly || 0) + CONFIG.FIXED; if (pet.belly > .7) { cat.mod = {}; return yield* SCRIPTS.petB(); } } yield; } cat.mod = {}; setPose('loaf', 5); cat.lidT = .12; yield* wait(1); },
   *petB() { pet.belly = 0; pet.joy = 0; cat.earT = 1; cat.lidT = 0; cat.pupilT = 1; cat.kick = 1; snd.hiss(cat.x); const e = P0hand(); for (let i = 0; i < 6; i++) { paw(i % 2 ? 'FL' : 'FR', e.clone().add(V3(rr(-.02, .02), rr(0, .02), 0))); snd.tap(cat.x); yield* wait(.12); } discover('petB'); freePaws(); cat.kick = 0; yield* wait(.3); setPose('stand', 8); yield* wait(.5); cat.look = 'me'; setPose('sit', 6); yield* wait(1.2); cat.earT = 0; cat.lidT = .12; },
 };
 const P0hand = () => V3(cat.x, .24, cat.z);
 function placeHat(b) { b.position.set(0, .362, .196).sub(boneRest.head); b.rotation.set(Math.PI - .10, 0, 0); }
 function rollStart(o) { o.len = 0; o.vr = 0; o.rib.visible = true; o.g.rotation.y = o.yaw; const p = o.rib.geometry.attributes.position, N = o.N; o.tick = dt => { o.vr *= Math.exp(-dt * 1.5); if (o.vr < .02) o.vr = 0; o.len = Math.min(.95, o.len + o.vr * dt); const k = clamp(o.len / .95, 0, 1), r = o.R * lerp(1, .55, k); o.c.scale.set(r / o.R, 1, r / o.R); o.spin.position.set(0, r, o.len); o.spin.rotation.x = o.len / r; for (let i = 0; i <= N; i++) { const z = i / N * o.len, a = z * 38; for (let s = 0; s < 2; s++) { const j = i + s * (N + 1); p.setXYZ(j, (s ? 1 : -1) * o.L * .48, .0022 + Math.abs(Math.sin(a) * Math.sin(a * .37 + 1)) * .011 * Math.min(1, (o.len - z) * 8), z); } } p.needsUpdate = true; o.rib.geometry.computeVertexNormals(); }; o.tick(0); }
 function* ride(o, T, id, hold, sleep) { // ロボットに乗って、人のまわりを回る
-  let a = Math.atan2(o.x, o.z), R = Math.hypot(o.x, o.z), v = 0, w = 0; const dir = rand() < .5 ? 1 : -1, off = angDiff(cat.yaw, o.yaw); snd.motor(1); cat.solid = false; for (let e = 0; e < T; e += CONFIG.FIXED) { v = lerp(v, e < T - .8 ? .34 : 0, CONFIG.FIXED * 2.2); R += (1.3 - R) * CONFIG.FIXED * .4; a += dir * v / R * CONFIG.FIXED; const want = a + dir * Math.PI / 2, t = clamp(angDiff(want, o.yaw) * 2, -1.6, 1.6) * Math.min(1, v * 4); o.yaw += t * CONFIG.FIXED; o.x = Math.sin(a) * R; o.z = Math.cos(a) * R; o.g.position.set(o.x, 0, o.z); o.g.rotation.y = o.yaw; cat.x = o.x; cat.z = o.z; cat.yaw = o.yaw + off; if (watch.seen) w += CONFIG.FIXED; else if (sleep) w = 0; if (w > hold) discover(id); if (!sleep) cat.look = e % 3 < 1.2 ? 'me' : null; snd.motor(1, o.x); yield; } snd.motor(0);
+  let a = Math.atan2(o.x, o.z), R = Math.hypot(o.x, o.z), v = 0, w = 0; const dir = rand() < .5 ? 1 : -1, off = angDiff(cat.yaw, o.yaw); snd.motor(1); cat.solid = false; cat.carry = true; for (let e = 0; e < T; e += CONFIG.FIXED) { v = lerp(v, e < T - .8 ? .34 : 0, CONFIG.FIXED * 2.2); R += (1.3 - R) * CONFIG.FIXED * .4; a += dir * v / R * CONFIG.FIXED; const want = a + dir * Math.PI / 2, t = clamp(angDiff(want, o.yaw) * 2, -1.6, 1.6) * Math.min(1, v * 4); o.yaw += t * CONFIG.FIXED; o.x = Math.sin(a) * R; o.z = Math.cos(a) * R; o.g.position.set(o.x, 0, o.z); o.g.rotation.y = o.yaw; cat.x = o.x; cat.z = o.z; cat.yaw = o.yaw + off; if (watch.seen) w += CONFIG.FIXED; else if (sleep) w = 0; if (w > hold) discover(id); if (!sleep) cat.look = e % 3 < 1.2 ? 'me' : null; snd.motor(1, o.x); yield; } cat.carry = false; snd.motor(0);
 }
 POSES.duckbox = mkPose({ py: .112, a0: 2, a1: 4, a2: 4, a3: 22, t0: -40, tc: 10, FL: [.036, .030, .130, 0], FR: [-.036, .030, .130, 0], HL: [.050, .016, -.120, 60], HR: [-.050, .016, -.120, 60] });
 
 // ===== [SEC:DIRECTOR] ===== 次に何をするか決める
 let script = null, scriptId = '', idleT = 0, idleN = 0, callTo = null, idleBag = [];
-function resetCatFlags() { Object.assign(cat, { mod: {}, curl: 0, kick: 0, hide: false, walking: false, speed: 0, lidT: .12, earT: 0, pupilT: .32, lookW: .9, look: 'me', tilt: 0, tailAmp: 1, tailSpd: 1, solid: true, y: 0 }); freePaws(); snd.motor(0); }
-function* playProp() { // 置かれた物に向かう
-  const o = prop, id = o.id; scriptId = 'go:' + id; while (!o.landed) yield; cat.look = V3(o.x, .1, o.z); cat.earT = 0; cat.pupilT = .8; yield* pose('stand', .35); const dist = { bottle: .245, tissue: .205, box: .56, table: .50, roll: .27, laptop: .46, robot: .50, bowl: .30 }[id]; const away = yield* stareAtMe(o, id === 'laptop' ? -.40 : 0, id === 'laptop' ? .10 : -dist); cat.solid = false; const k = id + (away ? 'B' : 'A'); scriptId = k; yield* SCRIPTS[k](o); resetCatFlags(); scriptId = ''; idleT = 0;
+function resetCatFlags() { Object.assign(cat, { mod: {}, curl: 0, kick: 0, hide: false, walking: false, speed: 0, lidT: .12, earT: 0, pupilT: .32, lookW: .9, look: 'me', tilt: 0, tailAmp: 1, tailSpd: 1, solid: true, y: 0, air: false, carry: false, pitch: 0, shake: 0, lead: 0, nod: 0 }); freePaws(); snd.motor(0); }
+function* playProp(near) { // 置かれた物に向かう
+  const o = prop, id = o.id; scriptId = 'go:' + id; if (near) yield* dodge(o.x, o.z, near); while (!o.landed) yield; cat.look = V3(o.x, .1, o.z); cat.earT = 0; cat.pupilT = .8; life.eT = [0, 0]; life.et = [1, 1.2]; if (!near) yield* wait(.4); setPose('stand', 6); yield* wait(.2); const dist = { bottle: .245, tissue: .205, box: .56, table: .50, roll: .27, laptop: .46, robot: .50, bowl: .30 }[id]; const away = yield* stareAtMe(o, id === 'laptop' ? -.40 : 0, id === 'laptop' ? .10 : -dist); cat.solid = false; const k = id + (away ? 'B' : 'A'); scriptId = k; yield* SCRIPTS[k](o); resetCatFlags(); scriptId = ''; idleT = 0;
 }
 function* idle() {
-  scriptId = 'idle'; resetCatFlags(); setPose('sit', 5); let t = 0; const until = rr(3.2, 5.2); while (t < until) { t += CONFIG.FIXED; idleT += CONFIG.FIXED; if (callTo) { const [x, z] = callTo; callTo = null; yield* goTo(x, z, CONFIG.TROT); yield* faceTo(0, 0); setPose('sit', 6); cat.look = 'me'; t = 0; snd.meow(1.05, .35); } if (pet.t > 0) { t = 0; idleT = 0; if (pet.part === 'back' || pet.part === 'tail') setPose('arch', 5); else if (cat.want === 'arch' && pet.part === 'head') setPose('arch', 5); if (pet.joy > .97) { pet.joy = .6; scriptId = 'petA'; return yield* SCRIPTS.petA(); } } else { if (cat.want === 'arch' && pet.press < .1) setPose('sit', 4); const r = Math.hypot(cat.x, cat.z); if (pet.joy > .22 && pet.t < -.25 && r > 1.0 && !prop) { yield* goTo(cat.x / r * .88, cat.z / r * .88, .34); yield* faceTo(0, 0); cat.look = 'me'; setPose('sit', 5); snd.meow(1.2, .22); t = 0; } } if (prop && idleT > 8) { yield* putAway(); refreshHud(); } if (!prop && watch.away > CONFIG.ZOOMIES_AFTER) { scriptId = 'zoom'; return yield* SCRIPTS.zoom(); } yield; }
-  if (!watch.seen || prop) return; if (!idleBag.length) idleBag = ['stretch', 'stare', 'tail', 'walk']; const k = idleBag.shift(); scriptId = k; if (k === 'walk') { const a = Math.atan2(cat.x, cat.z) + rr(-.35, .35), r = rr(1.05, 1.5); yield* goTo(Math.sin(a) * r, Math.cos(a) * r); yield* faceTo(0, 0); } else yield* SCRIPTS[k]();
+  scriptId = 'idle'; resetCatFlags(); cat.look = 'free'; setPose('sit', 5); let t = 0; const until = rr(3.2, 5.2); while (t < until) { t += CONFIG.FIXED; idleT += CONFIG.FIXED; if (callTo) { const [x, z] = callTo; callTo = null; yield* goTo(x, z, CONFIG.TROT); yield* faceTo(0, 0); setPose('sit', 6); cat.look = 'me'; snd.meow(1.05, .35); yield* wait(1.2); cat.look = 'free'; t = 0; } if (pet.t > 0) { t = 0; idleT = 0; if (pet.part === 'back' || pet.part === 'tail') setPose('arch', 5); else if (cat.want === 'arch' && pet.part === 'head') setPose('arch', 5); if (pet.joy > .97) { pet.joy = .6; scriptId = 'petA'; return yield* SCRIPTS.petA(); } } else { if (cat.want === 'arch' && pet.press < .1) setPose('sit', 4); const r = Math.hypot(cat.x, cat.z); if (pet.joy > .22 && pet.t < -.25 && r > 1.0 && !prop) { yield* goTo(cat.x / r * .88, cat.z / r * .88, .34); yield* faceTo(0, 0); cat.look = 'me'; setPose('sit', 5); snd.meow(1.2, .22); yield* wait(1.2); cat.look = 'free'; t = 0; } } if (prop && idleT > 8) { yield* putAway(); refreshHud(); } if (!prop && watch.away > CONFIG.ZOOMIES_AFTER) { scriptId = 'zoom'; return yield* SCRIPTS.zoom(); } yield; }
+  if (!watch.seen || prop) return; if (!idleBag.length) idleBag = ['groom', 'stretch', 'walk', 'stare', 'lick', 'tail', 'rest', 'walk']; const k = idleBag.shift(); scriptId = k; if (k === 'walk') { const a = Math.atan2(cat.x, cat.z) + rr(-.35, .35), r = rr(1.05, 1.5), tx = Math.sin(a) * r, tz = Math.cos(a) * r; cat.look = V3(tx, .1, tz); yield* wait(.6); if (distXZ(tx, tz, cat.x, cat.z) > .5) { yield* goTo(lerp(cat.x, tx, .5), lerp(cat.z, tz, .5)); cat.look = 'me'; yield* wait(1.1); } yield* goTo(tx, tz); yield* faceTo(0, 0); } else yield* SCRIPTS[k]();
 }
 function* putAway() { const o = prop, m = [o.g, ...o.loose, ...sheets.map(s => s.m)], s0 = m.map(x => x.scale.clone()); for (let e = 0; e < .35 && prop === o; e += CONFIG.FIXED) { const k = 1 - smooth(e / .35); m.forEach((x, i) => x.scale.copy(s0[i]).multiplyScalar(Math.max(k, .001))); yield; } if (prop === o) removeProp(); }
-function tickDirector() { if (!script) script = idle(); if (script.next().done) { script = null; resetCatFlags(); if (cat.want !== 'sit' && cat.want !== 'loaf') setPose('sit', 6); } }
-const canPet = () => /^(idle|petA|stare|walk|)$/.test(scriptId) || scriptId.startsWith('go:');
-function startProp(id, x, z) { resetCatFlags(); if (prop && prop.held) { cat.x = cat.px = clamp(cat.x, -2, 2); } cat.pose.roll = cat.pose.roll > 40 ? 0 : cat.pose.roll; placeProp(id, x, z); // 猫と重なる時は、猫を後ろへよける
-  const d = distXZ(cat.x, cat.z, x, z), R = PROP_R[id] + .24; if (d < R) { const a = Math.atan2(cat.x - x || .01, cat.z - z || -.01); cat.x = cat.px = x + Math.sin(a) * R; cat.z = cat.pz = z + Math.cos(a) * R; } script = playProp(); }
+function tickDirector() { if (!script) script = idle(); if (script.next().done) { script = null; scriptId = ''; resetCatFlags(); if (cat.want !== 'sit' && cat.want !== 'loaf') setPose('sit', 6); } }
+const canPet = () => /^(idle|petA|stare|walk|groom|lick|rest|)$/.test(scriptId) || scriptId.startsWith('go:');
+function* dodge(x, z, R) { // 物が真上に落ちてきたら、びっくりして後ろへ跳びのく
+  let a = Math.atan2(cat.x - x || .01, cat.z - z || -.01); if (Math.hypot(x + Math.sin(a) * R, z + Math.cos(a) * R) < .85) a = Math.atan2(x, z); const sx = cat.x, sz = cat.z, tx = x + Math.sin(a) * R, tz = z + Math.cos(a) * R, T = .30; cat.earT = .7; cat.pupilT = cat.pupil = 1; cat.look = V3(x, .1, z); setPose('leap', 22); cat.air = true; snd.hop();
+  for (let e = 0; e < T; e += DT) { const k = e / T; cat.x = lerp(sx, tx, k); cat.z = lerp(sz, tz, k); cat.y = .62 * k * (1 - k); cat.yaw += clamp(angDiff(Math.atan2(x - cat.x, z - cat.z), cat.yaw), -7 * DT, 7 * DT); yield; } cat.x = tx; cat.z = tz; cat.y = 0; cat.air = false; setPose('crouch', 15); plantFeet(); cat.pv.py = -1; snd.step(1); yield* faceTo(x, z, 9); setPose('arch', 10); cat.tailAmp = 1.6; yield* wait(.7); cat.earT = .2; setPose('stand', 5); yield* wait(.3); cat.earT = 0; cat.tailAmp = 1;
+}
+function startProp(id, x, z) { const busy = cat.air || !!(prop && prop.held) || Math.abs(cat.pose.roll) > 20; resetCatFlags(); if (busy) { cat.pose.roll = 0; snapPose('crouch'); } placeProp(id, x, z); const R = PROP_R[id] + .24, near = distXZ(cat.x, cat.z, x, z) < R; if (near) prop.drop = .80; script = playProp(near ? R + .04 : 0); }
 
 // ===== [SEC:UI] ===== ボタン・図鑑・メッセージ
 let coatKey = 'chatora', toastT = 0, hintT = 0, onoT = 0;
@@ -711,9 +794,10 @@ window.__TEST__ = {
     const v = [], bad = n => !Number.isFinite(n); if ([cat.x, cat.y, cat.z, cat.yaw, cat.ph, cat.lid].some(bad)) v.push('猫の数字がこわれた(NaN)'); const r = Math.hypot(cat.x, cat.z); if (r > 2.5) v.push('猫が遠くへ行きすぎ ' + r.toFixed(2)); if (r < .42) v.push('猫が人にめり込む ' + r.toFixed(2)); if (cat.y < -.001 || cat.y > .75) v.push('猫の高さがおかしい ' + cat.y.toFixed(2)); if (cat.vel > CONFIG.RUN * 1.5 && !/B$/.test(scriptId)) v.push('猫が速すぎる ' + cat.vel.toFixed(1));
     poseCatForRender(); const w = new THREE.Vector3(); for (const n in catBones) { catBones[n].getWorldPosition(w); if (bad(w.x + w.y + w.z)) { v.push('骨がこわれた ' + n); break; } const lim = /^(hand|foot)/.test(n) ? .004 : .010; const ground = cat.y > .1 && n.startsWith('tail') ? 0 : cat.y * .0; if (w.y < ground + lim - .012) { v.push(`床にめり込む ${n} y=${w.y.toFixed(3)} (${scriptId}/${cat.want})`); break; } }
     if (prop) { if (!prop.held && distXZ(prop.x, prop.z, 0, 0) < .55) v.push('物が人に近すぎる'); if (prop.g.position.y < -.001 && !prop.held) v.push('物が床の下'); if (cat.solid && cat.walking && cat.y < .01) { const nose = [cat.x + Math.sin(cat.yaw) * .20, cat.z + Math.cos(cat.yaw) * .20], tail = [cat.x - Math.sin(cat.yaw) * .18, cat.z - Math.cos(cat.yaw) * .18], d = segDist(nose[0], nose[1], tail[0], tail[1], prop.x, prop.z); if (d < Math.min(prop.R0, .28) + .02) v.push(`歩いている猫が物に重なる ${prop.id} ${d.toFixed(2)} (${scriptId})`); } }
-    for (const s of sheets) if (s.m.position.y < -.001 || bad(s.m.position.x)) { v.push('紙が床の下'); break; } if (GAME_STATE === 'play' && !script && scriptId) v.push('台本が止まった'); return v;
+    for (const s of sheets) if (s.m.position.y < -.001 || bad(s.m.position.x)) { v.push('紙が床の下'); break; } if (GAME_STATE === 'play' && !script && scriptId) v.push('台本が止まった'); for (const f of FEET) { const F = foot[f]; if (F.sw < 0 && F.air <= 0 && !cat.over[f] && !cat.pitch && Math.abs(cat.pose.roll) < 8 && !cat.hide && legErr[f] > .012) v.push(`足が床についていない・すべっている ${f} ${(legErr[f] * 1000).toFixed(0)}mm (${scriptId}/${cat.want})`); }
+    return v;
   }, ready: true,
-  drawOnly() { poseCatForRender(); renderer.render(scene, camera); }, level: setLevel, tickFast(s) { for (let e = 0; e < s - 1e-9; e += 1 / 30) update(1 / 30); }, hand: (x, y, a, b) => petMove(x, y, a, b), tickOnly(s) { for (let e = 0; e < s; e += CONFIG.FIXED) { elapsed += CONFIG.FIXED; tickPet(CONFIG.FIXED); tickCat(CONFIG.FIXED); } }, _: { cat, watch, view, GAGS, SCRIPTS, startProp, setCoat, camera, scene, pet, petMove, POSES, setLook: (y, p) => { view.yaw = y; view.pitch = p; }, force: (k) => { const o = prop; resetCatFlags(); cat.solid = false; script = (function* () { while (o && !o.landed) yield; scriptId = k; yield* SCRIPTS[k](o); resetCatFlags(); scriptId = ''; })(); } },
+  update1(d) { update(d); poseCatForRender(); }, drawOnly() { poseCatForRender(); renderer.render(scene, camera); }, level: setLevel, tickFast(s) { for (let e = 0; e < s - 1e-9; e += 1 / 30) update(1 / 30); }, hand: (x, y, a, b) => petMove(x, y, a, b), tickOnly(s) { for (let e = 0; e < s; e += CONFIG.FIXED) { elapsed += CONFIG.FIXED; tickPet(CONFIG.FIXED); tickCat(CONFIG.FIXED); } }, _: { cat, watch, view, GAGS, SCRIPTS, startProp, setCoat, camera, scene, pet, petMove, POSES, foot, legErr, life, gaitV, snapPose, catBones, holdPose: n => { resetCatFlags(); cat.solid = false; snapPose(n); script = (function* () { scriptId = 'hold'; cat.look = null; yield* wait(60); })(); }, walkTest: (x, z, v) => { resetCatFlags(); cat.solid = false; script = (function* () { scriptId = 'walkTest'; yield* goTo(x, z, v, { straight: true }); setPose('sit', 6); yield* wait(3); scriptId = ''; })(); }, gen: (n, ...a) => { resetCatFlags(); cat.solid = false; script = (function* () { scriptId = 'gen'; yield* ({ faceTo, goTo, hop, sniff }[n])(...a); yield* wait(3); scriptId = ''; })(); }, setLook: (y, p) => { view.yaw = y; view.pitch = p; }, force: (k) => { const o = prop; resetCatFlags(); cat.solid = false; script = (function* () { while (o && !o.landed) yield; scriptId = k; yield* SCRIPTS[k](o); resetCatFlags(); scriptId = ''; })(); } },
 };
 function AUTO_ITEM(k) { const l = document.querySelectorAll('.item'); l[Math.min(7, k * 8 | 0)].click(); }
 
