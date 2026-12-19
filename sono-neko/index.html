@@ -661,7 +661,7 @@ function restartGame(seed) { // 最初に戻す処理はここだけ
   GAME_STATE = 'play'; ['#title', '#result', '#sheet'].forEach(s => $(s).classList.add('hide')); $('#hud').classList.remove('hide'); toastT = 0; $('#toast').classList.remove('show'); refreshHud(); hint('下の物を押すと、正面の床に置けます。猫は指でなでられます', 6);
 }
 $('#start').onclick = () => { inputs++; snd.start(); restartGame(); };
-$('#startCam').onclick = async () => { snd.start(); $('#startCam').textContent = 'カメラを準備しています'; const ok = await startAR(); $('#startCam').textContent = 'カメラで自分の部屋に出す'; restartGame(); if (!ok) hint(camFail, 7); else if (!view.sensor) setTimeout(() => { if (!view.sensor) hint('スマホの向きが読めないので、画面をなぞって見回してください', 5); }, 1500); };
+$('#startCam').onclick = async () => { snd.start(); grace = 6; $('#startCam').textContent = 'カメラを準備しています'; const ok = await startAR(); grace = 4; $('#startCam').textContent = 'カメラで自分の部屋に出す'; restartGame(); if (!ok) hint(camFail, 7); else if (!view.sensor) setTimeout(() => { if (!view.sensor) hint('スマホの向きが読めないので、画面をなぞって見回してください', 5); }, 1500); };
 const ONO = { bottleB: 'ゲシゲシ', tissueB: 'ガサガサ', boxB: 'ズズッ…', tableB: 'ガシャン', rollB: 'コロコロ', laptopB: 'カタカタ', robotB: 'ウィーン', bowlB: 'カラン', zoom: 'ドドドド' };
 function tickUI(dt) { if (toastT > 0 && (toastT -= dt) <= 0) $('#toast').classList.remove('show'); if (hintT > 0 && (hintT -= dt) <= 0) $('#hint').style.opacity = 0; }
 function drawOno() { // 猫が画面の外にいる時、いる方向を文字で知らせる
@@ -675,7 +675,7 @@ function tapAt(x, y) { const [fx, fz] = floorAt(x / view.W * 2 - 1, 1 - y / view
 gl.addEventListener('pointerdown', e => { if (GAME_STATE !== 'play' || PAUSED) return; inputs++; const r = gl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; try { gl.setPointerCapture(e.pointerId); } catch { } ptr = { id: e.pointerId, x, y, sx: x, sy: y, pet: canPet() && petMove(x, y, x, y), far: 0 }; });
 gl.addEventListener('pointermove', e => { if (!ptr || e.pointerId !== ptr.id || GAME_STATE !== 'play' || PAUSED) return; const r = gl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; ptr.far += Math.hypot(x - ptr.x, y - ptr.y); if (ptr.pet) { if (canPet()) petMove(x, y, ptr.x, ptr.y); } else dragLook(x - ptr.x, y - ptr.y); ptr.x = x; ptr.y = y; });
 const up = e => { if (!ptr || e.pointerId !== ptr.id) return; if (!ptr.pet && ptr.far < 8 && GAME_STATE === 'play') tapAt(ptr.x, ptr.y); ptr = null; }; gl.addEventListener('pointerup', up); gl.addEventListener('pointercancel', () => { ptr = null; });
-document.addEventListener('visibilitychange', () => snd.hush(document.hidden));
+document.addEventListener('visibilitychange', () => { snd.hush(document.hidden); grace = 2; });
 // ===== [SEC:LOOP] =====
 let acc = 0, last = performance.now(), manual = false, slow = .016;
 function tick(dt) { elapsed += dt; tickWatch(dt); tickProps(dt); tickPet(dt); if (GAME_STATE === 'play') tickDirector(); tickCat(dt); tickUI(dt); }
@@ -687,10 +687,15 @@ function render() {
 let level = 0, lagN = 0; // 描画の重さに合わせて、毛の枚数と細かさを自動で下げる（動きは変えない）
 const LEVELS = [[12, 2, 1024], [9, 2, 1024], [7, 1.5, 1024], [5, 1.25, 512], [4, 1, 512]];
 function setLevel(n) { level = clamp(n, 0, LEVELS.length - 1); const [k, pr, sh] = LEVELS[level], on = new Set(); for (let i = 0; i < k; i++) on.add(Math.round((i + 1) / k * CONFIG.FUR_LAYERS) - 1); furShells.forEach((m, i) => { m.visible = on.has(i); }); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, pr)); if (sun.shadow.mapSize.x !== sh) { sun.shadow.mapSize.set(sh, sh); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } resize(); }
-function watchSpeed(d) { if (document.hidden || d > 2) return; if (d > .12) { if (++lagN >= 3) { lagN = 0; setLevel(LEVELS.length - 1); } } else { lagN = 0; slow = slow * .95 + d * .05; if (slow > .030 && level < LEVELS.length - 1) { slow = .018; setLevel(level + 1); } } }
+let grace = 3, floorLv = 0, goodT = 0; // 始めてすぐ・カメラ起動・画面の切り替え直後は判断しない。軽くなったら毛を戻す
+function watchSpeed(d) {
+  if (document.hidden || d > .6) { lagN = 0; goodT = 0; grace = Math.max(grace, 1); return; } if (grace > 0) { grace -= d; slow = .016; return; }
+  slow = slow * .96 + Math.min(d, .2) * .04; lagN = d > .12 ? lagN + 1 : 0; if ((slow > .031 || lagN > 8) && level < LEVELS.length - 1) { if (goodT < 0) floorLv = level + 1; setLevel(level + 1); slow = .020; lagN = 0; goodT = 0; grace = .6; return; }
+  goodT = slow < .0185 ? goodT + d : Math.min(goodT, 0); if (goodT > 7 && level > floorLv) { setLevel(level - 1); goodT = -6; grace = .6; }
+}
 function frame(now) { const d = (now - last) / 1000; last = now; if (!manual) { update(d); matchLight(d); watchSpeed(d); render(); } requestAnimationFrame(frame); }
 // ===== [SEC:BOOT] =====
-const DATA = JSON.parse($('#catdata').textContent); buildCat(DATA.cat, scene); fitPoses(); buildRoom(DATA.room); scene.background = new THREE.Color(0xe9dcc4); setCoat(coatKey); document.querySelector('.coat').classList.add('on'); snapPose('sit'); resize(); drawThumbs(); refreshHud(); { const c = renderer.getContext(), e = c.getExtension('WEBGL_debug_renderer_info'), n = String(e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''); if (/swiftshader|llvmpipe|software/i.test(n)) setLevel(LEVELS.length - 1); } requestAnimationFrame(frame);
+const DATA = JSON.parse($('#catdata').textContent); buildCat(DATA.cat, scene); fitPoses(); buildRoom(DATA.room); scene.background = new THREE.Color(0xe9dcc4); setCoat(coatKey); document.querySelector('.coat').classList.add('on'); snapPose('sit'); resize(); drawThumbs(); refreshHud(); { const c = renderer.getContext(), e = c.getExtension('WEBGL_debug_renderer_info'), n = String(e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''); if (/swiftshader|llvmpipe|software/i.test(n)) { floorLv = LEVELS.length - 1; setLevel(floorLv); } } requestAnimationFrame(frame);
 // ===== [SEC:TEST] =====
 const AUTO = { n: 0, away: 0, order: Object.keys(PROPS), i: 0 };
 window.__TEST__ = {
