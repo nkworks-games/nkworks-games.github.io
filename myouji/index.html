@@ -508,6 +508,7 @@ body:not(.jp)[data-screen="result"] .results{margin-top:44px}
 #scroll .opened .big.yomi{font-size:min(12.7vw,3.6rem,calc(min(100vw,490px)*.74/var(--chars)));letter-spacing:.04em;margin-top:6px}
 #scroll .opened .end-links{justify-content:center}
 #scroll .opened .note{text-align:center;text-wrap:balance}
+.trophy p{text-wrap:balance}
 /* 名字をかくす（スクショ用） */
 #scroll .nm,#scroll .nm bdi,#scroll .nm i{display:inline;flex:none;font:inherit;letter-spacing:inherit;color:inherit}
 #scroll .nm i,body[data-hide="1"] #scroll .nm bdi{display:none}
@@ -810,7 +811,7 @@ function onLangChange() { // 標準UIが言語を変えるたびに呼ぶ：そ�
 // ===== [SEC:SHARE] =====
 // 結果のシェア（4つの地域で共通）。名字は、当たった人が自分で「名字ものせる」を入れた時だけ入る。個別の答えは入れない
 // info = { n: 答えた質問の数, kind: 'hit'＝両方当たり・'yomi'＝読みだけ・'kanji'＝漢字だけ（日本だけ）・'miss'＝はずれ,
-//          name: 当てた名字, ruby: その読み（日本だけ）, key: 決め手の質問 { j, k, a, b }（なければ null）, main・say・text: 日本だけの文（なければ I18N） }
+//          name: 当てた名字, ruby: その読み（日本だけ）, key: 決め手の質問 { j, k, a, b }（なければ null）, main・say・text・more: 日本だけの文（なければ I18N） }
 const shareCanvas = document.createElement('canvas'); shareCanvas.width = shareCanvas.height = 1080;
 let shareInfo = null;
 function shareUrl() { // 結果ごとのリンク画像がついたページ。開くとすぐゲームへ移る（日本語以外は、その地域で始まる）
@@ -821,7 +822,7 @@ const vowKey = (head, kind) => head + (kind === 'miss' ? 'Miss' : 'Hit') + (vow 
 function sayLine(i) { return i.say || t(vowKey('say', i.kind)); } // 宣言とくらべた一言
 function shareText() {
   const i = shareInfo, name = i.ruby ? i.name + '（' + i.ruby + '）' : i.name;
-  return (i.text || t(vowKey('share', i.kind), { what: showsName() ? t('whatShow', { name }) : t('whatHide') })).replace('{n}', i.n) +
+  return (i.text || t(vowKey('share', i.kind), { what: showsName() ? t('whatShow', { name }) : t('whatHide') })).replace('{n}', i.n) + (i.more || '') +
     (i.key ? (LANG === 'ko' ? ' ' : '') + t('shareKey', { k: i.key.k }) : '') + '\n' + t('shareTag') + ' ' + t('shareAuthor');
 }
 function keyHtml(key) { // 決め手の質問（結果の画面に出す）
@@ -1647,7 +1648,8 @@ function finish(){
  if(!hold)action('hear',reveal);else action('abs',lookup)
  action('edit',()=>{initial=report.first;report=null;back()});action('end',home)
 }
-const sameReading=y=>new Set(D.filter(d=>d[1]===y).map(d=>d[0])).size // その読みの漢字が何通りあるか
+const looks=s=>s.normalize('NFC') // 塚（旧い字の形）と塚のように、見た目がほぼ同じ字は1つと数える
+const sameReading=y=>new Set(D.filter(d=>d[1]===y).map(d=>looks(d[0]))).size // その読みの漢字が何通りあるか
 function reveal(){
  setScreen('result')
  const i=report.v.id,same=sameReading(D[i][1])
@@ -1655,7 +1657,7 @@ function reveal(){
  view('<div class="center opened" style="--chars:'+Math.max(2,Array.from(D[i][0]).length)+'"><div class="seal" aria-live="polite"><p class="tag">'+(report.t!=='単独'?'第一候補':'あなたの名字は…')+'</p><div class="ruby marg">'+masked(D[i][1],'●●●●')+'</div><div class="big">'+masked(D[i][0],'●●')+'</div><h2>さん、ですか？</h2></div>'+hideButton()+'<p class="marg">漢字と読み、合っていましたか？</p><div class="results">'+['両方合ってる','読みだけ合ってる','漢字だけ合ってる','両方ちがう'].map((a,i)=>btn('j'+i,a,i===0?'primary':'')).join('')+'</div>'+note('いつもの漢字と読みで判定してください。')+'</div>')
  for(let a=0;a<4;a++)action('j'+a,()=>judge(a))
 }
-function judge(a){inputs++;report.judge=a;after()} // 0＝両方、1＝読みだけ、2＝漢字だけ、3＝両方ちがう
+function judge(a){inputs++;report.judge=a;after()} // 0＝両方、1＝読みだけ、2＝漢字だけ、3＝両方ちがう、4＝読みは当たり・漢字は2回目で当たり
 function revealYomi(i,same){
  const y=D[i][1]
  view('<div class="center opened" style="--chars:'+Math.max(2,Array.from(y).length)+'"><div class="seal" aria-live="polite"><p class="tag">'+(report.t!=='単独'?'読みの第一候補は…':'あなたの名字、読みは…')+'</p><div class="big yomi">'+masked(y,'●●●●')+'</div><h2>さん、ですよね？</h2></div>'+hideButton()+'<p class="marg">読みは、合っていますか？</p><div class="results">'+btn('r1','合ってる','primary')+btn('r0','ちがう')+'</div>'+note('漢字は、このあと当てます。')+'</div>')
@@ -1664,9 +1666,23 @@ function revealYomi(i,same){
 }
 function revealKanji(i,same,ok){ // ok＝読みは合っていた
  const [n,y]=D[i]
- view('<div class="center opened" style="--chars:'+Math.max(2,Array.from(n).length)+'"><div class="seal" aria-live="polite"><p class="tag">'+(ok?'そして、漢字は…':'それなら、漢字は…')+'</p>'+(ok?'<div class="ruby marg">'+masked(y,'●●●●')+'</div>':'')+'<div class="big">'+masked(n,'●●')+'</div><h2>'+(ok?'さん、ですよね？':'では、ありませんか？')+'</h2></div>'+hideButton()+(ok?note('「'+masked(y,'●●●●')+'」の漢字は、入っているだけで '+same+' 通り。<br>その中から選びました。'):note('読みちがいで、漢字は合っているかもしれません。'))+'<div class="results">'+(ok?btn('j0','合ってる','primary')+btn('j1','漢字がちがう'):btn('j2','漢字は合ってる','primary')+btn('j3','漢字もちがう'))+'</div><div class="end-links"><button type="button" id="backYomi">読みの答えを選び直す</button></div></div>')
- for(const a of ok?[0,1]:[2,3])action('j'+a,e=>{if(!repeatedTap(e))judge(a)})
+ view('<div class="center opened" style="--chars:'+Math.max(2,Array.from(n).length)+'"><div class="seal" aria-live="polite"><p class="tag">'+(ok?'そして、漢字は…':'それなら、漢字は…')+'</p>'+(ok?'<div class="ruby marg">'+masked(y,'●●●●')+'</div>':'')+'<div class="big">'+masked(n,'●●')+'</div><h2>'+(ok?'さん、ですよね？':'では、ありませんか？')+'</h2></div>'+hideButton()+(ok?note('「'+masked(y,'●●●●')+'」の漢字は、入っているだけで '+same+' 通り。<br>その中から選びました。'):note('読みちがいで、漢字は合っているかもしれません。'))+'<div class="results">'+(ok?btn('j0','合ってる','primary')+btn('k0','漢字がちがう'):btn('j2','漢字は合ってる','primary')+btn('j3','漢字もちがう'))+'</div><div class="end-links"><button type="button" id="backYomi">読みの答えを選び直す</button></div></div>')
+ for(const a of ok?[0]:[2,3])action('j'+a,e=>{if(!repeatedTap(e))judge(a)})
+ if(ok)action('k0',e=>{if(!repeatedTap(e)){inputs++;revealSecond(i,same)}})
  action('backYomi',()=>revealYomi(i,same))
+}
+function secondKanji(i){ // 同じ読みで、つぎに有力な漢字。答えの点数に、その名字の少なさ（多い名字ほど0に近い）を足して、いちばん小さいもの
+ const rare=d=>d[2]<2?d[2]*12:d[2]===2&&d[3]?31:48 // 答えまちがい入りで52,000回ためして決めた重さ（多い名字でも、少なめの名字でもよく当たる）
+ let k=-1,best=0
+ for(let z=0;z<D.length;z++)if(D[z][1]===D[i][1]&&looks(D[z][0])!==looks(D[i][0])){const p=round.s[z]+rare(D[z]);if(k<0||p<best){k=z;best=p}}
+ return k
+}
+function revealSecond(i,same){ // 読みは合っていて漢字がちがった時に、1回だけ当て直す
+ const k=report.second=secondKanji(i),[n,y]=D[k],a=Array.from(D[i][0]),b=Array.from(n),d=a.length===b.length?b.map((c,z)=>z).filter(z=>a[z]!==b[z]):[]
+ const differ=d.length===1?'「'+masked(a[d[0]],'●')+'」ではなく「'+masked(b[d[0]],'●')+'」のほうです。<br>':'' // 斎と齋のような、見分けにくい字のため
+ view('<div class="center opened" style="--chars:'+Math.max(2,b.length)+'"><div class="seal" aria-live="polite"><p class="tag">では、もう1回だけ…</p><div class="ruby marg">'+masked(y,'●●●●')+'</div><div class="big">'+masked(n,'●●')+'</div><h2>さん？</h2></div>'+hideButton()+note(differ+(same===2?'残っている漢字は、これだけです。':'残りの '+(same-1)+' 通りから、選び直しました。'))+'<div class="results">'+btn('j4','合ってる','primary')+btn('j1','これもちがう')+'</div><div class="end-links"><button type="button" id="backKanji">ひとつ戻る</button></div></div>')
+ for(const a of [4,1])action('j'+a,e=>{if(!repeatedTap(e))judge(a)})
+ action('backKanji',()=>revealKanji(i,same,true))
 }
 function bonus(i){
  const [n,y]=D[i]
@@ -1683,21 +1699,22 @@ function bonus(i){
  return ''
 }
 function rankedResults(r){
- const hit=r.judge===0
+ const hit=isHit(r)
  const list='<ol class="jpList" aria-label="予想した上位３候補">'+r.picks.map((id,k)=>{
-  const mark=!k?'<span class="jpFirst">最初の予想</span>':hit?'':'<button type="button" id="jpPick'+k+'" aria-label="'+(k+1)+'位の'+esc(name(id))+'の順位の推移を見る">推移を見る</button>'
+  const mark=!k?'<span class="jpFirst">最初の予想</span>':r.judge===4&&id===r.second?'<span class="jpFirst">2回目の予想</span>':hit?'':'<button type="button" id="jpPick'+k+'" aria-label="'+(k+1)+'位の'+esc(name(id))+'の順位の推移を見る">推移を見る</button>'
   return '<li><span class="jpRank">'+(k+1)+'位</span><span class="jpName"><small>'+masked(D[id][1],'●●●●')+'</small><b>'+masked(D[id][0],'●●')+'</b></span>'+mark+'</li>'
  }).join('')+'</ol>'
  const tie=r.v.tie>1?'同点の候補は収録順に並べています。':''
  if(hit)return '<details><summary>上位３候補を見る</summary>'+list+(tie?note(tie):'')+'</details>'
  return '<section class="jpRanking"><h2 class="center">'+r.j+'問での上位３候補</h2>'+list+note('１位が最初の予想です。２位・３位に正解があっても初回の判定は変わりません。'+tie)+'</section>'
 }
+const isHit=r=>r.judge===0||r.judge===4
 function after(){
- const r=report,j=r.judge,seal=round.sealed
+ const r=report,j=r.judge,seal=round.sealed,hit=isHit(r),id=j===4?r.second:r.v.id
  if(j<0){finish();return}
  setScreen('result')
  let other=''
- let guess=j===0?bonus(r.v.id):''
+ let guess=hit?bonus(id):''
  if(r.v.tie>1){
    let top=[]
    for(let i=0;i<D.length;i++)if(round.s[i]===r.v.b)top.push(name(i))
@@ -1705,20 +1722,21 @@ function after(){
  }
  let part=guess?'<details class="leak"><summary>こんな経験も、ありませんか？</summary><p>'+guess+'</p>'+note('辞書から考えた別の予想です。過去の出来事を知っているわけではありません。')+'</details>':''
  let vintage=seal!=null&&round.hist.some(r=>Q[r.q.k].tier===2)?'<details><summary>最後の確認に入る前の予想</summary><p>'+maskName(seal)+'</p>'+note(seal===r.v.id?'確認の前と後で、同じ一人を予想していました。':'終盤で予想が変わりました。')+'</details>':''
- const head='<div class="center trophy"><span class="circle">'+['漢字も読みも的中！','読みだけ的中','漢字だけ的中','お手上げです。'][j]+'</span>'+(j===0?'<h2>'+maskName(r.v.id)+'</h2><p>'+r.j+'問でたどり着きました。</p>':'')+'<p class="say">'+sayLine({kind:['hit','yomi','kanji','miss'][j],say:JP_SAY[j]&&JP_SAY[j][+(vow==='yes')]})+'</p>'+hideButton()+'</div>'
+ const head='<div class="center trophy"><span class="circle">'+['漢字も読みも的中！','読みだけ的中','漢字だけ的中','お手上げです。','漢字は2回目で的中！'][j]+'</span>'+(hit?'<h2>'+maskName(id)+'</h2><p>'+r.j+(j===4?'問と、当て直し1回で':'問で')+'たどり着きました。</p>':'')+'<p class="say">'+sayLine({kind:JP_KIND[j],say:JP_SAY[j]&&JP_SAY[j][+(vow==='yes')]})+'</p>'+hideButton()+'</div>'
  const inspect=btn('check',j===0?'何問目で１位になった？':'正解の名字が何位だったか見る')
  const ranks=rankedResults(r) // 当たった時はシェアをすぐ下に、外れた時は2位・3位を先に見せる
- const kind=['hit','yomi','kanji','miss'][j],key=j===3?null:keyOf(r.v.id)
- view(head+(j===0?keyHtml(key)+sharePanel(kind)+ranks:ranks+keyHtml(key)+sharePanel(kind))+'<div class="afterActions">'+btn('again','もう一度遊ぶ','primary')+'</div>'+inspect+note('最後の順位や、予想が変わった質問をこの端末で確認できます。')+vintage+part+other+'<div class="end-links"><button type="button" id="judgeAgain">判定を選び直す</button><button type="button" id="toTitle">タイトルへ</button></div>')
+ const kind=JP_KIND[j],key=j===3?null:keyOf(id)
+ view(head+(hit?keyHtml(key)+sharePanel(kind)+ranks:ranks+keyHtml(key)+sharePanel(kind))+'<div class="afterActions">'+btn('again','もう一度遊ぶ','primary')+'</div>'+inspect+note('最後の順位や、予想が変わった質問をこの端末で確認できます。')+vintage+part+other+'<div class="end-links"><button type="button" id="judgeAgain">判定を選び直す</button><button type="button" id="toTitle">タイトルへ</button></div>')
  action('judgeAgain',reveal);action('toTitle',home)
- if(j!==0)for(let k=1;k<r.picks.length;k++)action('jpPick'+k,()=>diagnose(r.picks[k]))
- action('again',restartGame);action('check',()=>r.judge===0?diagnose(r.v.id):lookup())
- bindShare({n:r.j,kind,key,name:D[r.v.id][0],ruby:D[r.v.id][1],main:JP_CARD[j],say:JP_SAY[j]&&JP_SAY[j][+(vow==='yes')],text:JP_SHARE[j]&&(vow==='no'?'「当たるわけない」と言ったのに、':'')+JP_SHARE[j]})
+ if(!hit)for(let k=1;k<r.picks.length;k++)action('jpPick'+k,()=>diagnose(r.picks[k]))
+ action('again',restartGame);action('check',()=>hit?diagnose(id):lookup())
+ bindShare({n:r.j,kind,key,name:D[id][0],ruby:D[id][1],more:j===4?'漢字は、2回目で的中。':'',main:JP_CARD[j],say:JP_SAY[j]&&JP_SAY[j][+(vow==='yes')],text:JP_SHARE[j]&&(vow==='no'?'「当たるわけない」と言ったのに、':'')+JP_SHARE[j]})
 }
 function keyOf(id){return pickKey(trace(engine,round.hist,id).map(o=>({j:o.j,k:scenes[o.q.k],a:o.was,b:o.rank,without:o.without,skip:o.a<0})))}
 // 日本だけの「読みだけ」「漢字だけ」当たった時の文（当たり・はずれは I18N の文を使う）
+const JP_KIND=['hit','yomi','kanji','miss','hit']
 const JP_CARD=['','読みだけ、バレた。','漢字だけ、バレた。','']
-const JP_SAY=[null,['「当たるわけない」と言ったのに…','「当たりそう…」の予感、半分当たり。'],['「当たるわけない」と言ったのに…','「当たりそう…」の予感、半分当たり。'],null]
+const JP_SAY=[null,['「当たるわけない」と言ったのに…','「当たりそう…」の予感、半分当たり。'],['「当たるわけない」と言ったのに…','「当たりそう…」の予感、半分当たり。'],null,['「当たるわけない」と言ったのに、漢字も2回目で…','「当たりそう…」の予感どおり。漢字は2回目で。']]
 const JP_SHARE=['','{n}問で名字の読みだけバレた。漢字は無事。','{n}問で名字の漢字だけバレた。読みは無事。','']
 function textPanel(title,text,back,how){
  view('<h2>'+title+'</h2>'+note(how)+'<textarea id="txt" spellcheck="false" readonly rows="6">'+esc(text)+'</textarea>'+btn('copy','文をコピー','primary')+note('<span id="msg" role="status"></span>')+btn('return','結果に戻る'))
@@ -1806,7 +1824,7 @@ return {
   if(report&&report.n<9)back();else reveal()
  },
  state(){return {score:round?round.hist.length:0,q:current?current.k:-1,guess:report?name(report.v.id):''}},
- secret(){return report?[D[report.v.id][0],D[report.v.id][1]]:[]},
+ secret(){return report?[D[report.v.id][0],D[report.v.id][1]].concat(report.second>=0?[D[report.second][0]]:[]):[]},
  check(){
   const v=[]
   if(GAME_STATE==='play'&&current){
@@ -1815,6 +1833,7 @@ return {
    if(!$('pass')||!$('back')||slots(current).some(i=>!$('a'+i)))v.push('答えのボタンが足りない')
   }
   if(GAME_STATE==='result'&&!report)v.push('結果画面なのに予想がない')
+  if($('j4')){const a=D[report.v.id],c=D[report.second];if(!c||c[0]===a[0]||c[1]!==a[1])v.push('当て直しの漢字がおかしい')}
   if(GAME_STATE==='title'&&!$('begin')&&!$('return')&&!$('toCover'))v.push('タイトル画面にスタートがない')
   return v
  },
@@ -3348,12 +3367,12 @@ rows: [
 // ===== [SEC:TEST] =====
 window.__TEST__ = { // 自動チェック用（画面には何も出さない）
   keys: [], stages: 1,
-  ui: { start: '#begin,#start', retry: '#nkw-restart', touch: true, controls: ['#a0,#a1,#hear,#no,#r1,#j1,#j3,#judgeAgain,#ret'] }, // controls＝その時の画面で次へ進むボタン
+  ui: { start: '#begin,#start', retry: '#nkw-restart', touch: true, controls: ['#a0,#a1,#hear,#no,#r1,#k0,#j1,#j3,#judgeAgain,#ret'] }, // controls＝その時の画面で次へ進むボタン
   // お手本（autoplay）はなし：腕前のいらない診断のため。時間で動く物もないので、state に time は入れない
   randomInput(r) { if (GAME_STATE === 'play') game.random(r); },
   reset() { restartGame(); },
   playAs(n, y) { restartGame(); let k = 0; while (GAME_STATE === 'play' && k++ < 80) game.as(n, y); return game.state(); }, // その名字の人として最後まで答える
-  judge(j) { const r = $(j < 2 ? 'r1' : 'r0'); if (r) r.click(); const b = $('j' + j) || $(j === 0 ? 'yes' : 'no'); b.click(); }, // 答え合わせを本物のボタンで選ぶ（0＝両方当たり・1＝読みだけ・2＝漢字だけ・3＝はずれ）
+  judge(j) { if (j === 4 || j < 2) { $('r1')?.click(); if (j) $('k0')?.click(); } else $('r0')?.click(); const b = $('j' + j) || $(j === 0 ? 'yes' : 'no'); b.click(); }, // 答え合わせを本物のボタンで選ぶ（0＝両方当たり・1＝読みだけ・2＝漢字だけ・3＝はずれ・4＝漢字は2回目で当たり）
   finish() { if (GAME_STATE === 'title') restartGame(); let k = 0; while (GAME_STATE === 'play' && k++ < 80) game.random((k * 0.37) % 1); },
   step() {},
   state() { return Object.assign({ screen: GAME_STATE, inputs, over: GAME_STATE === 'result', lang: LANG, vow }, game.state()); },
