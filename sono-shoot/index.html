@@ -712,7 +712,9 @@ function perf(dt){if(dt>.2||document.hidden||PF.lock)return;PF.ms=lerp(PF.ms,dt*
 function aiFirst(dt){ // 体を読むAIが遅い時（毎秒24枚より下が2秒続く）は、画質と描く回数を下げて、AIに力を回す
   if(PF.ai||MODE!=='cam'||GAME_STATE!=='play')return;PF.sl=SH.dt>.042&&P.seen?(PF.sl||0)+dt:0;if(PF.sl>2){PF.ai=true;PF.half=PF.ms<20;quality(Math.max(1,PF.lv))}}
 function frame(now){if(!manual){const dt=(now-last)/1000;perf(dt);aiFirst(dt);update(dt);if(GAME_STATE==='setup')setupStep(Math.min(dt,.1));if(GAME_STATE==='result'&&MODE==='cam'&&P.up>.8){P.up=0;restartGame()}PF.fr=!PF.fr;if(!PF.half||PF.fr||GAME_STATE!=='play')render()}last=now;requestAnimationFrame(frame)}
-setGM('ft','cup');await ASSETS;$('start').disabled=$('finger').disabled=false;$('start').textContent='カメラで打つ';requestAnimationFrame(frame);
+function warmUp(){ // あとで初めて出てくる物（燃えるボール・3色ボール・紙ふぶき・光・腕・客席の絵）を、始まる前に1回描いておく。遊んでいる最中に引っかからないように
+  resize();VIEW.tick(0);for(const t of Object.values(SV.t))R.initTexture(t);FX.party();FX.flash(V3(0,3,0),.1);FX.tick(.016);[moneyMat,hotMat,ballMat].forEach((m,i)=>{BM[i].material=m;BM[i].visible=BL[i].visible=true;BM[i].position.set(0,2+i*.4,1);BL[i].position.set(0,.012,1)});ARMS.want=true;ARMS.vis(true);reflect();ARMS.vis(true);R.render(scene,cam);FX.clear();ARMS.want=false;ARMS.vis(false);for(const b of[...BM,...BL])b.visible=false}
+setGM('ft','cup');await ASSETS;warmUp();$('start').disabled=$('finger').disabled=false;$('start').textContent='カメラで打つ';requestAnimationFrame(frame);
 
 // ===== [SEC:TEST] =====
 window.__TEST__={keys:[],ui:{start:'#finger',retry:'#retry',touch:true},stages:5,
