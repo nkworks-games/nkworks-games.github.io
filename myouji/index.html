@@ -478,6 +478,24 @@ body.kr #app{background:radial-gradient(ellipse at 60% 15%,#fffefa 0%,transparen
 body:not(.jp) #scroll>main{padding-top:4px}
 #adHost{flex:none}
 body:not([data-screen="result"]) #adHost{display:none}
+/* 質問に答えている間の広告：画面の下に、バナー1個分（66px）をあける。サイトで開いた時だけ /assets/nk-ads.js がここに出す */
+#adPlay{flex:none}
+body:not([data-screen="play"]) #adPlay{display:none}
+/* 広告を1回休んだ時（30秒ルール）も、場所はあけたままにする。消すと、次の回に広告がボタンに重なって、見張りに取りのぞかれてしまう */
+:is(#adPlay,#adHost)[data-nk-nohost]{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+@media(max-height:628px){#adPlay{display:none}} /* 低い画面は、答えのボタンが入りきらないので出さない */
+/* 質問が1画面に入りきらない時だけ、入るまで 1→2→3 と順につめる（数字は fitPlay() が決める。入る質問は今までの見た目のまま） */
+body[data-fit] #scroll .qhead{padding-top:3px} body[data-fit] #scroll .ask h2{margin:5px 0 3px;font-size:1.12rem;line-height:1.36} body[data-fit] #scroll .ask .note{margin:2px 0;font-size:.8rem;line-height:1.34}
+body[data-fit] #scroll .qopts{margin-top:7px;gap:5px} body[data-fit] #scroll .choice{min-height:43px;padding-block:6px} body[data-fit] #scroll .choice.illustrated{min-height:50px;padding-block:2px}
+body[data-fit] #scroll .oneHelp{margin-block:0} body[data-fit] #scroll .oneHelp summary{padding-block:3px} body[data-fit] #scroll .between{margin-top:2px} body[data-fit] #scroll .between button{min-height:40px;padding-block:4px}
+body[data-fit] #scroll .numberOpts .choice,body[data-fit] #scroll .vowelOpts .choice{min-height:58px}
+body[data-fit] #scroll .headerq{padding-top:2px} body[data-fit] #scroll .fork div{padding:1px 0;line-height:1.3} body[data-fit] #scroll .quest{padding:5px 0 8px} body[data-fit] #scroll .quest h2{font-size:1.16rem;line-height:1.36} body[data-fit] #scroll .hint{margin-top:3px}
+body[data-fit] #scroll .opts{gap:6px} body[data-fit] #scroll .opts button{min-height:42px;padding-block:5px} body[data-fit] #scroll footer{margin-top:4px} body[data-fit] #scroll footer button{min-height:40px;padding-block:4px}
+body:is([data-fit="2"],[data-fit="3"]) #scroll .rt-split{font-size:.7rem;line-height:1.16} body:is([data-fit="2"],[data-fit="3"]) #scroll .rt-why{font-size:.7rem} body:is([data-fit="2"],[data-fit="3"]) #scroll .ask h2{font-size:1.04rem;margin-top:2px}
+body:is([data-fit="2"],[data-fit="3"]) #scroll .qopts{margin-top:4px;gap:4px} body:is([data-fit="2"],[data-fit="3"]) #scroll .choice{min-height:40px;padding-block:4px} body:is([data-fit="2"],[data-fit="3"]) #scroll .choice.illustrated{min-height:44px;padding-block:0}
+body:is([data-fit="2"],[data-fit="3"]) #scroll .quest h2{font-size:1.08rem} body:is([data-fit="2"],[data-fit="3"]) #scroll .opts{gap:4px} body:is([data-fit="2"],[data-fit="3"]) #scroll .opts button{min-height:40px;padding-block:3px}
+body[data-fit="3"] #scroll .lineup .pupil{min-height:21px;line-height:1.2} body[data-fit="3"] #scroll .lineup .choice{min-height:38px;padding-block:2px} body[data-fit="3"] #scroll .lineup .qopts{gap:2px} body[data-fit="3"] #scroll .between button{min-height:36px;padding-block:2px}
+body[data-fit="3"] #scroll :is(.rt-alt,.rt-here,.fork){display:none} /* 分かれ道の説明の文だけはぶく（上の線と「第◯問の答えで分岐」は残す） */
 .nk-ad{display:none} /* 広告の枠。サイト（nkworks-games.com）で開いた時だけ、/assets/nk-ads.js が画面の下に出す */
 .nk-next button{min-height:0;box-shadow:none}
 details:not([open])>:not(summary){display:none} /* 閉じている間は、中のボタンを場所ごと消す */
@@ -586,6 +604,7 @@ select.nkw-btn option{color:#000}
 
 <div id="app">
   <div id="scroll"><noscript><p style="padding:24px;text-align:center">ブラウザで JavaScript を有効にしてください。</p></noscript></div>
+  <div id="adPlay"><div class="nk-ad" data-nk-ad data-nk-place="play"></div></div><!-- 質問に答えている間の広告 -->
   <div id="adHost"><div class="nk-ad" data-nk-ad="result"></div><div data-nk-follow hidden></div></div><!-- 結果画面の広告。上のスクロールする箱の外に置いて、ボタンに重ならないようにする。data-nk-follow はシェアの箱の中に出すので、予想の画面で小さいフォローボタンが出ないようにするための目印 -->
 </div>
 <script>
@@ -768,7 +787,9 @@ const $ = (id) => document.getElementById(id);
 const SCROLL = $('scroll');
 const toTop = () => { SCROLL.scrollTop = 0; };
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function setScreen(s) { if (s !== 'result') setHide(false); GAME_STATE = s; turn++; document.body.dataset.screen = s; nkwUpdateUI(); }
+function setScreen(s) { if (s !== 'result') setHide(false); GAME_STATE = s; turn++; document.body.dataset.screen = s; nkwUpdateUI();
+  if (s === 'play') try { window.dispatchEvent(new Event('nk-ad-played')); } catch (e) {} // 共通の広告（nk-ads.js）への合図：遊び始めたので、質問の画面の下に広告を出してよい
+}
 // 名字をかくす（スクショ用）：予想・結果の画面に出る名字を、日本は●●、ほかの地域は？にする（大きい赤い●は旗に見えるので使わない）。数はいつも同じ（文字数から名字がわからないように）
 let hideName = false;
 function setHide(v) { // 次に遊ぶ時・タイトルに戻った時は、自動で元に戻る
@@ -783,6 +804,16 @@ document.addEventListener('click', (e) => {
   inputs++; setHide(!hideName);
   if (hideName && $('showName') && $('showName').checked) { $('showName').checked = false; updateShare(); } // かくしたのに、すぐ下のシェア画像に名字が出ないように
 });
+// 質問の画面が入りきらない時だけ、入る所まで余白と文字をつめる（1→2→3）。それでも入らない低い画面は2にして、スクロールで見る
+function fitPlay() {
+  const s = $('scroll'), b = document.body.dataset, over = () => s.scrollHeight - s.clientHeight > 1;
+  delete b.fit;
+  if (GAME_STATE !== 'play' || !over()) return;
+  for (const n of ['1', '2', '3']) { b.fit = n; if (!over()) return; }
+  b.fit = '2';
+}
+new MutationObserver(fitPlay).observe($('scroll'), { childList: true, subtree: true }); // 質問が入れ替わるたびに、画面に出る前に決める
+addEventListener('resize', fitPlay);
 function restartGame() { inputs++; game.restart(); }
 
 // 地域＝言語。日本だけ作りがちがう（漢字と読みの組を当てる）ので、画面の決まり（CSS）も分けてある
@@ -3399,6 +3430,8 @@ window.__TEST__ = { // 自動チェック用（画面には何も出さない）
       if (/\{\w+\}|undefined|null/.test(shareText() + sayLine(shareInfo))) v.push('シェア文の差し込みが抜けている');
       if (($('shareImg').getAttribute('src') || '').indexOf('data:image/png') !== 0) v.push('シェア画像ができていない');
     }
+    if (GAME_STATE === 'play' && innerHeight > 628 && !document.querySelector('#scroll details[open]') && $('scroll').scrollHeight - $('scroll').clientHeight > 1) v.push('質問の画面が、広告の上に入りきっていない');
+    if (!$('adPlay').querySelector('.nk-ad[data-nk-place="play"]') || document.querySelector('#scroll .nk-ad')) v.push('質問の画面の広告の枠の場所がおかしい');
     return v;
   },
   setLang(l) { setLang(l, false); },
