@@ -74,7 +74,7 @@ details{max-width:420px;width:100%}summary{font-size:14px;padding:8px;cursor:poi
   <div class="seg"><button data-ru="cup" class="sel">大会</button><button data-ru="streak">連続何本</button></div>
   <p id="gmNote" style="font-size:14px;color:#ffd9a6"></p>
   <button class="main" id="start" disabled>読み込み中…</button>
-  <div class="card"><b>1.</b> 画面を立てて、2mくらい離れて正面に立つ<br><b>2.</b> まわりと頭の上に、当たる物がないか見る<br><b>3.</b> 手には何も持たない（飛んだら危ないので）</div>
+  <div class="card"><b>1.</b> 画面を立てて、2mくらい離れて正面に立つ<br><b>2.</b> まわりと頭の上に、当たる物がないか見る<br><b>3.</b> 手には何も持たず、両手で持つつもりで打つ</div>
   <div class="row"><button class="sub" id="finger" disabled>指で試す（カメラなし）</button></div>
   <p style="font-size:12px;opacity:.75">カメラの映像はこの端末の中だけで使います。送信も保存もしません。<br>人物・手 “Eric Rigged 001” by Renderpeople（CC BY 4.0・改変）</p>
   <p id="tErr" style="color:#ff9c8a;font-size:13px"></p>
@@ -113,6 +113,7 @@ const CONFIG={
   POWER:{dead:.05,gain:1.55,max:[-1.5,1.3]},                // 強さのずれ：5%まではぴったり扱い。それより外は、ずれ1.0につき1.55m 手前・奥へ
   TILT:{dead:3,gain:.018,max:1.0},                          // 腕のかたむき：3度まではまっすぐ扱い。それより外は、1度につき1.8cm 左右へ
   AIM:.035,                                                 // ぴったりの時にねらう所（リングの真ん中から少し奥・m）
+  SHORT:.6,                                                 // 頭の上でかまえる人は、のばす長さが短くて測りにくいので、強さのずれを6割に減らす
   ADAPT:.08,                                                // 打つたびに「いつもの強さ」を少しだけ合わせる割合
   ARC:{ft:47,three:46},                                     // リングに落ちてくる角度(度)。大きいほど山なり
   // --- 本物の寸法(m) ---
@@ -121,7 +122,12 @@ const CONFIG={
   SLOW:.26,                                                 // スパッと入る時のスロー
   // --- カメラの読み取り ---
   CAM:{W:1280,H:720,FPS:60,SEND:640,QUEUE:3}, FOCAL:.64, TORSO_M:.50, DIST:[1.5,3.4],
-  SHOT:{on:1.6,min:2.0,arm:.60,top:.70,drop:.80,win:.14,weak:.42}, // 手の速さ(胴の長さ/秒)・腕を下ろしたとみなす高さ・打ったとみなす高さ など
+  SHOT:{on:.9,min:1.0,win:.12,weak:.42,drop:.80,            // 動きだし・打ったとみなす最低の速さ(胴の長さ/秒)、速さを測る幅(秒)、弱すぎの割合、いちばん速い時の8割まで落ちたら放した
+    full:.70,                                               // 進み具合（かまえ=0、のばしきり=1）がここまで来たら打った
+    split:[.42,.15],                                        // 打つ手だけが、添えた手から0.15(胴の長さ)以上はなれて上がった時は、0.42でも打った
+    after:[.40,.10],                                        // かまえて止まった後なら、そこから残りの4割（最低0.10）上がれば打った
+    lv:[.25,.75],                                           // 強さを測る区間（かまえ=0、上=1）
+    still:.7,hold:.10,arm:.25,near:.45}, // 止まっているとみなす速さと時間・次の球を持てる高さ・手がそろっているとみなす余裕
   VISION:'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21',
   MODEL:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
 };
@@ -150,8 +156,8 @@ function feat(lm,W,H){ // lm=[x,y,見えている度]×33（映像の中の0〜1
   const sl=q(11),sr=q(12),hl=q(23),hr=q(24),wl=q(15),wr=q(16),no=q(0);
   const sx=(sl.x+sr.x)/2,sy=(sl.y+sr.y)/2,hx=(hl.x+hr.x)/2,hy=(hl.y+hr.y)/2,tl=Math.hypot(sx-hx,sy-hy);
   if(!(tl>8))return null; P.L=P.L?lerp(P.L,tl,.05):tl;
-  const hand=w=>({h:(sy-w.y)/P.L,x:(sx-w.x)/P.L,v:w.v,y:w.y/H}); // x は画面の中の右が＋（鏡の向き）
-  return{hands:[hand(wl),hand(wr)],body:Math.min(sl.v,sr.v,hl.v,hr.v),cx:(sx+hx)/2/W,up:wl.y<no.y&&wr.y<no.y&&wl.v>.5&&wr.v>.5,
+  const hand=(w,e)=>({h:(sy-w.y)/P.L,x:(sx-w.x)/P.L,v:w.v,y:w.y/H,e:e.v>VIS?(sy-e.y)/P.L:null}); // x は画面の中の右が＋（鏡の向き）。e=ひじの高さ
+  return{hands:[hand(wl,q(13)),hand(wr,q(14))],body:Math.min(sl.v,sr.v,hl.v,hr.v),cx:(sx+hx)/2/W,up:wl.y<no.y&&wr.y<no.y&&wl.v>.5&&wr.v>.5,
     front:Math.abs(sl.x-sr.x)/P.L,inside:[sl,sr,hl,hr].every(p=>p.x>0&&p.x<W&&p.y>0&&p.y<H)&&no.y>0,d:CONFIG.FOCAL*Math.max(W,H)*CONFIG.TORSO_M/tl};
 }
 function onPose(t,lm,W,H){ // t=その映像が届いた時刻(秒)
@@ -162,31 +168,38 @@ function onPose(t,lm,W,H){ // t=その映像が届いた時刻(秒)
   SH.push(t,r.hands);
 }
 
-// ===== [SEC:SHOT] 手の動きから「打った」を見つけて、強さと左右を測る =====
-const SH={b:[[],[]],hand:1,top:1.1,st:[null,null],fired:-9,
-  reset(){this.b=[[],[]];this.st=[null,null]},
+// ===== [SEC:SHOT] 両手の動きから「かまえ」と「打った」を見分けて、強さと左右を測る =====
+// 高さの物差し：その人の「かまえ」を0、「腕をのばしきった所」を1とする（準備の時に両方おぼえる）。手首とひじの平均で見る。
+// かまえようと上げただけ → 0の近くで止まる（ひじは曲がったまま・両手はそろったまま）ので、打ったことにはならない。
+const SH={b:[],hand:1,top:1.1,topE:.55,setH:.55,setE:.15,gap:.45,armed:false,rise:null,set:null,still:0,p:0,why:'',
+  reset(){this.b=[];this.armed=false;this.rise=null;this.set=null;this.still=0;this.p=0},
   slope(s,a,b,k){ // 区間の傾き（最小二乗）。1コマごとのぶれに強い
     let n=0,mt=0,my=0;for(const q of s)if(q.t>=a&&q.t<=b){n++;mt+=q.t;my+=q[k]}if(n<3)return null;mt/=n;my/=n;let p=0,r=0;for(const q of s)if(q.t>=a&&q.t<=b){p+=(q.t-mt)*(q[k]-my);r+=(q.t-mt)**2}return r>0?p/r:null},
-  push(t,hands){
-    for(const k of[0,1]){const H=hands[k],b=this.b[k];if(H.v<VIS)continue;if(b.length&&t<=b[b.length-1].t)continue;b.push({t,h:H.h,x:H.x});while(b.length>240)b.shift()}
-    const o=this.b[1-this.hand],m=this.b[this.hand],k=(!m.length||t-m[m.length-1].t>.3)&&o.length&&o[o.length-1].t===t?1-this.hand:this.hand; // 打つ手が隠れている時だけ、もう片方で見る
-    const b=this.b[k];if(b.length&&b[b.length-1].t===t)this.step(k,t)
-  },
-  step(k,t){const C=CONFIG.SHOT,b=this.b[k],n=b.length;if(n<4)return;const T=CAM.T||1/30,q=b[n-1];if(q.t-b[n-2].t>.25){this.st[k]=null;return}
-    const w=Math.max(.066,T*2.1),v=this.slope(b,t-w-.001,t,'h');if(v===null)return;
-    let s=this.st[k]||(this.st[k]={armed:false,rise:null});
-    if(q.h<C.arm*this.top)s.armed=true; if(!s.armed)return;
-    if(!s.rise){if(v>C.on)s.rise={t0:t-w,h0:q.h,pk:v,pkT:t};return}
-    const r=s.rise;if(v>r.pk){r.pk=v;r.pkT=t}
-    if(q.h>C.top*this.top&&(v<C.drop*r.pk||q.h>this.top*.98)){const m=this.measure(b,r,t);s.rise=null;s.armed=false;const o=this.st[1-k];if(o){o.rise=null;o.armed=false}if(m&&m.v>C.min)camShot(k,m,t)}
-    else if((v<.35*r.pk&&q.h<=C.top*this.top)||t-r.t0>1.4)s.rise=null},
-  measure(b,r,t){ // 強さ=いちばん速かった所の速さ、かたむき=手が進んだ向き
-    const W=Math.max(CONFIG.SHOT.win,(CAM.T||1/30)*3.05)/2;let v=0,at=r.pkT;for(const q of b){if(q.t<r.t0-.05||q.t>t)continue;const x=this.slope(b,q.t-W,q.t+W,'h');if(x!==null&&x>v&&q.t-W>=r.t0-.1){v=x;at=q.t}}
-    const s=b.filter(q=>q.t>=at-.14&&q.t<=t);if(s.length<3)return null;let mh=0,mx=0;for(const q of s){mh+=q.h/s.length;mx+=q.x/s.length}let c=0,d=0;for(const q of s){c+=(q.h-mh)*(q.x-mx);d+=(q.h-mh)**2}
-    const i=b.length-1;return{v,a:Math.atan(c/(d+1e-6))/RAD,rise:b[i].h-s[0].h,h:b[i].h,fr:s.length}}
+  prog(h,e){const w=(h-this.setH)/Math.max(.15,this.top-this.setH),d=this.topE-this.setE;return e===null||d<.12?w:(w+(e-this.setE)/d)/2},
+  near(q){return q.g!==null&&Math.hypot(q.x-q.gx,q.h-q.g)<this.gap+CONFIG.SHOT.near}, // 添える手が、ボールの所にあるか
+  push(t,hands){const S=hands[this.hand],O=hands[1-this.hand],b=this.b,l=b[b.length-1];if(S.v<VIS||l&&t<=l.t)return;if(l&&t-l.t>.25)this.reset();
+    this.b.push({t,h:S.h,x:S.x,e:S.e,g:O.v>VIS?O.h:null,gx:O.x});while(this.b.length>240)this.b.shift();this.step(t)},
+  step(t){const C=CONFIG.SHOT,b=this.b,n=b.length;if(n<4)return;const q=b[n-1],w=Math.max(.066,(CAM.T||1/30)*2.1),v=this.slope(b,t-w-.001,t,'h');if(v===null)return;
+    const p=this.p=this.prog(q.h,q.e),sep=q.g===null?null:q.h-q.g;if(p<C.arm)this.armed=true;if(!this.armed)return;
+    // かまえ：両手を上げて止まった所。下ろしたら消える
+    if(Math.abs(v)<C.still&&p>-.6&&p<.6){if(!this.still)this.still=t;if(t-this.still>=C.hold){const s=this.set;this.set={t,h:s?lerp(s.h,q.h,.25):q.h,sep:sep===null?(s?s.sep:null):(s&&s.sep!==null?lerp(s.sep,sep,.25):sep)};this.rise=null}}else this.still=0;
+    if(this.set&&(q.h<this.set.h-.25||t-this.set.t>1.2))this.set=null;
+    if(!this.rise){if(v>C.on)this.rise={t0:t-w,pk:v,ext:p>0,sep:this.set&&this.set.sep!==null?this.set.sep:sep};else return}
+    const r=this.rise,base=this.set?this.set.h:this.setH;if(!r.ext&&p>-.05){r.ext=true;r.pk=v}if(v>r.pk)r.pk=v;if(sep!==null&&!r.ext)r.sep=r.sep===null?sep:Math.min(r.sep,sep); // 速さは、かまえより上だけで見る
+    const full=p>=C.full&&q.h-this.setH>.10,split=p>=C.split[0]&&sep!==null&&r.sep!==null&&sep-r.sep>=C.split[1],after=!!this.set&&p>=C.after[0]&&q.h-this.set.h>=Math.max(C.after[1],C.after[0]*(this.top-this.set.h));
+    if((full||split||after)&&(v<C.drop*r.pk||p>=.97)&&!r.go)r.go=t; // 打った。強さを測り終わる高さまで、あと少しだけ待つ（長くても0.07秒）
+    if(r.go&&(q.h>=base+(this.top-base)*C.lv[1]||v<.4*r.pk||t-r.go>=.07)){const m=this.measure(b,base,r.t0,t);this.why=(this.set?'止':'流')+(split?'手':'')+(full?'伸':'');this.rise=null;this.set=null;this.still=0;if(m&&m.v>C.min){this.armed=false;camShot(m,t)}}
+    else if(!r.go&&(v<.3*r.pk||t-r.t0>1.6))this.rise=null},
+  measure(b,base,t0,t){ // 強さ=かまえから先で、いちばん速かった所の速さ。かたむき=手が進んだ向き
+    let i=b.length-1;while(i>0&&b[i].t>t0-.02&&b[i-1].h>base+.02)i--;const a=Math.min(b[Math.max(0,i-1)].t,t-.10)-.001,W=Math.max(CONFIG.SHOT.win,(CAM.T||1/30)*3.05)/2;let v=0;
+    for(const q of b){if(q.t<a||q.t>t)continue;const x=this.slope(b,Math.max(a,q.t-W),q.t+W,'h');if(x!==null&&x>v)v=x}
+    const D=this.top-base; // かまえから上まで十分に長い人は、決まった高さから高さまでにかかった時間で測る（1コマのぶれに強い）。頭の上でかまえる人は短いので、上の「いちばん速い所」で測る
+    if(D>=.35){const at=y=>{for(let j=Math.max(1,i-2);j<b.length;j++)if(b[j-1].h<=y&&b[j].h>y)return b[j-1].t+(y-b[j-1].h)/(b[j].h-b[j-1].h)*(b[j].t-b[j-1].t);return null},l=CONFIG.SHOT.lv,k1=Math.min(l[1],(b[b.length-1].h-base)/D-.001),A=at(base+D*l[0]),B=at(base+D*k1);if(A!==null&&B!==null&&B-A>.01&&k1>l[0]+.15)v=D*(k1-l[0])/(B-A)}
+    const s=b.filter(q=>q.t>=a);if(s.length<3||!v)return null;let mh=0,mx=0;for(const q of s){mh+=q.h/s.length;mx+=q.x/s.length}let c=0,d=0;for(const q of s){c+=(q.h-mh)*(q.x-mx);d+=(q.h-mh)**2}
+    return{v,a:Math.atan(c/(d+1e-6))/RAD,h:s[s.length-1].h,fr:s.length}}
 };
-function camShot(k,m,t){ // カメラで「打った」がわかった時
-  if(GAME_STATE!=='play'||MODE!=='cam')return;inputs++;shotInput(m.v,m.a,{h:m.h,fr:m.fr});
+function camShot(m,t){ // カメラで「打った」がわかった時
+  if(GAME_STATE!=='play'||MODE!=='cam')return;inputs++;shotInput(m.v,m.a,{h:m.h,fr:m.fr,why:SH.why,pg:SH.p});
 }
 
 // ===== [SEC:CAMERA] カメラを毎秒60コマで開き、別の作業員(Worker)に体を読ませる =====
@@ -372,7 +385,8 @@ const ARMS={on:false,g:null,b:{},rest:[],rel:-9,low:1,
     const N1=v(0,-.90,.35).normalize(),F1=v(-.05*s,-.28,.95).normalize(),N=N0.clone().lerp(N1,k).normalize(),F=F0.clone().lerp(F1,k).normalize();F.addScaledVector(N,-F.dot(N)).normalize();
     const palm=.085,wr0=c.clone().addScaledVector(N0,-(R+.028)).addScaledVector(F0.clone().addScaledVector(N0,-F0.dot(N0)).normalize(),-palm),wr1=this.at.clone().add(v(.02*s,.13,.10)),wr=wr0.lerp(wr1,k).add(v(0,-dn,0));
     this.limb(S[0],e.clone().add(v(.17*s,-.40,.20)),wr,v(.25*s,-1,-.1),F,N,lerp(.13,.22,k));
-    const M0=v(1*s,-.05,.25).normalize(),G0=v(.10*s,.80,.55).normalize(),o=hold?0:sm(t/.2),w2=c.clone().addScaledVector(M0,-(R+.030)).addScaledVector(G0.clone().addScaledVector(M0,-G0.dot(M0)).normalize(),-palm).add(v(-.14*o*s,-.05*o-dn,0));
+    const M0=v(1*s,-.05,.25).normalize(),G0=v(.10*s,.80,.55).normalize(),o=hold?0:sm(t/.2),w2=c.clone().addScaledVector(M0,-(R+.030)).addScaledVector(G0.clone().addScaledVector(M0,-G0.dot(M0)).normalize(),-palm).add(v(-.10*o*s,-.03*o-dn,0)); // 添える手：横から支えるだけ。放したあとも、その場に残る
+    if(hold&&HOLD.c<.99)w2.lerp(c.clone().add(v(clamp(HOLD.gx*.40,-.5,.5),clamp(HOLD.gy*.40,-.5,.3)-.08,-.05)),1-HOLD.c);
     this.limb(S[1],e.clone().add(v(-.17*s,-.40,.20)),w2,v(-.5*s,-1,0),G0,M0,lerp(.12,.05,o))}};
 
 const ASSETS=(async()=>{const[a,c,b,n,gl,...S4]=await Promise.all([loadTex('arena'),loadTex('court'),loadTex('ball'),loadTex('balln',false),new GLTFLoader().parseAsync(bytes('arms').buffer,''),...[0,1,2,3].map(i=>loadTex('s'+i))]);a.minFilter=THREE.LinearFilter;a.generateMipmaps=false;for(const[i,p]of[-86,-44,44,86].entries()){const e=S4[i];e.minFilter=THREE.LinearFilter;e.generateMipmaps=false;SV.t[p]=e}SV.u.s.value=S4[0];arena(a);c.generateMipmaps=true;court(c);ballsInit(b,n);ARMS.init(gl);
@@ -430,13 +444,13 @@ const isMoney=n=>PL==='three'&&RU==='cup'&&n%CONFIG.RACK===CONFIG.RACK-1; // 各
 const timed=()=>PL==='three'&&RU==='cup'&&!G.prac;
 const score=()=>RU==='streak'?G.run:PL==='ft'?G.made:G.pts;
 const canShoot=()=>GAME_STATE==='play'&&!PAUSED&&G.phase==='ready'&&G.cool<=0&&!G.fin&&(G.prac>0||G.n<total());
-const HOLD={h:0,x:0,vis:0};        // 手に持っているボールの高さ(0〜1)と左右
+const HOLD={h:0,x:0,vis:0,c:1,gx:0,gy:0,set:false}; // 手に持っているボールの高さ(0〜1)と左右。c=添える手がボールについている割合、gx・gy=はなれている時の位置
 function holdPos(){ // 画面の下からせり上がってくる位置
   const[x,z]=sxz(),f=V3(-x,0,-z).normalize(),r=V3(-f.z,0,f.x),eye=VIEW.eye(),a=lerp(VIEW.pitch-VIEW.fov/2+4,VIEW.pitch+(cam.aspect<1?1:-2),HOLD.h)*RAD;return eye.clone().addScaledVector(f,.8).addScaledVector(r,HOLD.x*.3).add(V3(0,Math.tan(a)*.8,0))}
 function shotInput(v,a,info={}){ // カメラも指もテストも、打つ時は全部ここを通る。v=手の速さ a=かたむき(度)
   if(!canShoot()){if(GAME_STATE==='play'&&!G.fin&&G.phase!=='last')G.early={v,a,info,t:clock};return false}const C=CONFIG,cal=CAL[MODE][PL];let p=1,ta=0;
   if(G.prac){if(G.pr.length){const v0=median(G.pr.map(q=>q.v));p=v/v0}G.pr.push({v,a});if(G.pr.length===1)p=1}
-  else{p=v/cal.v0;ta=a-cal.a0;if(p<C.SHOT.weak){msg('','もっと速く、頭の上まで腕をのばして');return false}}
+  else{p=v/cal.v0;if(MODE==='cam'&&SH.top-SH.setH<.35)p=1+(p-1)*C.SHORT;ta=a-cal.a0;if(p<C.SHOT.weak){msg('','もっと速く、頭の上まで腕をのばして');return false}}
   let er=Math.sign(p-1)*Math.max(0,Math.abs(p-1)-C.POWER.dead)*C.POWER.gain,el=Math.sign(ta)*Math.max(0,Math.abs(ta)-C.TILT.dead)*C.TILT.gain;er=clamp(er,...C.POWER.max);el=clamp(el,-C.TILT.max,C.TILT.max);
   if(G.prac){er*=.0;el*=.0} // 試し打ちは、強さを覚えるためのもの。かならず入る
   const p0=holdPos(),[x,z]=sxz(),d=Math.hypot(x,z),f=V3(-x/d,0,-z/d),r=V3(-f.z,0,f.x),b=newBall(p0,solve(p0,f.x*(er+C.AIM)+r.x*el,f.z*(er+C.AIM)+r.z*el,C.ARC[PL]));
@@ -448,10 +462,13 @@ function meter(p,ta,first){const m=$('meter');m.classList.add('on');G.mT=clock+(
 function ballEvent(b){return(k,v)=>{const near=Math.hypot(b.p.x,b.p.z)<6?1:.5;
   if(k==='rim')SFX.rim(v);else if(k==='board')SFX.board(v);else if(k==='floor'||k==='pad')SFX.floor(v*near);
   else if(k==='in'){SFX.swish(b.res==='swish');NET.whip(0);judge(b)}else if(k==='miss')judge(b)}}
+function pracBest(){ // 試し打ちの中で、強さがいちばんそろっている3本を基準にする
+  const s=G.pr.map(q=>q.v).sort((a,b)=>a-b);let B=null;for(let i=0;i+2<s.length;i++){const r=s[i+2]/s[i];if(!B||r<B.r)B={r,v:s[i+1]}}return B}
+function pracLeft(){const n=G.pr.length;if(n<CONFIG.PRACTICE)return CONFIG.PRACTICE-n;return pracBest().r>1.3&&n<CONFIG.PRACTICE+2?1:0} // ばらつきが大きい時は、もう1本（最大5本）
 function judge(b){ // 入った・外れたを数えるのはここだけ
   const made=b.res!=='miss',sw=b.res==='swish';b.at=clock;
   if(made){LEDon=clock+1.1;G.hot=Math.min(1.4,G.hot+(sw?.55:.35))}
-  if(b.prac){const k=G.pr.length;msg(sw?'スパッ！':'OK！',k<CONFIG.PRACTICE?`同じ強さで、あと${CONFIG.PRACTICE-k}本`:'この強さをおぼえました',true);SFX.cheer(.5);G.next=clock+1.1;G.phase='after';return}
+  if(b.prac){const k=pracLeft();msg(sw?'スパッ！':'OK！',k?(G.pr.length>=CONFIG.PRACTICE?'強さがばらついたので、もう1本':`同じ強さで、あと${k}本`):'この強さをおぼえました',true);SFX.cheer(.5);G.next=clock+1.1;G.phase='after';return}
   G.res[b.n]={k:b.res,m:b.money};
   if(made){G.made++;G.run++;G.pts+=b.money?2:1;if(sw)G.sw=(G.sw||0)+1}else{if(RU==='streak')G.over=true;else G.run=0}
   if(G.run>G.best)G.best=G.run;
@@ -461,13 +478,13 @@ function judge(b){ // 入った・外れたを数えるのはここだけ
   board(PL==='ft'?'フリースロー':'3ポイント',RU==='streak'?`${G.run}`:PL==='ft'?`${G.made} / ${CONFIG.FT_SHOTS}`:`${G.pts}点`,sw?'スパッ！':made?'入った！':'',made);
   if(!timed()){G.phase='after';G.next=clock+(G.over||G.n>=total()?1.7:made?.95:.75)}hud()}
 function nextShot(){ // 次の球を持つ
-  if(G.prac&&G.pr.length>=CONFIG.PRACTICE){CAL[MODE][PL]={v0:median(G.pr.map(q=>q.v)),a0:clamp(median(G.pr.map(q=>q.a)),-30,30)};G.prac=0;start();return}
+  if(G.prac&&!pracLeft()){CAL[MODE][PL]={v0:pracBest().v,a0:clamp(median(G.pr.map(q=>q.a)),-45,45)};G.prac=0;start();return}
   if(!G.prac&&(G.over||G.n>=total())){finishGame();return}
   if(!G.prac&&PL==='three'&&RU==='streak')moveTo(STREAK[G.n%STREAK.length]);else if(!G.mv)ready()}
 const STREAK=[2,3,4,3,2,1,0,1];
 function moveTo(i){const s=spot(i);if(Math.abs(s.phi-G.phi)<.01){ready();return}G.mv={a:G.phi,b:s.phi,t:clock,d:clamp(Math.abs(s.phi-G.phi)*1.35,.6,1.2)};G.phase='move';G.watch=null}
 function ready(){G.phase='ready';G.cool=0;const q=G.early;G.early=null;if(q&&clock-q.t<.55){HOLD.h=1;HOLD.x=0;shotInput(q.v,q.a,q.info);return} // 次の球を持つ少し前に打った時は、持った瞬間に飛ばす（取りこぼさない）
-  G.watch=null;HOLD.vis=0;G.rT=clock;if(!timed())msg('',G.prac?(MODE==='cam'?'いつもどおり打ってみよう':'下から上へ、すばやくはらう'):'')}
+  G.watch=null;HOLD.vis=0;G.rT=clock;if(!timed())msg('',G.prac?(MODE==='cam'?'かまえてから、いつもどおり打とう':'下から上へ、すばやくはらう'):'')}
 function start(){ // 試し打ちのあと、ここから本番
   G.n=0;G.made=0;G.pts=0;G.run=0;G.best=0;G.sw=0;G.res=[];G.over=false;const t=PL==='ft'?(RU==='cup'?'10本中、何本入る？':'外したら終わり'):(RU==='cup'?'70秒で25球。最後の球は2点':'外したら終わり');
   msg('ここから本番',t,true);say(PL==='three'&&RU==='cup'?'ここから本番。70秒で25球です':'ここから本番です');hud();
@@ -490,15 +507,22 @@ function tick(dt){clock+=dt;crowdTick(dt);
   if(G.phase==='last'&&G.balls.every(b=>b.prac||b.res)){G.lastT=G.lastT||clock+1.5;if(clock>=G.lastT)finishGame()}else G.lastT=0;
   if(G.phase==='count')countTick();else if(G.phase==='rackend'&&clock>=G.next)moveTo(Math.floor(G.n/CONFIG.RACK));else if((G.phase==='after'||G.phase==='intro')&&clock>=G.next)nextShot();
   // 手の高さに合わせて、持っているボールを動かす
-  if(G.phase==='ready'&&G.cool<=0){let h=.25,x=0;if(MODE==='cam'){const b=SH.b[SH.hand],q=b[b.length-1];if(q&&perfNow()-q.t<.5){h=clamp((q.h+.25)/(SH.top*.85+.25),0,1);x=clamp(q.x,-.8,.8)}const s=SH.st[SH.hand];if(!(s&&s.armed)&&h>.6&&HOLD.vis<.1){h=-1;if(clock-G.rT>1.2&&!timed())msg('','腕を下ろして、次の球を持とう')}}else if(FG.on){h=clamp(.25+(FG.y0-FG.y)/(innerHeight*.45),0,1);x=clamp((FG.x-innerWidth/2)/innerWidth,-.5,.5)}
+  if(G.phase==='ready'&&G.cool<=0){let h=.25,x=0,near=true;
+    if(MODE==='cam'){const q=SH.b[SH.b.length-1],fresh=q&&perfNow()-q.t<.5,wait=clock-G.rT;
+      if(fresh){near=q.g===null||SH.near(q);const m=near&&q.g!==null?(q.x+q.gx)/2:q.x;h=clamp(q.h<SH.setH?.70*(q.h+.45)/(SH.setH+.45):.70+.30*(q.h-SH.setH)/Math.max(.15,SH.top-SH.setH),0,1);x=clamp(m,-.8,.8);HOLD.gx=q.g===null?0:clamp(q.gx-q.x,-1.6,1.6);HOLD.gy=q.g===null?0:clamp(q.g-q.h,-1.6,1.6)}
+      if(HOLD.vis<.1&&!SH.armed&&h>.6){h=-1;if(wait>1.2&&!timed())msg('','腕を下ろして、次の球を持とう')} // 打った手を下ろしてから、次の球を持つ
+      else if(HOLD.vis<.1&&!near&&wait<(timed()?.35:1.0))h=-1; // 両手がそろったら、ボールが手に入る
+      if(!timed()&&h>=0){const on=!!SH.set&&near;if(!near&&wait>1.4)msg('','反対の手も、ボールに添えよう');else if(on!==HOLD.set||$('subm').textContent.startsWith('反対'))msg('',on?'かまえOK。打て！':'');if(on&&!HOLD.set)tone(620,.07,.10);HOLD.set=on}}
+    else if(FG.on){h=clamp(.25+(FG.y0-FG.y)/(innerHeight*.45),0,1);x=clamp((FG.x-innerWidth/2)/innerWidth,-.5,.5)}
+    HOLD.c=lerp(HOLD.c,near?1:0,1-Math.exp(-14*dt));
     if(h>=0){const k=1-Math.exp(-22*dt);if(HOLD.vis<=0){HOLD.h=-.15;HOLD.x=x}HOLD.vis=Math.min(1,HOLD.vis+dt*6);HOLD.h=lerp(HOLD.h,h,k);HOLD.x=lerp(HOLD.x,x,k)}}
-  else HOLD.vis=0;
+  else{HOLD.vis=0;HOLD.set=false}
   if(MODE==='cam'&&G.phase==='ready'&&(!P.seen||perfNow()-P.lastT>1.2)&&!manual)msg('','カメラに映る所に戻ってください');else if($('subm').textContent.startsWith('カメラに映る'))msg('','');
 }
 const QT=new THREE.Quaternion(),AX=V3();
 function hud(){ // 左上の得点（離れていても読める大きさ）
   let h='';const dots=(n,f)=>'<div class="d">'+Array.from({length:n},(_,i)=>`<i class="${f(i)}"></i>`).join('')+'</div>',cl=(r,i)=>(r?(r.k==='miss'?'x':r.k==='swish'?'s':'o'):'')+(isMoney(i)?' m':'');
-  if(G.prac)h=`試し打ち ${Math.min(G.pr.length+1,CONFIG.PRACTICE)} / ${CONFIG.PRACTICE}`;
+  if(G.prac)h=G.pr.length>=CONFIG.PRACTICE?'試し打ち もう1本':`試し打ち ${G.pr.length+1} / ${CONFIG.PRACTICE}`;
   else if(RU==='streak')h=`<b>${G.run}</b>本連続<div style="font-size:.8em;opacity:.8">最高 ${Math.max(G.run,store.get('st_'+PL)||0)}本</div>`;
   else if(PL==='ft')h=`<b>${G.made}</b>/ ${CONFIG.FT_SHOTS}本${dots(CONFIG.FT_SHOTS,i=>cl(G.res[i],i))}`;
   else{const r=Math.min(CONFIG.RACKS-1,Math.floor(Math.max(0,G.n-(G.phase==='rackend'?1:0))/CONFIG.RACK));h=`<div class="t${G.left<10?' hot':''}">${G.left.toFixed(1)}</div><b>${G.pts}</b>点${dots(CONFIG.RACK,i=>cl(G.res[r*CONFIG.RACK+i],i))}`}
@@ -527,16 +551,19 @@ function setupStep(dt){ // 立つ位置 → 打つ方の手を上にのばす（
   else if(r.cx<.30){a='← 左へ';b='画面の真ん中に'}else if(r.cx>.70){a='右へ →';b='画面の真ん中に'} // 映像は左右反対に見せている
   else if(!r.inside){a='画面の向きを調整';b='頭から腰まで映るように'}
   else if(G.step===0){good=true;a='OK！';b='そのまま正面を向いて'}
-  else{const H=r.hands,k=H[0].v>VIS&&(H[1].v<VIS||H[0].h>H[1].h)?0:1,q=H[k];a='手を上へ';b='打つ方の手を、まっすぐ上にのばす';
-    if(q.v>VIS&&q.h>.75){if(q.y<.03){a='手が画面の外';b='もう少し後ろへ。または画面を上に向ける'}else{good=true;a='そのまま！';b='手を上にのばしたまま';if(G.hk!==k){G.hk=k;G.hh=[];G.hold=0}G.hh.push(q.h)}}}
+  else if(G.step===1){const H=r.hands,k=H[0].v>VIS&&(H[1].v<VIS||H[0].h>H[1].h)?0:1,q=H[k];a='手を上へ';b='打つ方の手を、まっすぐ上にのばす';
+    if(q.v>VIS&&q.h>.75){if(q.y<.03){a='手が画面の外';b='もう少し後ろへ。または画面を上に向ける'}else{good=true;a='そのまま！';b='手を上にのばしたまま';if(G.hk!==k){G.hk=k;G.hh=[];G.hold=0}G.hh.push(q)}}}
+  else{const q=r.hands[SH.hand],o=r.hands[1-SH.hand];a='かまえて';b='両手でボールを持つつもりで、打つ直前の形で止まる';G.hh.push({...q,d:Math.hypot(q.x-o.x,q.h-o.h)});while(G.hh.length>60)G.hh.shift();const R=G.hh.slice(-Math.max(5,Math.round(.35/(CAM.T||1/30)))).map(z=>z.h);
+    if(q.v>VIS&&o.v>VIS&&q.h>.1){if(Math.hypot(q.x-o.x,q.h-o.h)>1.0)b='反対の手も、ボールに添えて';else if(q.h>SH.top*.93)b='のばしきらずに、打つ直前の形で';else if(Math.max(...R)-Math.min(...R)<.07){good=true;a='そのまま！';b='かまえの高さをおぼえます'}}}
   if(good&&G.step===0&&(CAM.benching||CAM.n<10)){good=false;a='そのまま！';b='端末に合わせて調整中。少し待ってください'}
-  G.hold=good?G.hold+dt:Math.max(0,G.hold-dt*2);msg(a,b);G.sayT-=dt;if(G.sayT<=0&&a||a!==G.sayA&&G.sayT<2.4){say(a==='手を上へ'?'打つ方の手を、まっすぐ上にのばしてください':a.replace(/[←→]/g,''));G.sayT=4;G.sayA=a}
+  G.hold=good?G.hold+dt:Math.max(0,G.hold-dt*2);msg(a,b);G.sayT-=dt;if(G.sayT<=0&&a||a!==G.sayA&&G.sayT<2.4){say(a==='手を上へ'?'打つ方の手を、まっすぐ上にのばしてください':a==='かまえて'?(b[0]==='反'?b:'両手でボールを持つつもりで、打つ直前の形で、止まってください'):a.replace(/[←→]/g,''));G.sayT=4;G.sayA=a}
   if(G.step===0&&G.hold>1.0){G.step=1;G.hold=0;G.hk=-1;G.hh=[];G.sayT=0}
-  else if(G.step===1&&G.hold>.9){G.hold=0;SH.hand=G.hk;SH.top=clamp(median(G.hh.slice(-20)),.85,1.5);SH.ok=true;CAL.cam={};SFX.tick(1);restartGame()}
+  else if(G.step===1&&G.hold>.9){const H=G.hh.slice(-20),e=H.map(z=>z.e).filter(z=>z!==null);SH.hand=G.hk;SH.top=clamp(median(H.map(z=>z.h)),.85,1.5);SH.topE=e.length?median(e):.55;G.step=2;G.hold=0;G.hh=[];G.sayT=0;SFX.tick(0)}
+  else if(G.step===2&&G.hold>.9){const H=G.hh.slice(-20),e=H.map(z=>z.e).filter(z=>z!==null);SH.setH=Math.min(median(H.map(z=>z.h)),SH.top-.15);SH.setE=e.length?median(e):SH.topE;SH.gap=clamp(median(H.map(z=>z.d)),.2,.8);G.hold=0;SH.ok=true;CAL.cam={};SFX.tick(1);restartGame()}
 }
 function report(){const L=G.log.slice(-30),f=(x,n=2)=>x==null||!isFinite(x)?'-':x.toFixed(n),c=CAL[MODE][PL]||{};
-  return[MODE==='cam'?`カメラ  毎秒${CAM.fps.toFixed(1)}コマ ${CAM.w}x${CAM.h}（${CAM.how}・申告${CAM.set?.frameRate||'?'}）\nAI      1コマ${CAM.ms.toFixed(1)}ms ${CAM.delegate} ${CAM.where||''} 落とした${CAM.drop}コマ${CAM.bench?' ['+CAM.bench+']':''}\n距離    約${P.dist.toFixed(1)}m  打つ手 ${SH.hand?'右':'左'}  のばした高さ ${f(SH.top)}`:'指で試すモード',
-    `ちょうど 強さ${f(c.v0)} かたむき${f(c.a0,1)}度`,`強さ    ${L.map(x=>(x.pr?'試':'')+f(x.v)).join(', ')||'-'}`,`割合    ${L.filter(x=>!x.pr).map(x=>f(x.p)).join(', ')||'-'}`,`かたむき ${L.map(x=>f(x.a,0)).join(', ')||'-'}`,`結果    ${L.map(x=>({swish:'◎',in:'○',miss:'×'}[x.will])).join('')}`,`手の高さ ${L.map(x=>f(x.h)).join(', ')||'-'} / 使ったコマ ${L.map(x=>x.fr||'-').join(',')}`,`描画    1コマ${PF.ms.toFixed(0)}ms 軽量化${PF.lv}段階`,navigator.userAgent.replace(/^Mozilla\/5.0 /,'').slice(0,90)].join('\n')}
+  return[MODE==='cam'?`カメラ  毎秒${CAM.fps.toFixed(1)}コマ ${CAM.w}x${CAM.h}（${CAM.how}・申告${CAM.set?.frameRate||'?'}）\nAI      1コマ${CAM.ms.toFixed(1)}ms ${CAM.delegate} ${CAM.where||''} 落とした${CAM.drop}コマ${CAM.bench?' ['+CAM.bench+']':''}\n距離    約${P.dist.toFixed(1)}m  打つ手 ${SH.hand?'右':'左'}  のばした高さ ${f(SH.top)} / かまえ ${f(SH.setH)}（ひじ ${f(SH.topE)} / ${f(SH.setE)}・手の間 ${f(SH.gap)}）`:'指で試すモード',
+    `ちょうど 強さ${f(c.v0)} かたむき${f(c.a0,1)}度`,`強さ    ${L.map(x=>(x.pr?'試':'')+f(x.v)).join(', ')||'-'}`,`割合    ${L.filter(x=>!x.pr).map(x=>f(x.p)).join(', ')||'-'}`,`かたむき ${L.map(x=>f(x.a,0)).join(', ')||'-'}`,`結果    ${L.map(x=>({swish:'◎',in:'○',miss:'×'}[x.will])).join('')}`,`手の高さ ${L.map(x=>f(x.h)).join(', ')||'-'} / 使ったコマ ${L.map(x=>x.fr||'-').join(',')}`,`判定    ${L.map(x=>x.why||'-').join(',')}`,`描画    1コマ${PF.ms.toFixed(0)}ms 軽量化${PF.lv}段階`,navigator.userAgent.replace(/^Mozilla\/5.0 /,'').slice(0,90)].join('\n')}
 function showResult(){
   show('result');$('camBox').className=MODE==='cam'?'pip':'';$('meter').classList.remove('on');const st=RU==='streak',v=score(),key=(st?'st_':'cup_')+PL,old=store.get(key)||0,best=Math.max(old,v);if(!manual)store.set(key,best);
   $('rTop').textContent=`${PL==='ft'?'フリースロー':'3ポイント'}　${st?'連続':'大会'}`;$('rNum').innerHTML=`${v}<small>${st?'本連続':PL==='ft'?` / ${CONFIG.FT_SHOTS}本`:'点'}</small>`;
@@ -581,8 +608,11 @@ function resize(){const w=innerWidth,h=innerHeight;if(w===vw&&h===vh)return;vw=w
 function drawOverlay(){const c=$('ov'),bx=$('camBox');if(!bx.className)return;const w=bx.clientWidth,h=bx.clientHeight,big=bx.className==='big',k=big?1.5:2;if(c.width!==(w*k|0)||c.height!==(h*k|0)){c.width=w*k|0;c.height=h*k|0}
   const x=c.getContext('2d');x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,w,h);const vs=CAM.w&&CAM.h?Math.max(w/CAM.w,h/CAM.h):1,ow=(w-CAM.w*vs)/2,oh=(h-CAM.h*vs)/2;
   if(big){x.fillStyle='#07080d66';x.fillRect(0,0,w,h);const u=Math.max(CAM.w,CAM.h)*vs*CONFIG.FOCAL*CONFIG.TORSO_M/2.2||h*.16,cx=w/2,cy=h*.56;x.strokeStyle=G.hold>0?'#6dff9a':'#ffb24a';x.lineWidth=5;x.setLineDash(G.hold>0?[]:[14,10]);x.beginPath();x.arc(cx,cy-u*1.42,u*.27,0,7);x.stroke();x.beginPath();x.roundRect(cx-u*.45,cy-u*1.05,u*.9,u*1.15,u*.25);x.stroke();
+    if(G.step===2){const bx2=cx,by2=cy-u*1.62;x.beginPath();x.arc(bx2,by2,u*.24,0,7);x.stroke();for(const s of[-1,1]){x.beginPath();x.moveTo(cx+s*u*.42,cy-u*.95);x.lineTo(cx+s*u*.52,cy-u*1.30);x.lineTo(bx2+s*u*.25,by2+u*.06);x.stroke()}}
     if(G.step===1){x.beginPath();x.moveTo(cx+u*.42,cy-u*.95);x.lineTo(cx+u*.46,cy-u*2.1);x.stroke();x.beginPath();x.moveTo(cx+u*.30,cy-u*1.9);x.lineTo(cx+u*.46,cy-u*2.15);x.lineTo(cx+u*.62,cy-u*1.9);x.stroke()}x.setLineDash([])}
-  const L=P.lm;if(L&&P.seen){const q=i=>[w-(L[i*3]*CAM.w*vs+ow),L[i*3+1]*CAM.h*vs+oh,L[i*3+2]];x.lineWidth=big?5:2;x.strokeStyle='#7fe3ff';x.beginPath();for(const[a,b]of[[11,12],[11,23],[12,24],[23,24],[11,13],[13,15],[12,14],[14,16]]){const A=q(a),B=q(b);if(A[2]>VIS&&B[2]>VIS){x.moveTo(A[0],A[1]);x.lineTo(B[0],B[1])}}x.stroke();x.fillStyle='#ffb24a';for(const i of[15,16]){const A=q(i);if(A[2]>VIS){x.beginPath();x.arc(A[0],A[1],big?10:4,0,7);x.fill()}}}}
+  const L=P.lm;if(L&&P.seen){const q=i=>[w-(L[i*3]*CAM.w*vs+ow),L[i*3+1]*CAM.h*vs+oh,L[i*3+2]];x.lineWidth=big?5:2;x.strokeStyle='#7fe3ff';x.beginPath();for(const[a,b]of[[11,12],[11,23],[12,24],[23,24],[11,13],[13,15],[12,14],[14,16]]){const A=q(a),B=q(b);if(A[2]>VIS&&B[2]>VIS){x.moveTo(A[0],A[1]);x.lineTo(B[0],B[1])}}x.stroke();x.fillStyle='#ffb24a';for(const i of[15,16]){const A=q(i);if(A[2]>VIS){x.beginPath();x.arc(A[0],A[1],big?10:4,0,7);x.fill()}}
+    // 両手がそろっている時は、間にボールを重ねて見せる
+    const A=q(15),B=q(16),T=Math.hypot((L[33]+L[36]-L[69]-L[72])/2*CAM.w*vs,(L[34]+L[37]-L[70]-L[73])/2*CAM.h*vs);if(A[2]>VIS&&B[2]>VIS&&Math.hypot(A[0]-B[0],A[1]-B[1])<T*.95&&(big?G.step===2:HOLD.vis>0)){x.fillStyle='#e8772acc';x.beginPath();x.arc((A[0]+B[0])/2,(A[1]+B[1])/2-T*.06,T*.24,0,7);x.fill()}}}
 let lastDraw=0;
 function render(){resize();for(const g of JB)g.position.y=PL==='ft'?13.1:10.9;spotView(G.phi);const now=perfNow(),dt=clamp(now-lastDraw,0,.3);lastDraw=now;VIEW.tick(dt);
   const show1=(i,p,q,o)=>{const m=BM[i],b=BL[i];if(!m)return;m.visible=o>0;b.visible=o>0&&p.y<5;if(!o)return;m.position.copy(p);m.quaternion.copy(q);m.scale.setScalar(o);b.position.set(p.x,.012,p.z);b.scale.setScalar((.13+p.y*.07)*o);b.material.opacity=.55*Math.exp(-p.y*.75)*o};
