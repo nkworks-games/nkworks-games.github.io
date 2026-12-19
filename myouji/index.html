@@ -504,6 +504,10 @@ details:not([open])>:not(summary){display:none} /* 閉じている間は、中�
 /* 結果の画面：左上に出る「ほかのゲーム」（/assets/nk-next.js）が見出しにかからない分をあける */
 body[data-screen="result"] #page{padding-top:40px}
 body:not(.jp)[data-screen="result"] .results{margin-top:44px}
+/* 予想の2段階（読み → 漢字） */
+#scroll .opened .big.yomi{font-size:min(12.7vw,3.6rem,calc(min(100vw,490px)*.74/var(--chars)));letter-spacing:.04em;margin-top:6px}
+#scroll .opened .end-links{justify-content:center}
+#scroll .opened .note{text-align:center;text-wrap:balance}
 /* 名字をかくす（スクショ用） */
 #scroll .nm,#scroll .nm bdi,#scroll .nm i{display:inline;flex:none;font:inherit;letter-spacing:inherit;color:inherit}
 #scroll .nm i,body[data-hide="1"] #scroll .nm bdi{display:none}
@@ -1643,11 +1647,26 @@ function finish(){
  if(!hold)action('hear',reveal);else action('abs',lookup)
  action('edit',()=>{initial=report.first;report=null;back()});action('end',home)
 }
+const sameReading=y=>new Set(D.filter(d=>d[1]===y).map(d=>d[0])).size // その読みの漢字が何通りあるか
 function reveal(){
  setScreen('result')
- const i=report.v.id
+ const i=report.v.id,same=sameReading(D[i][1])
+ if(same>1){revealYomi(i,same);return} // 1通りしかない名字（五十嵐など）は、これまでどおり1回で出す
  view('<div class="center opened" style="--chars:'+Math.max(2,Array.from(D[i][0]).length)+'"><div class="seal" aria-live="polite"><p class="tag">'+(report.t!=='単独'?'第一候補':'あなたの名字は…')+'</p><div class="ruby marg">'+masked(D[i][1],'●●●●')+'</div><div class="big">'+masked(D[i][0],'●●')+'</div><h2>さん、ですか？</h2></div>'+hideButton()+'<p class="marg">漢字と読み、合っていましたか？</p><div class="results">'+['両方合ってる','読みだけ合ってる','漢字だけ合ってる','両方ちがう'].map((a,i)=>btn('j'+i,a,i===0?'primary':'')).join('')+'</div>'+note('いつもの漢字と読みで判定してください。')+'</div>')
- for(let a=0;a<4;a++)action('j'+a,()=>{inputs++;report.judge=a;after()})
+ for(let a=0;a<4;a++)action('j'+a,()=>judge(a))
+}
+function judge(a){inputs++;report.judge=a;after()} // 0＝両方、1＝読みだけ、2＝漢字だけ、3＝両方ちがう
+function revealYomi(i,same){
+ const y=D[i][1]
+ view('<div class="center opened" style="--chars:'+Math.max(2,Array.from(y).length)+'"><div class="seal" aria-live="polite"><p class="tag">'+(report.t!=='単独'?'読みの第一候補は…':'あなたの名字、読みは…')+'</p><div class="big yomi">'+masked(y,'●●●●')+'</div><h2>さん、ですよね？</h2></div>'+hideButton()+'<p class="marg">読みは、合っていますか？</p><div class="results">'+btn('r1','合ってる','primary')+btn('r0','ちがう')+'</div>'+note('漢字は、このあと当てます。')+'</div>')
+ const go=ok=>e=>{if(repeatedTap(e))return;inputs++;revealKanji(i,same,ok)} // すばやい2度押しで、漢字の答えまで進まないように
+ action('r1',go(true));action('r0',go(false))
+}
+function revealKanji(i,same,ok){ // ok＝読みは合っていた
+ const [n,y]=D[i]
+ view('<div class="center opened" style="--chars:'+Math.max(2,Array.from(n).length)+'"><div class="seal" aria-live="polite"><p class="tag">'+(ok?'そして、漢字は…':'それなら、漢字は…')+'</p>'+(ok?'<div class="ruby marg">'+masked(y,'●●●●')+'</div>':'')+'<div class="big">'+masked(n,'●●')+'</div><h2>'+(ok?'さん、ですよね？':'では、ありませんか？')+'</h2></div>'+hideButton()+(ok?note('「'+masked(y,'●●●●')+'」の漢字は、入っているだけで '+same+' 通り。<br>その中から選びました。'):note('読みちがいで、漢字は合っているかもしれません。'))+'<div class="results">'+(ok?btn('j0','合ってる','primary')+btn('j1','漢字がちがう'):btn('j2','漢字は合ってる','primary')+btn('j3','漢字もちがう'))+'</div><div class="end-links"><button type="button" id="backYomi">読みの答えを選び直す</button></div></div>')
+ for(const a of ok?[0,1]:[2,3])action('j'+a,e=>{if(!repeatedTap(e))judge(a)})
+ action('backYomi',()=>revealYomi(i,same))
 }
 function bonus(i){
  const [n,y]=D[i]
@@ -3329,11 +3348,12 @@ rows: [
 // ===== [SEC:TEST] =====
 window.__TEST__ = { // 自動チェック用（画面には何も出さない）
   keys: [], stages: 1,
-  ui: { start: '#begin,#start', retry: '#nkw-restart', touch: true, controls: ['#a0,#a1,#hear,#no,#j3,#judgeAgain,#ret'] }, // controls＝その時の画面で次へ進むボタン
+  ui: { start: '#begin,#start', retry: '#nkw-restart', touch: true, controls: ['#a0,#a1,#hear,#no,#r1,#j1,#j3,#judgeAgain,#ret'] }, // controls＝その時の画面で次へ進むボタン
   // お手本（autoplay）はなし：腕前のいらない診断のため。時間で動く物もないので、state に time は入れない
   randomInput(r) { if (GAME_STATE === 'play') game.random(r); },
   reset() { restartGame(); },
   playAs(n, y) { restartGame(); let k = 0; while (GAME_STATE === 'play' && k++ < 80) game.as(n, y); return game.state(); }, // その名字の人として最後まで答える
+  judge(j) { const r = $(j < 2 ? 'r1' : 'r0'); if (r) r.click(); const b = $('j' + j) || $(j === 0 ? 'yes' : 'no'); b.click(); }, // 答え合わせを本物のボタンで選ぶ（0＝両方当たり・1＝読みだけ・2＝漢字だけ・3＝はずれ）
   finish() { if (GAME_STATE === 'title') restartGame(); let k = 0; while (GAME_STATE === 'play' && k++ < 80) game.random((k * 0.37) % 1); },
   step() {},
   state() { return Object.assign({ screen: GAME_STATE, inputs, over: GAME_STATE === 'result', lang: LANG, vow }, game.state()); },
