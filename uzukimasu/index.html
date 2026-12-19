@@ -97,12 +97,12 @@ button:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
 #paper .alias b{font-size:26px;line-height:1.35;font-weight:800;display:block}
 #paper dl{display:grid;grid-template-columns:5.2em 1fr;font-size:14px;line-height:1.6;border-top:1px solid #1a1712}
 #paper dt,#paper dd{padding:7px 0;border-bottom:1px solid rgba(26,23,18,.35)}
-#paper dt{font-size:12px;padding-top:9px}
+#paper dt{font-size:12px;padding-top:9px}#rSpd{font-size:11px;text-align:center;color:#6a6252;margin-top:4px}
 #rTop{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}#rTop div{text-align:center}#rTop small{display:block;font-size:12px}#rTop b{font-size:25px;font-weight:800;line-height:1.25;display:block}#rTop div:first-child b{color:var(--blood);font-size:34px;line-height:1}#rTop em{font-style:normal;font-size:12px}#rTop div+div b{font-size:17px;margin-top:7px}
 #stamp{position:absolute;right:12px;top:8px;width:58px;height:58px;border:3px solid var(--blood);color:var(--blood);border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;line-height:1.1;text-align:center;transform:rotate(13deg);opacity:.86}
 #pickHand2{display:block;margin:10px auto 0;padding:8px 14px;font-size:14px;font-weight:800;letter-spacing:.06em;text-decoration:underline;text-underline-offset:5px;color:#1a1712}
 #retry{display:block;width:100%;margin-top:16px;padding:14px;background:#1a1712;color:#eee7d6;font-weight:800;font-size:18px;letter-spacing:.14em;border-radius:2px}
-#nkDebug{position:absolute;left:8px;bottom:220px;font:12px/1.5 ui-monospace,monospace;background:rgba(0,0,0,.7);padding:6px;white-space:pre}
+#nkDebug{pointer-events:none;position:absolute;left:8px;bottom:220px;font:12px/1.5 ui-monospace,monospace;background:rgba(0,0,0,.7);padding:6px;white-space:pre}
 @media (min-width:700px){#name{left:8vw}#name.right{left:auto;right:8vw}}
 @media (max-height:620px){#name{font-size:30px}#paper{padding:14px 20px 12px}#paper h2{font-size:20px;padding-bottom:7px}#paper.pic .alias{margin:8px 0 6px}#photo{width:88px;height:110px}#paper .alias b{font-size:23px}#paper dt,#paper dd{padding:4px 0}#paper dt{padding-top:6px}}
 @media (max-height:590px){#title p{display:none}}
@@ -145,7 +145,7 @@ button:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
   <div class="alias"><canvas id="photo" class="hide" width="240" height="300"></canvas><div><small>真の名</small><b id="rAlias"></b></div></div>
   <div id="rTop"><div><small>倒した影</small><b id="rLevel"></b><em id="rBest"></em></div><div><small>たどり着いた夜</small><b id="rKill"></b></div></div>
   <dl><dt>四影葬</dt><dd id="rZk"></dd><dt>ぴったり</dt><dd id="rMvp"></dd><dt>処方</dt><dd id="rRx"></dd></dl>
-  <button id="retry">もう一度、うずく</button><button id="pickHand2">手を変える</button>
+  <button id="retry">もう一度、うずく</button><button id="pickHand2">手を変える</button><div id="rSpd"></div>
 </div></div>
 <div id="nkDebug" class="hide"></div>
 <script type="module">
@@ -153,15 +153,14 @@ import * as THREE from 'three';
 // ===== [SEC:CONFIG] =====
 const CONFIG={
   FIXED:1/60, MAX_FRAME:.1,
-  HOLD:.11,           // 手の形をこの秒数たもつと、その形だと決まる
   OPEN_TIME:.8,       // 最初に手をかざす秒
-  // 動きの見分け（単位は「1秒に手のひら何枚ぶん」「手のひら何枚ぶん」）
-  V_ON:4, V_OFF:1.8, SWING_U:.9, PUSH_K:1.2, BACK:.8, // 振り始め・振り終わりの速さ／技になる振りの長さ／突きとみなす大きさの変化／振った手を戻す時間（見逃す秒）
+  STILL:3, CLEAR_LO:1.0, CLEAR_HI:1.22, FIX:.24, // 指の動きが止まったとみなす速さ／指の曲げ伸ばしがはっきりしている目安／立てる途中の形で出てしまった時に、正しい形へ直せる秒
+  CAM_LONG:480, FAR_RES:.66, // 読み取りに渡す絵の長い辺（小さいほど速い）／背景を描く細かさ（1=そのまま）
   TEMPO:.085, BACK_BOSS:2, STAG:.7, // 指1本ごとの斬撃の時間差／はね返した玉が主に与える傷／続けて飛んでくる玉の間の秒
-  OG_HOLD:.32, OG_WAIT:6, AWAKE:1,     // 最後の手をこの秒数かまえると四影葬／「握れ」を待つ秒／ぴったり1回で増える倍率
+  OG_HOLD:.08, OG_WAIT:6, AWAKE:1,     // 最後の手をこの秒数見せると四影葬／「握れ」を待つ秒／ぴったり1回で増える倍率
   GROUPS:16, BOSS_HP:88, BOSS_UP:22, BOSS_KEEP:.34, REST:3.2, // 1夜の群れの数／主の体力・1夜ごとの増え方・奥にいる間に削れない割合／主が来る前の休憩の秒
   IDLE:5.2, IDLE_DN:.35, IDLE_MIN:2.6, BOSS_IDLE:3.4,  // 何もしないと攻めてくるまでの秒（1夜ごとに短くなる）
-  LIFE:3, CATCH_R:.16, CATCH_FROM:.7, // 玉を止められる近さ（画面の高さの割合）・止められる時期（飛んでくる時間の割合）
+  LIFE:3, CATCH_R:.19, CATCH_FROM:.55, // 玉を止められる近さ（画面の高さの割合）・止められる時期（飛んでくる時間の割合）
   EN:{SP:3.4,SP_UP:.07,SP_MAX:6.5,FAR:17,FLY:2.05,FLY_DN:.13,FLY_MIN:1.05,TELE:.5,HURRY:8,HURRY_DN:.8,HURRY_MIN:4}, // FLY=玉が届くまでの秒 HURRY=倒しきらなくても次の群れが来るまでの秒
   EXT_ON:1.14, EXT_OFF:1.06, TH_ON:1.12, TH_OFF:1.05, // 指が伸びている／曲がっている境目（THは親指）
   FOV:62, HAND_Z:2.4, FLOOR:-2.4, PITCH:-.15, VHAND_Y:.64, ARM_MAX:.2, ARM_FOLLOW:34, // 内カメの腕：いちばん大きい時の大きさ・追いかける速さ（大きいほど遅れず、小さいほどなめらか）
@@ -223,7 +222,7 @@ const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 let timers=[]; const after=(s,fn)=>timers.push({s,fn});
 const G={}; // 1回の遊びの中で変わるもの
 function resetRun(){
-  Object.assign(G,{used:[],rec:[],og:null,ogT:0,awake:false,awakeT:0,idle:0,fits:0,best:0,bossN:0,eye:0,cnt:0,casts2:0,shot:false,snap:false,blN:0,blK:0,nameEnd:-9,armed:false,casts:0,bigs:0,backs:0,miss:0,kills:0,level:1,life:CONFIG.LIFE,cool:0,lastC:0,lastT:-9,spentT:-9,mkN:0,mkT:0,openHold:0,roomT:0,noHand:0,nameT:0,seenHint:new Set(),hq:null,beat:0,bs:0,
+  Object.assign(G,{used:[],rec:[],og:null,ogT:0,awake:false,awakeT:0,idle:0,fits:0,best:0,bossN:0,eye:0,cnt:0,casts2:0,shot:false,snap:false,blN:0,blK:0,nameEnd:-9,prevS:null,pend:0,pendT:0,lastNeed:0,casts:0,bigs:0,backs:0,miss:0,kills:0,level:1,life:CONFIG.LIFE,cool:0,lastC:0,lastT:-9,spentT:-9,mkN:0,mkT:0,openHold:0,roomT:0,noHand:0,nameT:0,seenHint:new Set(),hq:null,beat:0,bs:0,
     slow:1,slowTo:1,stop:0,clearT:0,crackT:9,dark:.1,gcK:0,uOpen:0,uOpenTo:0,shatter:0,shake:0,flash:0,flashC:[1,1,1],tint:[.3,.28,.24],tintTo:[.3,.28,.24],dim:0,dimTo:0});
   timers=[]; elapsed=0; score=0;
 }
@@ -233,41 +232,56 @@ const POSES=
 {"fire":{"p":[0,0.5,-0.28,0.26,-0.52,-0.14,-0.52,-0.56,-0.26,-0.72,-0.25,-0.56,-0.24,-0.86,-0.28,-0.5,-0.25,-0.4,0,-0.5,0.03,-0.74,-0.08,-0.31,-0.06,-0.34,0.25,-0.4,0.28,-0.61,0.16,-0.23,0.16,-0.25,0.49,-0.29,0.51,-0.44,0.4,-0.21,0.39,-0.17],"w":[16,88,24,-15,69,-1,-34,44,-7,-48,11,-18,-30,-11,-25,-31,1,-3,-32,-13,-29,-29,-1,-37,-27,14,-23,-6,-5,5,-7,-16,-38,-15,13,-47,-10,13,-2,20,-2,3,13,-8,-35,8,17,-39,14,20,-10,34,11,0,35,0,-24,27,17,-37,30,25,-23]},"ice":{"p":[0,0.49,-0.26,0.21,-0.41,-0.12,-0.23,-0.42,0.04,-0.58,-0.26,-0.57,-0.35,-1.05,-0.38,-1.32,-0.36,-1.58,0,-0.49,0.03,-0.81,-0.07,-0.46,-0.06,-0.28,0.24,-0.39,0.24,-0.53,0.07,-0.2,0.06,-0.08,0.47,-0.24,0.44,-0.4,0.29,-0.17,0.27,-0.07],"w":[-21,85,12,-41,55,-8,-38,28,-18,-27,3,-32,-5,-13,-38,-28,-14,-1,-27,-46,-3,-23,-71,-12,-21,-91,-30,-4,-7,6,-1,-24,-29,-15,-4,-43,-17,11,-19,18,8,2,13,4,-35,-3,25,-40,-7,37,-14,27,27,-4,29,16,-26,15,28,-37,11,37,-22]},"bolt":{"p":[0,0.5,-0.22,0.2,-0.31,-0.09,-0.12,-0.37,0.12,-0.54,-0.24,-0.5,-0.36,-0.92,-0.42,-1.16,-0.44,-1.37,0,-0.5,0,-1.01,-0.02,-1.26,0,-1.5,0.21,-0.38,0.26,-0.7,0.12,-0.42,0.05,-0.22,0.38,-0.18,0.35,-0.37,0.22,-0.19,0.17,-0.06],"w":[-11,83,15,-32,58,-2,-25,33,-21,-15,9,-37,7,-11,-45,-26,-11,1,-30,-38,-5,-30,-60,-12,-31,-81,-32,-5,-6,5,3,-46,-3,0,-72,-17,2,-91,-30,17,5,1,21,-14,-27,8,2,-41,0,18,-42,27,24,-3,28,11,-23,18,19,-36,10,33,-31]},"dark":{"p":[0,0.5,-0.23,0.27,-0.33,-0.07,-0.13,-0.3,0.14,-0.38,-0.26,-0.52,-0.34,-0.97,-0.39,-1.23,-0.41,-1.47,0,-0.5,0.09,-0.78,0.04,-0.47,-0.02,-0.29,0.24,-0.43,0.38,-0.7,0.28,-0.45,0.17,-0.26,0.46,-0.32,0.63,-0.61,0.74,-0.79,0.84,-0.97],"w":[8,86,26,-20,67,-3,-21,43,-21,-14,21,-39,7,5,-43,-31,2,-4,-39,-26,-4,-45,-51,-7,-52,-71,-35,-6,-5,5,-4,-22,-28,-7,-4,-42,-10,12,-33,21,-3,4,24,-16,-24,17,1,-39,12,18,-34,34,9,3,43,-12,-3,54,-32,-11,58,-52,-19]},"open":{"p":[0,0.5,-0.29,0.31,-0.5,0.01,-0.66,-0.22,-0.86,-0.32,-0.25,-0.46,-0.34,-0.82,-0.37,-1.02,-0.38,-1.21,0,-0.5,0,-0.92,0.01,-1.15,0.03,-1.33,0.23,-0.43,0.33,-0.8,0.38,-1.01,0.43,-1.19,0.43,-0.27,0.59,-0.53,0.68,-0.7,0.76,-0.86],"w":[-12,84,24,-37,59,6,-47,37,-7,-63,9,-21,-75,-11,-27,-29,-8,-1,-28,-34,-10,-28,-54,-20,-33,-67,-48,-5,-5,6,6,-44,-7,3,-65,-26,2,-81,-50,20,3,1,30,-27,-8,33,-47,-27,35,-61,-45,30,20,-1,47,2,-2,59,-16,-13,62,-31,-29]}};
 for(const k in POSES){const w=POSES[k].w;POSES[k].w=Array.from({length:21},(_,i)=>({x:w[i*3]/1000,y:w[i*3+1]/1000,z:w[i*3+2]/1000}));const p=POSES[k].p;POSES[k].p=Array.from({length:21},(_,i)=>[p[i*2],p[i*2+1]]);}
 const FING=[[5,6,8],[9,10,12],[13,14,16],[17,18,20]];
-const HAND={present:false,virtual:false,lm:Array.from({length:21},()=>({x:.5,y:.6})),s:.2,cx:.5,cy:.6,ang:0,raw:null,vx:0,vy:0,px:.5,py:.6,cand:null,candT:0,shape:null,ext:[0,0,0,0],vis:0,seen:0};
+const HAND={present:false,virtual:false,lm:Array.from({length:21},()=>({x:.5,y:.6})),s:.2,cx:.5,cy:.6,ang:0,raw:null,vx:0,vy:0,px:.5,py:.6,cand:null,candT:0,candN:0,clear:false,shape:null,ext:[0,0,0,0],vis:0,seen:0};
 const d3=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 function classify(w){ // 指ごとに「立っている／曲がっている」を決める
-  HAND.ext=FING.map(([,p,q],i)=>{const r=d3(w[q],w[0])/Math.max(1e-4,d3(w[p],w[0]));return r>(HAND.ext[i]?CONFIG.EXT_OFF:CONFIG.EXT_ON)?1:0});
+  HAND.clear=true;HAND.ext=FING.map(([,p,q],i)=>{const r=HAND.rat[i]=d3(w[q],w[0])/Math.max(1e-4,d3(w[p],w[0]));if(r>CONFIG.CLEAR_LO&&r<CONFIG.CLEAR_HI)HAND.clear=false;return r>(HAND.ext[i]?CONFIG.EXT_OFF:CONFIG.EXT_ON)?1:0});
   const n=HAND.ext.reduce((a,x)=>a+x,0);return n===4?5:n} // 立てた指の数（親指は、読み取りが安定しないので数えない）
+HAND.rat=[1,1,1,1];HAND.hist=[];
+function readShape(t){ // 読み取り1回ごとに呼ぶ。指の動きが止まって、はっきりした形なら、すぐ決める（指を上げ下げしている途中の形では決めない）
+  const n=HAND.raw,H=HAND.hist;if(H.length&&t-H[H.length-1].t>.3)H.length=0;H.push({t,r:[...HAND.rat]});while(H.length>2&&t-H[1].t>=.028)H.shift();
+  const o=H[0],w=t-o.t,mv=w>.015?Math.max(...HAND.rat.map((x,i)=>Math.abs(x-o.r[i])))/w:99;HAND.still=mv<CONFIG.STILL;
+  if(n===HAND.cand)HAND.candN++;else{HAND.cand=n;HAND.candN=1;HAND.candS=t}
+  if(HAND.clear&&HAND.still&&(HAND.candN>=2&&t-HAND.candS>.028||w>.08)||HAND.candN>=4&&t-HAND.candS>.12)HAND.shape=n}
 function stepShape(dt){
-  const raw=HAND.present?HAND.raw:null,fast=raw!=null&&!HAND.virtual&&(HAND.spd||0)>CONFIG.V_OFF+.4; // 速く振っている間は映像がぶれるので、振り始めの形のままにする
-  if(!fast){if(raw===HAND.cand)HAND.candT+=dt;else{HAND.cand=raw;HAND.candT=0}const need=raw==null?.25:HAND.virtual?.05:CONFIG.HOLD;if(HAND.candT>=need)HAND.shape=raw}
+  if(HAND.virtual){const n=HAND.raw;if(n===HAND.cand)HAND.candT+=dt;else{HAND.cand=n;HAND.candT=0}if(HAND.candT>=.03)HAND.shape=n}
+  else if(HAND.present)HAND.candT=0;else if((HAND.candT+=dt)>.2){HAND.shape=HAND.cand=null;HAND.candN=0}
   HAND.vis=damp(HAND.vis,HAND.present?1:0,9,dt)}
 // 好きな指だけを立てた手の形（絵の手と、一覧の絵に使う）：立てた指は「ひらいた手」、曲げた指は「拳」から借りる
 const mixC={};function mixPose(m){if(mixC[m])return mixC[m];const O=POSES.open.p,F=POSES.fire.p,P=O.map(p=>[...p]);for(let f=0;f<5;f++)if(!(m>>f&1)){const b=f*4+1;for(let j=0;j<4;j++){const k=b+j;P[k]=f?[O[b][0]*.94+(F[k][0]-F[b][0]),O[b][1]+(F[k][1]-F[b][1])]:[lerp(O[1][0],F[k][0],[0,.5,.9,1][j]),lerp(O[1][1],F[k][1]+.12,[0,.5,.9,1][j])]}}return mixC[m]=P}
 
 // ===== [SEC:CAMERA] カメラと読み取り =====
-const CAM={el:$('cam'),on:false,mode:'rear',vw:480,vh:640,facing:'environment',stream:null,hl:null,loading:null,lastT:-1,ms:0,n:0,delegate:'',tried:{},w:480,h:640,fps:0,fpsT:0};
-async function loadModel(delegate){
-  const v=await import(CONFIG.VISION+'/vision_bundle.mjs');
-  const fs=await v.FilesetResolver.forVisionTasks(CONFIG.VISION+'/wasm');
+// 読み取りの計算は重いので、画面を描く係とは別の係（ワーカー）に任せる。画面は止まらず、読み取りも続けてできる
+const CAM={el:$('cam'),on:false,mode:'rear',vw:480,vh:640,facing:'environment',stream:null,hl:null,wk:null,ready:false,loading:null,busy:false,bad:0,gen:0,job:null,lastT:-1,ms:0,lag:0,rate:0,rT:0,n:0,delegate:'',w:480,h:640};
+const WORKER=`let hl=null,V=null,FS=null,ts=0;const up=async d=>{const o=x=>V.HandLandmarker.createFromOptions(FS,{baseOptions:{modelAssetPath:d.model,delegate:x},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5});let h,k=d.delegate;try{h=await o(k)}catch(e){if(k==='CPU')throw e;h=await o(k='CPU')}const c=new OffscreenCanvas(360,480);c.getContext('2d').fillRect(0,0,360,480);for(let i=0;i<3;i++)h.detectForVideo(c,ts+=33);const z=hl;hl=h;if(z)z.close();postMessage({ready:k})};
+onmessage=async e=>{const d=e.data;try{if(d.vision){const t=await(await fetch(d.vision+'/vision_bundle.cjs')).text(),m={exports:{}};new Function('exports','module',t)(m.exports,m);V=m.exports;FS=await V.FilesetResolver.forVisionTasks(d.vision+'/wasm');await up(d)}else if(d.swap)await up(d);else if(d.img){const a=performance.now();ts=Math.max(ts+1,a);let r=null,bad='';try{r=hl.detectForVideo(d.img,ts)}catch(x){bad=String(x)}if(d.img.close)d.img.close();postMessage({bad,gen:d.gen,lm:r&&r.landmarks[0]||null,wl:r&&r.worldLandmarks[0]||null,ms:performance.now()-a})}}catch(x){postMessage({fail:String(x)})}}`;
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function loadWorker(delegate){return new Promise((ok,ng)=>{
+  if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined'||qs.get('wk')==='0')return ng(new Error('noworker'));
+  const w=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'}))),tm=setTimeout(()=>{w.terminate();ng(new Error('timeout'))},25000);
+  w.onerror=e=>{clearTimeout(tm);w.terminate();ng(new Error(e.message||'worker'))};
+  w.onmessage=e=>{const d=e.data;if(d.fail){if(CAM.wk!==w){clearTimeout(tm);w.terminate();ng(new Error(d.fail))}return}
+    if(d.ready){clearTimeout(tm);CAM.delegate=d.ready;CAM.wk=w;CAM.ms=0;CAM.n=0;ok(true);return}
+    if(d.bad&&++CAM.bad>3){w.terminate();CAM.wk=null;CAM.ready=false;loadMain('CPU').then(()=>{CAM.ready=true;CAM.busy=false});return}
+    onRead(d.gen,d.lm,d.wl,d.ms)};
+  w.postMessage({vision:CONFIG.VISION,model:new URL(CONFIG.MODEL,location.href).href,delegate})})}
+async function loadMain(delegate){ // 別の係を使えない端末だけ、こちらで計算する
+  const v=await import(CONFIG.VISION+'/vision_bundle.mjs'),fs=await v.FilesetResolver.forVisionTasks(CONFIG.VISION+'/wasm');
   const mk=d=>v.HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:CONFIG.MODEL,delegate:d},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5});
-  let h; try{h=await mk(delegate);CAM.delegate=delegate}catch(e){h=await mk('CPU');CAM.delegate='CPU'}
-  CAM.ms=0;CAM.n=0;return h;
-}
-function preload(){ // iPhoneは計算をCPUで（描画と取り合わず安定する）。遅ければ後で自動で切り替え
-  if(!CAM.loading){const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-    CAM.loading=loadModel(qs.get('d')||(ios?'CPU':'GPU')).then(h=>CAM.hl=h).catch(()=>{CAM.loading=null;return null})}
-  return CAM.loading;
-}
+  try{CAM.hl=await mk(delegate);CAM.delegate=delegate}catch(e){CAM.hl=await mk('CPU');CAM.delegate='CPU'}return true}
+function preload(){const d=qs.get('d')||(IOS?'CPU':'GPU'); // iPhoneは計算をCPUで（描画と取り合わない）。遅ければ後で自動で切り替え
+  if(!CAM.loading)CAM.loading=loadWorker(d).catch(()=>loadMain(d)).then(()=>CAM.ready=true).catch(()=>{CAM.loading=null;return null});
+  return CAM.loading}
 async function openCamera(facing){
   closeCamera();
   if(!navigator.mediaDevices?.getUserMedia)throw new Error('none');
-  const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:960},height:{ideal:720},frameRate:{ideal:30}}});
+  const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:960},height:{ideal:720},frameRate:{ideal:+qs.get('cfps')||30}}});
   CAM.stream=st;CAM.el.srcObject=st;await CAM.el.play().catch(()=>{});
   const set=st.getVideoTracks()[0]?.getSettings?.()||{};
-  CAM.facing=set.facingMode||(matchMedia('(pointer:coarse)').matches?facing:'user');CAM.on=true;CAM.lastT=-1;
+  CAM.facing=set.facingMode||(matchMedia('(pointer:coarse)').matches?facing:'user');CAM.on=true;CAM.lastT=-1;CAM.gen++;CAM.busy=false;
+  if(CAM.el.requestVideoFrameCallback){const g=CAM.gen,f=()=>{if(g!==CAM.gen||!CAM.on)return;capture();CAM.el.requestVideoFrameCallback(f)};CAM.el.requestVideoFrameCallback(f)} // 新しいコマが届いた瞬間に読み取る
 }
-function closeCamera(){CAM.want=null;CAM.stream?.getTracks().forEach(x=>x.stop());CAM.stream=null;CAM.on=false}
+function closeCamera(){CAM.want=null;CAM.gen++;CAM.busy=false;CAM.stream?.getTracks().forEach(x=>x.stop());CAM.stream=null;CAM.on=false}
 // 見え方：rear=裏のカメラ／arm=内カメで、包帯の腕が自分の腕どおりに動く／self=内カメで、本物の腕だけを切り抜く（どちらも顔は出さない）
 const avatar=()=>!HAND.virtual&&CAM.on&&CAM.mode==='arm';
 const mirror=()=>!HAND.virtual&&CAM.facing==='user'&&!avatar();
@@ -285,26 +299,29 @@ function setHand(lm,w){ // lm=映像の中の位置(0〜1) w=手の立体の形
 function rawHand(lm){ // 動きの見分け用：画面に映した時の場所と大きさ（見え方に関係なく同じ）
   const c=coverOf(CAM.vw,CAM.vh),sa=innerWidth/innerHeight,fl=CAM.facing==='user',q=lm.map(p=>{const x=(p.x-.5)/c[0]+.5;return[fl?1-x:x,(p.y-.5)/c[1]+.5]}),D=(a,b)=>Math.hypot((q[a][0]-q[b][0])*sa,q[a][1]-q[b][1]);
   HAND.rx=(q[0][0]+q[5][0]+q[9][0]+q[17][0])/4;HAND.ry=(q[0][1]+q[5][1]+q[9][1]+q[17][1])/4;HAND.rs=Math.max(.02,D(0,9),1.25*D(5,17))}
-function detect(){
-  const v=CAM.el; if(!CAM.on||!CAM.hl||v.readyState<2||v.currentTime===CAM.lastT)return;
-  CAM.lastT=v.currentTime;CAM.vw=v.videoWidth||480;CAM.vh=v.videoHeight||640;const av=avatar();CAM.w=av?480:CAM.vw;CAM.h=av?720:CAM.vh;
-  const t0=performance.now(),mi=!av&&mirror();let r=null,src=v;
-  // 読み取る瞬間の1コマを、そのまま絵にも使う（先に進んだコマを映すと、手とずれる）。内カメは控えの絵に写し、手が見えた時だけ出す＝顔や部屋は出ない
-  if(mi){const c=CAM.cv||(CAM.cv=document.createElement('canvas'));if(c.width!==CAM.w||c.height!==CAM.h){c.width=CAM.w;c.height=CAM.h}c.getContext('2d').drawImage(v,0,0,CAM.w,CAM.h);src=c}
-  const show=()=>{texVideo.image=src;texVideo.needsUpdate=true;renderer.initTexture(texVideo)};if(!av&&!mi)show();
-  try{r=CAM.hl.detectForVideo(src,t0)}catch(e){}
-  const ms=performance.now()-t0;CAM.n++;if(CAM.n>5)CAM.ms=CAM.ms?lerp(CAM.ms,ms,.06):ms;
-  if(mi&&r&&r.landmarks&&r.landmarks[0])show();
-  if(r&&r.landmarks&&r.landmarks[0]){if(!HAND.present)VH.snap=true;HAND.present=true;HAND.seen=0;rawHand(r.landmarks[0]);if(av)armTarget(r.landmarks[0],r.worldLandmarks[0]);else{drawMask(r.landmarks[0],CAM.w/CAM.h,mi);setHand(r.landmarks[0],r.worldLandmarks[0])}}
-  else if(++HAND.seen>4)HAND.present=false;
-  if(CAM.n===50&&CAM.ms>42&&!CAM.swapped&&!qs.get('d')){CAM.swapped=true;const o=CAM.hl;loadModel(CAM.delegate==='CPU'?'GPU':'CPU').then(h=>{CAM.hl=h;o.close()}).catch(()=>{})}
+function capture(){ // 読み取り係の手が空いていて、新しいコマがあれば渡す
+  const v=CAM.el;if(manual||GAME_STATE!=='play'||HAND.virtual||!CAM.on||CAM.busy||!CAM.ready||v.readyState<2||v.currentTime===CAM.lastT)return;
+  CAM.lastT=v.currentTime;CAM.vw=v.videoWidth||480;CAM.vh=v.videoHeight||640;const av=avatar(),k=Math.min(1,CONFIG.CAM_LONG/Math.max(CAM.vw,CAM.vh)),w=Math.round(CAM.vw*k),h=Math.round(CAM.vh*k);
+  const c=CAM.cv||(CAM.cv=document.createElement('canvas'));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.drawImage(v,0,0,w,h);
+  if(!av){const t=texCam[CAM.ti=hq.material.uniforms.uV.value===texCam[0]?1:0];t.image=v;t.needsUpdate=true;renderer.initTexture(t)} // 読み取るコマを、いま映していない方の絵に控える（先に進んだコマを映すと、手とずれる）
+  CAM.busy=true;const gen=CAM.gen;CAM.job={t:performance.now(),av,mi:!av&&mirror()};
+  if(CAM.wk){const go=b=>{if(gen===CAM.gen)CAM.wk.postMessage({img:b,gen},b.close?[b]:[b.data.buffer]);else b.close?.()};createImageBitmap(c).then(go).catch(()=>go(g.getImageData(0,0,w,h)))}
+  else{const t0=performance.now();let x=null;CAM.ts=Math.max((CAM.ts||0)+1,t0);try{x=CAM.hl.detectForVideo(c,CAM.ts)}catch(e){}onRead(gen,x?.landmarks?.[0],x?.worldLandmarks?.[0],performance.now()-t0)}
 }
+function onRead(gen,lm,wl,ms){ // 読み取りの結果が届いた
+  if(gen!==CAM.gen)return;CAM.busy=false;const J=CAM.job,now=performance.now(),av=avatar();if(!J||HAND.virtual||J.av!==av||GAME_STATE!=='play')return;CAM.n++;
+  if(CAM.n>5){CAM.ms=CAM.ms?lerp(CAM.ms,ms,.06):ms;CAM.lag=CAM.lag?lerp(CAM.lag,now-J.t,.06):now-J.t;if(CAM.rT&&now-CAM.rT<1000)CAM.rate=CAM.rate?lerp(CAM.rate,1000/(now-CAM.rT),.06):1000/(now-CAM.rT)}CAM.rT=now;
+  if(!av){CAM.w=CAM.vw;CAM.h=CAM.vh;if(!J.mi||lm)hq.material.uniforms.uV.value=texCam[CAM.ti]} // 内カメは、手が見えた時だけ絵を替える＝顔や部屋は出ない
+  if(lm){if(!HAND.present)VH.snap=true;HAND.present=true;HAND.seen=0;rawHand(lm);if(av){armTarget(lm,wl);HAND.raw=classify(wl)}else{drawMask(lm,CAM.w/CAM.h,J.mi);setHand(lm,wl)}readShape(now/1000);stepMotion(now/1000)}
+  else if(++HAND.seen>3)HAND.present=false;
+  if(CAM.wk&&CAM.n===60&&CAM.ms>40&&!CAM.swapped&&!qs.get('d')){CAM.swapped=true;CAM.wk.postMessage({swap:1,model:new URL(CONFIG.MODEL,location.href).href,delegate:CAM.delegate==='CPU'?'GPU':'CPU'})}
+  capture()} // すぐ次のコマへ
 
 // ===== [SEC:VHAND] カメラがない時の、包帯の手 =====
 const VH={x:.5,y:.56,tx:.5,ty:.56,n:5,grip:false,push:0,cur:POSES.open.p.map(p=>[...p]),cv:document.createElement('canvas')};
 VH.cv.width=480;VH.cv.height=720;
 function stepVirtual(dt){
-  if(!HAND.virtual)return; const m=VH.grip?0:VH.n,P=mixPose(CM[m]),k=1-Math.exp(-22*dt);VH.push=Math.max(0,(VH.push||0)-dt*4);
+  if(!HAND.virtual)return; if(VH.grip&&GAME_STATE==='play')VH.n=0;const m=VH.n,P=mixPose(CM[m]),k=1-Math.exp(-22*dt);VH.push=Math.max(0,(VH.push||0)-dt*4);
   CAM.w=480;CAM.h=720;for(let i=0;i<21;i++){VH.cur[i][0]+=(P[i][0]-VH.cur[i][0])*k;VH.cur[i][1]+=(P[i][1]-VH.cur[i][1])*k}
   VH.x=damp(VH.x,VH.tx,26,dt);VH.y=damp(VH.y,VH.ty,26,dt);
   const c=cover(),S=VH.S=104*(1+.34*Math.sin(Math.min(1,VH.push)*3.14)),sw=Math.sin(clockT*1.3)*5,ox=(.5+(VH.x-.5)*c[0])*480,oy=(.5+(VH.y-.5)*c[1])*720+sw,an=(VH.x-.5)*.5+Math.sin(clockT*.9)*.03;
@@ -324,7 +341,7 @@ function stepArm(dt){
   if(ARM.t){const c=cover(),snap=VH.snap,k=snap?1:1-Math.exp(-CONFIG.ARM_FOLLOW*dt);VH.snap=false;ARM.P=ARM.t.map((q,i)=>{const x=((q.x-.5)*c[0]+.5)*480,y=((q.y-.5)*c[1]+.5)*720;return[lerp(ARM.P[i][0],x,k),lerp(ARM.P[i][1],y,k)]})}
   const on=ARM.t&&HAND.present;ARM.v+=((on?1:0)-ARM.v)*(1-Math.exp(-(on?16:7)*dt)); // 手が見えない間は、腕を下へ引っこめる
   const p=VH.p=ARM.P.map(q=>[q[0],q[1]+(1-ARM.v)*560]),D=(a,b)=>Math.hypot(p[a][0]-p[b][0],p[a][1]-p[b][1]);VH.S=Math.max(D(0,9),1.25*D(5,17));
-  if(ARM.t)setHand(p.map(q=>({x:q[0]/480,y:q[1]/720})),ARM.w);
+  if(ARM.t)setHand(p.map(q=>({x:q[0]/480,y:q[1]/720})),HAND.raw);
 }
 function drawVirtual(){
   const av=avatar();if((!HAND.virtual&&!av)||!VH.p)return; const g=VH.cv.getContext('2d'),p=VH.p,S=VH.S;
@@ -344,7 +361,7 @@ function drawVirtual(){
     path();g.lineJoin='round';g.lineWidth=S*.17+6;g.strokeStyle=edge;g.stroke();path();g.lineWidth=S*.17;g.strokeStyle=skin;g.stroke();g.fillStyle=skin;g.fill();for(const f of fs){const w=f[0]===1?S*.25:f[0]===17?S*.2:S*.235,a=p[f[0]],b=p[f[1]];g.strokeStyle=skin;g.lineWidth=w;g.lineCap='butt';g.beginPath();g.moveTo(lerp(a[0],p[0][0],.12),lerp(a[1],p[0][1],.12));g.lineTo(lerp(a[0],b[0],.3),lerp(a[1],b[1],.3));g.stroke()}g.strokeStyle='rgba(120,82,62,.4)';g.lineWidth=S*.03;g.lineCap='round';for(const i of[5,9,13,17]){g.beginPath();g.moveTo(lerp(p[i][0],p[0][0],.08),lerp(p[i][1],p[0][1],.08));g.lineTo(lerp(p[i][0],p[0][0],.5),lerp(p[i][1],p[0][1],.5));g.stroke();g.beginPath();g.arc(p[i][0],p[i][1],S*.07,0,6.2832);g.stroke()}
     g.strokeStyle='#efe9da';g.lineWidth=S*.2;g.lineCap='butt';const q=(i,j,k)=>[lerp(p[i][0],p[j][0],k),lerp(p[i][1],p[j][1],k)],a=q(2,5,.1),b=q(0,17,.3);g.beginPath();g.moveTo(a[0]+(a[0]-b[0])*.12,a[1]+(a[1]-b[1])*.12);g.lineTo(b[0]-(a[0]-b[0])*.2,b[1]-(a[1]-b[1])*.2);g.stroke()}
   line([0,1],av?.01:S*.26,skin);
-  drawMask(p.map(q=>({x:q[0]/480,y:q[1]/720})),480/720);texVideo.image=VH.cv;texVideo.needsUpdate=true;
+  drawMask(p.map(q=>({x:q[0]/480,y:q[1]/720})),480/720);texVideo.image=VH.cv;texVideo.needsUpdate=true;hq.material.uniforms.uV.value=texVideo;
 }
 
 // ===== [SEC:MASK] 手だけを切り抜く型 =====
@@ -396,7 +413,7 @@ const V3=THREE.Vector3, v3=(x=0,y=0,z=0)=>new V3(x,y,z);
 const far=new THREE.Scene(), near=new THREE.Scene(), camera=new THREE.PerspectiveCamera(CONFIG.FOV,1,.1,400);
 const camFar=new THREE.Group(), camNear=new THREE.Group();far.add(camFar);near.add(camNear); // カメラにくっつく物
 const mkTex=s=>{const x=new THREE.Texture(s);x.minFilter=x.magFilter=THREE.LinearFilter;x.generateMipmaps=false;x.flipY=false;return x};
-const texVideo=mkTex(VH.cv), texMask=mkTex(MC), texBone=mkTex(BC);texVideo.isVideoTexture=true;texVideo.update=()=>{}; // 映像の大きさが変わっても、ずれないようにする
+const texVideo=mkTex(VH.cv), texMask=mkTex(MC), texBone=mkTex(BC);const texCam=[mkTex(VH.cv),mkTex(VH.cv)];for(const x of[texVideo,...texCam]){x.isVideoTexture=true;x.update=()=>{}} // 映像の大きさが変わっても、ずれないようにする
 const texNoise=(()=>{ // くり返せる雲模様
   const N=256,d=new Uint8Array(N*N*4),r=mulberry(7);
   const layer=(f)=>{const g=Array.from({length:f*f},()=>r());return(x,y)=>{const X=x*f/N,Y=y*f/N,i=X|0,j=Y|0,u=X-i,v=Y-j,a=u*u*(3-2*u),b=v*v*(3-2*v),q=(m,n)=>g[(n%f)*f+m%f];return lerp(lerp(q(i,j),q(i+1,j),a),lerp(q(i,j+1),q(i+1,j+1),a),b)}};
@@ -650,7 +667,7 @@ class Pool{
   clear(){for(let i=0;i<this.n;i++)this.d[i*4+1]=1}
 }
 Pool.scale={value:600};
-const PF=new Pool(far,1500), PN=new Pool(camNear,520);
+const PF=new Pool(far,1500), PN=new Pool(camNear,520);PF.m.material.uniforms.uS={value:600}; // 背景は粗く描くので、粒の大きさも別に持つ
 
 // ===== [SEC:CIRCLE] 魔法陣 =====
 const RUNES={fire:'灰燼ヨリ生マレシ赤キ王ノ名ニ於イテ命ズ',ice:'時ヨ凍レ永遠ノ冬ハ我ガ指先ニ在リ眠レ',bolt:'天ヲ裂ク二条ノ牙ヨ目覚メテ疾ク奔レ',dark:'角アル影ヨ星ゴト喰ラエ深淵ハ我ヲ見タ',open:'我ハ境界ヲ越エル者ナリ異界ノ門ヨ開ケ'};
@@ -820,9 +837,10 @@ hq.frustumCulled=false;const hqScene=new THREE.Scene();hqScene.add(hq);const oc=
 
 // ===== [SEC:POST] 光のにじみ・衝撃波 =====
 const rt=(h=true)=>new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,depthBuffer:h,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
-const rtM=rt(),rtA=rt(false),rtB=rt(false),rtC=rt(false),rtD=rt(false);
+const rtF=rt(),rtM=rt(),rtA=rt(false),rtB=rt(false),rtC=rt(false),rtD=rt(false);
 const fsq=(u,f)=>{const m=new THREE.Mesh(quad,new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:u,vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:'varying vec2 vU;'+f}));m.frustumCulled=false;const s=new THREE.Scene();s.add(m);return{s,u:m.material.uniforms}};
 const pBright=fsq({t0:{value:null},px:{value:new THREE.Vector2()}},`uniform sampler2D t0;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,mod(float(i),2.)*2.-1.);c+=min(texture2D(t0,vU+o*px).rgb,vec3(6.));}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.78,1.5,l),1.);}`);
+const pCopy=fsq({t0:{value:null}},`uniform sampler2D t0;void main(){gl_FragColor=vec4(texture2D(t0,vU).rgb,1.);}`);
 const pBlur=fsq({t0:{value:null},d:{value:new THREE.Vector2()}},`uniform sampler2D t0;uniform vec2 d;void main(){vec3 c=texture2D(t0,vU).rgb*.19;c+=(texture2D(t0,vU+d*1.4).rgb+texture2D(t0,vU-d*1.4).rgb)*.17;c+=(texture2D(t0,vU+d*3.3).rgb+texture2D(t0,vU-d*3.3).rgb)*.12;c+=(texture2D(t0,vU+d*5.2).rgb+texture2D(t0,vU-d*5.2).rgb)*.075;c+=(texture2D(t0,vU+d*7.4).rgb+texture2D(t0,vU-d*7.4).rgb)*.04;gl_FragColor=vec4(c,1.);}`);
 const pOut=fsq({t0:{value:rtM.texture},t1:{value:rtA.texture},t2:{value:rtC.texture},asp:{value:.6},tm:U.time,fl:{value:new THREE.Vector4(1,1,1,0)},uM:{value:texMask},cov:{value:new THREE.Vector2(1,1)},mir:{value:0},vis:{value:0},sw:{value:new THREE.Vector4(.5,.5,-1,0)},ho:{value:new THREE.Vector4(.5,.5,0,0)},ca:{value:0}},
  `uniform sampler2D t0,t1,t2,uM;uniform vec2 cov;uniform float asp,tm,ca,mir,vis;uniform vec4 fl,sw,ho;void main(){vec2 A=vec2(asp,1.);vec2 u=vU;vec2 mp=(vec2(vU.x,1.-vU.y)-.5)*cov;if(mir>.5)mp.x=-mp.x;float keep=1.-smoothstep(.2,.7,texture2D(uM,mp+.5).r)*vis;
@@ -833,8 +851,8 @@ const pOut=fsq({t0:{value:rtM.texture},t1:{value:rtA.texture},t2:{value:rtC.text
   c+=texture2D(t1,u).rgb*.5+texture2D(t2,u).rgb*.55;c=mix(c,fl.rgb,fl.a);
   vec2 v=vU-.5;c*=1.-dot(v,v)*.55;
   c=mix(c,1.-exp(-(c-.6)/.4)*.4+vec3(0.),step(.6,c));float g=fract(sin(dot(vU+fract(tm),vec2(12.9898,78.233)))*43758.5);c+=(g-.5)*.022;gl_FragColor=vec4(c,1.);}`);
-let PR=Math.min(devicePixelRatio||1,1.5);
-function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(PR);renderer.setSize(w,h,false);const W=Math.max(2,Math.round(w*PR)),H=Math.max(2,Math.round(h*PR));rtM.setSize(W,H);for(const[a,k]of[[rtA,4],[rtB,4],[rtC,12],[rtD,12]])a.setSize(Math.ceil(W/k),Math.ceil(H/k));camera.aspect=w/h;camera.fov=w/h>1?54:CONFIG.FOV;camera.updateProjectionMatrix();Pool.scale.value=H/2/Math.tan(camera.fov*Math.PI/360)}
+const PR_MIN=.75;let PR=Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.3:1.5);
+function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(PR);renderer.setSize(w,h,false);const W=Math.max(2,Math.round(w*PR)),H=Math.max(2,Math.round(h*PR));rtM.setSize(W,H);{const k=CONFIG.FAR_RES;rtF.setSize(Math.ceil(W*k),Math.ceil(H*k))}for(const[a,k]of[[rtA,4],[rtB,4],[rtC,12],[rtD,12]])a.setSize(Math.ceil(W/k),Math.ceil(H/k));camera.aspect=w/h;camera.fov=w/h>1?54:CONFIG.FOV;camera.updateProjectionMatrix();Pool.scale.value=H/2/Math.tan(camera.fov*Math.PI/360);PF.m.material.uniforms.uS.value=Pool.scale.value*CONFIG.FAR_RES}
 addEventListener('resize',resize);resize();
 const SW={t:-1,p:v3(),a:1};
 function shock(p,a=1){SW.t=0;SW.p.copy(p);SW.a=a}
@@ -856,7 +874,7 @@ function render(){
   camera.updateMatrixWorld();camFar.position.copy(camera.position);camFar.quaternion.copy(camera.quaternion);camNear.position.copy(camera.position);camNear.quaternion.copy(camera.quaternion);skyMesh.position.copy(camera.position);
   drawRocks();drawEnemies();drawCry();PF.flush();PN.flush();
   const h=hq.material.uniforms,c=cover();h.uCov.value.set(c[0],c[1]);h.uMir.value=mirror()?1:0;h.uOpen.value=G.uOpen;h.uAsp.value=innerWidth/innerHeight;h.uC0.value.set(HAND.cx0??HAND.cx,HAND.cy0??HAND.cy);h.uVis.value=HAND.vis;h.uHand.value.set(HAND.cx,HAND.cy,Math.max(.05,HAND.s));h.uShat.value=G.shatter;h.uDmg.value.set(phase==='room'?0:smooth(0,.25,G.life<CONFIG.LIFE?(G.life===CONFIG.LIFE-1?G.crackT:9):0),phase==='room'?0:smooth(0,.25,G.life<CONFIG.LIFE-1?G.crackT:0));handFrame(h);h.uGhost.value=0;h.uPriv.value=mirror()&&CAM.on?1:0;
-  renderer.setRenderTarget(rtM);renderer.clear();if(G.uOpen>0)renderer.render(far,camera);else renderer.clear();renderer.clearDepth();renderer.render(hqScene,oc);if(G.uOpen>0||HAND.vis>.1)renderer.render(near,camera);
+  if(G.uOpen>0){renderer.setRenderTarget(rtF);renderer.clear();renderer.render(far,camera)}renderer.setRenderTarget(rtM);renderer.clear();if(G.uOpen>0){pCopy.u.t0.value=rtF.texture;renderer.render(pCopy.s,oc)}renderer.clearDepth();renderer.render(hqScene,oc);if(G.uOpen>0||HAND.vis>.1)renderer.render(near,camera);
   pBright.u.t0.value=rtM.texture;pBright.u.px.value.set(1/rtM.width,1/rtM.height);rpass(pBright,rtA);
   const bl=(a,b)=>{pBlur.u.t0.value=a.texture;pBlur.u.d.value.set(1/a.width,0);rpass(pBlur,b);pBlur.u.t0.value=b.texture;pBlur.u.d.value.set(0,1/a.height);rpass(pBlur,a)};
   bl(rtA,rtB);pBlur.u.t0.value=rtA.texture;pBlur.u.d.value.set(1/rtA.width,1/rtA.height);rpass(pBlur,rtC);bl(rtC,rtD);bl(rtC,rtD);
@@ -945,25 +963,11 @@ const palmC=(z=CONFIG.HAND_Z,o)=>s2c(HAND.cx,HAND.cy,z,o);
 const palmW=(z=CONFIG.HAND_Z)=>palmC(z).applyMatrix4(camera.matrixWorld);
 const handLen=(z=CONFIG.HAND_Z)=>clamp(HAND.s,.06,.4)*2*tanF()*z;
 
-// ===== [SEC:MOTION] 手を振ったかどうかの見分け（向きは、斬撃の向きになるだけ） =====
-const MO={buf:[],n:-1,on:false,done:false,t:0,cool:0,seen:0,x0:0,y0:0,a:[.5,.5]};
-function stepMotion(dt){ // 映像から読んだ手の場所の移り変わりだけで決める（1秒に手のひら何枚ぶん動いたか）
-  MO.t+=dt;MO.cool=Math.max(0,MO.cool-dt);
-  if(HAND.virtual){HAND.spd=0;return}
-  if(!HAND.present){if(MO.on&&!MO.done&&MO.u>.5)swingEnd();MO.on=false;MO.buf=[];MO.seen=0;HAND.spd=0;return} // 速すぎて見えなくなった時も、そこまでの動きで技にする
-  MO.seen+=dt;if(CAM.n===MO.n)return;MO.n=CAM.n;const A=innerWidth/innerHeight,b=MO.buf,p={t:MO.t,x:HAND.rx*A,y:HAND.ry,s:HAND.rs};b.push(p);while(b.length>2&&p.t-b[1].t>.15)b.shift();
-  const o=b[0],w=p.t-o.t;if(w<.02||w>.4)return;const S=(p.s+o.s)/2,dx=p.x-o.x,dy=p.y-o.y,u=Math.hypot(dx,dy)/S;HAND.spd=u/w;
-  if(!MO.on){if(MO.cool>0||MO.seen<.35)return;
-    if(HAND.spd>CONFIG.V_ON&&u>.38){Object.assign(MO,{on:true,done:false,x0:o.x,y0:o.y,s0:S,t0:o.t,a:[HAND.cx,HAND.cy],u:u})}
-    else{MO.sb=MO.sb||[];MO.sb.push(p);while(MO.sb.length>1&&p.t-MO.sb[0].t>.3)MO.sb.shift();let lo=p.s,hi=p.s,far=0;for(const q of MO.sb){lo=Math.min(lo,q.s);hi=Math.max(hi,q.s);far=Math.max(far,Math.hypot(p.x-q.x,p.y-q.y)/S)}
-      const fwd=CAM.facing==='user'?p.s/lo:hi/p.s; // 内カメは近づくほど大きく、裏のカメラは遠ざかるほど小さくなる
-      if(fwd>CONFIG.PUSH_K&&far<1&&MO.sb.length>2){MO.sb=[];MO.cool=.45;release(0,0,[HAND.cx,HAND.cy],[HAND.cx,HAND.cy])}}
-    return}
-  MO.sb=[];const X=p.x-MO.x0,Y=p.y-MO.y0;MO.u=Math.hypot(X,Y)/MO.s0;MO.X=X;MO.Y=Y;
-  if(!MO.done&&MO.u>CONFIG.SWING_U)swingEnd();
-  if(HAND.spd<CONFIG.V_OFF||MO.t-MO.t0>.7){if(!MO.done&&MO.u>.6)swingEnd();MO.on=false;MO.cool=.2}
-}
-function swingEnd(){MO.done=true;const X=MO.X||0,Y=MO.Y||0;if(Math.abs(X)>Math.abs(Y))release(1,X>0?1:-1,MO.a,[HAND.cx,HAND.cy]);else release(Y<0?2:3,0,MO.a,[HAND.cx,HAND.cy])}
+// ===== [SEC:MOTION] 手の動く向き（斬撃の向きになるだけ。振らなくても斬れる） =====
+const MO={buf:[],x:0,y:0};
+function stepMotion(t){const A=innerWidth/innerHeight,b=MO.buf,p={t,x:HAND.rx*A,y:HAND.ry,s:HAND.rs};if(b.length&&t-b[b.length-1].t>.3)b.length=0;b.push(p);while(b.length>2&&p.t-b[1].t>.15)b.shift();
+  const o=b[0],w=p.t-o.t;if(w<.02){HAND.spd=0;return}const S=(p.s+o.s)/2;MO.x=p.x-o.x;MO.y=p.y-o.y;HAND.spd=Math.hypot(MO.x,MO.y)/S/w}
+function cutDir(){if(!HAND.virtual&&HAND.spd>1.6)return Math.abs(MO.x)>Math.abs(MO.y)?[1,MO.x>0?1:-1]:[MO.y<0?2:3,0];return[[1,1],[1,-1],[2,0],[1,1],[3,0],[0,0]][G.casts%6]} // 動かしていればその向き、止まっていれば順番に
 
 // ===== [SEC:BATTLE] 影の動き・玉・当たり・波 =====
 const EN=[], EC=CONFIG.EN, uiPops=[], B={q:[],gap:0,wait:0};
@@ -1033,7 +1037,7 @@ function stepOrbs(dt){const ts=dt*G.slow,tg=v3(),Q=orbsOn().sort((a,b)=>(b.tm/b.
 }
 function killOrb(o){o.on=false;o.m.visible=o.r.visible=false}
 function reflect(o){ // 拳で受けた玉は、投げた影へはね返る
-  killOrb(o);G.backs++;G.idle=0;MO.cool=Math.max(MO.cool,.3);if(!o.boss_)G.kills++;const a=palmW(2.2),t=alive(BS)?BS:null,to=t?midOf(t).clone():v3(0,-.5,-14);SE.guard(true);SE.grab();SE.swing();shake(.5);G.stop=Math.max(G.stop,.1);flash(.16,[1,.8,.6]);buzz([30,20,70]);shock(a,.9);burstHand([1,.5,.3],34);pop(null,'はね返した','255,190,140',true);let k=0;
+  killOrb(o);G.backs++;G.idle=0;if(!o.boss_)G.kills++;const a=palmW(2.2),t=alive(BS)?BS:null,to=t?midOf(t).clone():v3(0,-.5,-14);SE.guard(true);SE.grab();SE.swing();shake(.5);G.stop=Math.max(G.stop,.1);flash(.16,[1,.8,.6]);buzz([30,20,70]);shock(a,.9);burstHand([1,.5,.3],34);pop(null,'はね返した','255,190,140',true);let k=0;
   jobs.push(dt=>{k+=dt/.22;if(t&&alive(t))midOf(t,to);const q=a.clone().lerp(to,Math.min(1,k));PF.add(q,v3(0,0,0),1.5,.16,0,[1.9,.4,.2]);PF.add(q,sph(1),R(.7,1.3),.35,1,[1,.16,.06],{grow:2});if(k<1)return true;
     SE.boom(.9);shake(.7);flash(.14,[1,.7,.5]);shock(to,1.1);light(to,[5,1.6,.8],1.5);floorEv(onFloor(to),[1.5,.4,.15],1.1);for(let i=0;i<30;i++){const r=R(0,6.283);PF.add(v3(to.x,to.y+R(-.6,.6),to.z),v3(Math.cos(r)*R(2,8),R(-1,7),Math.sin(r)*R(2,8)),R(1.3,2.4),R(.4,.8),1,i%4?EL.fire.c:[1,.1,.1],{grow:2.4,drag:1.8})}
     if(t&&alive(t)){const d=hurtBoss(CONFIG.BACK_BOSS);if(d)popAt(BS,`−${d}`,'255,190,140')}refreshHud();return false})}
@@ -1075,20 +1079,24 @@ function stepStreaks(dt){for(const s of ST){if(s.t<0)continue;s.t+=dt;s.u.uP.val
 // ===== [SEC:TECH] 4つの手：立てた指の数だけ斬る。使った手は消え、最後の1つは大技になって、全部もどる =====
 const popAt=(e,t,css)=>{const s=toScreen(v3(e.p.x,e.p.y+e.K.h*.8,e.p.z));pop(null,t,css,true);const p=uiPops.find(x=>x.el.textContent===t&&x.t>.9);if(p){p.x=clamp(s[0],.3,.7)*innerWidth;p.y=clamp(1-s[1],.2,.6)*innerHeight}};
 const left=()=>CARD.filter(c=>!G.used.includes(c)), isLast=()=>G.used.length===CARD.length-1;
-function release(mot,sg){if(phase!=='battle'||G.cool>0||G.og||!G.awake)return;const c=HAND.shape;if(!c)return; // 拳は、玉をはね返す手
-  if(c===5&&!G.armed&&!HAND.virtual)return; // 始める時にかざした手を、そのまま動かしただけでは使わない
-  if(c===G.lastC&&clockT-G.lastT<CONFIG.BACK)return; // 振った手を戻す動きは、数えない
-  const E=enemies().filter(e=>e.in_>.3);if(!E.length)return; // 影がいない時は、手を使わない
-  if(G.used.includes(c)){spent();return}if(isLast())return; // 最後の手は、振らずに「かまえる」
-  const el=CEL[c],col=EL[el].c,need=E.reduce((t,e)=>t+e.hp-e.q,0),fit=need===c,over=.16+c*CONFIG.TEMPO;G.lastC=c;G.lastT=clockT;G.cool=.22;G.casts++;G.idle=0;banner('');
-  G.used.push(c);G.rec.push({c,mot,sg,fit,ang:HAND.ang,pts:snapHand(),col});
+function stepCast(dt){ // 手の形が変わった瞬間に斬る。影がまだいなければ、来るまで待つ
+  const c=HAND.shape||0;if(c!==G.prevS){const first=G.prevS==null;G.prevS=c;G.pend=first&&c===5?0:c;G.pendT=0}
+  if(!G.pend||G.og||!G.awake)return;G.pendT+=dt;cast(G.pend)}
+function cast(c){
+  const E=enemies().filter(e=>e.in_>(G.pendT>.35?.85:.2));
+  const fix=!HAND.virtual&&clockT-G.lastT<CONFIG.FIX&&c>G.lastC&&!G.used.includes(c)&&G.used[G.used.length-1]===G.lastC&&!G.rec[G.rec.length-1].fit; // 3本を立てる途中の「2本」で出てしまった時は、3本に直す
+  if(!fix){if(G.cool>0||!E.length)return;if(G.used.includes(c)){if(G.pendT>.3){G.pend=0;if(c!==G.lastC)spent()}return}if(isLast())return} // 影がいない時は、手を使わない。最後の手は四影葬になる
+  G.pend=0;const was=fix?G.lastC:0;if(fix){G.used.pop();G.rec.pop();G.casts--}
+  const[mot,sg]=cutDir(),el=CEL[c],col=EL[el].c,need=fix?G.lastNeed:E.reduce((t,e)=>t+e.hp-e.q,0),fit=need===c,n=c-was,over=.1+n*CONFIG.TEMPO;G.lastC=c;G.lastT=clockT;G.lastNeed=need;G.cool=over+.12; // 斬っている間に次の手を出すと、斬り終わった瞬間に続けて出る（押した分は消えない）
+  G.casts++;G.idle=0;banner('');
+  G.used.push(c);G.rec.push({c,mot,sg,fit,ang:HAND.ang,pts:snapHand(),col});if(HAND.virtual)VH.push=1;
   openCast(el,col,handLen(3.4)*(1.15+.14*c));burstHand(col,16+c*7);SE.cast(.45+.08*c);G.tintTo=EL[el].env;showName(techName(CM[c],mot),el,false,.75);buzz(24+c*12);shake(.14+.05*c);flash(.05+.02*c,col.map(x=>.5+x*.5));
   if(fit){G.fits++;score+=5;after(over,()=>{if(phase==='battle'){pop(null,'ぴったり','255,214,106',true);SE.crit0();refreshCards()}})}
-  E.sort((p,q)=>(p.boss?1:0)-(q.boss?1:0)||p.d-q.d);let last=E[0];for(let i=0;i<c;i++){const t=E.find(e=>e.hp-e.q>0)||last;t.q++;last=t;after(.03+i*CONFIG.TEMPO,()=>blow(t,i,mot,sg,el,col))}
-  const rest=E.filter(e=>e.hp-e.q>0&&!e.calm&&!e.boss);if(rest.length)after(over+.1,()=>{if(phase==='battle'&&!G.og)toOrbs(rest)});else if(bossUp())after(over+.3,()=>{if(phase==='battle'&&!G.og&&alive(BS)&&BS.st!=='tele'){BS.st='tele';BS.tm=0;G.idle=0;SE.tele(true)}}); // 足りなければ、残った影が玉になる。主は、斬るたびに投げ返す
+  E.sort((p,q)=>(p.boss?1:0)-(q.boss?1:0)||p.d-q.d);let last=E[0];if(last)for(let i=0;i<n;i++){const t=E.find(e=>e.hp-e.q>0)||last;t.q++;last=t;after(.01+i*CONFIG.TEMPO,()=>blow(t,i,mot,sg,el,col))}
+  const rest=E.filter(e=>e.hp-e.q>0&&!e.calm&&!e.boss);if(rest.length)after(over+.08,()=>{const L=rest.filter(e=>alive(e)&&e.hp-e.q>0);if(L.length&&phase==='battle'&&!G.og)toOrbs(L)});else if(bossUp())after(over+.3,()=>{if(phase==='battle'&&!G.og&&alive(BS)&&BS.st!=='tele'){BS.st='tele';BS.tm=0;G.idle=0;SE.tele(true)}}); // 足りなければ、残った影が玉になる。主は、斬るたびに投げ返す
   refreshHud();refreshCards()}
-function spent(){if(clockT-(G.spentT??-9)<.7||HAND.shape===G.lastC&&clockT-(G.lastT??-9)<1.7)return; // 振った手を戻しただけなら、何も言わない
-  G.spentT=clockT;G.miss++;MO.cool=.35;SE.guard(false);pop(null,'その手は、使った','190,185,175',true);shake(.12);const b=$('cards4');b.classList.remove('no');void b.offsetWidth;b.classList.add('no')}
+function spent(){if(clockT-(G.spentT??-9)<.7)return;
+  G.spentT=clockT;G.miss++;SE.guard(false);pop(null,'その手は、使った','190,185,175',true);shake(.12);const b=$('cards4');b.classList.remove('no');void b.offsetWidth;b.classList.add('no')}
 function blow(e,i,mot,sg,el,col){ // 指1本ぶんの斬撃＝影1体に1回
   const C=midOf(e).clone(),z=Math.max(5,e.d),rt=v3(1,0,0).applyQuaternion(camera.quaternion),up=v3(0,1,0).applyQuaternion(camera.quaternion),fw=v3(0,0,1),c=col.map(x=>x*1.2+.04),j=i%2?-1:1;SE.slash(el==='fire'?1:el==='ice'?2:el==='bolt'?3:4,i);
   if(mot===0)streak(palmW(2.4),C.clone().addScaledVector(C.clone().sub(palmW(2.4)),.4),rt.clone().multiplyScalar(j*.5),.5,c,.3);
@@ -1104,12 +1112,12 @@ const powerOf=()=>(left()[0]||0)*(1+CONFIG.AWAKE*G.rec.filter(x=>x.fit).length);
 function stepOugi(dt){const o=G.og;
   if(!o){const ok=isLast()&&G.cool<=0&&HAND.present&&HAND.shape===left()[0]&&(enemies().some(e=>e.in_>.3)||BS.on&&BS.st==='back'&&B.q.length<CONFIG.GROUPS);G.ogT=ok?G.ogT+dt:0;if(G.ogT>CONFIG.OG_HOLD)ougiStart();return}
   o.t+=dt;G.slowTo=0;
-  if(o.st==='show'&&o.t>1.2){o.st='grip';o.t=0;SE.full();shock(palmW(2.4),.8);for(const p of uiPops)if(p.t>0)p.t=.001;bigWord('握れ')}
+  if(o.st==='show'&&(o.t>.62||o.t>.3&&HAND.shape===0)){o.st='grip';o.t=0;SE.full();shock(palmW(2.4),.8);for(const p of uiPops)if(p.t>0)p.t=.001;bigWord('握れ')}
   else if(o.st==='grip'&&(HAND.shape===0||o.t>CONFIG.OG_WAIT))ougiStrike()}
 function ougiStart(){const c=left()[0];G.og={t:0,st:'show',c,P:powerOf()};G.ogT=0;G.idle=0;G.dimTo=.85;G.slowTo=0;banner('');$('name').innerHTML='';G.nameT=0;SE.riser();SE.dark();shake(.5);flash(.16,[.8,.7,1]);buzz([30,40,30,40,120]);
-  G.rec.forEach((x,i)=>{const S=SHD[i];drawShadowHand(S,x.pts,x.col,x.fit);S.m.material.uniforms.uS.value=i*.37;after(.16+i*.24,()=>{if(!G.og)return;S.t0=clockT;S.on=true;S.k=0;SE.swing();tone(80+i*25,50,.5,.4);shock(palmW(2.4),.35);burstHand(x.col,18);shake(.22);if(x.fit){pop(null,'覚醒','255,214,106',true,-40+i*34);SE.crit0()}})});refreshHud();refreshCards()}
+  G.rec.forEach((x,i)=>{const S=SHD[i];drawShadowHand(S,x.pts,x.col,x.fit);S.m.material.uniforms.uS.value=i*.37;after(.04+i*.13,()=>{if(!G.og)return;S.t0=clockT;S.on=true;S.k=0;SE.swing();tone(80+i*25,50,.5,.4);shock(palmW(2.4),.35);burstHand(x.col,18);shake(.22);if(x.fit){pop(null,'覚醒','255,214,106',true,-40+i*34);SE.crit0()}})});refreshHud();refreshCards()}
 const SPOT=[[-.31,.02],[.31,.02],[0,-.27]]; // 影の手が並ぶ場所（画面の中での位置）
-function stepShadows(dt){SHD.forEach((S,i)=>{if(!S.on){S.m.visible=false;return}S.k=Math.min(1,S.k+dt/.42);const e=1-Math.pow(1-S.k,3),go=S.go?Math.min(1,S.go+=dt/.24):0,w=clamp(innerHeight/innerWidth*.56,.5,1),x=clamp(.5+(HAND.cx-.5)*.4+SPOT[i][0]*w,.12,.88),y=.55+SPOT[i][1],L=clamp(HAND.s,.06,.155)*2*tanF()*2.5;
+function stepShadows(dt){SHD.forEach((S,i)=>{if(!S.on){S.m.visible=false;return}S.k=Math.min(1,S.k+dt/.3);const e=1-Math.pow(1-S.k,3),go=S.go?Math.min(1,S.go+=dt/.24):0,w=clamp(innerHeight/innerWidth*.56,.5,1),x=clamp(.5+(HAND.cx-.5)*.4+SPOT[i][0]*w,.12,.88),y=.55+SPOT[i][1],L=clamp(HAND.s,.06,.155)*2*tanF()*2.5;
     s2c(lerp(lerp(HAND.cx,x,e),.5,go*.55),lerp(lerp(HAND.cy,y+Math.sin(clockT*1.7+i*2)*.008,e),.4,go*.8),2.5,S.m.position);const z=L*(i===2?1.02:.94)*(.5+.5*e)*(1+.45*go)/72;S.m.scale.set(150*z,210*z,1);S.m.material.uniforms.uA.value=go?1-smooth(.35,1,go):Math.min(1,S.k*1.3);S.m.visible=true;if(go>=1){S.on=false;S.go=0}
     if(!go&&G.tick%3===0){const a=v3(S.m.position.x+R(-.4,.4)*L,S.m.position.y+R(-.7,.3)*L,-2.48);PN.add(a,v3(0,R(.1,.35),0),L*R(.3,.6),R(.4,.8),3,[.03,.01,.05],{grow:.2,a:.55})}})}
 function ougiStrike(){const o=G.og,P=o.P;o.st='hit';o.t=0;bigWord('');SE.crush();SE.grab();shake(.6);G.stop=.05;buzz(60);const main=EL[CEL[o.c]].c,T=v3(0,-.2,-12);
@@ -1119,7 +1127,7 @@ function ougiStrike(){const o=G.og,P=o.P;o.st='hit';o.t=0;bigWord('');SE.crush()
   after(.66,()=>{flash(.2,[.9,.8,1]);shake(1.3);SE.boom(1);SE.glass();shock(T,1.8);light(T,[3,2.4,2],1.4);floorEv(v3(0,0,-10),main,1.2);for(let i=0;i<5;i++){const a=i*.9+.3,z=8+i*.9,L=z*.95,d=v3(Math.cos(a),Math.sin(a)*.55,0),C=v3(R(-1.5,1.5),R(-.5,1.2),-z);streak(C.clone().addScaledVector(d,-L),C.clone().addScaledVector(d,L),v3(-d.y,d.x,0).multiplyScalar(L*.25*(i%2?-1:1)),z*.045,(i%3?main:[1,.8,.35]).map(x=>x*1.1),.42)}
     for(let i=0;i<26;i++){const r=R(0,6.283);PF.add(v3(Math.cos(r)*R(0,5),R(-2,2),-11+Math.sin(r)*4),v3(Math.cos(r)*R(2,10),R(1,10),Math.sin(r)*R(2,10)),R(1,2),R(.5,1),i%3?1:0,(i%2?main:[1,.5,.2]).map(x=>x*.7),{grow:2,drag:1.5})}});
   after(.74,()=>{for(const q of orbsOn())killOrb(q);for(const e of small())hurt(e,P,'dark');if(alive(BS)){const far_=BS.st==='back',d=hurtBoss(P);after(.35,()=>{if(d>0)popAt(BS,`−${d}`,'255,214,106')})}
-    G.og=null;G.used=[];G.rec=[];G.bigs++;G.best=Math.max(G.best,P);score+=P*3;G.lastC=0;G.cool=.3;G.slowTo=1;G.dimTo=0;G.idle=0;G.armed=false;G.stop=Math.max(G.stop,.14);refreshHud();refreshCards()})}
+    G.og=null;G.used=[];G.rec=[];G.bigs++;G.best=Math.max(G.best,P);score+=P*3;G.lastC=0;G.cool=.1;G.prevS=HAND.shape||0;G.pend=0;G.slowTo=1;G.dimTo=0;G.idle=0;G.stop=Math.max(G.stop,.14);refreshHud();refreshCards()})}
 
 // ===== [SEC:FLOW] 始まり・終わり・結果 =====
 function finishRun(){
@@ -1127,13 +1135,14 @@ function finishRun(){
   $('rAlias').textContent=!G.casts?'タダノ右手':`${G.best>=20?'四影ノ王':G.best>=12?'深淵ノ執行者':G.best>=5?'迅雷ノ継承者':'紅蓮ノ見習イ'}`;
   $('rLevel').textContent=`${k}体`;$('rBest').textContent=best&&k<=best?`自己最高 ${best}体`:k?'自己最高':'';$('rKill').textContent=`第${L}夜`;
   $('rZk').textContent=G.bigs?`${G.bigs}回（最大の威力 ${G.best}）`:'0回';$('rMvp').textContent=`${G.fits}回`;
-  $('rRx').textContent=!G.casts?'まず、指を1本立てて振ること':!G.bigs?'3つの手を使いきること':G.best<10?'パーを最後まで残すこと':!G.backs?'赤い輪に、拳を重ねること':L>1?'黒い包帯 七日分':'黒い包帯 三日分';$('stamp').textContent=L>=3?'手遅れ':L>=2?'要観察':'正常';
+  $('rRx').textContent=!G.casts?'まず、指を1本立てること':!G.bigs?'3つの手を使いきること':G.best<10?'パーを最後まで残すこと':!G.backs?'赤い輪に、拳を重ねること':L>1?'黒い包帯 七日分':'黒い包帯 三日分';$('stamp').textContent=L>=3?'手遅れ':L>=2?'要観察':'正常';
   $('photo').classList.toggle('hide',!G.shot);$('paper').classList.toggle('pic',!!G.shot);
+  $('rSpd').textContent=HAND.virtual?'':`画面 ${(1000/fAvg).toFixed(0)}回/秒 ・ 手の読み取り ${CAM.rate.toFixed(0)}回/秒 ・ ${CAM.lag.toFixed(0)}ms${CAM.wk?'':' ・ 同じ係'}`;
   GAME_STATE='result';cleanPlay();SE.bell();$('hud').classList.add('hide');$('result').classList.remove('hide')}
 function cleanPlay(){timers=[];jobs=[];resetEnemies();HO.on=false;hole.visible=false;castC.a=0;for(const q of PIP)q.visible=false;for(const q of SHD){q.on=false;q.go=0;q.m.visible=false}for(const q of BL)q.visible=false;bigWord('');for(const s of ST){s.t=-1;s.m.visible=false}BF.L=[];BNr.L=[];CR.forEach(c=>c.on=false);PF.clear();PN.clear();$('name').innerHTML='';banner('');uiPops.forEach(p=>{p.t=0;p.el.style.opacity=0});SW.t=-1;FL.a=0}
 function restartGame(seed){
   rnd=mulberry(seed??(Math.random()*1e9|0));cleanPlay();resetRun();U.ev.value.forEach(e=>e.z=-99);phase='room';view.off=null;
-  HAND.shape=HAND.cand=null;HAND.candT=0;HAND.cx0=null;VH.n=5;VH.grip=false;VH.tx=.5;VH.ty=CONFIG.VHAND_Y;GAME_STATE='play';PAUSED=false;hintKey='-';MO.on=false;MO.cool=0;MO.buf=[];
+  HAND.shape=HAND.cand=null;HAND.candT=0;HAND.cx0=null;VH.n=5;VH.grip=false;VH.tx=.5;VH.ty=CONFIG.VHAND_Y;GAME_STATE='play';PAUSED=false;hintKey='-';MO.buf=[];HAND.spd=0;G.prevS=null;G.pend=0;
   $('title').classList.add('hide');$('result').classList.add('hide');$('hud').classList.remove('hide');refreshHud();refreshCards()}
 
 // ===== [SEC:TICK] 1刻み分の進行 =====
@@ -1146,12 +1155,11 @@ function tick(dt){
   G.cool=Math.max(0,G.cool-dt);
   if(CUST.on)stepCust(dt);else if(GAME_STATE==='title')attract(dt);
   if(GAME_STATE==='play'){
-    stepMotion(dt);
     if(phase==='room'){G.roomT+=dt;const op=HAND.virtual||HAND.shape===5;if(op&&G.roomT>.5)G.openHold+=dt;else G.openHold=Math.max(0,G.openHold-dt*2);
       hint('手を、かざせ。',HAND.present?'手のひらを開いて、そのまま。':CAM.mode==='rear'||HAND.virtual?'スマホの向こう側に、自分の手を出す。':'画面の前に、自分の手を出す。');
       if(G.openHold>=CONFIG.OPEN_TIME){HAND.cx0=HAND.cx;HAND.cy0=HAND.cy;G.uOpenTo=1;G.cool=.9;SE.gate();shake(.5);flash(.3,[1,.95,.85]);burstHand([1,.9,.7],40);buzz([30,30,80]);view.off=null;hint('');phase='opening'}}
     if(phase==='opening'&&G.uOpen>=1)startNight(clamp(parseInt(qs.get('lv'))||1,1,99)); // 確認用：?lv=3 で第3夜から
-    if(phase==='battle'){if(HAND.shape!=null&&HAND.shape!==5)G.armed=true;wake(dt);stepOugi(dt);guide(dt)}
+    if(phase==='battle'){wake(dt);stepCast(dt);stepOugi(dt);guide(dt)}
     if(G.mkT>0){G.mkT-=dt;if(G.mkT<=0){if(G.mkN>=4){pop(null,`${G.mkN}体、まとめて`,'255,214,84',true);SE.bell()}G.mkN=0}}
     if(phase!=='room'&&phase!=='opening'){const w=G.stop>0||G.og?0:dt;G.stop=Math.max(0,G.stop-dt);stepEnemies(w);if(phase==='battle'&&!G.og)stepOrbs(w)}
     drum(dt)}
@@ -1198,7 +1206,7 @@ let toastT=0;function toast(s,d=5){$('toast').textContent=s;$('toast').classList
 function drawHand(g,m,s,c,iv='#f1e9d6',ink='#121018'){const P=mixPose(m);g.lineCap=g.lineJoin='round';const ln=(ids,w,col)=>{g.strokeStyle=col;g.lineWidth=w*s;g.beginPath();ids.forEach((i,n)=>g[n?'lineTo':'moveTo'](P[i][0]*s,P[i][1]*s));g.stroke()};
   g.beginPath();[0,1,2,5,9,13,17].forEach((i,n)=>g[n?'lineTo':'moveTo'](P[i][0]*s,P[i][1]*s));g.closePath();g.lineWidth=.3*s;g.strokeStyle=g.fillStyle=iv;g.stroke();g.fill();
   for(let f=4;f>=0;f--){const I=[0,1,2,3].map(k=>f*4+1+k);ln(I,.38,ink);ln(I,.26,iv)}}
-const CB={};(function buildCards(){for(const c of CARD){const b=document.createElement('button');b.type='button';b.style.setProperty('--c',EL[CEL[c]].css);const v=document.createElement('canvas');v.width=136;v.height=150;const g=v.getContext('2d');g.translate(66,92);drawHand(g,CM[c],58);const t=document.createElement('span');b.append(v,t);$('cards4').append(b);CB[c]={b,t};b.addEventListener('click',()=>{inputs++;if(HAND.virtual){if(GAME_STATE==='play')VH.n=c}else toast(`カメラの前で、${c===5?'手をひらいて':`指を${c}本立てて`}、振る。`,2.5)})}})();
+const CB={};(function buildCards(){for(const c of CARD){const b=document.createElement('button');b.type='button';b.style.setProperty('--c',EL[CEL[c]].css);const v=document.createElement('canvas');v.width=136;v.height=150;const g=v.getContext('2d');g.translate(66,92);drawHand(g,CM[c],58);const t=document.createElement('span');b.append(v,t);$('cards4').append(b);CB[c]={b,t};b.addEventListener('click',()=>{inputs++;if(HAND.virtual){if(GAME_STATE==='play')pick(c)}else toast(`カメラの前で、${c===5?'手をひらく':`指を${c}本立てる`}。`,2.5)})}})();
 function refreshCards(){const l=isLast();if(!G.used.length&&CB.n>0&&GAME_STATE==='play'){const b=$('cards4');b.classList.remove('re');void b.offsetWidth;b.classList.add('re')}CB.n=G.used.length;for(const c of CARD){const u=G.used.includes(c),L=l&&!u;const f=u&&G.rec.some(x=>x.c===c&&x.fit);CB[c].b.className=(u?'used':'')+(f?' fit':'')+(L?' last':'')+(HAND.shape===c&&!u?' on':'');CB[c].t.textContent=f?'覚醒':u?'影':L?`奥義 ${powerOf()}`:`${c}体`;CB[c].b.setAttribute('aria-label',(c===5?'パー':`指${c}本`)+(u?' 影になった':L?' 奥義':` ${c}体を斬る`))}}
 function refreshHud(){
   $('lv').innerHTML=`${G.kills}<small>体</small>`;$('lvn').textContent=`第${G.level}夜`;{const b=$('boss'),on=BS.on&&phase==='battle';b.classList.toggle('hide',!on);if(on){$('bsName').textContent=(BS.tr?'真・':'')+BS.K.name;$('bsBar').firstChild.style.transform=`scaleX(${BS.hp/BS.max})`;$('bsN').textContent=BS.hp;b.classList.toggle('far',BS.st==='back')}}$('stat').style.visibility=phase==='room'||phase==='opening'?'hidden':'visible';
@@ -1220,28 +1228,28 @@ function guide(dt){ // 声かけ：1つずつ覚える
   const V=HAND.virtual;if(!HAND.present){G.noHand+=dt;if(G.noHand>1.1){hint('手が見えない。','カメラの前に、手を出す。');return}}else G.noHand=0;
   if(G.hq&&!(bnT>0||G.nameT>0||clockT-(G.nameEnd??-9)<.35)){G.hq.t-=dt;hint(G.hq.a,G.hq.b);if(G.hq.t<=0)G.hq=null;return}
   if(G.og){hint(G.og.st==='grip'?(V?'画面を、長押し':''):'');return}
-  if(!G.awake){hint('指を1本、立てろ。',V?'下で、手を選ぶ':'');return}
+  if(!G.awake){hint('指を1本、立てろ。',V?'下の手を押す':'');return}
   if(orbsOn()[0]&&G.backs<3){hint('赤い輪に、拳を重ねろ。',V?'輪を、指で長押しする':'握った手を、輪の所に置く');return}
   if(bnT>0||G.nameT>0||clockT-(G.nameEnd??-9)<.35){hint('');return}
-  const E=enemies().filter(e=>e.in_>.3),n=E.reduce((a,e)=>a+e.hp,0),l=left(),name=c=>c===5?'パー':`指を${c}本`,how=V?'下で選んで、画面をはじく':'そのまま、手を振る';if(!E.length){hint('');return}
-  if(isLast()&&G.bigs<3){hint(`最後は、${l[0]===5?'パー':`指${l[0]}本`}。`,V?'下で選ぶと、四影葬がはじまる':'振らずに、その手をかまえる');return}
+  const E=enemies().filter(e=>e.in_>.3),n=E.reduce((a,e)=>a+e.hp,0),l=left(),name=c=>c===5?'パー':`指を${c}本`,how=V?'下の手を押すと、斬る':'立てた瞬間に、斬れる';if(!E.length){hint('');return}
+  if(isLast()&&G.bigs<3){hint(`最後は、${l[0]===5?'パー':`指${l[0]}本`}。`,'出すと、影の手が戻ってくる');return}
   if(G.level===1&&!G.bigs){hint(l.includes(n)?`影が${n}体。${name(n)}。`:`${name(l[0])}。`,G.casts<2?how:'ぴったり斬ると、奥義が強くなる');return}
   if(G.level===1&&G.bigs===1&&!G.casts2){hintOnce('rule1','残った影は、玉になる。','パーなら安全。でも、残せば奥義が強い',4.2);G.casts2=1;return}
   if(G.level===1&&G.bigs===2){hintOnce('rule2','最後に残した手が、威力になる。','下の「奥義」の数字を、大きくしろ',4);}
   hint('')}
 
 // ===== [SEC:INPUT] 始める・切り替える・指で動かす =====
-const CAMERR=e=>e.message==='model'?'手の読み取りを準備できませんでした。電波のよい所でもう一度。今は、画面をはじいて遊べます。':e.name==='NotAllowedError'?'カメラが許可されていません。今は、下で手の形を選び、画面をはじいて遊べます。':'カメラが使えません（アプリの中で開いている時は、SafariかChromeで開くと使えます）。今は、画面をはじいて遊べます。';
+const CAMERR=e=>e.message==='model'?'手の読み取りを準備できませんでした。電波のよい所でもう一度。今は、下の手を押して遊べます。':e.name==='NotAllowedError'?'カメラが許可されていません。今は、下の手を押して遊べます。':'カメラが使えません（アプリの中で開いている時は、SafariかChromeで開くと使えます）。今は、下の手を押して遊べます。';
 async function setMode(m,say){ // カメラの見え方を切り替える
   const f=m==='rear'?'environment':'user';if(!CAM.on||CAM.want!==f){await openCamera(f);CAM.want=f}if(say)say('手の読み取りを準備中…');if(!await preload())throw new Error('model');
-  CAM.mode=m;VH.snap=true;ARM.t=ARM.P=null;ARM.v=0;HAND.virtual=false;HAND.present=false;HAND.shape=HAND.cand=null}
+  CAM.mode=m;hq.material.uniforms.uV.value=texVideo;VH.snap=true;ARM.t=ARM.P=null;ARM.v=0;HAND.virtual=false;HAND.present=false;HAND.shape=HAND.cand=null}
 async function begin(m){
   inputs++;audioOn();let msg='';
   if(m){if(m==='rear')gyroOnce();const bt=$(m==='rear'?'start':'startIn'),old=bt.innerHTML;$('start').disabled=$('startIn').disabled=true;bt.textContent='カメラを準備中…';
     try{await setMode(m,x=>bt.textContent=x)}catch(e){closeCamera();HAND.virtual=true;msg=CAMERR(e)}
     $('start').disabled=$('startIn').disabled=false;bt.innerHTML=old}
   else HAND.virtual=true;
-  if(!manual)restartGame();if(msg)toast(msg,7);else if(!m)toast('下で手の形を選び、画面をはじくと技が出る。',5);
+  if(!manual)restartGame();if(msg)toast(msg,7);else if(!m)toast('下の手を押すと、その本数だけ斬る。',5);
 }
 $('start').addEventListener('click',()=>begin('rear'));$('startIn').addEventListener('click',()=>begin('arm'));$('startNo').addEventListener('click',()=>begin(null));
 $('retry').addEventListener('click',()=>{inputs++;audioOn();restartGame()});
@@ -1253,11 +1261,11 @@ $('gl').addEventListener('pointerdown',e=>{if(GAME_STATE!=='play')return;inputs+
   if(orbsOn().some(o=>Math.hypot((o.x-x)*innerWidth/innerHeight,o.y-y)<CONFIG.CATCH_R*1.15)){VH.grip=true;VH.ty=clamp(y,.2,.78)}});
 function moveHand(x,y){VH.tx=clamp(x,.08,.92);VH.ty=clamp(y,.2,.74)}
 addEventListener('pointermove',e=>{if(!drag||GAME_STATE!=='play')return;const r=$('gl').getBoundingClientRect();drag.x1=(e.clientX-r.left)/r.width;drag.y1=(e.clientY-r.top)/r.height;if(HAND.virtual)moveHand(drag.x1,drag.y1)});
-function pointerEnd(e){const d=drag;drag=null;if(!d||!HAND.virtual||GAME_STATE!=='play'){VH.grip=false;return}if(VH.grip){VH.grip=false;return}
-  const A=innerWidth/innerHeight,dx=(d.x1-d.x)*A,dy=d.y1-d.y,l=Math.hypot(dx,dy),t=(e.timeStamp-d.t)/1000;if(l>.07&&t<.6)gesture(Math.abs(dx)>Math.abs(dy)?1:dy<0?2:3,dx>0?1:-1,[d.x,d.y],[d.x1,d.y1]);else if(l<.03&&t<.35)gesture(0,0,[d.x,d.y],[d.x,d.y])}
+function pointerEnd(){drag=null;VH.grip=false}
+function pick(c){if(G.og)return;VH.grip=false;VH.n=c;if(HAND.shape===c)G.prevS=-1} // カメラなし：押した手を出す
 for(const n of['pointerup','pointercancel'])addEventListener(n,pointerEnd);
-function gesture(mot,sg,a,b){if(!HAND.virtual||G.og)return;HAND.shape=HAND.raw=VH.grip?0:VH.n;HAND.cx=b[0];if(!mot)VH.push=1;release(mot,sg,a,b)} // カメラなし：はじく・たたくを、手の動きとして扱う
-addEventListener('keydown',e=>{if(e.repeat||GAME_STATE!=='play'||!HAND.virtual)return;const k={ArrowLeft:[1,-1],ArrowRight:[1,1],ArrowUp:[2,0],ArrowDown:[3,0],Space:[0,0]}[e.code];if(k){e.preventDefault();inputs++;const x=VH.tx,y=VH.ty;gesture(k[0],k[1],[k[0]===1?.5-.3*k[1]:x,y],[k[0]===1?.5+.3*k[1]:x,y])}{const n={Digit1:1,Digit2:2,Digit3:3,Digit4:5}[e.code];if(n){inputs++;VH.n=n}}});
+addEventListener('keydown',e=>{if(e.repeat||GAME_STATE!=='play'||!HAND.virtual)return;const n={Digit1:1,Digit2:2,Digit3:3,Digit4:5}[e.code];if(n){inputs++;pick(n)}if(e.code==='Space'){e.preventDefault();inputs++;VH.grip=true}});
+addEventListener('keyup',e=>{if(e.code==='Space'&&HAND.virtual)VH.grip=false});
 document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('visibilitychange',()=>{if(!document.hidden){AU.ac?.resume?.();if(CAM.on)CAM.el.play().catch(()=>{})}});
 
 // ===== [SEC:CUST] 手を選ぶ画面（うしろで、選んだ手が動いて見える） =====
@@ -1275,12 +1283,12 @@ $('pickHand').addEventListener('click',()=>openCust('title'));$('pickHand2').add
 // ===== [SEC:LOOP] =====
 function update(frameDt){if(PAUSED||document.hidden)return;acc+=Math.min(frameDt,CONFIG.MAX_FRAME);while(acc>=CONFIG.FIXED){tick(CONFIG.FIXED);acc-=CONFIG.FIXED}}
 let fAvg=16,fN=0,fSum=0,qPrev=null,qLock=false;const DBG=qs.get('debug');if(DBG)$("nkDebug").classList.remove('hide');
-function frame(now){const d=now-last;if(!manual){if(GAME_STATE==='play'&&!HAND.virtual)detect();update(d/1000)}last=now;if(!manual){render();audioTick();
-    if(d<2000&&!document.hidden){fSum+=d;fAvg=lerp(fAvg,d,.1);fN++;const n=fSum/fN>70?6:90; // 重い時は自動で軽くする（とても重い時はすぐ）
+function frame(now){const d=now-last;if(!manual){capture();update(d/1000)}last=now;if(!manual){render();audioTick();
+    if(d<2000&&!document.hidden){fSum+=d;fAvg=lerp(fAvg,d,.1);fN++;const n=fSum/fN>70?6:45; // 重い時は自動で軽くする（とても重い時はすぐ）
       if(fN>=n){const m=fSum/fN;fSum=fN=0;
-        if(qLock);else if(qPrev){if(m>qPrev.m*.88){PR=qPrev.pr;qLock=true;resize()}qPrev=null} // 下げても速くならない（低電力モードなど）なら、画質を元に戻して固定
-        else if(m>70&&PR>.4){qPrev={m,pr:PR};PR=Math.max(.4,PR*.6);resize()}else if(m>38&&PR>.8){qPrev={m,pr:PR};PR=Math.max(.8,PR*.82);resize()}}}
-    if(DBG&&(G.tick%12<2))$("nkDebug").textContent=`fps ${(1000/fAvg).toFixed(0)}  画質 ${PR.toFixed(2)}\n読み取り ${CAM.ms.toFixed(0)}ms ${CAM.delegate}\n映像 ${CAM.vw}x${CAM.vh} ${CAM.facing} ${CAM.mode}\n手 ${HAND.shape??'-'} 指 ${HAND.ext.join('')}  速さ ${(HAND.spd||0).toFixed(1)}  大きさ ${(HAND.rs||0).toFixed(3)}`}
+        if(qLock);else if(qPrev){if(m>qPrev.m*.94){PR=qPrev.pr;qLock=true;resize()}qPrev=null} // 下げても速くならない（低電力モードなど）なら、画質を元に戻して固定
+        else if(m>70&&PR>.4){qPrev={m,pr:PR};PR=Math.max(.4,PR*.6);resize()}else if(m>22&&PR>PR_MIN){qPrev={m,pr:PR};PR=Math.max(PR_MIN,PR*.84);resize()}}}
+    if(DBG&&(G.tick%12<2))$("nkDebug").textContent=`画面 ${(1000/fAvg).toFixed(0)}回/秒  画質 ${PR.toFixed(2)}\n読み取り ${CAM.rate.toFixed(0)}回/秒  計算 ${CAM.ms.toFixed(0)}ms  遅れ ${CAM.lag.toFixed(0)}ms  ${CAM.delegate} ${CAM.wk?'別の係':'同じ係'}\n映像 ${CAM.vw}x${CAM.vh} ${CAM.facing} ${CAM.mode}\n手 ${HAND.shape??'-'} 指 ${HAND.ext.join('')} ${HAND.clear?'はっきり':'あいまい'} ${HAND.rat.map(x=>x.toFixed(2)).join(' ')}`}
   requestAnimationFrame(frame)}
 resetRun();HAND.virtual=true;Object.assign(G,{uOpen:1,uOpenTo:1});
 for(const k of[...ELS,'open'])circ(k); // 魔法陣の絵を先に用意
@@ -1293,19 +1301,17 @@ requestAnimationFrame(frame);
 if(!qs.get('nopre'))setTimeout(preload,600);
 
 // ===== [SEC:TEST] =====
-// お手本の腕前（確認用）：gap/make=振るまでの秒 catchP=玉をはね返せる割合 how=選び方
+// お手本の腕前（確認用）：gap=次の手を出すまでの秒 catchP=玉をはね返せる割合 how=選び方
 // min=足りる中でいちばん小さい手 keep5=パーを最後まで残す keep3 desc=5→3→2→1 asc=1→2→3→5 rnd=でたらめ
-const BOT={gap:.75,make:.55,catchP:1,how:'min',t:0,plan:null,miss:new WeakMap()};
+const BOT={gap:1.2,catchP:1,how:'min',t:0,plan:null,miss:new WeakMap()};
 function botPick(need,L){const k=BOT.how==='keep5'?5:BOT.how==='keep3'?3:0,P=k&&L.length>1?L.filter(c=>c!==k):L;if(BOT.how==='mix'){if(bossUp()||BS.hp>BS.max*.6&&need<4){const Q=L.length>1?L.filter(c=>c!==5):L;return Q.find(c=>c>=need)??(need-Q[Q.length-1]>1&&!bossUp()?L[L.length-1]:Q[Q.length-1])}return L.find(c=>c>=need)??L[L.length-1]}if(BOT.how==='desc')return L[L.length-1];if(BOT.how==='asc')return L[0];if(BOT.how==='rnd')return L[Math.floor(rnd()*L.length)];return P.find(c=>c>=need)??P[P.length-1]}
 function bestMove(){HAND.virtual=true;BOT.t-=.1;if(phase==='room'||phase==='opening'){VH.n=5;VH.grip=false;return}if(phase!=='battle')return;if(!G.awake){VH.n=1;return}
-  if(G.og){VH.grip=G.og.st!=='show'&&(BOT.g=(BOT.g||0)+.1)>.4;if(G.og.st==='show')BOT.g=0;return}
+  if(G.og){VH.grip=G.og.st!=='show'&&(BOT.g=(BOT.g||0)+.1)>.4;if(G.og.st==='show')BOT.g=0;if(BOT.t<.5)BOT.t=.5;return}
   const o=orbsOn().sort((a,b)=>b.k-a.k)[0];if(o&&o.k>.4){if(!BOT.miss.has(o)||BOT.missT!==o.a)(BOT.miss.set(o,rnd()>BOT.catchP),BOT.missT=o.a);if(!BOT.miss.get(o)){VH.tx=o.x;VH.ty=o.y;VH.grip=true;return}}
-  VH.grip=false;if(BOT.t>0)return;const E=enemies().filter(e=>e.in_>.4);if(!E.length)return;const need=E.reduce((a,e)=>a+e.hp-e.q,0),L=left();if(L.length===1){VH.n=L[0];return}
-  if(!BOT.plan){const c=botPick(need,L);BOT.plan=c;VH.n=c;BOT.t=BOT.make;return}
-  inputs++;gesture(Math.floor(rnd()*4),rnd()<.5?1:-1,[.1,.5],[.9,.5]);BOT.plan=null;BOT.t=BOT.gap}
-window.__TEST__={HD,CUST,G,keys:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Digit1','Digit2','Digit3','Digit4'],ui:{start:'#start',retry:'#retry',touch:true,controls:['#cards4 button:nth-child(1)','#cards4 button:nth-child(4)']},stages:5, // 0=最初から 1〜4=第2・3・5・6夜から
-  autoplay:bestMove,randomInput(r){inputs++;if(r<.4)VH.n=CARD[Math.floor(r*10)%4];else if(r<.8){const a=[(r*37)%1,(r*53)%1*.6+.2],b=[(r*71)%1,(r*91)%1*.6+.2];gesture(Math.floor(r*40)%4,r*100%2<1?-1:1,a,b)}else{VH.grip=r>.9;VH.tx=.1+(r*97%1)*.8;VH.ty=.3+(r*53%1)*.4}},
-  reset(seed,stage=0){manual=true;acc=0;HAND.virtual=true;restartGame(seed);BOT.plan=null;BOT.t=0;if(stage){G.uOpen=G.uOpenTo=1;HAND.cx0=HAND.cx;HAND.cy0=HAND.cy;startNight([1,2,3,5,6][stage])}},
+  VH.grip=false;if(BOT.t>0)return;const E=enemies().filter(e=>e.in_>.4);if(!E.length)return;const need=E.reduce((a,e)=>a+e.hp-e.q,0),L=left();inputs++;pick(L.length===1?L[0]:botPick(need,L));BOT.t=BOT.gap}
+window.__TEST__={HD,CUST,G,keys:['Space','Digit1','Digit2','Digit3','Digit4'],ui:{start:'#start',retry:'#retry',touch:true,controls:['#cards4 button:nth-child(1)','#cards4 button:nth-child(4)']},stages:5, // 0=最初から 1〜4=第2・3・5・6夜から
+  autoplay:bestMove,randomInput(r){inputs++;if(r<.8)pick(CARD[Math.floor(r*40)%4]);else{VH.grip=r>.9;VH.tx=.1+(r*97%1)*.8;VH.ty=.3+(r*53%1)*.4}},
+  reset(seed,stage=0){manual=true;acc=0;HAND.virtual=true;restartGame(seed);BOT.t=0;if(stage){G.uOpen=G.uOpenTo=1;HAND.cx0=HAND.cx;HAND.cy0=HAND.cy;startNight([1,2,3,5,6][stage])}},
   finish(){G.uOpen=G.uOpenTo=1;if(phase!=='battle')startNight(G.level);G.awake=true;G.og=null;G.life=1;VH.grip=false;VH.n=5;HAND.cx0=HAND.cx;HAND.cy0=HAND.cy;if(!enemies().length)spawnGroup({n:1,k:'shade'});const e=small()[0]||enemies()[0];e.calm=false;if(!e.boss){e.d=Math.min(e.d,8);placeEnemy(e)}for(const x of orbsOn())killOrb(x);throwAt(e);const o=orbsOn().pop();o.x=HAND.cx<.5?.78:.22;o.T=.4},
   sim(sec){for(let i=0;i<sec*10&&GAME_STATE==='play';i++){bestMove();for(let k=0;k<6;k++)update(1/60)}},
   run(sec){for(let i=0;i<sec*60;i++)update(1/60)},
@@ -1318,7 +1324,7 @@ window.__TEST__={HD,CUST,G,keys:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',
     if(G.rec.length!==G.used.length)v.push('影の手の数が合わない');if(BS.on&&(BS.hp<0||BS.hp>BS.max||!ok(BS.p.x+BS.d+BS.hp)||BS.st!=='die'&&BS.hp<=0))v.push('主の体力がおかしい');if(G.og&&G.og.t>CONFIG.OG_WAIT+2)v.push('四影葬が終わらない');if(GAME_STATE!=='play'&&(BS.on||SHD.some(x=>x.on)))v.push('結果の画面に影が残っている');
     if(GAME_STATE==='play'&&phase==='battle'&&G.awake&&!B.q.length&&!EN.some(e=>e.on)&&!BS.on){this._st=(this._st||0)+1;if(this._st>18)v.push('敵がいないのに進まない')}else this._st=0;
     if(GAME_STATE==='play'&&!['room','back'].includes(phase)&&G.uOpenTo!==1)v.push('異空間が消えた');return v},
-  hurt:hurtPlayer,lv:L=>startNight(L),quiet(){resetEnemies()},gesture,release,CARD,bits,throwAt,spawnGroup,orbs:orbsOn,ORB,MO,BS,SHD,bossCome,HAND,CAM,VH,B,EN,BOT,CONFIG,phase:()=>phase,ready:true};
+  hurt:hurtPlayer,lv:L=>startNight(L),quiet(){resetEnemies()},pick,CARD,bits,throwAt,spawnGroup,orbs:orbsOn,ORB,MO,BS,SHD,bossCome,HAND,CAM,VH,B,EN,BOT,CONFIG,phase:()=>phase,ready:true};
 </script>
 </body>
 </html>
