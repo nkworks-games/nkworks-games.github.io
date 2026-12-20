@@ -146,9 +146,12 @@ const CONFIG={
           p:{nm:'プロ',T:[.88,.71,.61],just:.022,fair:.054,foul:.096,hj:.042,hh:.105,hf:.170,mix:2,ring:.26,pw:.95,fs:1.12,out:.28,need:2,rk:3.2}},
   SLACK:{cam:[.012,.030],glove:[.005,.010]}, // カメラの読み取りのばらつきの分だけ、幅を広げる[秒,m]（読みまちがいで空振りにしない）
   GEAR:{game:[2,4,7],derby:[2,4,7],fast:.035}, // 何点（何本）で投手が強くなるか。1段ごとに球が速くなる割合
-  // 球種：v=速さの種類(Tの番号) / bx,by=はじめに見える所とのずれ(m)。by>0は落ちる球 / s=曲がり始め / e=曲がり方の急さ
-  PITCH:{mid:{nm:'ストレート',v:1},fast:{nm:'はやいストレート',v:2},ch:{nm:'チェンジアップ',v:0},cu:{nm:'カーブ',v:0,bx:-.30,by:.40,s:.10,e:1.5},sl:{nm:'スライダー',v:1,bx:-.42,by:.10,s:.35,e:1.6},fk:{nm:'フォーク',v:1,by:.32,s:.45,e:1.5}},
-  MIX:[{mid:50,fast:20,ch:30},{mid:25,fast:30,ch:20,cu:25},{mid:12,fast:33,ch:15,cu:20,fk:20},{fast:42,ch:13,cu:15,fk:18,sl:12}],
+  // 球種：v=速さの種類(Tの番号) / bx,by=はじめに輪が出る所とのずれ(m)。by>0は落ちる球 / gx,gy=球そのものが曲がる大きさ(m) / s=曲がり始め / e=曲がり方の急さ / c=球の後ろに残る線の色
+  PITCH:{mid:{nm:'ストレート',v:1},fast:{nm:'はやいストレート',v:2},ch:{nm:'チェンジアップ',v:0},
+    cu:{nm:'カーブ',v:0,bx:-.30,by:.40,gx:-.50,gy:.85,s:.10,e:1.5,c:0x6fc8ff},sl:{nm:'スライダー',v:1,bx:-.40,by:.08,gx:-.95,gy:.12,s:.32,e:1.6,c:0xff9a4a},sh:{nm:'シュート',v:1,bx:.38,by:.08,gx:.85,gy:.12,s:.32,e:1.6,c:0xff6f9a},
+    fk:{nm:'フォーク',v:1,by:.34,gy:.80,s:.48,e:1.35,c:0xb48cff},si:{nm:'シンカー',v:1,bx:.24,by:.28,gx:.55,gy:.60,s:.42,e:1.5,c:0x7be39a}},
+  MIX:[{mid:34,fast:12,ch:12,cu:24,sl:18},{mid:20,fast:24,ch:12,cu:18,sl:14,sh:12},{mid:10,fast:28,ch:10,cu:14,sl:12,sh:10,fk:16},{fast:32,ch:8,cu:12,sl:12,sh:11,fk:14,si:11}], // 球種の組と割合。1球目はストレート
+  STRAIGHT:2,                        // まっすぐな球が続くのは、ここまで（次は必ず変化球）
   WIN:{just:.035,fair:.10,foul:.15}, // ずれ(秒)がこれ以内なら 芯/前に飛ぶ/ファウル。それより外は空振り
   EXIT:{base:27,add:22}, LAUNCH:27,  // ダービーの打球の速さ(m/s)と角度(度)
   BAT:{base:27.4,add:21.2,la:14.5,sd:[5,13],core:[4,2.5],az:9}, // 試合の打球：速さ(m/s)・角度のまんなか(度)・角度のばらつき(ぴったりの時, ずれた時)
@@ -636,7 +639,8 @@ const BATS={wood:{nm:'木のバット',c:'#d3a869',k:'hit',n:0},black:{nm:'黒�
 let BAT_K='wood';const batMs={wood:batW},haveBat=k=>TOT[BATS[k].k]>=BATS[k].n;
 function batMat(k){if(batMs[k])return batMs[k];const c=BATS[k].c,m=tex(128,1024,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);if(k==='fire'){g.addColorStop(0,'#ffe27a');g.addColorStop(.22,'#ff8a2a');g.addColorStop(.55,'#d02a10');g.addColorStop(1,'#4a0a06')}else{g.addColorStop(0,c);g.addColorStop(1,c)}x.fillStyle=g;x.fillRect(0,0,w,h);if(k!=='fire')for(let i=0;i<60;i++){x.fillStyle=i%2?'#ffffff12':'#00000012';x.fillRect(Math.random()*w,0,1+Math.random()*2,h)}x.fillStyle='#17181c';x.fillRect(0,h*.66,w,h*.30);x.save();x.translate(w/2,h*.27);x.rotate(-Math.PI/2);x.fillStyle=k==='black'||k==='fire'?'#ffd75e':'#16244d';x.font='italic bold 34px serif';x.textAlign='center';x.fillText('N.K. WORKS',0,10);x.restore()});
   return batMs[k]=new THREE.MeshStandardMaterial({map:m,roughness:k==='metal'?.22:k==='gold'?.28:k==='black'?.3:.45,metalness:k==='metal'||k==='gold'?.35:0,emissive:k==='fire'?0xff4a10:k==='gold'?0x6a4a00:0,emissiveIntensity:k==='fire'?.35:.5})}
-function setBat(k){if(!BATS[k]||!haveBat(k))k='wood';BAT_K=k;if(!manual)store.set('bat',k);batN.forEach((g,i)=>{const m=g.children[0];if(i)m.material.color.set(BATS[k].c);else m.material=batMat(k)});const t=k==='fire'?0xff7a30:k==='gold'?0xffd75e:0xf4f1e8;for(const o of trailM)o.material.color.setHex(t);drawBats()}
+let batTr=0xf4f1e8,trC=0;function trailC(c){if(c!==trC){trC=c;for(const o of trailM)o.material.color.setHex(c)}}
+function setBat(k){if(!BATS[k]||!haveBat(k))k='wood';BAT_K=k;if(!manual)store.set('bat',k);batN.forEach((g,i)=>{const m=g.children[0];if(i)m.material.color.set(BATS[k].c);else m.material=batMat(k)});const t=k==='fire'?0xff7a30:k==='gold'?0xffd75e:0xf4f1e8;batTr=t;trC=0;trailC(t);drawBats()}
 function drawBats(){const b=$('bats');if(!b)return;b.innerHTML='';for(const k in BATS){const e=document.createElement('button'),h=haveBat(k);e.style.cssText=`--c:${h?BATS[k].c:'#ffffff22'}`;e.className='bat'+(k===BAT_K?' sel':'')+(h?'':' no');e.title=BATS[k].nm;e.setAttribute('aria-label',h?BATS[k].nm:'まだ持っていないバット');e.textContent=h?'':'？';e.onclick=()=>{if(!haveBat(k)){$('batMsg').textContent=`${UNIT[BATS[k].k][0]}をあと${BATS[k].n-TOT[BATS[k].k]}${UNIT[BATS[k].k][1]}で手に入る`;return}audioOn();setBat(k);SFX.crack(.8);$('batMsg').textContent=BATS[k].nm+(k==='metal'?'（音が変わる）':k==='fire'?'（球が火を引く）':'')};b.append(e)}}
 function nextBat(){let best=null;for(const k in BATS){if(haveBat(k))continue;const B=BATS[k],r=TOT[B.k]/B.n;if(!best||r>best.r)best={k,r}}if(!best)return'バットを全部集めた！';const B=BATS[best.k];return`${UNIT[B.k][0]}あと${B.n-TOT[B.k]}${UNIT[B.k][1]}で「${B.nm}」`}
 function reward(){ // 1試合の終わり：合計に足す → 新しいバット・称号
@@ -782,11 +786,11 @@ function hud(){ // 左上の得点板（離れていても読める大きさ）
   if(h!==G.hudK){G.hudK=h;$('sb').innerHTML=h}}
 const pitchY=k=>{const Z=CONFIG.ZONE;return GM==='derby'?lerp(.62,1.08,rand()):G.n<2?lerp(.74,.94,rand()):lerp(Z.lo,k==='fk'||k==='cu'?lerp(Z.mid,Z.hi,.45):Z.hi,rand())}; // 球が来る高さ（1球目は打ちやすい所、落ちる球は低め）
 function startPitch(kind,prac,y,out){ // out=ボール球（枠の外。見送ればボール、振れば当たりにくい）
-  const K=CONFIG.PITCH[kind],fl=prac?.86:Math.max(.585,LV().T[K.v]*(1-CONFIG.GEAR.fast*(G.gear||0)));let Y=y??pitchY(kind),X=0;if(out){const q=rand();if(kind==='fk'||kind==='cu'||q<.36)Y=lerp(.14,.24,rand());else if(q<.68)Y=lerp(1.50,1.60,rand());else X=SW.right?.56:-.56}G.pitch={kind,fl,prac,out:!!out,x:X,y:Y,bx:(K.bx||0)*(GM==='derby'?.7:1),by:(K.by||0)*(GM==='derby'?.7:1),s:K.s||0,e:K.e||1};G.phase=prac?'prac':'pitch';G.pt=clock;G.rel=clock+CONFIG.WINDUP;G.tb=G.rel+fl;
+  const K=CONFIG.PITCH[kind],fl=prac?.86:Math.max(.585,LV().T[K.v]*(1-CONFIG.GEAR.fast*(G.gear||0)));let Y=y??pitchY(kind),X=0;if(out){const q=rand();if(kind==='sl')X=.56;else if(kind==='sh')X=-.46;else if(kind==='fk'||kind==='cu'||kind==='si'||q<.36)Y=lerp(.14,.24,rand());else if(q<.68)Y=lerp(1.50,1.60,rand());else X=SW.right?.56:-.46}G.pitch={kind,fl,prac,out:!!out,x:X,y:Y,bx:(K.bx||0)*(GM==='derby'?.7:1),by:(K.by||0)*(GM==='derby'?.7:1),gx:(K.gx||0)*(GM==='derby'?.75:1),gy:(K.gy||0)*(GM==='derby'?.75:1),s:K.s||0,e:K.e||1};G.phase=prac?'prac':'pitch';G.pt=clock;G.rel=clock+CONFIG.WINDUP;G.tb=G.rel+fl;
   G.sw={pred:null,final:null,fired:false};G.ball=null;G.play=null;G.vis=null;G.tv=null;G.party=0;setView('H');trail.length=0;msg('','');if(prac)board(G.pracText,'輪の高さを、重なる瞬間に');
 }
 const bend=(p,u)=>p.bx||p.by?Math.pow(Math.max(0,(u-p.s)/(1-p.s)),p.e):0; // 変化球の曲がりぐあい(打つ所で1)
-function ballAt(t){const p=G.pitch,u=(t-G.rel)/p.fl,a=p.from,b=CONFIG.HIT,k=1-bend(p,u);return new THREE.Vector3(lerp(a.x,b[0]+p.x,u)+p.bx*k*u,Math.max(CONFIG.BALL_R,lerp(a.y,p.y,u)+p.by*k*u+1.3*u*(1-u)),lerp(a.z,b[2],u))} // 低い球が通りすぎた後に、地面にもぐらないようにする
+function ballAt(t){const p=G.pitch,u=(t-G.rel)/p.fl,a=p.from,b=CONFIG.HIT,k=1-bend(p,u);return new THREE.Vector3(lerp(a.x,b[0]+p.x,u)+p.gx*k*u,Math.max(CONFIG.BALL_R,lerp(a.y,p.y,u)+p.gy*k*u+1.3*u*(1-u)),lerp(a.z,b[2],u))} // 低い球が通りすぎた後に、地面にもぐらないようにする
 function ringAt(){const p=G.pitch;if(!p)return[0,CONFIG.ZONE.mid,0];const u=(clock-G.rel)/p.fl,r=LV().ring,k=p.bx||p.by?1-sm((u-r)/.24):0;return[p.x+p.bx*k,p.y+p.by*k,k]} // 輪の場所：変化球は、はじめ「まっすぐ来たら」の所に出て、途中で本当の所へ動く
 const rank=e=>{const w=CONFIG.WIN,a=Math.abs(e);return a<=w.fair?'hit':a<=w.foul?'foul':'miss'}; // タイミング
 const rankH=d=>{const w=CONFIG.HGT,p=G.pitch,a=Math.abs(d)/(p&&p.out?.6:1);return a<=w.hit?p&&p.x?'foul':'hit':a<=w.foul?'foul':'miss'}; // 高さ（d=バットが球よりどれだけ上か）
@@ -835,6 +839,7 @@ function endPitch(txt,sub,dist,kind,e){ // 1球の結果。アウト・ストラ
   else if(kind==='void');else if(kind==='foul')G.strikes=Math.min(2,G.strikes+1);
   else if(kind==='ball'){if(++G.balls>=4){kind='walk';G.balls=G.strikes=0;G.walks++;const r=walkOn();G.runs+=r;hot=r;txt=r?'押し出し！':'フォアボール';sub=r?'1点！':'よく見た！'}}
   else{G.strikes++;if(G.strikes>=3){G.strikes=G.balls=0;G.outs++;G.ks++;kind='k';txt='三振！'}}
+  if(brk()&&kind!=='void'&&kind!=='walk'&&kind!=='ball'){const nm=CONFIG.PITCH[G.pitch.kind].nm;if(kind==='hit'||kind==='hr'){const l=sub.split('\n');l[l.length>1?l.length-1:1]=nm+'を打った！';sub=l.join('\n')}else if(kind!=='out')sub=`${nm}！\n${sub}`}
   if(kind==='hit'||kind==='hr'){G.streak++;if(G.streak>1&&GM==='game')sub=`${G.streak}連打！\n`+sub}else if(kind==='out'||kind==='k')G.streak=0;
   G.results.push({dist,kind,e,runs:p?.runs||0});G.lastDist=dist;if(dist>G.best)G.best=dist;G.on=bases();G.over=GM==='derby'?G.miss>=CONFIG.DERBY_OUT:G.outs>=3;let say_='';
   if(GM==='game'&&G.runs>R0){if(G.runs>N&&!G.won){G.won=true;txt=N?'逆転サヨナラ！':'サヨナラ！';sub=`${G.runs} 対 ${N} で勝ち！\nまだ終わらない！`;say_=N?'逆転、サヨナラー！':'サヨナラー！';hot=2}else if(G.runs===N&&R0<N){sub=`${txt}\n`+sub.split('\n')[0];txt='同点！';say_='同点！';hot=1}}
@@ -875,9 +880,11 @@ function nextPitch(){
   if(SW.old&&SW.old.length>1){const o=SW.old;SW.old=null;if(Math.min(...o)>.185){store.set('form',null);SW.tpl=null;SW.hd=[];restartGame();return}} // 前に覚えた人と振り方がちがう（別の人が遊んでいる）時は、素振りからやり直す
   if(MODE==='cam'&&(!P.seen||perfNow()-P.lastT>1.2)){msg('','カメラに映る所に戻ってください');G.next=clock+.5;return}
   const g=CONFIG.GEAR[GM].filter(x=>(GM==='derby'?G.hr:G.runs)>=x).length; // 点（ホームラン）を取るほど、投手が本気になる
-  if(g>G.gear){G.gear=g;G.next=clock+2;const v=Math.round(101/Math.max(.585,LV().T[2]*(1-CONFIG.GEAR.fast*g)));msg(['','投手が本気に！','さらに本気に！','全力の投手！'][g],`最速${v}km/h・変化球も増える`,true);board(['','投手が本気に！','さらに本気に！','全力の投手！'][g],`最速 ${v}km/h`,1);say(['','投手が、本気になりました','投手が、さらに本気になりました','投手が、全力で投げてきます'][g]);return}
+  if(g>G.gear){G.gear=g;G.next=clock+2;const v=Math.round(101/Math.max(.585,LV().T[2]*(1-CONFIG.GEAR.fast*g)));msg(['','投手が本気に！','さらに本気に！','全力の投手！'][g],`最速${v}km/h・新しい変化球も来る`,true);board(['','投手が本気に！','さらに本気に！','全力の投手！'][g],`最速 ${v}km/h`,1);say(['','投手が、本気になりました','投手が、さらに本気になりました','投手が、全力で投げてきます'][g]);return}
   G.n++;const M=CONFIG.MIX[Math.min(3,LV().mix+G.gear)],T=Object.values(M).reduce((a,b)=>a+b,0);let q=rand()*T,kind='mid';if(G.n>1)for(const k in M){q-=M[k];if(q<0){kind=k;break}}
-  const out=GM==='game'&&G.n>1&&rand()<LV().out*(G.strikes===2&&G.balls<3?1.7:G.balls===3?.6:1);startPitch(kind,false,undefined,out);if(GM==='game'&&(G.on[1]||G.on[2]||G.outs===2))SFX.chance();board(GM==='derby'?`${G.hr}本`:`第${G.n}球`,GM==='derby'?`ホームラン以外 あと${CONFIG.DERBY_OUT-G.miss}回`:`投手の強さ ${'★'.repeat(Math.min(5,1+LV().mix+G.gear))}`)}
+  if(CONFIG.PITCH[kind].c)G.str=0;else if((G.str=(G.str||0)+1)>CONFIG.STRAIGHT){const b=Object.keys(M).filter(k=>CONFIG.PITCH[k].c);kind=b[Math.floor(rand()*b.length)];G.str=0} // まっすぐが続いたら、次は変化球
+  const out=GM==='game'&&G.n>1&&rand()<LV().out*(G.strikes===2&&G.balls<3?1.7:G.balls===3?.6:1);startPitch(kind,false,undefined,out);if(GM==='game'&&(G.on[1]||G.on[2]||G.outs===2))SFX.chance();board(GM==='derby'?`${G.hr}本`:`第${G.n}球`,GM==='derby'?`ホームラン以外 あと${CONFIG.DERBY_OUT-G.miss}回`:G.n===2?'変化球も来るぞ！':`投手の強さ ${'★'.repeat(Math.min(5,1+LV().mix+G.gear))}`)}
+const brk=()=>G.pitch&&CONFIG.PITCH[G.pitch.kind].c; // 変化球なら、線の色
 const pitchName=()=>{const p=G.pitch;return p?`${Math.round(101/p.fl)}km/h ${CONFIG.PITCH[p.kind].nm}`:''}; // 球種は、打ち終わるまで教えない
 // --- 素振り（振り方と遅れを覚える） ---
 const r3=a=>a.map(v=>Array.isArray(v)?r3(v):+v.toFixed(4));
@@ -916,7 +923,7 @@ function applyLevel(){const L=LV(),[a,b]=MODE==='cam'?CONFIG.SLACK[GL.on?'glove'
 const MODES=['game','derby'];function setGM(m){GM=m;for(const b of document.querySelectorAll('[data-gm]'))b.classList.toggle('sel',b.dataset.gm===m);$('gmNote').textContent=m==='game'?'9回裏、2点差。3アウトまでに逆転しよう':'ホームラン以外が5回で終わり（見逃しは数えない）';if(FD.on)fieldReset(true)}
 function restartGame(seed){ // スタート・もう1回・テストは全部ここを通る
   applyLevel();rand=seed===undefined?Math.random:seeded(seed);clock=0;acc=0;FX.length=0;trail.length=0;
-  Object.assign(G,{phase:'wait',n:0,results:[],best:0,errs:[],ball:null,pitch:null,sw:null,next:MODE==='cam'?1.6:.9,endNow:false,fingerAt:null,flash:0,shake:0,fw:[],pracDone:true,lastDist:0,outs:0,strikes:0,runs:0,hits:0,hr:0,ks:0,miss:0,on:[0,0,0],over:false,play:null,cut:0,cutAt:0,snapCam:false,vis:null,tv:null,fingerY:undefined,gear:0,mis:0,balls:0,walks:0,streak:0,won:false,party:0,shakeV:false,flash0:0});SLOW.t=0;HM.t=0;P.up=0;ST.on=false;if(FD.on)fieldReset(true);setView('H');PIT.last=-99;PIT.idle=undefined; // 前の試合の途中の姿勢から混ぜない
+  Object.assign(G,{phase:'wait',n:0,results:[],best:0,errs:[],ball:null,pitch:null,sw:null,next:MODE==='cam'?1.6:.9,endNow:false,fingerAt:null,flash:0,shake:0,fw:[],pracDone:true,lastDist:0,outs:0,strikes:0,runs:0,hits:0,hr:0,ks:0,miss:0,on:[0,0,0],over:false,play:null,cut:0,cutAt:0,snapCam:false,vis:null,tv:null,fingerY:undefined,gear:0,str:0,mis:0,balls:0,walks:0,streak:0,won:false,party:0,shakeV:false,flash0:0});SLOW.t=0;HM.t=0;P.up=0;ST.on=false;if(FD.on)fieldReset(true);setView('H');PIT.last=-99;PIT.idle=undefined; // 前の試合の途中の姿勢から混ぜない
   GAME_STATE='play';board('PLAY BALL','プレイボール');CAM.drop=0;show(null);$('hud').classList.remove('low');$('camBox').className=MODE==='cam'?'pip':'';hud();msg(GM==='game'?'9回裏':'プレイボール',GM==='game'?LV().need?`相手は${LV().need}点\n3アウトまでに逆転！`:'同点\n1点取ればサヨナラ！':'ホームラン以外 5回で終わり',true);
   if(MODE==='cam'&&!SW.tpl){G.pracDone=false;startPractice()}
 }
@@ -1003,7 +1010,7 @@ function render(){resize();const b=G.ball,por=cam.aspect<1,play=GAME_STATE==='pl
   if(bv){const p=held?PIT.hand:b.p,d=p.distanceTo(cam.position),inHand=!held&&b.mode==='held',th=!held&&b.mode==='throw';ballM.position.copy(p);if(b&&b.mode==='stop'&&!held&&G.shake)ballM.position.x+=Math.sin(clock*190)*G.shake*.45;ballM.rotation.set(-clock*(b&&(b.mode==='stop'||inHand)?0:95)%6.283,.5,0);ballM.scale.setScalar(held?.6:inHand?.75:b.mode==='pitch'||b.mode==='stop'?lerp(1.15,1.5,clamp((d-6)/12,0,1)):Math.max(.7,d*(F_?.0058:GM==='derby'||G.play?.hr?.0046:th?.0026:.0031)/CONFIG.BALL_R));
     halo.position.copy(p);halo.scale.setScalar(fly||th?Math.max(.4,d*.026):inHand?.3:.34);halo.material.opacity=fly||th?.42:inHand?0:.16;blob.position.set(p.x,.02+(act?0:Math.hypot(p.x,p.z-CONFIG.MOUND_Z)<1.4?.25:0),p.z);blob.scale.setScalar(F_?.34+p.y*.012:.09+p.y*.03);blob.material.opacity=inHand||groundDist(p)>99||!F_&&p.y>30?0:F_?.75:.42*Math.exp(-p.y*.09)}
   {const V=G.tv,u=V?V.end-(clock-V.t0):0,on=F_&&fly&&V.air&&!V.hr&&u>0&&V.end>1.1;CH.drop.visible=CH.drop2.visible=on;if(on){CH.drop.position.set(V.x,.05,V.z);CH.drop2.position.set(V.x,.05,V.z);CH.drop.scale.setScalar(1.15);CH.drop2.scale.setScalar(1.15+u*1.6);CH.drop2.material.opacity=clamp(1.3-u*.35,.15,.9)}} // 球が落ちてくる所の輪
-  trailM.forEach((s,i)=>{const p=trail[i+1];s.visible=!!p&&bv&&!held;if(s.visible){s.position.copy(p);const d=p.distanceTo(cam.position);const sp=act&&(BAT_K==='fire'||BAT_K==='gold');s.material.opacity=(1-i/TR)*(sp?.62:act?.26:.11);s.scale.setScalar(Math.max(.11,d*(sp?.034:act?.015:.011))*(1-i/TR*.6))}});
+  trailC(!act&&brk()||batTr);trailM.forEach((s,i)=>{const p=trail[i+1];s.visible=!!p&&bv&&!held;if(s.visible){s.position.copy(p);const d=p.distanceTo(cam.position);const sp=act&&(BAT_K==='fire'||BAT_K==='gold'),bk=!act&&!held&&brk();s.material.opacity=(1-i/TR)*(sp?.62:bk?LVK==='p'?.34:.60:act?.26:.11);s.scale.setScalar(Math.max(.11,d*(sp?.034:bk?.017:act?.015:.011))*(1-i/TR*.6))}});
   const pit=play&&(G.phase==='pitch'||G.phase==='prac')&&!act,py=G.pitch?G.pitch.y:CONFIG.ZONE.mid,sw=G.sw;zone.visible=play&&!act;
   const RA=pit?ringAt():[0,py,0];ring.visible=pit&&(clock>=G.rel||G.pitch.prac);ring.position.x=ring2.position.x=RA[0];ring.position.y=ring2.position.y=RA[1];ring.material.color.setHex(G.pitch&&G.pitch.out&&LVK==='n'?0x6fc0ff:RA[2]>.02&&clock>=G.rel&&LVK!=='p'?0xff8a5c:0xffd75e);ring2.visible=pit&&clock>G.rel&&clock<G.tb+.02;if(ring2.visible){const u=clamp((G.tb-clock)/G.pitch.fl,0,1);ring2.scale.setScalar(.155+u*.62);ring2.material.opacity=.25+.6*(1-u)}
   mark.visible=play&&!act&&!!sw&&sw.fired&&sw.y!==undefined&&clock>sw.firedAt+.1&&(G.phase==='pitch'||G.phase==='after'&&!(G.cutAt<0));if(mark.visible){mark.position.set(0,sw.y,CONFIG.HIT[2]+.01);if(G.phase==='after'){ring.visible=true}} // 空振り・ファウルの後は、球とバットの高さのちがいを見せる
