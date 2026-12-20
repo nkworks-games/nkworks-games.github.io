@@ -216,6 +216,7 @@ const CONFIG={
   STRAIGHT:2,                        // まっすぐな球が続くのは、ここまで（次は必ず変化球）
   WIN:{just:.035,fair:.10,foul:.15}, // ずれ(秒)がこれ以内なら 芯/前に飛ぶ/ファウル。それより外は空振り
   EXIT:{base:27,add:19.4}, LAUNCH:27,  // ダービーの打球の速さ(m/s)と角度(度)
+  DIR:{c:-.02,pull:.5,pow:.55,nar:{game:1.4,derby:1.45}}, // 打球の方向と強さ：c=いちばん強く飛ぶタイミング（前に飛ぶ幅に対する割合。少し早め） / pull=早い側のずれを何倍に小さく見るか（引っ張った打球も伸びる） / pow=小さいほど、少しのずれで左右に散る / nar=ずれた時に弱くなる早さ（ホームランの数を前と同じにするため。ぴったりの時の強さは変わらない）
   BAT:{base:27.4,add:17.2,la:14.5,sd:[5,13],core:[4,5],az:9}, // 試合の打球：速さ(m/s)・角度のまんなか(度)・角度のばらつき(ぴったりの時, ずれた時)
   ZONE:{lo:.52,mid:.84,hi:1.16,w:.27},  // 球が来る高さの範囲(m)：ひざの上〜胸。w=枠の横幅の半分
   HGT:{just:.07,hit:.20,foul:.27,sure:.15,up:150,upD:110}, // バットと球の高さのずれ(m)：芯/前に飛ぶ/ファウル。それより外は空振り。sure=先に音を出していい範囲。up=1mずれると打球の角度が何度変わるか(試合, ダービー)
@@ -1228,11 +1229,11 @@ function passBall(){const b=G.ball;b.mode='gone';b.p.z=.6;caught()}
 function caught(){const k=clamp((.85-G.pitch.fl)/.35,0,1);SFX.mitt(k);G.shake=Math.max(G.shake,.018+.035*k);G.shakeV=true} // 捕手のミットに「バシッ」：速い球ほど強く
 function launch(){ // 止めている間に届いた映像で、本当の結果を決めて飛ばす
   const s=G.sw,f=s.final||s.pred,b=G.ball,W=CONFIG.WIN,H=CONFIG.HGT,C=CONFIG.BAT;let e=f.at-G.tb,d=(s.final?s.final.y:s.y)-G.pitch.y,r=worse(rank(e),rankH(d));s.y=d+G.pitch.y;if(r==='miss')r='foul';if(s.heard==='foul'&&r==='hit')e=Math.sign(e||1)*Math.max(Math.abs(e),W.fair*.8); // 打球音が出たのに空振りにはしない（ファウルにする）
-  const a=Math.abs(e),ad=Math.abs(d),off=Math.sign(d)*Math.max(0,ad-H.just),V=LV(),qt=clamp(1-Math.pow(a/V.fair,1.35),0,1),qh=clamp(1-Math.pow(Math.max(0,ad-.05)/(V.hh-.05),1.6)*.65,0,1),q=qt*qh,pw=clamp(f.v/(SW.vm||SW.v0),.75,1.12),sd=SW.right?1:-1;let sp,la,az;
+  const a=Math.abs(e),ad=Math.abs(d),off=Math.sign(d)*Math.max(0,ad-H.just),V=LV(),DR=CONFIG.DIR,ex=e-DR.c*V.fair,ap=(ex<0?-ex*DR.pull:ex)*DR.nar[GM],qt=clamp(1-Math.pow(ap/V.fair,1.35),0,1),qh=clamp(1-Math.pow(Math.max(0,ad-.05)/(V.hh-.05),1.6)*.65,0,1),q=qt*qh,pw=clamp(f.v/(SW.vm||SW.v0),.75,1.12),sd=SW.right?1:-1;let sp,la,az;
   // バットが球の下を通ればフライ、上ならゴロ
   if(GM==='derby'){sp=CONFIG.EXIT.base+CONFIG.EXIT.add*q;la=clamp(CONFIG.LAUNCH-(1-qt)*8-off*H.upD+(rand()-.5)*5,2,66)}
-  else{const co=clamp(1-a/LV().just,0,1)*clamp(1-ad/(LV().hj*1.5),0,1);b.core=co;la=clamp(C.la+C.core[0]*co-off*H.up+gauss()*lerp(C.sd[1],C.sd[0],qt),-24,68);sp=(C.base+C.add*q+C.core[1]*co)*(1-clamp(Math.abs(la-17)-16,0,40)*.008)}
-  sp*=Math.pow(pw,.35)*LV().pw*(G.pitch.out?.84:1);az=e/W.fair*43*sd;if(GM==='game')az=clamp(az+gauss()*CONFIG.BAT.az,-43,43); // 同じ振りでも少し散る（真ん中に打つとセンターの正面、にならない）
+  else{const co=clamp(1-ap/V.just,0,1)*clamp(1-ad/(LV().hj*1.5),0,1);b.core=co;la=clamp(C.la+C.core[0]*co-off*H.up+gauss()*lerp(C.sd[1],C.sd[0],qt),-24,68);sp=(C.base+C.add*q+C.core[1]*co)*(1-clamp(Math.abs(la-17)-16,0,40)*.008)}
+  sp*=Math.pow(pw,.35)*LV().pw*(G.pitch.out?.84:1);az=Math.sign(e)*Math.pow(Math.min(1,a/W.fair),DR.pow)*43*sd; /* 少し早い＝引っ張り、少し遅い＝流し */if(GM==='game')az=clamp(az+gauss()*CONFIG.BAT.az,-43,43); // 同じ振りでも少し散る（真ん中に打つとセンターの正面、にならない）
  
   if(r==='foul'){az=(e<0?-1:1)*sd*(58+rand()*25);la=35+rand()*25;sp=22+rand()*8}
   const aim=()=>{const L=la*Math.PI/180,A=az*Math.PI/180;b.v=new THREE.Vector3(Math.sin(A)*Math.cos(L)*sp,Math.sin(L)*sp,-Math.cos(A)*Math.cos(L)*sp)};aim();b.t=0;b.foul=r==='foul';b.land=0;b.over=false;
