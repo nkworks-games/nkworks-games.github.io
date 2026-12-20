@@ -118,11 +118,12 @@ const CONFIG={
   FIXED:1/120, MAX_FRAME:.1,
   // --- 遊び方 ---
   FT_SHOTS:10, RACKS:5, RACK:5, TIME3:70, PRACTICE:3,      // フリースロー10本／3ポイントは5か所×5球を70秒／試し打ち3本
-  FAR:[3.0,3.7,4.35,5.2,6.1,7.0,8.2,9.6,11.2,12.9,15.0,17.2], // どこまで下がれる？：ゴールまでの距離(m)。入れると1つ、スパッなら2つ進む
-  FARPOW:.42, FARHARD:[1,.8], LIFE:3,                                       // 遠いほど強く打つ割合（7mで1.2倍、12.9mで1.6倍）・遠いほど強さ/左右のずれが大きく出る割合・外していい回数
+  FAR:[4.35,5.2,6.1,7.0,8.2,9.6,11.2,12.9,15.0,17.2],       // どこまで下がれる？：ゴールまでの距離(m)。フリースローの線＝いつもの強さから始まる。入れると1つ、スパッなら2つ進む
+  FARPOW:.25, FARHARD:[.6,.5], LIFE:3,                      // 遠いほど強く打つ割合（7mで1.1倍、12.9mで1.3倍、17.2mで1.4倍）・遠いほど強さ/左右のずれが大きく出る割合・外していい回数
   COOL3:.30,                                                // 3ポイント大会で、次の球を持つまで(秒)
   // --- 入る・外れるの決まり方（ここをいじると難しさが変わる） ---
-  POWER:{dead:.05,gain:1.55,max:[-1.5,1.3]},                // 強さのずれ：5%まではぴったり扱い。それより外は、ずれ1.0につき1.55m 手前・奥へ
+  POWER:{dead:.08,gain:1.0,max:[-1.5,1.3]},                 // 強さのずれ（いつもの何倍かの対数）：8%まではぴったり扱い。それより外は、ずれ1.0につき1.0m 手前・奥へ（だいたい±20%まで入る）
+  FOLLOW:{one:.35,lim:.25,two:.60,big:.15,weak:.15},        // 基準の追いかけ方：1本ごとに35%よせる（1回に25%まで）。同じ向きに2本続けて15%以上ずれたら60%よせる。weak=「どこまで下がれる？」で弱かった時のよせ方
   TILT:{dead:3,gain:.018,max:1.0},                          // 腕のかたむき：3度まではまっすぐ扱い。それより外は、1度につき1.8cm 左右へ
   AIM:.035,                                                 // ぴったりの時にねらう所（リングの真ん中から少し奥・m）
   SHORT:.6,                                                 // 頭の上でかまえる人は、のばす長さが短くて測りにくいので、強さのずれを6割に減らす
@@ -134,11 +135,11 @@ const CONFIG={
   SLOW:.26, SLOW1:.34, STOP:.07,                                       // スパッと入る時のスロー・ここぞの1本のスロー（外れる時も）・ひもに当たった瞬間に止める時間(秒)
   // --- カメラの読み取り ---
   CAM:{W:1280,H:720,FPS:60,SEND:512,QUEUE:3}, FOCAL:.64, TORSO_M:.50, DIST:[1.5,3.4],
-  SHOT:{on:.9,min:1.0,win:.12,weak:.42,drop:.80,            // 動きだし・打ったとみなす最低の速さ(胴の長さ/秒)、速さを測る幅(秒)、弱すぎの割合、いちばん速い時の8割まで落ちたら放した
+  SHOT:{on:.9,min:1.0,win:.10,weak:.42,drop:.80,            // 動きだし・打ったとみなす最低の速さ(胴の長さ/秒)、速さを測る幅(秒)、弱すぎの割合、いちばん速い時の8割まで落ちたら放した
     full:.70,                                               // 進み具合（かまえ=0、のばしきり=1）がここまで来たら打った
     split:[.42,.15],                                        // 打つ手だけが、添えた手から0.15(胴の長さ)以上はなれて上がった時は、0.42でも打った
     after:[.40,.10],                                        // かまえて止まった後なら、そこから残りの4割（最低0.10）上がれば打った
-    lv:[.20,.65],                                           // 強さを測る区間（かまえ=0、上=1）
+    lv:[0,.65],                                           // 強さを測る区間（かまえ=0、上=1）
     still:.7,hold:.10,arm:.25,near:.45}, // 止まっているとみなす速さと時間・次の球を持てる高さ・手がそろっているとみなす余裕
   VISION:'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21',
   MODEL:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
@@ -158,7 +159,7 @@ let clock=0, acc=0, perfAt=0, manual=false, inputs=0;
 let rand=Math.random; const seeded=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let x=Math.imul(s^s>>>15,1|s);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296};
 const perfNow=()=>manual?perfAt:performance.now()/1000;
 const CAL={cam:{},finger:{}};      // その人の「ちょうどいい強さ」。場所ごとに覚える {v0,a0}
-const G={phase:'',n:0,made:0,pts:0,run:0,best:0,res:[],balls:[],cool:0,next:0,left:0,ts:1,prac:0,pr:[],over:false,phi:0,dist:4.35,mv:null,fin:false,hot:0,log:[],armed:true,watch:null,last:null,far:0,st:0,life:3,ten:0,tenT:0,stop:0,jump:0,shake:0,mis:[],nb:false,hb:0,rec:0,clu:'',demo:0};
+const G={phase:'',n:0,made:0,pts:0,run:0,best:0,res:[],balls:[],cool:0,next:0,left:0,ts:1,prac:0,pr:[],over:false,phi:0,dist:4.35,mv:null,fin:false,hot:0,log:[],armed:true,watch:null,last:null,far:0,st:0,life:3,ten:0,tenT:0,stop:0,jump:0,shake:0,mis:[],nb:false,hb:0,rec:0,clu:'',demo:0,dev:0,weakN:0};
 
 // ===== [SEC:POSE] 体の位置 → 手の高さと左右 =====
 const P={seen:false,lastT:0,L:0,lm:null,dist:0,missing:0,up:0,upT:0,r:null};
@@ -205,11 +206,11 @@ const SH={b:[],hand:1,top:1.1,topE:.55,setH:.55,setE:.15,gap:.45,armed:false,ris
     if((full||split||after)&&(v<C.drop*r.pk||p>=.97)&&!r.go)r.go=t; // 打った。強さを測り終わる高さまで、あと少しだけ待つ（長くても0.07秒）
     if(r.go&&(q.h>=base+(this.top-base)*C.lv[1]||v<.4*r.pk||t-r.go>=.07)){const m=this.measure(b,base,r.t0,t);this.why=(this.set?'止':'流')+(split?'手':'')+(full?'伸':'');this.rise=null;this.set=null;this.still=0;if(m&&m.v>C.min*K){this.armed=false;camShot(m,t)}}
     else if(!r.go&&(v<.3*r.pk||t-r.t0>1.6)){this.nearMiss(r,t);this.rise=null}},
-  measure(b,base,t0,t){ // 強さ=かまえから先で、いちばん速かった所の速さ。かたむき=手が進んだ向き
-    let i=b.length-1;while(i>0&&b[i].t>t0-.02&&b[i-1].h>base+.02)i--;const a=Math.min(b[Math.max(0,i-1)].t,t-.10,b[b.length-3].t)-.001,W=Math.max(CONFIG.SHOT.win,this.dt*3.05)/2;let v=0;
-    for(const q of b){if(q.t<a||q.t>t)continue;const x=this.slope(b,Math.max(a,q.t-W),q.t+W,'h');if(x!==null&&x>v)v=x}
-    const D=this.top-base; // かまえから上まで十分に長い人は、決まった高さから高さまでにかかった時間で測る（1コマのぶれに強い）。頭の上でかまえる人は短いので、上の「いちばん速い所」で測る
-    if(D>=.35){const at=y=>{for(let j=Math.max(1,i-2);j<b.length;j++)if(b[j-1].h<=y&&b[j].h>y)return b[j-1].t+(y-b[j-1].h)/(b[j].h-b[j-1].h)*(b[j].t-b[j-1].t);return null},l=CONFIG.SHOT.lv,k1=Math.min(l[1],(b[b.length-1].h-base)/D-.001),A=at(base+D*l[0]),B=at(base+D*k1);if(A!==null&&B!==null&&B-A>.01&&k1>l[0]+.15)v=D*(k1-l[0])/(B-A)}
+  measure(b,base,t0,t){ // 強さ=いちばん速かった0.1秒の、手の上がる速さ。かたむき=手が進んだ向き
+    let i=b.length-1;while(i>0&&b[i].t>t0-.02&&b[i-1].h>base+.02)i--;const a=Math.min(b[Math.max(0,i-1)].t,t-.10,b[b.length-3].t)-.001;let v=0;
+    // コマとコマの間を直線でつなぎ、「0.1秒でいちばん大きく上がった所」を速さにする。読めるコマが少ない時でも、決まった高さから高さまでの時間で測るより、ぶれが小さい。かまえるために手を上げた時の速さは、まぜない（base-.10 より下は見ない）
+    const W=CONFIG.SHOT.win,f=b.filter(q=>q.t>=t0-.12&&q.t<=t).map(q=>({t:q.t,h:Math.max(q.h,base-.10)})),at=(x,j)=>{while(j<f.length-2&&f[j+1].t<x)j++;const A=f[j],B=f[j+1];return[A.h+(B.h-A.h)*clamp((x-A.t)/(B.t-A.t),0,1),j]};
+    if(f.length>2)for(let x=f[0].t,j=0,k=0,p,q;x+W<=t+1e-6;x+=.004){[p,j]=at(x,j);[q,k]=at(x+W,k);if((q-p)/W>v)v=(q-p)/W}
     const s=b.filter(q=>q.t>=a);if(s.length<3||!v)return null;let mh=0,mx=0;for(const q of s){mh+=q.h/s.length;mx+=q.x/s.length}let c=0,d=0;for(const q of s){c+=(q.h-mh)*(q.x-mx);d+=(q.h-mh)**2}
     return{v,a:Math.atan(c/(d+1e-6))/RAD,h:s[s.length-1].h,fr:s.length}}
 };
@@ -219,7 +220,7 @@ function camShot(m,t){ // カメラで「打った」がわかった時
 }
 
 // ===== [SEC:CAMERA] カメラを毎秒60コマで開き、別の作業員(Worker)に体を読ませる =====
-const CAM={el:$('cam'),on:false,w:0,h:0,set:null,arr:[],T:1/60,tHat:0,fps:0,ms:0,n:0,drop:0,inflight:0,det:null,delegate:'',err:'',how:''};
+const CAM={el:$('cam'),on:false,w:0,h:0,set:null,arr:[],T:1/60,fps:0,ms:0,n:0,drop:0,inflight:0,det:null,delegate:'',err:'',how:''};
 async function openCamera(){
   closeCamera(); if(!navigator.mediaDevices?.getUserMedia)throw new Error('カメラが使えないブラウザです（https のページか確かめてください）');
   const C=CONFIG.CAM,f={facingMode:{ideal:'user'}},tries=[
@@ -227,16 +228,21 @@ async function openCamera(){
     {...f,width:{ideal:1920},height:{ideal:1080},frameRate:{min:50,ideal:C.FPS}},{...f,width:{ideal:C.W},height:{ideal:C.H},frameRate:{ideal:C.FPS}}];
   let st=null,last=null;for(const[i,v]of tries.entries()){try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:v});CAM.how='設定'+(i+1);break}catch(e){last=e;if(e.name==='NotAllowedError'||e.name==='NotFoundError')break}}
   if(!st)throw last||new Error('カメラを開けません');
-  CAM.stream=st;CAM.el.srcObject=st;await CAM.el.play().catch(()=>{});CAM.set=st.getVideoTracks()[0].getSettings?.()||{};CAM.on=true;CAM.arr=[];CAM.tHat=0;CAM.n=0;CAM.drop=0;
+  CAM.stream=st;CAM.el.srcObject=st;await CAM.el.play().catch(()=>{});CAM.set=st.getVideoTracks()[0].getSettings?.()||{};CAM.on=true;CAM.arr=[];CLK.reset();CAM.n=0;CAM.drop=0;
   if(CAM.el.requestVideoFrameCallback)CAM.el.requestVideoFrameCallback(onFrame);else{let lt=-1;const f=()=>{if(!CAM.on)return;if(CAM.el.currentTime!==lt){lt=CAM.el.currentTime;gotFrame(performance.now())}requestAnimationFrame(f)};f()}
 }
 function closeCamera(){CAM.stream?.getTracks().forEach(x=>x.stop());CAM.stream=null;CAM.on=false}
-function onFrame(now,m){if(!CAM.on)return;CAM.el.requestVideoFrameCallback(onFrame);const c=m&&m.captureTime;gotFrame(c&&Math.abs(c-now)<600?c:now)}
-function gotFrame(ms){ // 届いた時刻のばらつきをならして、正しい間隔の時刻にする
-  const t=ms/1000,a=CAM.arr;a.push(t);if(a.length>90)a.shift();CAM.w=CAM.el.videoWidth;CAM.h=CAM.el.videoHeight;
+function onFrame(now,m){if(!CAM.on)return;CAM.el.requestVideoFrameCallback(onFrame);gotFrame(now,m)}
+const CLK={h:[],src:'',off:0,t:0,reset(){this.h=[];this.src='';this.off=this.t=0},
+  stamp(now,m){ // そのコマが写された時刻(秒)。映像に付いている時刻が本物の時計と同じ速さで進む時は、それを使う。だめなら届いた時刻をそのまま使う
+    const n=now/1000,q={n,captureTime:m&&m.captureTime?m.captureTime/1000:null,mediaTime:m&&m.mediaTime!==undefined?m.mediaTime:null},H=this.h;H.push(q);if(H.length>60)H.shift();
+    const good=k=>{if(H.length<15)return false;for(let i=0;i<H.length;i++)if(H[i][k]===null||i&&H[i][k]<=H[i-1][k])return false;const a=H[0],b=H[H.length-1],r=(b[k]-a[k])/(b.n-a.n);if(Math.abs(r-1)>.12)return false;const o=H.map(z=>z.n-z[k]),c=median(o);return o.every(x=>Math.abs(x-c)<.12)};
+    const k=good('captureTime')?'captureTime':good('mediaTime')?'mediaTime':'';let t;if(k){const o=median(H.map(z=>z.n-z[k]));if(k!==this.src)this.off=o;else this.off=lerp(this.off,o,.02);t=q[k]+this.off}else t=n;this.src=k;
+    return this.t=Math.max(t,this.t+.002)}};
+function gotFrame(now,m){
+  const a=CAM.arr;a.push(now/1000);if(a.length>90)a.shift();CAM.w=CAM.el.videoWidth;CAM.h=CAM.el.videoHeight;
   if(a.length>8){const d=[];for(let i=1;i<a.length;i++)d.push(a[i]-a[i-1]);CAM.T=clamp(median(d),1/130,1/10);CAM.fps=(a.length-1)/(a[a.length-1]-a[0])}
-  let th=CAM.tHat+CAM.T;if(!CAM.tHat||Math.abs(t-th)>.25)th=t;else{const k=Math.round((t-th)/CAM.T);th+=Math.max(0,k)*CAM.T;th+=(t-th)*.12}CAM.tHat=th=Math.max(th,CAM.tHat+.004);
-  if(CAM.det)send(th);
+  const t=CLK.stamp(now,m);if(CAM.det)send(t);
 }
 async function send(t){
   if(CAM.inflight>=(CAM.ms>CAM.T*900?1:CONFIG.CAM.QUEUE)){CAM.drop++;return} CAM.inflight++;
@@ -476,7 +482,7 @@ const spot=i=>PL!=='three'?{phi:0,dist:CONFIG.FT_D}:{phi:SPOT[i]*RAD,dist:CONFIG
 const ck=()=>PL==='far'?'ft':PL; // 「どこまで下がれる？」は、フリースローでおぼえた強さを使う
 const need=()=>PL==='far'?Math.pow(G.dist/CONFIG.FT_D,CONFIG.FARPOW):1; // 今の距離から打つのに、いつもの何倍の強さがいるか
 const label=()=>PL==='ft'?'フリースロー':PL==='three'?'3ポイント':'どこまで下がれる？', RK=()=>RU==='far'?'far':(RU==='streak'?'st_':'cup_')+PL;
-const FN={2:'フリースローの線',5:'3ポイントの線',9:'コートの真ん中'}, m1=d=>d.toFixed(d===4.35?2:1);
+const FN={0:'フリースローの線',3:'3ポイントの線',7:'コートの真ん中'}, m1=d=>d.toFixed(d===4.35?2:1);
 function clutch(){ // ここぞの1本か（会場が静まる）。理由の文を返す
   if(G.prac)return'';const L=CONFIG.FT_SHOTS-1;
   if(RU==='streak')return G.rec>1&&G.run===G.rec?'入れば、自己ベスト':'';
@@ -492,20 +498,24 @@ const canShoot=()=>GAME_STATE==='play'&&!PAUSED&&G.phase==='ready'&&G.cool<=0&&!
 const HOLD={h:0,x:0,vis:0,c:1,gx:0,gy:0,set:false}; // 手に持っているボールの高さ(0〜1)と左右。c=添える手がボールについている割合、gx・gy=はなれている時の位置
 function holdPos(){ // 画面の下からせり上がってくる位置
   const[x,z]=sxz(),f=V3(-x,0,-z).normalize(),r=V3(-f.z,0,f.x),eye=VIEW.eye(),a=lerp(VIEW.pitch-VIEW.fov/2+4,VIEW.pitch+(cam.aspect<1?1:-2),HOLD.h)*RAD;return eye.clone().addScaledVector(f,.8).addScaledVector(r,HOLD.x*.3).add(V3(0,Math.tan(a)*.8,0))}
+function follow(cal,lp,ta){ // 「いつもの強さ」の基準を、打つたびに今の打ち方へよせる。基準がずれていても、2〜3本で合う
+  const F=CONFIG.FOLLOW,same=lp*G.dev>0&&Math.min(Math.abs(lp),Math.abs(G.dev))>F.big;let k=same?lp*F.two:clamp(lp*F.one,-F.lim,F.lim);if(!same&&RU==='far'&&lp<0)k=Math.max(lp,-F.lim)*F.weak;
+  cal.v0*=Math.exp(k);cal.a0+=clamp(ta,-12,12)*(Math.abs(ta)>CONFIG.TILT.dead?.2:.08);G.dev=lp*Math.exp(-Math.abs(k))}
 function shotInput(v,a,info={}){ // カメラも指もテストも、打つ時は全部ここを通る。v=手の速さ a=かたむき(度)
   if(!canShoot()){if(GAME_STATE==='play'&&!G.fin&&G.phase!=='last'){G.early={v,a,info,t:clock};if(G.phase==='count'&&!timed()&&!G.mv){ready();return true}}return false} // 「ここから本番」の文字が出ている間に打っても、取りこぼさない
   const C=CONFIG,cal=CAL[MODE][ck()];let p=1,ta=0;
   if(G.prac){if(G.pr.length){const v0=median(G.pr.map(q=>q.v));p=v/v0}G.pr.push({v,a});if(G.pr.length===1)p=1}
-  else{p=v/(cal.v0*need());if(MODE==='cam'&&SH.top-SH.setH<.35)p=1+(p-1)*C.SHORT;ta=a-cal.a0;if(p<C.SHOT.weak){msg('',PL==='far'&&G.dist>5?'もっと強く。遠いほど、速く腕をのばす':'もっと速く、頭の上まで腕をのばして');return false}}
-  const fk=PL==='far'?G.dist/C.FT_D:1;let er=Math.sign(p-1)*Math.max(0,Math.abs(p-1)-C.POWER.dead)*C.POWER.gain*Math.max(1,Math.pow(fk,C.FARHARD[0])),el=Math.sign(ta)*Math.max(0,Math.abs(ta)-C.TILT.dead)*C.TILT.gain*Math.max(1,Math.pow(fk,C.FARHARD[1]));er=clamp(er,...C.POWER.max);el=clamp(el,-C.TILT.max,C.TILT.max);
+  else{p=v/(cal.v0*need());ta=a-cal.a0;if(p<C.SHOT.weak&&++G.weakN<2){msg('',PL==='far'&&G.dist>5?'もっと強く。遠いほど、速く腕をのばす':'もっと速く、頭の上まで腕をのばして');return false}G.weakN=0} // 2回続けて弱い時は、基準の方がまちがっているかもしれないので、そのまま飛ばして基準を直す
+  const fk=PL==='far'?G.dist/C.FT_D:1,lp=Math.log(clamp(p,.2,5))*(MODE==='cam'&&!G.prac&&SH.top-SH.setH<.35?C.SHORT:1)*(info.fr?clamp((info.fr-1.8)/3,.4,1):1),p1=p;if(!G.prac)p=Math.exp(lp); // 読めたコマが少ない時は、読みまちがいかもしれないので、いつもの強さに近づけて扱う
+  let er=Math.sign(lp)*Math.max(0,Math.abs(lp)-C.POWER.dead)*C.POWER.gain*Math.max(1,Math.pow(fk,C.FARHARD[0])),el=Math.sign(ta)*Math.max(0,Math.abs(ta)-C.TILT.dead)*C.TILT.gain*Math.max(1,Math.pow(fk,C.FARHARD[1]));er=clamp(er,...C.POWER.max);el=clamp(el,-C.TILT.max,C.TILT.max);
   if(G.prac){er*=.0;el*=.0} // 試し打ちは、強さを覚えるためのもの。かならず入る
   const p0=holdPos(),[x,z]=sxz(),d=Math.hypot(x,z),f=V3(-x/d,0,-z/d),r=V3(-f.z,0,f.x),b=newBall(p0,solve(p0,f.x*(er+C.AIM)+r.x*el,f.z*(er+C.AIM)+r.z*el,C.ARC[PL]));
   const see=foresee(b);b.will=see.res;b.er=er;b.el=el;b.pw=p;b.ta=ta;b.prac=!!G.prac;b.n=G.n;b.money=!G.prac&&isMoney(G.n);b.T=see.t;b.lv=G.prac?0:heat();b.clu=!!G.clu;b.d=G.dist;b.ax=r.clone();b.phi=G.phi;b.from=p0.clone();G.balls.push(b);while(G.balls.length>6)G.balls.shift();
-  if(!G.prac){G.n++;if(Math.abs(p-1)<.3){cal.v0*=1+(p-1)*C.ADAPT;cal.a0+=clamp(ta,-12,12)*C.ADAPT}G.mis.push({el,er,k:see.res})}
-  G.log.push({v,a,p,ta,er,el,will:see.res,pr:b.prac,...info});SFX.release();ARMS.rel=clock;ARMS.at=p0.clone();meter(p,ta,b.prac&&G.pr.length===1);HOLD.vis=0;msg('','');
+  if(!G.prac){G.n++;follow(cal,lp,ta);G.mis.push({el,er,k:see.res})}
+  G.log.push({v,a,p:p1,q:p,ta,er,el,will:see.res,pr:b.prac,...info});SFX.release();ARMS.rel=clock;ARMS.at=p0.clone();meter(p,ta,b.prac&&G.pr.length===1);HOLD.vis=0;msg('','');
   G.cool=timed()?C.COOL3:9;G.phase=timed()?(G.n>=total()?'last':G.n%C.RACK===0?'rackend':'ready'):'watch';G.next=clock+(G.phase==='rackend'?.95:99);G.watch=b;hud();return true}
 const heat=()=>G.run>=5?2:G.run>=3?1:0; // 3本続くとボールが熱くなり、5本で燃える
-function meter(p,ta,first){const m=$('meter');m.classList.add('on');G.mT=clock+(timed()?1.5:2.4);const C=CONFIG,w=q=>clamp(50+q*50,2,98)+'%';const fk=PL==='far'&&!G.prac?Math.max(1,G.dist/C.FT_D):1;$('mPz').style.width=(C.POWER.dead+.07/fk**C.FARHARD[0])/.45*100+'%';$('mTz').style.width=(C.TILT.dead+5/fk**C.FARHARD[1])/22*100+'%';$('mP').style.left=w(first?0:(p-1)/.45);$('mT').style.left=w(first?0:ta/22)}
+function meter(p,ta,first){const m=$('meter');m.classList.add('on');G.mT=clock+(timed()?1.5:2.4);const C=CONFIG,w=q=>clamp(50+q*50,2,98)+'%',LS=.5;const fk=PL==='far'&&!G.prac?Math.max(1,G.dist/C.FT_D):1;$('mPz').style.width=(C.POWER.dead+.12/fk**C.FARHARD[0])/LS*100+'%';$('mTz').style.width=(C.TILT.dead+5/fk**C.FARHARD[1])/22*100+'%';$('mP').style.left=w(first?0:Math.log(clamp(p,.2,5))/LS);$('mT').style.left=w(first?0:ta/22)}
 function ballEvent(b){return(k,v)=>{const near=Math.hypot(b.p.x,b.p.z)<6?1:.5;
   if(b.demo){if(k==='in'){NET.whip(0);G.stop=CONFIG.STOP;FX.flash(b.p,.6)}return}
   if(k==='rim'){SFX.rim(v);if(!b.res){G.shake=Math.max(G.shake,clamp(v/4,0,1)*.55);if(!timed()&&v>2&&!b.hs){b.hs=1;G.stop=.035}}}else if(k==='board')SFX.board(v);else if(k==='floor'||k==='pad')SFX.floor(v*near);
@@ -522,10 +532,10 @@ function judge(b){ // 入った・外れたを数えるのはここだけ
   else{if(RU==='streak')G.over=true;else G.run=0;if(RU==='far'&&--G.life<=0)G.over=true}
   if(G.run>G.best)G.best=G.run;
   const nb=made&&!G.nb&&G.rec>0&&score()>G.rec,full=made&&(G.all||RU==='cup'&&PL==='ft'&&G.made===CONFIG.FT_SHOTS),rack=made&&timed()&&b.n%CONFIG.RACK===CONFIG.RACK-1&&[1,2,3,4].every(i=>G.res[b.n-i]&&G.res[b.n-i].k!=='miss');if(nb)G.nb=true;
-  const why=()=>{const e=Math.abs(b.er)>=Math.abs(b.el)*1.15;return e?(b.er<0?'弱い。もう少し強く':'強い。もう少しやさしく'):(b.el<0?'左にそれた':'右にそれた')};
+  const why=()=>{const e=Math.abs(b.er)>=Math.abs(b.el)*1.15;const x=Math.abs(b.pw-1)<.07?'':`（${RU==='far'&&b.d>4.4?'ちょうど':'いつも'}の${b.pw.toFixed(1)}倍）`;return e?(b.er<0?`弱い${x||'。もう少し強く'}`:`強い${x||'。もう少しやさしく'}`):(b.el<0?'左にそれた':'右にそれた')};
   const combo=full?(G.all?'いちばん後ろまで来た！':'パーフェクト！'):nb?'自己ベスト！':rack?'5球ぜんぶ入った！':RU==='far'?`${G.far-old>1?'2つ':'1つ'}下がって、${m1(CONFIG.FAR[G.far])}m`:RU==='streak'?`${G.run}本連続`:G.run>=3?`${G.run}本連続！`:b.money?'2点！':'';
   if(made){msg(sw?'スパッ！':b.board?'ボードで入った！':'入った！',combo,true);const big=full||nb||b.clu;G.jump=Math.min(1.5,.45+G.run*.10+(sw?.2:0)+(big?.6:0));SFX.cheer(clamp(.5+G.run*.09+(sw?.15:0)+(big?.45:0),.5,1.5));if(big||G.run>=3)SFX.clap(big?34:12+G.run*2);if(G.run>=3)SFX.organ(G.run);if(full||nb||b.clu&&RU==='cup'&&PL==='ft')FX.party();if(G.run===5||G.run===10||G.run===20)say(`${G.run}本連続`)}
-  else{msg(b.rim?'おしい！':'外れた',why()+(RU==='far'&&G.life>0?`（あと${G.life}回）`:''),true);SFX.sigh(b.clu||b.rim&&G.n>3);G.jump*=.3}
+  else{msg(b.rim?'おしい！':'外れた',why(),true);SFX.sigh(b.clu||b.rim&&G.n>3);G.jump*=.3}
   board(label(),RU==='far'?`${m1(made?b.d:CONFIG.FAR[G.far])}m`:RU==='streak'?`${G.run}`:PL==='ft'?`${G.made} / ${CONFIG.FT_SHOTS}`:`${G.pts}点`,full?'パーフェクト！':nb?'自己ベスト！':sw?'スパッ！':made?'入った！':'',made);
   if(!timed()){G.phase='after';G.next=clock+(G.over||G.n>=total()?(full||nb?2.4:1.6):full||nb||b.clu&&made?1.5:made?.85:.65)}hud()}
 function nextShot(){ // 次の球を持つ
@@ -537,11 +547,11 @@ const STREAK=[2,3,4,3,2,1,0,1];
 function moveTo(i){const s=spot(i);if(Math.abs(s.phi-G.phi)<.01){ready();return}G.mv={a:G.phi,b:s.phi,t:clock,d:clamp(Math.abs(s.phi-G.phi)*1.35,.6,1.2)};G.phase='move';G.watch=null}
 function ready(){G.phase='ready';G.cool=0;const q=G.early;G.early=null;if(q&&clock-q.t<.55){HOLD.h=1;HOLD.x=0;shotInput(q.v,q.a,q.info);return} // 次の球を持つ少し前に打った時は、持った瞬間に飛ばす（取りこぼさない）
   G.watch=null;HOLD.vis=0;G.rT=clock;G.clu=clutch();G.tenT=G.clu?1:0;G.hb=clock+.25;if(G.clu)SFX.hush(true);const q2=need();
-  if(!timed())msg('',G.prac?(MODE==='cam'?'かまえてから、いつもどおり打とう':'下から上へ、すばやくはらう'):G.clu||(RU==='far'?`${m1(G.dist)}m　いつもの${q2.toFixed(1)}倍の強さで`:''))}
+  if(!timed())msg('',G.prac?(MODE==='cam'?'かまえてから、いつもどおり打とう':'下から上へ、すばやくはらう'):G.clu||(RU==='far'?`${m1(G.dist)}m　いつもの${q2<1.04?'':q2.toFixed(1)+'倍の'}強さで`:''))}
 function start(){ // 試し打ちのあと、ここから本番
   G.n=0;G.made=0;G.pts=0;G.run=0;G.best=0;G.sw=0;G.res=[];G.over=false;G.mis=[];G.nb=G.all=false;G.far=0;G.st=0;G.life=CONFIG.LIFE;G.rec=store.get(RK())||0;const t=RU==='far'?'スパッと入れると、2つ下がれる':PL==='ft'?(RU==='cup'?'10本中、何本入る？':'外したら終わり'):(RU==='cup'?'70秒で25球。最後の球は2点':'外したら終わり');
   msg('ここから本番',t,true);say(PL==='three'&&RU==='cup'?'ここから本番。70秒で25球です':'ここから本番です');hud();
-  if(PL==='three'){G.mv={a:G.phi,b:spot(RU==='cup'?0:2).phi,t:clock+.9,d:1.1}}else if(PL==='far')moveBack(.5);G.phase='count';G.next=clock+(timed()?1.9:1.5);G.cnt=timed()?3:0;G.left=CONFIG.TIME3;board(label(),RU==='far'?`${m1(CONFIG.FAR[0])}m`:RU==='streak'?'0':PL==='ft'?`0 / ${CONFIG.FT_SHOTS}`:'0点',t)}
+  if(PL==='three'){G.mv={a:G.phi,b:spot(RU==='cup'?0:2).phi,t:clock+.9,d:1.1}}else if(PL==='far'&&Math.abs(G.dist-CONFIG.FAR[0])>.01)moveBack(.5);G.phase='count';G.next=clock+(timed()?1.9:1.5);G.cnt=timed()?3:0;G.left=CONFIG.TIME3;board(label(),RU==='far'?`${m1(CONFIG.FAR[0])}m`:RU==='streak'?'0':PL==='ft'?`0 / ${CONFIG.FT_SHOTS}`:'0点',t)}
 function countTick(){if(clock<G.next)return;if(G.cnt>0){msg(String(G.cnt),'',true);SFX.tick(0);G.cnt--;G.next=clock+.6;return}if(timed()){msg('スタート！','',true);SFX.tick(1);say('スタート');G.msgOff=clock+.8}ready()}
 function finishGame(){if(GAME_STATE!=='play')return;G.phase='';GAME_STATE='result';showResult()}
 let LEDon=0,FXn=0;
@@ -595,7 +605,7 @@ function setGM(p,r){if(p==='far')r='far';else if(r==='far')r='cup';PL=p;RU=r;for
   $('segRu').style.display=p==='far'?'none':'';$('gmNote').textContent=p==='far'?'入れたら1つ、スパッなら2つ後ろへ。\n遠いほど強く打つ。3回外したら終わり':r==='streak'?(p==='ft'?'外したら終わり。何本続けて入る？':'外したら終わり。1本ごとに場所が変わる'):p==='ft'?'10本打って、何本入る？':'5か所×5球を70秒で。場所ごとの最後の球は2点（30点満点）'}
 function restartGame(seed){ // スタート・もう1回・テストは全部ここを通る
   rand=seed===undefined?Math.random:seeded(seed);clock=0;acc=0;LEDon=0;NET.reset();FG.on=false;
-  Object.assign(G,{phase:'intro',n:0,made:0,pts:0,run:0,best:0,sw:0,res:[],balls:[],cool:0,next:.5,left:CONFIG.TIME3,ts:1,prac:0,pr:[],over:false,phi:spot(2).phi,dist:spot(2).dist,mv:null,fin:false,hot:0,log:[],watch:null,early:null,msgOff:0,mT:0,lastT:0,hudK:'',rT:0,far:0,st:0,life:CONFIG.LIFE,ten:0,tenT:0,stop:0,jump:0,shake:0,mis:[],nb:false,all:false,rec:store.get(RK())||0,clu:''});FX.clear();SFX.hush(false);HOLD.vis=0;HOLD.h=0;P.up=0;SH.reset();VIEW.cut=true;
+  Object.assign(G,{phase:'intro',n:0,made:0,pts:0,run:0,best:0,sw:0,res:[],balls:[],cool:0,next:.5,left:CONFIG.TIME3,ts:1,prac:0,pr:[],over:false,phi:spot(2).phi,dist:spot(2).dist,mv:null,fin:false,hot:0,log:[],watch:null,early:null,msgOff:0,mT:0,lastT:0,hudK:'',rT:0,far:0,st:0,life:CONFIG.LIFE,ten:0,tenT:0,stop:0,jump:0,shake:0,mis:[],nb:false,all:false,rec:store.get(RK())||0,clu:'',dev:0,weakN:0});FX.clear();SFX.hush(false);HOLD.vis=0;HOLD.h=0;P.up=0;SH.reset();VIEW.cut=true;
   GAME_STATE='play';CAM.drop=0;show(null);$('hud').classList.remove('low');$('meter').classList.remove('on');$('camBox').className=MODE==='cam'?'pip':'';
   if(CAL[MODE][ck()]){G.prac=0;start();G.next=clock+(timed()?1.4:PL==='far'?1.3:1.0)}else{G.prac=1;hud();msg('試し打ち',`まず3本。いつもの強さで`,true);say('まず、試し打ちを3本。いつもどおりの強さで、打ってください');G.next=1.1;board('N.K. WORKS ARENA','試し打ち','あなたの強さをおぼえます')}
 }
@@ -623,12 +633,12 @@ function setupStep(dt){ // 立つ位置 → 打つ方の手を上にのばす（
   else if(G.step===2&&G.hold>.9){const H=G.hh.slice(-20),e=H.map(z=>z.e).filter(z=>z!==null);SH.setH=Math.min(median(H.map(z=>z.h)),SH.top-.15);SH.setE=e.length?median(e):SH.topE;SH.gap=clamp(median(H.map(z=>z.d)),.2,.8);G.hold=0;SH.ok=true;SH.ease=1;CAL.cam={};SFX.tick(1);restartGame()}
 }
 function report(){const L=G.log.slice(-30),f=(x,n=2)=>x==null||!isFinite(x)?'-':x.toFixed(n),c=CAL[MODE][ck()]||{};
-  return[MODE==='cam'?`カメラ  毎秒${CAM.fps.toFixed(1)}コマ ${CAM.w}x${CAM.h}（${CAM.how}・申告${CAM.set?.frameRate||'?'}）\nAI      1コマ${CAM.ms.toFixed(1)}ms ${CAM.delegate} ${CAM.where||''} 読めた 毎秒${(1/SH.dt).toFixed(0)}枚 落とした${CAM.drop}コマ${CAM.bench?' ['+CAM.bench+']':''}\n距離    約${P.dist.toFixed(1)}m  打つ手 ${SH.hand?'右':'左'}  のばした高さ ${f(SH.top)} / かまえ ${f(SH.setH)}（ひじ ${f(SH.topE)} / ${f(SH.setE)}・手の間 ${f(SH.gap)}）ゆるめ ${f(SH.ease)}`:'指で試すモード',
-    `ちょうど 強さ${f(c.v0)} かたむき${f(c.a0,1)}度`,`強さ    ${L.map(x=>(x.pr?'試':'')+f(x.v)).join(', ')||'-'}`,`割合    ${L.filter(x=>!x.pr).map(x=>f(x.p)).join(', ')||'-'}`,`かたむき ${L.map(x=>f(x.a,0)).join(', ')||'-'}`,`結果    ${L.map(x=>({swish:'◎',in:'○',miss:'×'}[x.will])).join('')}`,`手の高さ ${L.map(x=>f(x.h)).join(', ')||'-'} / 使ったコマ ${L.map(x=>x.fr||'-').join(',')}`,`判定    ${L.map(x=>x.why||'-').join(',')}`,`描画    1コマ${PF.ms.toFixed(0)}ms 軽量化${PF.lv}段階`,navigator.userAgent.replace(/^Mozilla\/5.0 /,'').slice(0,90)].join('\n')}
+  return[MODE==='cam'?`カメラ  毎秒${CAM.fps.toFixed(1)}コマ ${CAM.w}x${CAM.h}（${CAM.how}・申告${CAM.set?.frameRate||'?'}）\nAI      1コマ${CAM.ms.toFixed(1)}ms ${CAM.delegate} ${CAM.where||''} 読めた 毎秒${(1/SH.dt).toFixed(0)}枚 落とした${CAM.drop}コマ・時刻 ${CLK.src||'届いた時'}${CAM.bench?' ['+CAM.bench+']':''}\n距離    約${P.dist.toFixed(1)}m  打つ手 ${SH.hand?'右':'左'}  のばした高さ ${f(SH.top)} / かまえ ${f(SH.setH)}（ひじ ${f(SH.topE)} / ${f(SH.setE)}・手の間 ${f(SH.gap)}）ゆるめ ${f(SH.ease)}`:'指で試すモード',
+    `ちょうど 強さ${f(c.v0)} かたむき${f(c.a0,1)}度`,`強さ    ${L.map(x=>(x.pr?'試':'')+f(x.v)).join(', ')||'-'}`,`割合    ${L.filter(x=>!x.pr).map(x=>f(x.p)+(Math.abs(x.p-x.q)>.02?'→'+f(x.q):'')).join(', ')||'-'}`,`かたむき ${L.map(x=>f(x.a,0)).join(', ')||'-'}`,`結果    ${L.map(x=>({swish:'◎',in:'○',miss:'×'}[x.will])).join('')}`,`手の高さ ${L.map(x=>f(x.h)).join(', ')||'-'} / 使ったコマ ${L.map(x=>x.fr||'-').join(',')}`,`判定    ${L.map(x=>x.why||'-').join(',')}`,`描画    1コマ${PF.ms.toFixed(0)}ms 軽量化${PF.lv}段階`,navigator.userAgent.replace(/^Mozilla\/5.0 /,'').slice(0,90)].join('\n')}
 const PRO={ft:.78,three:.36}; // NBA 2025-26 のおよその成功率（ESPNのチーム別の表から）
 function verdict(v){ // 点数を、現実のものさしに置きかえる
   const pc=x=>x>=.1?Math.round(x*100):x>=.01?(x*100).toFixed(1):(x*100).toPrecision(1);
-  if(RU==='far')return G.all?'コートの端まで下がって、全部入れた':v>=12.4?'コートの真ん中より遠くから入れた':v>7.3?'3ポイントの線より遠くから入れた':v>=7?'3ポイントの線から入れた':v>4.4?'フリースローの線より遠くから入れた':v>=4.3?'フリースローの線から入れた':v?'まずは、フリースローの線（4.35m）まで':'まずは、いちばん近くの1本から';
+  if(RU==='far')return G.all?'コートの端まで下がって、全部入れた':v>=12.4?'コートの真ん中より遠くから入れた':v>7.3?'3ポイントの線より遠くから入れた':v>=7?'3ポイントの線から入れた':v>4.4?'フリースローの線より遠くから入れた':v?'フリースローの線から入れた':'まずは、フリースローの線から1本';
   if(RU==='streak')return v?`NBA選手が${v}本続けて決める確率は 約${pc(Math.pow(PRO[PL],v))}%`:'最初の1本が、いちばん難しい';
   if(PL==='ft')return v===10?'パーフェクト！':v>=8?'NBAの平均（10本中 約8本）に届いた':v>3?`NBAの平均（10本中 約8本）まで、あと${8-v}本`:'次は、10本中5本をめざそう';
   return G.n?`成功率 ${Math.round(G.made/G.n*100)}%（NBAの試合では平均 約${PRO.three*100}%）`:''}
@@ -729,7 +739,7 @@ window.__TEST__={keys:[],ui:{start:'#finger',retry:'#retry',touch:true},stages:5
       const r=Math.hypot(b.p.x,b.p.z),d=Math.hypot(r-C.RIM-C.TUBE,b.p.y-C.RIM_Y);if(d<C.R+C.TUBE-.02)v.push('ボールがリングにめり込む '+(C.R+C.TUBE-d).toFixed(3));if(b.res&&b.res!=='miss'&&b.at&&!b.prac&&!G.res[b.n]&&GAME_STATE==='play')v.push('入ったのに数えていない')}
     for(const p of NET.p)if(!fin(p.toArray())){v.push('ネットが数字でない');break}if(NET.p.some((p,i)=>p.distanceTo(NET.h[i])>.45))v.push('ネットがのびすぎ');
     if(RU==='far'){if(G.life<0||G.life>CONFIG.LIFE)v.push('残りの回数がおかしい '+G.life);if(!(G.dist>=2.9&&G.dist<=17.3))v.push('打つ場所がおかしい '+G.dist);if(!(G.far>=0&&G.far<CONFIG.FAR.length))v.push('段の番号がおかしい '+G.far)}if(!fin([G.ten,G.jump,G.shake,G.stop])||G.stop>.2)v.push('演出の数字がおかしい');const n=G.res.filter(r=>r&&r.k!=='miss').length;if(n!==G.made)v.push(`入った数が合わない ${n}/${G.made}`);if(G.n>total())v.push('球の数が多すぎ');if(G.pts>30&&RU==='cup')v.push('点が多すぎ');if(G.left<0)v.push('残り時間がマイナス');if(GAME_STATE==='play'&&!G.phase)v.push('プレイ中なのに何も進んでいない');if(!fin([cam.position.x,cam.position.y,cam.position.z,cam.fov]))v.push('見る位置が数字でない');if(cam.position.y<.3)v.push('カメラが床の下');return v},
-  dev:{CONFIG,G,P,SH,CAM,CAL,R,NET,VIEW,HOLD,FG,BD,cam,scene,onPose,feat,startCam,openCamera,loadDet,toSetup,setupStep,foresee,newBall,solve,stepBall,holdPos,shotInput,canShoot,setGM,restartGame,update,render,report,PF,RF,ARMS,FX,AU,SFX,uJump,uCrowd,need,clutch,heat,score,judge,showResult,store,finishGame,set(o){if('manual'in o)manual=o.manual;if('mode'in o)MODE=o.mode;if('perf'in o)perfAt=o.perf},get:()=>({clock,GAME_STATE,MODE,PL,RU,perfAt})},
+  dev:{CONFIG,G,P,SH,CAM,CAL,R,NET,VIEW,HOLD,FG,BD,cam,scene,onPose,feat,startCam,openCamera,loadDet,CLK,toSetup,setupStep,foresee,newBall,solve,stepBall,holdPos,shotInput,canShoot,setGM,restartGame,update,render,report,PF,RF,ARMS,FX,AU,SFX,uJump,uCrowd,need,clutch,heat,score,judge,showResult,store,finishGame,set(o){if('manual'in o)manual=o.manual;if('mode'in o)MODE=o.mode;if('perf'in o)perfAt=o.perf},get:()=>({clock,GAME_STATE,MODE,PL,RU,perfAt})},
   ready:true};
 
 </script>
