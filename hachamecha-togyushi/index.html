@@ -695,7 +695,10 @@ const TCH = { on: new Set(), at: 0 };
 addEventListener('pointerdown', (e) => { TCH.on.add(e.pointerId); TCH.at = performance.now(); }, true);
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { TCH.on.delete(e.pointerId); TCH.at = performance.now(); }, true);
 addEventListener('blur', () => TCH.on.clear());
-function adSignal(D) { if (D.ad || TCH.on.size || performance.now() - Math.max(TCH.at, D.at) < CONFIG.AD_CALM * 1000) return; D.ad = true; dispatchEvent(new Event('nk-ad-pre')); }
+function adSignal(D) { if (D.ad || TCH.on.size || performance.now() - Math.max(TCH.at, D.at) < CONFIG.AD_CALM * 1000) return; D.ad = TCH.sent = true; dispatchEvent(new Event('nk-ad-pre')); }
+function adClear() { // すぐにやり直した時、遊んでいる画面（払う場所）に広告を残さない。空にすれば、あとは nk-ads.js が片づける
+  if (!TCH.sent || GAME_STATE !== 'play' || P.dead) return; const a = document.querySelector('.nk-ad-pre'); if (a && a.firstChild) a.innerHTML = ''; if (elapsed > 2) TCH.sent = false;
+}
 function hitPlayer(b) { // ぶつかった → 空へ
   const pw = b.rage ? 1.35 : 1, side = rr(-1.2, 1.2);
   P.dead = { x: P.x, y: 0.95, z: P.z, vx: dirX(b) * 4.6 * pw + dirZ(b) * side, vy: 12.5 * pw, vz: dirZ(b) * 4.6 * pw - dirX(b) * side, t: 0, land: -1, rx: rr(5, 8) * pw, ry: rr(-3, 3), rz: rr(-2, 2) };
@@ -828,6 +831,7 @@ function news(s, rage) { const e = $('news'); e.textContent = s; e.className = '
 let hintNow = ''; function hint(h) { if (h === hintNow) return; hintNow = h; if (h) $('hint').innerHTML = h; $('hint').classList.toggle('on', !!h); }
 const HUDV = {}; function setText(id, v) { if (HUDV[id] !== v) { HUDV[id] = v; $(id).textContent = v; } }
 function hud() {
+  adClear();
   setText('tmN', (Math.floor(elapsed * 10) / 10).toFixed(1)); setText('ol', t('hOle', { n: G.ole })); setText('cN', t('hBulls', { n: G.bulls.length })); const r = G.bulls.filter((b) => b.rage).length; setText('cR', t('hRage', { n: r })); $('cR').hidden = !r;
   // 目の前の目標：近いほうを出す
   const i = rankOf(elapsed), nx = CONFIG.RANKS[i + 1], toBest = G.best > 5 && G.best > elapsed && (!nx || G.best < nx); setText('goal', toBest ? t('gBest', { n: Math.ceil(G.best - elapsed) }) : nx ? t('nextRank', { n: Math.ceil(nx - elapsed), r: t('r' + (i + 1)) }) : t('r8'));
