@@ -243,6 +243,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // ===== [SEC:CONFIG] 調整する数値はここ =====
 const CONFIG = {
   HOME_URL: 'https://nkworks-games.com/', SHARE_URL: 'https://nkworks-games.com/hachamecha-togyushi/',
+  AD_CALM: 0.25, // 終わってから（指がはなれてから）広告の合図を出すまでの秒数
   PORTAL: false,                             // 配信サイト版は true → ホームボタンを消す
   LANGS: ['ja', 'en', 'ko', 'zh'], FALLBACK_LANG: 'en',
   FIXED: 1 / 120, MAX_FRAME: 0.1,
@@ -689,6 +690,12 @@ function playerTick(dt) {
     if (k >= 1) { P.hop = null; P.rest = CONFIG.HOP_REST; }
   } else if (P.buf !== null && P.rest <= 0) { const a = P.buf; P.buf = null; if (P.bufT > 0) tryHop(a); }
 }
+// 終わったらすぐ、下に広告（/assets/nk-ads.js）。払っている指がまちがって広告にさわらないように、指がはなれて少したってから合図を出す
+const TCH = { on: new Set(), at: 0 };
+addEventListener('pointerdown', (e) => { TCH.on.add(e.pointerId); TCH.at = performance.now(); }, true);
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { TCH.on.delete(e.pointerId); TCH.at = performance.now(); }, true);
+addEventListener('blur', () => TCH.on.clear());
+function adSignal(D) { if (D.ad || TCH.on.size || performance.now() - Math.max(TCH.at, D.at) < CONFIG.AD_CALM * 1000) return; D.ad = true; dispatchEvent(new Event('nk-ad-pre')); }
 function hitPlayer(b) { // ぶつかった → 空へ
   const pw = b.rage ? 1.35 : 1, side = rr(-1.2, 1.2);
   P.dead = { x: P.x, y: 0.95, z: P.z, vx: dirX(b) * 4.6 * pw + dirZ(b) * side, vy: 12.5 * pw, vz: dirZ(b) * 4.6 * pw - dirX(b) * side, t: 0, land: -1, rx: rr(5, 8) * pw, ry: rr(-3, 3), rz: rr(-2, 2) };
@@ -698,12 +705,12 @@ function hitPlayer(b) { // ぶつかった → 空へ
     const r = Math.hypot(D.lx, D.lz); if (r > 12.4) { D.lx *= 12.4 / r; D.lz *= 12.4 / r; }
     const v = Math.hypot(D.vx, D.vz) || 1, block = (k) => { const sx = D.vz / v * k, sz = -D.vx / v * k; let n = Math.hypot(D.lx + sx * 5.6, D.lz + sz * 5.6) > 13 ? 2 : 0; for (const o of G.bulls) { const u = (o.x - D.lx) * sx + (o.z - D.lz) * sz, w = (o.x - D.lx) * sz - (o.z - D.lz) * sx; if (u > 0.3 && u < 7 && Math.abs(w) < 2) n++; } return n; }; const k = block(1) <= block(-1) ? 1 : -1; D.sx = D.vz / v * k; D.sz = -D.vx / v * k;
   }
-  P.hop = null; P.buf = null; G.stopT = b.rage ? 0.26 : 0.2; G.slowT = 0.3; G.slowV = 0.3; b.shk = 0.12; P.dead.shk = 1; flash('hit'); CAM.shake = 1; SND.hit();
+  P.hop = null; P.buf = null; G.stopT = b.rage ? 0.26 : 0.2; G.slowT = 0.3; G.slowV = 0.3; b.shk = 0.12; P.dead.shk = 1; P.dead.at = performance.now(); flash('hit'); CAM.shake = 1; SND.hit();
   { const a = angDiff(CAM.yaw, Math.atan2(b.x - P.x, b.z - P.z)), w = Math.abs(a) < 0.8 ? 'dF' : Math.abs(a) > 2.35 ? 'dB' : a > 0 ? 'dL' : 'dR'; G.by = [b.rage ? 'by1' : 'by0', w]; SNAP.start(); }
   FX.dust(P.x, P.z, 14, dirX(b) * 2, dirZ(b) * 2, 3); MAT.dropCape(b); G.excite = 0.7; G.forced = false;
 }
 function deadTick(dt) {
-  const D = P.dead; D.t += dt;
+  const D = P.dead; D.t += dt; adSignal(D);
   if (D.land < 0) {
     D.vy -= 17 * dt; D.x += D.vx * dt; D.y += D.vy * dt; D.z += D.vz * dt; const r = Math.hypot(D.x, D.z); if (r > 12.6) { D.x *= 12.6 / r; D.z *= 12.6 / r; D.vx *= 0.2; D.vz *= 0.2; }
     if (D.y < 0.2 && D.vy < 0) { D.y = 0.2; D.land = 0; FX.dust(D.x, D.z, 22, 0, 0, 3.2); SND.land(); CAM.shake = 0.7; }
