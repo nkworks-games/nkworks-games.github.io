@@ -65,6 +65,8 @@ body[data-s=play] #hud{opacity:1}
 .go{animation:pop .95s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes pop{0%{opacity:0;transform:scale(.35) rotate(-7deg)}16%{opacity:1;transform:scale(1.08) rotate(-4deg)}30%{transform:scale(1) rotate(-4deg)}72%{opacity:1;transform:scale(1) rotate(-4deg)}100%{opacity:0;transform:translateY(-26px) scale(.98) rotate(-4deg)}}
 #goal{position:absolute;left:18px;top:calc(env(safe-area-inset-top) + 131px);font-size:14px;color:#fff;-webkit-text-stroke-width:4px}
+#vsG{position:absolute;left:18px;top:calc(env(safe-area-inset-top) + 152px);font-size:14px;color:var(--gold);-webkit-text-stroke-width:4px}
+#pop.vs{font-size:clamp(36px,12vw,78px);color:#fff;-webkit-text-stroke-color:#1a7a4a}
 #rush{position:absolute;right:0;top:calc(env(safe-area-inset-top) + 124px);padding:6px 14px 6px 20px;background:var(--red);color:#fff;font-size:17px;clip-path:polygon(10px 0,100% 0,100% 100%,0 100%);display:none;animation:beat .42s ease-in-out infinite alternate}
 .rushing #rush{display:block}.rushing #news:not(.rage){display:none}.rushing #news.rage{top:calc(env(safe-area-inset-top) + 168px)}
 #goal.up{animation:gup 1.3s cubic-bezier(.2,1.5,.4,1) both;transform-origin:0 50%}
@@ -143,6 +145,10 @@ body[data-s=title] #title,body[data-s=result] #result{display:flex}
 #title .keys{display:none;margin:12px -140px 0;font-size:13px;text-align:center;white-space:nowrap}
 @media(hover:hover) and (pointer:fine){#title .keys{display:block}}
 .foot{width:100%;max-width:440px;margin:0 auto}
+#vs{margin:0 auto 14px;width:max-content;max-width:100%;padding:8px 22px 10px;background:var(--cream);color:var(--ink);border:3px solid var(--red);border-radius:6px;text-align:center;transform:rotate(-2deg);box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#vs[hidden],#tag[hidden]{display:none}
+#vs small{display:block;font-size:13px;line-height:1.5;color:var(--red)}
+#vs b{display:block;font-size:24px;line-height:1.25;font-weight:var(--dw)}
 .how{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px;font-size:14px;line-height:1.4}
 .how div{padding:10px 12px;border:2px solid rgba(255,243,214,.4);border-radius:12px;background:rgba(28,13,10,.5)}
 .how b{display:block;color:var(--gold);font-size:16px}
@@ -158,7 +164,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #rK{font-size:26px;line-height:1.2;color:var(--gold)}
 #rT{font-size:clamp(56px,18vw,104px);line-height:1;color:#fff;font-variant-numeric:tabular-nums}
 #rT small{font-size:.38em;margin-left:4px}
-#rB{color:var(--gold);font-size:15px}#rN{font-size:15px;color:#fff}
+#rB{color:var(--gold);font-size:15px}#rN{font-size:15px;color:#fff}#rN.win{color:#8ff0b4}
 #rL{margin:6px 0 10px;font-size:14px;line-height:1.55}
 #rL span{display:inline-block;margin-right:14px}
 #rL b{color:var(--gold);font:var(--dw) 18px/1 var(--d)}
@@ -169,6 +175,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .row>*:active{transform:scale(.97);box-shadow:none}
 .row>[hidden]{display:none}
 #shareX{background:#000;border-color:#555;color:#fff}
+.row.ph #shareI{order:-1;flex:1.7;min-height:50px;background:var(--gold);border-color:var(--gold);color:var(--ink);font:var(--dw) 18px/1.2 var(--d)}  /* スマホ（写真をそのまま送れる）では、写真のシェアを大きく先に */
+@media(max-height:620px){.row.ph #shareI{min-height:44px}}
 .sup{display:flex;justify-content:center;gap:26px;margin:14px 0 0;font-size:13px}
 .sup a{color:#f0d9b0;pointer-events:auto;padding:4px}
 #photo{position:absolute;right:18px;top:calc(env(safe-area-inset-top) + 58px);width:134px;min-height:0;padding:7px 7px 4px;border-radius:4px;background:#fffaf0;color:#1c0d0a;box-shadow:0 8px 22px rgba(0,0,0,.45);transform:rotate(4deg);font:700 11px/1.7 var(--f)}
@@ -197,6 +205,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
   <div id="tm" class="disp ol"><span id="tmN">0.0</span><small data-i18n="sec">秒</small></div>
   <div id="ol" class="disp ol"></div>
   <div id="goal" class="ol"></div>
+  <div id="vsG" class="ol"></div>
   <div id="cnt" class="disp"><div class="ol" id="cN"></div><div class="ol r" id="cR" hidden></div></div>
   <div id="rush" class="disp"></div>
   <div id="news" class="disp" aria-hidden="true"></div>
@@ -212,8 +221,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
   <button id="view" type="button" data-i18n-aria="vAria"><svg class="b" viewBox="0 0 34 26" fill="currentColor"><circle cx="17" cy="7" r="5.5"/><path d="M6 25c0-7 5-11 11-11s11 4 11 11z"/></svg><svg class="e" viewBox="0 0 34 26"><path d="M2 13C7 5 12 2.5 17 2.5S27 5 32 13c-5 8-10 10.5-15 10.5S7 21 2 13z" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="17" cy="13" r="5.5" fill="currentColor"/></svg><span id="viewL"></span></button>
 </div>
 <div id="title" class="scr">
-  <div><h1 class="disp"><span id="t1" data-i18n="t1">はちゃめちゃ</span><span id="t2" data-i18n="t2">闘牛師</span></h1><p data-i18n="tag">ギリギリでかわして、何秒もつ？</p></div>
+  <div><h1 class="disp"><span id="t1" data-i18n="t1">はちゃめちゃ</span><span id="t2" data-i18n="t2">闘牛師</span></h1><p id="tag" data-i18n="tag">ギリギリでかわして、何秒もつ？</p></div>
   <div class="foot">
+    <div id="vs" hidden><small id="vsT"></small><b id="vsQ" class="disp"></b></div>
     <div class="how"><div><b id="hA"></b><span data-i18n="subA">その方向へ、ひらり</span></div><div><b id="hB"></b><span data-i18n="subB">まわりを見る</span></div></div>
     <div class="ctl" role="group" data-i18n-aria="ctlAria"><button type="button" data-c="hop" data-i18n="ctlHop">下で払う</button><button type="button" data-c="look" data-i18n="ctlLook">下で見回す</button></div>
     <button id="start" data-i18n="loading" disabled>準備中…</button>
@@ -302,8 +312,9 @@ const I18N = {
     rOle: 'オーレ <b>{n}</b>回', rCm: 'いちばん近くて <b>{n}</b>cm', rBulls: '牛 <b>{n}</b>頭', rBig: 'いちどに <b>{n}</b>頭 吹っ飛ばした', rRush: 'ラッシュ <b>{n}</b>回',
     by: 'さいごは、{a}に{b}', by0: '牛', by1: '暴れ牛', dF: '正面から', dB: 'うしろから', dL: '左から', dR: '右から',
     r0: '通りすがり', r1: '見習い', r2: '一人前', r3: '人気者', r4: '花形', r5: '名人', r6: '英雄', r7: '伝説', r8: '牛の神様',
-    share: 'Xでシェア', shareImg: '画像でシェア', saveImg: '画像を保存', photo: '吹っ飛んだ瞬間', cardSec: '{n}秒', cardBulls: '牛{n}頭を相手に',
-    shareText: '『はちゃめちゃ闘牛師』で、牛{b}頭を相手に{s}秒耐えた！ 称号は「{r}」 #はちゃめちゃ闘牛師',
+    share: 'Xでシェア', shareImg: '写真でシェア', saveImg: '画像を保存', photo: '吹っ飛んだ瞬間', cardSec: '{n}秒', cardBulls: '牛{n}頭を相手に',
+    shareText: '『はちゃめちゃ闘牛師』牛{b}頭から{s}秒逃げて、最後は{a}に{d}吹っ飛ばされました。称号は「{r}」。こえられる？ #はちゃめちゃ闘牛師',
+    vsT: '友だちからの挑戦状', vsQ: '{n}秒を、こえられる？', vsLeft: 'あと{n}秒で 友だちごえ', vsNow: '友だちごえ！', vsSub: '{n}秒を突破', vsLead: '友だちに {n}秒リード', vsWin: '挑戦状に勝った！（友だちは{n}秒）', vsLose: '友だちの{n}秒まで、あと{x}秒', cardVs: 'こえられる？',
     follow: '作者をフォロー', ofuse: '作者を応援する' },
   en: { title: 'Matador Mayhem', t1: 'Matador', t2: 'Mayhem', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
     confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?',
@@ -321,8 +332,9 @@ const I18N = {
     rOle: 'Olés <b>{n}</b>', rCm: 'Closest <b>{n}</b> cm', rBulls: 'Bulls <b>{n}</b>', rBig: 'Blew away <b>{n}</b> at once', rRush: 'Stampedes <b>{n}</b>',
     by: 'Taken out by {a} {b}', by0: 'a bull', by1: 'a berserk bull', dF: 'head-on', dB: 'from behind', dL: 'from the left', dR: 'from the right',
     r0: 'Bystander', r1: 'Rookie', r2: 'Matador', r3: 'Crowd Favorite', r4: 'Headliner', r5: 'Maestro', r6: 'Hero', r7: 'Legend', r8: 'Bull God',
-    share: 'Share on X', shareImg: 'Share image', saveImg: 'Save image', photo: 'Liftoff!', cardSec: '{n}s', cardBulls: 'vs {n} bulls',
-    shareText: 'I lasted {s}s against {b} bulls in Matador Mayhem! Rank: {r} #MatadorMayhem',
+    share: 'Share on X', shareImg: 'Share photo', saveImg: 'Save image', photo: 'Liftoff!', cardSec: '{n}s', cardBulls: 'vs {n} bulls',
+    shareText: 'Lasted {s}s in Matador Mayhem (bulls: {b}), then got launched {d} by {a}. Rank: {r}. Can you beat that? #MatadorMayhem',
+    vsT: 'A friend challenges you', vsQ: 'Can you beat {n}s?', vsLeft: '{n}s to pass your friend', vsNow: 'AHEAD!', vsSub: 'You beat {n}s', vsLead: '{n}s ahead of your friend', vsWin: 'Challenge won! (Friend: {n}s)', vsLose: '{x}s short of your friend’s {n}s', cardVs: 'Beat this!',
     follow: 'Follow the creator', ofuse: 'Support the creator' },
   ko: { title: '우당탕탕 투우사', t1: '우당탕탕', t2: '투우사', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
     confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?',
@@ -340,8 +352,9 @@ const I18N = {
     rOle: '올레 <b>{n}</b>번', rCm: '가장 가까이 <b>{n}</b>cm', rBulls: '소 <b>{n}</b>마리', rBig: '한 번에 <b>{n}</b>마리 날림', rRush: '러시 <b>{n}</b>회',
     by: '마지막은 {b} 온 {a}에게', by0: '소', by1: '성난 소', dF: '정면에서', dB: '뒤에서', dL: '왼쪽에서', dR: '오른쪽에서',
     r0: '지나가던 사람', r1: '견습생', r2: '정식 투우사', r3: '인기 스타', r4: '간판스타', r5: '달인', r6: '영웅', r7: '전설', r8: '소의 신',
-    share: 'X에 공유', shareImg: '이미지로 공유', saveImg: '이미지 저장', photo: '날아간 순간', cardSec: '{n}초', cardBulls: '소 {n}마리를 상대로',
-    shareText: '『우당탕탕 투우사』에서 소 {b}마리를 상대로 {s}초 버텼어요! 칭호는 「{r}」 #우당탕탕투우사',
+    share: 'X에 공유', shareImg: '사진으로 공유', saveImg: '이미지 저장', photo: '날아간 순간', cardSec: '{n}초', cardBulls: '소 {n}마리를 상대로',
+    shareText: '『우당탕탕 투우사』에서 소 {b}마리를 {s}초 동안 피하다가, {d} 온 {a}에게 받혀서 날아갔어요. 칭호는 「{r}」. 넘을 수 있어요? #우당탕탕투우사',
+    vsT: '친구가 보낸 도전장', vsQ: '{n}초, 넘을 수 있어요?', vsLeft: '친구 기록까지 {n}초', vsNow: '친구 추월!', vsSub: '{n}초 돌파', vsLead: '친구보다 {n}초 앞서요', vsWin: '도전 성공! (친구는 {n}초)', vsLose: '친구의 {n}초까지 {x}초 모자라요', cardVs: '넘을 수 있어요?',
     follow: '제작자 팔로우', ofuse: '제작자 응원하기' },
   zh: { title: '鸡飞狗跳斗牛士', t1: '鸡飞狗跳', t2: '斗牛士', home: '主页', restart: '重新开始', yes: '是', no: '否',
     confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？',
@@ -359,8 +372,9 @@ const I18N = {
     rOle: '奥莱 <b>{n}</b>次', rCm: '最近 <b>{n}</b>cm', rBulls: '牛 <b>{n}</b>头', rBig: '一次吹飞 <b>{n}</b>头', rRush: '冲锋 <b>{n}</b>次',
     by: '最后被{b}的{a}顶飞', by0: '牛', by1: '暴走牛', dF: '正面冲来', dB: '背后冲来', dL: '左边冲来', dR: '右边冲来',
     r0: '路人', r1: '学徒', r2: '出师', r3: '人气王', r4: '台柱子', r5: '名家', r6: '英雄', r7: '传奇', r8: '牛神',
-    share: '分享到X', shareImg: '分享图片', saveImg: '保存图片', photo: '飞出去的瞬间', cardSec: '{n}秒', cardBulls: '对战{n}头牛',
-    shareText: '我在《鸡飞狗跳斗牛士》里面对{b}头牛撑了{s}秒！称号「{r}」 #鸡飞狗跳斗牛士',
+    share: '分享到X', shareImg: '分享照片', saveImg: '保存图片', photo: '飞出去的瞬间', cardSec: '{n}秒', cardBulls: '对战{n}头牛',
+    shareText: '我在《鸡飞狗跳斗牛士》里躲了{b}头牛，撑了{s}秒，最后被{d}的{a}顶飞了。称号「{r}」。你能超过我吗？ #鸡飞狗跳斗牛士',
+    vsT: '好友的挑战书', vsQ: '你能超过{n}秒吗？', vsLeft: '再{n}秒超过好友', vsNow: '超过好友！', vsSub: '突破{n}秒', vsLead: '领先好友{n}秒', vsWin: '挑战成功！（好友{n}秒）', vsLose: '离好友的{n}秒还差{x}秒', cardVs: '你能超过吗？',
     follow: '关注作者', ofuse: '支持作者' },
 };
 
@@ -426,7 +440,7 @@ const $ = (id) => document.getElementById(id);
 // ===== [SEC:STATE] =====
 let elapsed = 0, inputs = 0;
 const P = { x: 0, z: 0, fx: 0, fz: 0, hop: null, hopT: 0, rest: 0, buf: null, bufT: 0, tired: 0, lastHop: -9, dead: null };
-const G = { bulls: [], nextSpawn: 0, spawned: 0, launchCd: 0, ole: 0, great: 0, combo: 0, hop: 0, rageMax: 0, slowT: 0, slowV: 1, ts: 1, excite: 0, resultT: -1, bonk: 0, forced: false, best: 0, bestCm: 999, plays: 0, heat: 0, bigN: 0, bigMax: 0, stopT: 0, rank: 0, beat: false, by: null, rush: { st: 'calm', t: 0, n: 0, left: 0, next: 0, done: 0 } };
+const G = { bulls: [], nextSpawn: 0, spawned: 0, launchCd: 0, ole: 0, great: 0, combo: 0, hop: 0, rageMax: 0, slowT: 0, slowV: 1, ts: 1, excite: 0, resultT: -1, bonk: 0, forced: false, best: 0, bestCm: 999, plays: 0, heat: 0, bigN: 0, bigMax: 0, stopT: 0, rank: 0, beat: false, vsBeat: false, by: null, rush: { st: 'calm', t: 0, n: 0, left: 0, next: 0, done: 0 } };
 const CAM = { yaw: Math.PI, vyaw: 0, x: 0, z: 0, kick: 0, shake: 0 };
 let CTL = 'hop';   // 画面の下の場所の役目：'hop'＝下を払ってよける・それ以外で見回す／'look'＝その逆
 let EYE = false; // true＝闘牛師本人の目線、false＝うしろから
@@ -727,7 +741,7 @@ function restartGame(seed) {
   srand(seed ?? (Math.random() * 1e9) | 0); elapsed = 0; acc = 0;
   Object.assign(P, { x: 0, z: 0, hop: null, hopT: 0, rest: 0, buf: null, bufT: 0, tired: 0, lastHop: -9, dead: null, inv: 0 });
   G.plays++; const quick = G.plays > 1;
-  Object.assign(G, { bulls: [], nextSpawn: CONFIG.SPAWN[1] - (quick ? 2 : 0), spawned: 0, launchCd: quick ? 0 : 0.4, heat: 0, bigN: 0, bigMax: 0, stopT: 0, rank: 0, beat: false, by: null, rush: { st: 'calm', t: 0, n: 0, left: 0, next: CONFIG.RUSH_FIRST - (quick ? 2 : 0), done: 0 }, ole: 0, great: 0, combo: 0, hop: 0, rageMax: 0, slowT: 0, slowV: 1, slowCd: 0, ts: 1, excite: 0.5, bonk: 0, forced: false, bestCm: 999 });
+  Object.assign(G, { bulls: [], nextSpawn: CONFIG.SPAWN[1] - (quick ? 2 : 0), spawned: 0, launchCd: quick ? 0 : 0.4, heat: 0, bigN: 0, bigMax: 0, stopT: 0, rank: 0, beat: false, vsBeat: false, by: null, rush: { st: 'calm', t: 0, n: 0, left: 0, next: CONFIG.RUSH_FIRST - (quick ? 2 : 0), done: 0 }, ole: 0, great: 0, combo: 0, hop: 0, rageMax: 0, slowT: 0, slowV: 1, slowCd: 0, ts: 1, excite: 0.5, bonk: 0, forced: false, bestCm: 999 });
   Object.assign(CAM, { yaw: Math.PI, vyaw: 0, x: 0, z: 0, kick: 0, shake: 0, wide: 0 }); Object.assign(TUT, { step: 0, freeze: 0, looked: false, t: 0 });
   clearInput(); $('zone').classList.remove('glow', 'used'); $('hand').classList.remove('up'); FX.clear(); hint(''); ['pop', 'pop2', 'news', 'flash'].forEach((i) => $(i).classList.remove('go', 'go2', 'hit', 'big')); $('hand').classList.remove('on');
   { const b = spawnBull(true); if (quick) b.cd = 0.4; } MAT.reset(); setScreen('play'); SND.start();
@@ -743,15 +757,20 @@ function showResult() { // 結果の文（言語を変えた時も、ここで�
   const R = G.res; if (!R) return; const i = rankOf(R.s), nx = CONFIG.RANKS[i + 1], f = (n) => n.toFixed(1);
   $('rK').textContent = t('r' + i); $('rTn').textContent = f(R.s);
   $('rB').textContent = R.nb && R.old ? t('bestNew', { n: f(R.old) }) : R.nb ? t('bestFirst') : t('best', { n: f(G.best) });
-  $('rN').textContent = nx ? t('nextRank', { n: f(nx - R.s), r: t('r' + (i + 1)) }) : t('topRank');
+  $('rN').textContent = VS ? (R.s > VS + 0.001 ? t('vsWin', { n: f(VS) }) : t('vsLose', { n: f(VS), x: f(Math.max(0.1, VS - R.s)) })) : nx ? t('nextRank', { n: f(nx - R.s), r: t('r' + (i + 1)) }) : t('topRank'); $('rN').classList.toggle('win', !!VS && R.s > VS + 0.001);
   const L1 = [t('rOle', { n: G.ole }), G.bestCm < 999 ? t('rCm', { n: G.bestCm }) : ''], L2 = [t('rBulls', { n: G.spawned }), G.bigMax ? t('rBig', { n: G.bigMax }) : G.rush.done ? t('rRush', { n: G.rush.done }) : ''];
   $('rL').innerHTML = [G.by ? t('by', { a: t(G.by[0]), b: t(G.by[1]) }) : '', ...[L1, L2].map((l) => l.filter(Boolean).map((x) => `<span>${x}</span>`).join(''))].map((x) => `<div>${x}</div>`).join('');
-  $('shareX').href = 'https://x.com/intent/post?text=' + encodeURIComponent(shareText()) + '&url=' + encodeURIComponent(CONFIG.SHARE_URL);
+  $('shareX').href = 'https://x.com/intent/post?text=' + encodeURIComponent(shareText()) + '&url=' + encodeURIComponent(shareUrl());
 }
-const shareText = () => t('shareText', { s: G.res.s.toFixed(1), b: G.spawned, r: t('r' + rankOf(G.res.s)) });
+const shareText = () => { const [a, d] = G.by || ['by0', 'dF']; return t('shareText', { s: G.res.s.toFixed(1), b: G.spawned, r: t('r' + rankOf(G.res.s)), a: t(a), d: t(d) }); };
+// 挑戦状：シェアのリンク（?vs=46.7）から来た人に、その秒数を目標として出す
+const VS = ((q) => (/^\d{1,3}(\.\d)?$/.test(q) && +q > 0 ? +q : 0))(new URLSearchParams(location.search).get('vs') || '');
+const shareUrl = () => CONFIG.SHARE_URL + '?vs=' + G.res.s.toFixed(1);
+function showVs() { $('vs').hidden = !VS; $('tag').hidden = !!VS; if (VS) { $('vsT').textContent = t('vsT'); $('vsQ').textContent = t('vsQ', { n: VS.toFixed(1) }); } }
 function goals() { // 目の前の目標に届いた瞬間を、その場で祝う
   if (GAME_STATE !== 'play' || P.dead) return; const i = rankOf(elapsed);
   if (i > G.rank) { G.rank = i; news(t('rankUp', { r: t('r' + i) }), false); { const e = $('goal'); e.classList.remove('up'); void e.offsetWidth; e.classList.add('up'); } SND.cheer(false); G.excite = Math.max(G.excite, 0.7); }
+  if (VS && !G.vsBeat && elapsed > VS + 0.1) { G.vsBeat = true; pop(t('vsNow'), t('vsSub', { n: VS.toFixed(1) }), 'vs'); SND.cheer(true); G.excite = 1; FX.roses(); }
   if (!G.beat && G.best > 5 && elapsed > G.best) { G.beat = true; news(t('beating'), false); SND.cheer(true); G.excite = 1; FX.roses(); }
 }
 function tutorial(dt) { // 初めての時だけ
@@ -835,12 +854,13 @@ function hud() {
   setText('tmN', (Math.floor(elapsed * 10) / 10).toFixed(1)); setText('ol', t('hOle', { n: G.ole })); setText('cN', t('hBulls', { n: G.bulls.length })); const r = G.bulls.filter((b) => b.rage).length; setText('cR', t('hRage', { n: r })); $('cR').hidden = !r;
   // 目の前の目標：近いほうを出す
   const i = rankOf(elapsed), nx = CONFIG.RANKS[i + 1], toBest = G.best > 5 && G.best > elapsed && (!nx || G.best < nx); setText('goal', toBest ? t('gBest', { n: Math.ceil(G.best - elapsed) }) : nx ? t('nextRank', { n: Math.ceil(nx - elapsed), r: t('r' + (i + 1)) }) : t('r8'));
+  if (VS) setText('vsG', G.vsBeat ? (elapsed - VS < 1 ? t('vsNow') : t('vsLead', { n: Math.floor(elapsed - VS) })) : t('vsLeft', { n: Math.max(1, Math.ceil(VS - elapsed)) }));
   const nd = heatNeed(), full = G.heat >= nd, w = Math.round(G.heat / nd * 100) + '%'; if (HUDV.heat !== w) { HUDV.heat = w; $('heatB').style.width = w; } if (HUDV.full !== full) { HUDV.full = full; document.body.classList.toggle('full', full); } setText('heatL', t(full && CTL === 'look' ? 'heatTap' : 'heat')); const dd = !!P.dead; if (HUDV.dd !== dd) { HUDV.dd = dd; document.body.classList.toggle('dead', dd); }
   const R = G.rush, ru = (R.st === 'rush' || (R.st === 'warn' && R.t > 0.8)) && !P.dead; if (HUDV.ru !== ru) { HUDV.ru = ru; document.body.classList.toggle('rushing', ru); } if (ru) setText('rush', t('hRush', { n: R.left }));
 }
 // 題名を、言語ごとに画面の幅いっぱいの大きさにする
 function fitTitle() { const W = Math.min(innerWidth - 44, 560); for (const [id, mx] of [['t1', Math.min(74, innerHeight * 0.085)], ['t2', Math.min(122, innerHeight * 0.132)]]) { const e = $(id); e.style.fontSize = '100px'; const w = e.offsetWidth || 1; e.style.fontSize = Math.floor(Math.min(mx, 100 * W / w)) + 'px'; } }
-function onLangChange() { setCtl(CTL); setEye(EYE); fitTitle(); if (GAME_STATE === 'result') { showResult(); SNAP.card(); } SNAP.fonts().catch(() => {}); document.fonts?.ready?.then(fitTitle); }
+function onLangChange() { showVs(); setCtl(CTL); setEye(EYE); fitTitle(); if (GAME_STATE === 'result') { showResult(); SNAP.card(); } SNAP.fonts().catch(() => {}); document.fonts?.ready?.then(fitTitle); }
 
 
 // ===== [SEC:RENDERER] =====
@@ -1193,17 +1213,17 @@ const SNAP = {
     this.has = true; this.st = top ? 0 : 2;
   },
   finish() { this.st = 0; $('photo').hidden = !this.has; $('shareI').hidden = true; if (this.has) { this.card(); this.fonts().then(() => { if (GAME_STATE === 'result') this.card(); }, () => {}); } },
-  fonts() { const x = ['title', 'r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'].map((k) => t(k)).join('') + t('cardSec', { n: '0123456789.' }) + t('cardBulls', { n: 0 }); return document.fonts?.load ? document.fonts.load('40px ' + getComputedStyle($('rK')).fontFamily, x) : Promise.resolve(); }, // 画像に使う字の書体を、先に読んでおく
+  fonts() { const x = ['title', 'r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'].map((k) => t(k)).join('') + t('cardSec', { n: '0123456789.' }) + t('cardBulls', { n: 0 }) + t('cardVs'); return document.fonts?.load ? document.fonts.load('40px ' + getComputedStyle($('rK')).fontFamily, x) : Promise.resolve(); }, // 画像に使う字の書体を、先に読んでおく
   card() { // 1080×1080 の画像
     if (!this.has || !G.res) return; const C = this.out; C.width = C.height = 1080; const g = C.getContext('2d'), F = getComputedStyle($('rK')).fontFamily;
     g.drawImage(this.raw, 0, 0, 1080, 1080); const k = g.createLinearGradient(0, 560, 0, 1080); k.addColorStop(0, 'rgba(28,13,10,0)'); k.addColorStop(0.45, 'rgba(28,13,10,.82)'); k.addColorStop(1, 'rgba(28,13,10,.95)'); g.fillStyle = k; g.fillRect(0, 560, 1080, 520);
     const tx = (s, x, y, px, c, al = 'left', mw = 1000) => { g.textAlign = al; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; let q = px; do { g.font = `${LANG === 'zh' ? 900 : 400} ${q}px ${F}`; q -= 2; } while (g.measureText(s).width > mw && q > 20); g.strokeStyle = '#1c0d0a'; g.lineWidth = q * 0.16; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); return g.measureText(s).width; };
     g.fillStyle = '#c1121f'; g.beginPath(); g.moveTo(0, 0); g.lineTo(1080, 0); g.lineTo(1080, 96); g.lineTo(0, 128); g.fill(); tx(t('title'), 540, 80, 62, '#fff3d6', 'center');
-    tx(t('r' + rankOf(G.res.s)), 46, 800, 74, '#ffc53d'); tx(t('cardSec', { n: G.res.s.toFixed(1) }), 42, 972, 168, '#ffffff', 'left', 640); tx(t('cardBulls', { n: G.spawned }), 1034, 972, 50, '#ffffff', 'right', 420); tx('nkworks-games.com', 46, 1044, 34, '#f0d9b0');
+    tx(t('r' + rankOf(G.res.s)), 46, 800, 74, '#ffc53d'); tx(t('cardSec', { n: G.res.s.toFixed(1) }), 42, 972, 168, '#ffffff', 'left', 640); tx(t('cardBulls', { n: G.spawned }), 1034, 972, 50, '#ffffff', 'right', 420); tx('nkworks-games.com', 46, 1044, 34, '#f0d9b0'); tx(t('cardVs'), 1034, 1046, 50, '#ffc53d', 'right', 460);
     const url = C.toDataURL('image/jpeg', 0.88); $('photoI').src = url; $('bigI').src = url; const btn = $('shareI'); this.file = null; btn.hidden = true; if (nkwIsPortal()) return; // 埋め込み表示では、共有も保存も使えないことが多い
-    C.toBlob((b) => { if (!b) return; const f = new File([b], 'hachamecha-togyushi.jpg', { type: 'image/jpeg' }); let can = false; try { can = !!navigator.canShare && navigator.canShare({ files: [f] }); } catch {} this.file = f; this.can = can; btn.textContent = t(can ? 'shareImg' : 'saveImg'); btn.hidden = false; }, 'image/jpeg', 0.88);
+    C.toBlob((b) => { if (!b) return; const f = new File([b], 'hachamecha-togyushi.jpg', { type: 'image/jpeg' }); let can = false; try { can = !!navigator.canShare && navigator.canShare({ files: [f] }); } catch {} this.file = f; this.can = can; btn.textContent = t(can ? 'shareImg' : 'saveImg'); btn.hidden = false; btn.parentNode.classList.toggle('ph', can); }, 'image/jpeg', 0.88);
   },
-  send() { if (!this.file) return; if (this.can) navigator.share({ files: [this.file], text: shareText() + ' ' + CONFIG.SHARE_URL }).catch(() => {}); else { const a = document.createElement('a'); a.href = $('bigI').src; a.download = this.file.name; a.click(); } },
+  send() { if (!this.file) return; if (this.can) navigator.share({ files: [this.file], text: shareText() + ' ' + shareUrl() }).catch(() => {}); else { const a = document.createElement('a'); a.href = $('bigI').src; a.download = this.file.name; a.click(); } },
 };
 
 // ===== [SEC:SOUND] 音はぜんぶその場で作る =====
