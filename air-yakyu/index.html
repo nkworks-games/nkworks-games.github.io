@@ -191,7 +191,7 @@ const CONFIG={
   LEVELS:{n:{T:[.90,.71,.59],just:.032,fair:.080,foul:.130,hj:.060,hh:.160,hf:.240,mix:0,ring:.14,pw:1,fs:1,out:.16,need:2,rk:1},
           h:{T:[.83,.64,.54],just:.027,fair:.066,foul:.112,hj:.050,hh:.130,hf:.200,mix:1,ring:.20,pw:.975,fs:1.06,out:.22,need:2,rk:1.8},
           p:{T:[.77,.58,.50],just:.022,fair:.054,foul:.096,hj:.042,hh:.105,hf:.170,mix:2,ring:.26,pw:.95,fs:1.12,out:.28,need:2,rk:3.2}},
-  TMIN:.475, RING:.14, ZIP:1.22,             // 球が届くまでの時間の下限 / 輪を、手を離す何秒前に出すか（球が速い分、早めに見せる） / 手元で伸びて見える度合い（届く時刻は同じ）
+  TMIN:.475, RING:.14, ZIP:.22,              // 球が届くまでの時間の下限 / 輪を、手を離す何秒前に出すか（球が速い分、早めに見せる） / 手元で伸びて見える度合い（届く時刻は同じ）
   SLACK:{cam:[.012,.030],glove:[.005,.010]}, // カメラの読み取りのばらつきの分だけ、幅を広げる[秒,m]（読みまちがいで空振りにしない）
   GEAR:{game:[2,4,7],derby:[2,4,7],fast:.035}, // 何点（何本）で投手が強くなるか。1段ごとに球が速くなる割合
   // 球種：v=速さの種類(Tの番号) / bx,by=はじめに輪が出る所とのずれ(m)。by>0は落ちる球 / gx,gy=球そのものが曲がる大きさ(m) / s=曲がり始め / e=曲がり方の急さ / c=球の後ろに残る線の色
@@ -1104,7 +1104,7 @@ function startPitch(kind,prac,y,out){ // out=ボール球（枠の外。見送�
   G.sw={pred:null,final:null,fired:false};G.ball=null;G.play=null;G.vis=null;G.tv=null;G.party=0;setView('H');trail.length=0;msg('','');if(prac)board(G.pracText,tr('pracHint'));
 }
 const bend=(p,u)=>p.bx||p.by?Math.pow(Math.max(0,(u-p.s)/(1-p.s)),p.e):0; // 変化球の曲がりぐあい(打つ所で1)
-function ballAt(t){const p=G.pitch;let u=(t-G.rel)/p.fl;const a=p.from,b=CONFIG.HIT,k=1-bend(p,u);if(u>0&&u<1)u=Math.pow(u,CONFIG.ZIP);return new THREE.Vector3(lerp(a.x,b[0]+p.x,u)+p.gx*k*u,Math.max(CONFIG.BALL_R,lerp(a.y,p.y,u)+p.gy*k*u+1.3*u*(1-u)),lerp(a.z,b[2],u))} // 低い球が通りすぎた後に、地面にもぐらないようにする
+function ballAt(t){const p=G.pitch;let u=(t-G.rel)/p.fl;const a=p.from,b=CONFIG.HIT,k=1-bend(p,u);if(u>0&&u<1)u*=1+CONFIG.ZIP*(u-1);return new THREE.Vector3(lerp(a.x,b[0]+p.x,u)+p.gx*k*u,Math.max(CONFIG.BALL_R,lerp(a.y,p.y,u)+p.gy*k*u+1.3*u*(1-u)),lerp(a.z,b[2],u))} // 低い球が通りすぎた後に、地面にもぐらないようにする
 function ringAt(){const p=G.pitch;if(!p)return[0,CONFIG.ZONE.mid,0];const u=(clock-G.rel)/p.fl,r=LV().ring,k=p.bx||p.by?1-sm((u-r)/.24):0;return[p.x+p.bx*k,p.y+p.by*k,k]} // 輪の場所：変化球は、はじめ「まっすぐ来たら」の所に出て、途中で本当の所へ動く
 const rank=e=>{const w=CONFIG.WIN,a=Math.abs(e);return a<=w.fair?'hit':a<=w.foul?'foul':'miss'}; // タイミング
 const rankH=d=>{const w=CONFIG.HGT,p=G.pitch,a=Math.abs(d)/(p&&p.out?.6:1);return a<=w.hit?p&&p.x?'foul':'hit':a<=w.foul?'foul':'miss'}; // 高さ（d=バットが球よりどれだけ上か）
@@ -1223,10 +1223,11 @@ function pracEnd(){
   if(G.pracN>=CONFIG.PRACTICE_MAX){G.phase='setup';msg(tr('noread'),tr('noreadSub'));toSetup(true);return}
   G.phase='wait';G.next=clock+.5;msg(tr(q?'good'+n%3:'again'),q?tr('pracLeft',{n:Math.max(1,CONFIG.PRACTICE-n)}):tr('pracBig'),true)}
 function finishGame(){if(GAME_STATE!=='play')return;if(MODE==='cam')FORM.save();G.phase='';GAME_STATE='result';nkwUpdateUI();showResult()}
+const pitT=()=>G.pitch&&(G.phase==='pitch'||G.phase==='prac'||G.phase==='fly'||(G.phase==='after'||G.phase==='wait')&&!(G.cutAt<0)&&clock<G.next-.75)?clock-G.rel:-9; // 投手の動きの時刻（手を離す瞬間=0、-9=構えて待つ）
 function tick(dt){clock+=dt;fxTick(dt);if(G.flash)G.flash=Math.max(0,G.flash-4.5*dt);if(G.shake)G.shake=G.shake<.002?0:G.shake*Math.exp(-9*dt);
   while(G.fw.length&&clock>=G.fw[0].t){const f=G.fw.shift();burst(new THREE.Vector3(f.x,44+Math.random()*9,-126),150,15,1.5,1.8,['#ffd75e','#ff6a4a','#7fd0ff','#9dff8a','#ff8ad0'][(Math.random()*5)|0])}
   if(GAME_STATE!=='play')return;if(G.endNow&&G.phase!=='fly'&&G.pracDone){finishGame();return}
-  PIT.pose(G.pitch&&(G.phase==='pitch'||G.phase==='prac'||G.phase==='fly'||(G.phase==='after'||G.phase==='wait')&&!(G.cutAt<0)&&clock<G.next-.75)?clock-G.rel:-9,dt);crowdTick(dt);if(G.cut)G.cut=Math.max(0,G.cut-dt*4);
+  const sim=manual&&!CH.live;if(sim||G.pitch&&!G.ball&&Math.abs(clock-G.rel)<.03)PIT.pose(pitT(),sim?dt:0);crowdTick(dt); // ふだんは描く時に姿勢を決める。ここでは、球が手を離れる場所を決める時だけif(G.cut)G.cut=Math.max(0,G.cut-dt*4);
   if(G.phase==='pitch'||G.phase==='prac')pitchTick();
   fieldTick(dt);for(const r of RUN){if(r.showAt&&clock>=r.showAt){r.show=true;r.showAt=0}if(r.show)runTick(r,dt)}if(G.play&&G.phase==='fly')playTick(dt);
   ballTick(dt);if(G.cutAt>0&&clock>=G.cutAt){G.cutAt=-1;cut()}tvTick();hud();
@@ -1276,7 +1277,7 @@ function setupStep(dt){ // 立つ位置の案内
 function report(){const L=store.get('lag'),n=x=>x==null||isNaN(x)?'-':(x*1000).toFixed(0)+'ms',w=(G.log||[]).slice(-12),J=f=>w.map(f).join(',')||'-'; // ?debug の時だけ出す、計測の数字
   return MODE==='cam'?[`cam ${CAM.fps.toFixed(1)}fps ${CAM.w}x${CAM.h} ${CAM.how} set${CAM.set?.frameRate||'?'}`,`ai ${CAM.ms.toFixed(1)}ms ${CAM.delegate} ${CAM.where||''} drop${CAM.drop}${CAM.heals?` heal${CAM.heals}(${CAM.err})`:''}${CAM.bench?' ['+CAM.bench+']':''}`,
     `lag ${L?n(L):'-'} D ${n(SW.D)} spread ${n(SW.spread)}`,`swing frames ${J(x=>x.fr??'-')} / res ${J(x=>x.res?.toFixed(2)??'-')}`,`pred late ${J(x=>n(x.late))} / diff ${J(x=>n(x.diff))}`,`height ${J(x=>x.dy==null?'-':(x.dy*100).toFixed(0)+'cm')} (x${SW.hb.toFixed(2)})`,
-    `glove ${GL.on?`L ${GL.cols.l.slice(2).map(v=>v.toFixed(2))} R ${GL.cols.r.slice(2).map(v=>v.toFixed(2))} miss ${(GL.miss[0]/GL.miss[2]*100||0).toFixed(0)}%/${(GL.miss[1]/GL.miss[2]*100||0).toFixed(0)}% ${GL.ms.toFixed(1)}ms`:GL.want?'failed':'none'}`,`timing ${G.results.slice(-14).map(r=>r.e==null?'look':(r.e*1000).toFixed(0)).join(',')}`,`draw ${PF.ms.toFixed(0)}ms lv${PF.lv}${LITE?' lite':''} bright${OOPS.bright??'-'}${OOPS.log.length?' '+OOPS.log.join(' / '):''}`,`dist ${P.dist.toFixed(1)}m lum${LUM.v.toFixed(0)} hand ${(SW.v0*CONFIG.TORSO_M*3.6).toFixed(0)}km/h`,navigator.userAgent.replace(/^Mozilla\/5.0 /,'').slice(0,90)].join('\n'):'finger'}
+    `glove ${GL.on?`L ${GL.cols.l.slice(2).map(v=>v.toFixed(2))} R ${GL.cols.r.slice(2).map(v=>v.toFixed(2))} miss ${(GL.miss[0]/GL.miss[2]*100||0).toFixed(0)}%/${(GL.miss[1]/GL.miss[2]*100||0).toFixed(0)}% ${GL.ms.toFixed(1)}ms`:GL.want?'failed':'none'}`,`timing ${G.results.slice(-14).map(r=>r.e==null?'look':(r.e*1000).toFixed(0)).join(',')}`,`draw ${PF.ms.toFixed(0)}ms lv${PF.lv}${LITE?' lite':''} bright${OOPS.bright??'-'}${OOPS.log.length?' '+OOPS.log.join(' / '):''}`,`frame ${Object.entries(FR).map(([k,q])=>{const A=i=>q.map(x=>x[i]).sort((a,b)=>a-b),d=A(0),j=A(1),n=q.length;return n?`${k}: ${d[n>>1].toFixed(0)}/${d[n*.95|0].toFixed(0)}/${d[n-1].toFixed(0)} js${j[n>>1].toFixed(0)}/${j[n*.95|0].toFixed(0)} n${n}`:k+': -'}).join(' | ')}`,`dist ${P.dist.toFixed(1)}m lum${LUM.v.toFixed(0)} hand ${(SW.v0*CONFIG.TORSO_M*3.6).toFixed(0)}km/h`,navigator.userAgent.replace(/^Mozilla\/5.0 /,'').slice(0,90)].join('\n'):'finger'}
 let RES=null; // 今の結果。言語を切り替えた時に、記録を足し直さずに文だけ出し直す
 function showResult(){
   setView('H');show('result');$('result').firstChild.scrollTop=0;$('camBox').className=MODE==='cam'?'pip res':'';const d=GM==='derby',v=d?G.hr:G.runs,key=(d?'bestHR_':'bestRun_')+LVK,old=store.get(key)||0,best=Math.max(old,v),far=Math.max(store.get('best')||0,G.best);if(!manual){store.set(key,best);store.set('best',far)}
@@ -1324,7 +1325,13 @@ function drawOverlay(){const c=$('ov'),bx=$('camBox');if(!bx.className)return;co
   if(big){x.fillStyle='#060b1a2e';x.fillRect(0,0,w,h);const u=Math.max(CAM.w,CAM.h)*vs*CONFIG.FOCAL*CONFIG.TORSO_M/2.2||h*.16,cx=w/2,cy=h*.5;x.strokeStyle=G.hold>0?'#6dff9a':'#ffd75e';x.lineWidth=5;x.setLineDash(G.hold>0?[]:[14,10]);x.beginPath();x.arc(cx,cy-u*1.42,u*.27,0,7);x.stroke();x.beginPath();x.roundRect(cx-u*.45,cy-u*1.05,u*.9,u*1.15,u*.25);x.stroke();x.beginPath();x.roundRect(cx-u*.38,cy+u*.14,u*.76,u*1.5,u*.2);x.stroke();x.setLineDash([])}
   const L=P.lm;if(L&&P.seen){const q=i=>[w-(L[i*3]*CAM.w*vs+ow),L[i*3+1]*CAM.h*vs+oh,L[i*3+2]];x.lineWidth=big?5:2;x.strokeStyle='#7fe3ff';x.beginPath();for(const[a,b]of[[11,12],[11,23],[12,24],[23,24],[11,13],[13,15],[12,14],[14,16]]){const A=q(a),B=q(b);if(A[2]>VIS&&B[2]>VIS){x.moveTo(A[0],A[1]);x.lineTo(B[0],B[1])}}x.stroke();for(const i of[15,16]){x.fillStyle=GL.on?GL.rgb(i===15?'l':'r'):'#ffd75e';const A=q(i);if(A[2]>VIS){x.beginPath();x.arc(A[0],A[1],big?10:4,0,7);x.fill()}}}}
 let lastDraw=0,cutV=0;
-function render(){resize();const b=G.ball,por=cam.aspect<1,play=GAME_STATE==='play',p=G.play,fly=b&&b.mode==='fly',act=b&&(fly||b.mode==='held'||b.mode==='throw'),now=perfNow(),dt=clamp(now-lastDraw,0,.3);lastDraw=now;
+// 計算は1/120秒きざみなので、そのまま描くと1コマに1〜3きざみとばらついて、速い球がガタつく。描く時だけ、残りの時間(acc)の分も進めた位置にする
+const VP=new THREE.Vector3();let lastVC=0;
+function render(){const c0=clock,a0=acc,b=G.ball,on=!PAUSED&&GAME_STATE==='play';if(on){clock+=acc;acc=0}if(b)VP.copy(b.p);
+  if(on&&b){if(b.mode==='pitch')b.p.copy(ballAt(clock-(b.lag||0)));else if(b.mode==='fly'){b.p.addScaledVector(b.v,a0);if(b.p.y<CONFIG.BALL_R)b.p.y=CONFIG.BALL_R}else if(b.mode==='held')heldPos(b);else if(b.mode==='throw')throwPos(b)}
+  if((!manual||CH.live)&&GAME_STATE==='play')PIT.pose(pitT(),clamp(clock-lastVC,0,.1));lastVC=clock;
+  renderAt();clock=c0;acc=a0;if(b)b.p.copy(VP)}
+function renderAt(){resize();const b=G.ball,por=cam.aspect<1,play=GAME_STATE==='play',p=G.play,fly=b&&b.mode==='fly',act=b&&(fly||b.mode==='held'||b.mode==='throw'),now=perfNow(),dt=clamp(now-lastDraw,0,.3);lastDraw=now;
   // カメラ：場所は打席のまま。打ったら球を目で追い、遠くなるほど望遠にする
   const tgt=homeView(new THREE.Vector3());let fov=homeFov();
   const F_=VIEW==='F'&&act&&!!G.tv;if(F_)chase(b,dt,por);
@@ -1355,9 +1362,10 @@ function render(){resize();const b=G.ball,por=cam.aspect<1,play=GAME_STATE==='pl
 let last=performance.now();
 const SLOW={t:0}; // 芯に当たった時だけ、球が飛び出す所を一瞬ゆっくり見せる
 function update(frameDt){if(manual)perfAt+=frameDt;if(PAUSED||document.hidden)return;if(SLOW.t>0){SLOW.t-=frameDt;frameDt*=.4}acc+=Math.min(frameDt,CONFIG.MAX_FRAME);while(acc>=CONFIG.FIXED){tick(CONFIG.FIXED);acc-=CONFIG.FIXED}}
+const FR={w:[],p:[],f:[],a:[]},frAdd=(d,j)=>{const t=clock-G.rel,k=G.phase==='pitch'?t<0?'p':'f':G.phase==='wait'?'w':'a',q=FR[k];q.push([d,j]);if(q.length>900)q.shift()}; // ?debug の時だけ記録：w=待ち p=投げる前 f=球が飛んでいる間 a=結果
 const PF={ms:16,n:0,lv:0,sh:2,f:0}; // sh=影を何コマに1回作り直すか。画質を変えるのは、球を待っている間だけ（投げている時に止まらないように）
 function perf(dt){if(dt>.2||document.hidden)return;PF.ms=lerp(PF.ms,dt*1000,.04);if(++PF.n<90||PF.lv>2||GAME_STATE==='title')return;if(PF.ms>(PF.lv?24:21)){if(!(G.phase==='wait'||G.cut>.2))return;PF.lv++;PF.n=0;PF.ms=16;if(PF.lv===1)R.setPixelRatio(Math.min(devicePixelRatio,MODE==='cam'?1.25:1.5));else if(PF.lv===2)R.setPixelRatio(Math.min(devicePixelRatio,1.1));else PF.sh=3;vw=0}}
-function frame(now){if(!manual){perfAt=now/1000;const dt=(now-last)/1000;perf(dt);update(dt);if(GAME_STATE==='setup')setupStep(Math.min(dt,.1));if(GAME_STATE==='result'&&MODE==='cam'&&P.up>1){P.up=0;restartGame()}render();if(++OOPS.n===40)seeDark()}last=now}
+function frame(now){if(!manual){perfAt=now/1000;const dt=(now-last)/1000;perf(dt);update(dt);if(GAME_STATE==='setup')setupStep(Math.min(dt,.1));if(GAME_STATE==='result'&&MODE==='cam'&&P.up>1){P.up=0;restartGame()}render();if(DBG&&GAME_STATE==='play')frAdd(dt*1000,performance.now()-now);if(++OOPS.n===40)seeDark()}last=now}
 const loop=now=>{requestAnimationFrame(loop);try{frame(now)}catch(e){oops(e)}};
 function seeDark(){ // 題名の後ろに球場の絵が本当に出ているかを、1回だけ確かめる
   const g=R.getContext(),w=g.drawingBufferWidth,h=g.drawingBufferHeight,p=new Uint8Array(4);let m=0;for(let i=0;i<24;i++){g.readPixels(w*(i%6+.5)/6|0,h*(.12+.1*(i/6|0))|0,1,1,g.RGBA,g.UNSIGNED_BYTE,p);m=Math.max(m,p[0],p[1],p[2])}OOPS.bright=m;if(m>=30)return;if(!LITE&&GAME_STATE==='title'){ses.set('lite','1');location.reload()}else oops(tr('dark',{n:m}))}
@@ -1379,7 +1387,7 @@ window.__TEST__={keys:[],ui:{start:'#finger',retry:'#retry',touch:true},stages:4
     {const A=[...F.filter(a=>a.show),...RUN.filter(a=>a.show)];for(const a of A){const ca=Math.abs(Math.atan2(a.x-CP.x,CP.z-a.z)-Math.atan2(look.x-CP.x,CP.z-look.z)),hv=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect);if(Math.hypot(a.x-CP.x,a.z-CP.z)<5&&CP.y<4&&ca<hv+.12)v.push('person blocks view');if(!fin([a.x,a.z,a.h]))v.push('person NaN');const d=Math.hypot(a.x,a.z);if(d>CONFIG.FENCE-.3)v.push('person in fence '+d.toFixed(1));if(a.v>13)v.push('person too fast '+a.v.toFixed(1));if(Math.hypot(a.x,a.z-CONFIG.MOUND_Z)<1&&a.z<-5)v.push('person overlaps pitcher')}for(let i=0;i<A.length;i++)for(let k=i+1;k<A.length;k++){const d=Math.hypot(A[i].x-A[k].x,A[i].z-A[k].z);if(d<.5)v.push(`people overlap ${i}-${k} ${d.toFixed(2)}`)}}
     for(const k of[1,2,3])if(G.phase!=='fly'&&RUN.filter(r=>r.base===k).length>1)v.push('two on a base');if(b&&b.mode==='held'&&!G.play?.has)v.push('ball held by nobody');
     if(VIEW==='F'){const V=G.tv;if(!V)v.push('stuck chase camera');else if(cam.position.distanceTo(CP)<.01&&b){const r=groundDist(CP),a=Math.atan2(CP.x,-CP.z)*57.3,w=Math.abs(a)<116?wallR(a):19,up=r>w?3.6+(r-w)*.48:0;if(CP.y<up+2.5)v.push('camera in stands or ground '+CP.y.toFixed(1));const q=b.p.clone().project(cam);if(b.mode==='fly'&&!CH.show&&(Math.abs(q.x)>1||Math.abs(q.y)>1||q.z>1))v.push('ball out of chase view '+q.x.toFixed(1)+','+q.y.toFixed(1))}}if(G.results.length>G.n)v.push('more results than pitches');if(G.best<0||G.best>200)v.push('bad distance '+G.best);if(GAME_STATE==='play'&&!G.phase)v.push('play is stuck');if(FX.length>FXN)v.push('too many sparks');return v},
-  dev:{msg,board,hud,toTitle,TOT,BATS,setBat,reward,HM,SLOW,advice,CONFIG,setLevel,applyLevel,FORM,chase,CH,planChase,ballAt,ringAt,wallR,LV,G,P,SW,CAM,LAG,PIT,R,rawDraw:()=>draw(),F,RUN,FD,planPlay,endPitch:(...a)=>endPitch(...a),setGM,cam,look,scene,POS,startPitch,launch,onPose,startCam,openCamera,loadDet,GL,CORE,setView,getView:()=>VIEW,VIEWS,mark,BAT,batN,ST,BT,MIR,tapY,setHand,set(o){if('manual'in o)manual=o.manual;if('mode'in o)MODE=o.mode;if('perf'in o)perfAt=o.perf},get(){return{perfAt,clock,acc,GAME_STATE}},restartGame,toSetup,update,p2g,g2p,render},
+  dev:{msg,board,hud,toTitle,vis:{get ball(){return ballM},get ring2(){return ring2}},TOT,BATS,setBat,reward,HM,SLOW,advice,CONFIG,setLevel,applyLevel,FORM,chase,CH,planChase,ballAt,ringAt,wallR,LV,G,P,SW,CAM,LAG,PIT,R,rawDraw:()=>draw(),F,RUN,FD,planPlay,endPitch:(...a)=>endPitch(...a),setGM,cam,look,scene,POS,startPitch,launch,onPose,startCam,openCamera,loadDet,GL,CORE,setView,getView:()=>VIEW,VIEWS,mark,BAT,batN,ST,BT,MIR,tapY,setHand,set(o){if('manual'in o)manual=o.manual;if('mode'in o)MODE=o.mode;if('perf'in o)perfAt=o.perf},get(){return{perfAt,clock,acc,GAME_STATE}},restartGame,toSetup,update,p2g,g2p,render},
   ready:true};
 </script>
 </body>
