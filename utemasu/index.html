@@ -29,6 +29,7 @@ canvas{display:block}
 #msg{position:fixed;left:50%;top:calc(182px + env(safe-area-inset-top));transform:translateX(-50%);width:94%;text-align:center;font-size:clamp(22px,6.4vw,32px);font-weight:700;pointer-events:none;opacity:0;transition:opacity .18s;text-shadow:0 2px 14px #000,0 0 2px #000}
 #msg small{display:block;font-size:15px;font-weight:500;margin-top:6px;color:#cfdae1;line-height:1.55}
 #tip{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90%;padding:9px 15px;border-radius:9px;background:rgba(6,11,16,.82);font-size:15px;line-height:1.5;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+.cal #mirror{width:min(47vw,190px);height:auto;aspect-ratio:3/4}.cal #msg{top:auto;bottom:calc(120px + env(safe-area-inset-bottom))}
 .scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-end;padding:22px 22px calc(34px + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(rgba(3,6,10,.2) 20%,rgba(3,6,10,.86) 72%)}
 .scr.on{display:flex}
 h1{font-size:clamp(30px,9.4vw,54px);line-height:1.15;font-weight:800;letter-spacing:.01em;text-shadow:0 3px 22px #000}
@@ -71,7 +72,7 @@ body.ph #msg{top:calc(268px + env(safe-area-inset-top))}
 @media (orientation:landscape) and (max-height:560px){
  .scr{flex-direction:row;flex-wrap:wrap;align-content:flex-end;justify-content:center;gap:6px 18px;padding-bottom:14px}.how{display:none}.sub{margin:4px 0 6px;width:100%}h1{font-size:34px;width:100%}.big,.sec{width:auto;min-width:220px;margin:0;min-height:48px}.fine{margin-top:4px;max-width:none;width:100%}
  #pick{flex-direction:row;padding:60px 110px 20px;flex-wrap:wrap}#pick p{width:100%}.card{flex:1;max-width:240px;min-height:110px}
- #mirror{width:112px;height:84px}#msg{top:66px}body.touch #tip{bottom:calc(60px + env(safe-area-inset-bottom))}
+ #mirror{width:112px;height:84px}.cal #mirror{width:min(30vw,220px);height:auto;aspect-ratio:4/3}.cal #msg{bottom:calc(56px + env(safe-area-inset-bottom));left:60%;width:74%;font-size:20px}.cal #msg small{font-size:13.5px;margin-top:3px}#msg{top:66px}body.touch #tip{bottom:calc(60px + env(safe-area-inset-bottom))}
 }
 </style>
 </head>
@@ -92,7 +93,7 @@ body.ph #msg{top:calc(268px + env(safe-area-inset-top))}
   <div class="how"><div><span>銃の形の手を、パッと開く</span><b>撃つ</b></div><div><span>もう片方の手を上げる</span><b>前へ進む</b></div><div><span>もう片方の手を横に払う</span><b>その方向を向く</b></div><div><span>両手を近づける</span><b>弾を入れる</b></div><div id="howT" style="display:none"><span>銃の手を下ろす</span><b>気づかれない</b></div></div>
   <button class="big" id="startCam">カメラで遊ぶ</button>
   <button class="sec" id="startTouch">カメラなしで試す</button>
-  <p class="fine" id="note">スマホを立てかけて、胸から上が映る距離で遊びます。映像はこの端末の中だけで使い、どこにも送りません。</p>
+  <p class="fine" id="note">スマホを立てかけて、80cm〜1mくらい離れて遊びます。横向きに立てると、手を広く読み取れます。映像はこの端末の中だけで使い、どこにも送りません。</p>
 </div>
 <div class="scr" id="result">
   <h1 id="rT"></h1><p class="sub" id="rS"></p>
@@ -123,7 +124,8 @@ const CONFIG = {
   LIVES: 3, MAG: 8, RESERVE: 24, BOX_AMMO: 12,
   WALK: 2.7, PLAYER_R: .35, EYE: 1.58, FIELD: 20.5,
   PALM_PX: .30,                 // 手のひら1つ動かした時、狙いが画面の高さの何割動くか（縦画面）
-  HEAD_R: .135, HEAD_ASSIST: .016, MAGNET: .06, MAGNET_PULL: .55,   // 頭の当たりの大きさ・狙いの吸いつき（ラジアン）
+  HEAD_R: .135, HEAD_ASSIST: .02, MAGNET: .08, MAGNET_PULL: .68,   // 頭の当たりの大きさ・おまけの当たり・狙いが頭へ吸いつく範囲（ラジアン）と強さ
+  ROOM: 8,                      // 映像の横幅に手のひらがこれより入らない時は「近すぎる」と伝える
   CAM_LAG: .06,                 // カメラの遅れのぶん、少し前のゾンビの位置で当たりを決める
   BITE_DIST: 1.3, BITE_TIME: .62, SAFE_TIME: 1.7,
   // 最終電車：気づかれるまで・ベル・構えない時に開くまで・電車が着くまで（秒）、走ってくる距離、近づくと気づかれる距離(m)、気づいた4人が降りる間隔、気づかない4人が降りる間隔（秒）
@@ -216,6 +218,7 @@ function createHands(C, on) {
   let gunLabel = null, nextId = 1, lastT = 0;
   let neutral = null, range = { x: 1.1, y: 1.7 };
   let aim = { x: 0, y: 0 }, armed = true, shotT = -9, thaw = 0, raised = false;
+  let asp = .75, mv = null;                             // 映像の横の長さ（高さを1として）・前進の手を最後に見た所
   let gunSeen = -9, settle = null;                     // 銃の手を最後に見た時刻・構え直した後、狙いの中心を決め直すまでの待ち
   let pend = null, nearT = 0, quietUntil = 0, quietFire = 0, apart = true, dNow = 99, ghost = null;
   const hyp = Math.hypot, clampN = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -261,12 +264,12 @@ function createHands(C, on) {
   function setGun(k, t) {
     const o = tracks.find(q => q !== k), was = tracks.find(q => q.role === 'gun'), swap = gunLabel !== null && (was ? was !== k : k.label !== gunLabel);
     const same = !swap && gunLabel === k.label && neutral;       // 同じ手が戻ってきただけなら、狙いの中心は変えない
-    k.role = 'gun'; k.gunT = 0; if (o) { o.role = 'move'; resetMove(o); }
+    k.role = 'gun'; k.gunT = 0; if (o) { o.role = 'move'; resetMove(o); } if (raised) { raised = false; on.forward && on.forward(false); }
     gunLabel = k.label; armed = k.open < C.OPEN; k.base = armed ? Math.min(1.15, k.open) : undefined; k.hit = 0; k.hist.length = 0; if (!same) { neutral = null; fx.reset(0); fy.reset(0); aim = { x: 0, y: 0 }; }
     if (same && t - gunSeen > 1) settle = { t, ok: 0 };           // しばらく下ろしていた銃を構え直した：構えた所を、画面のまん中にする
     quietUntil = t + .35; on.role && on.role(swap);
   }
-  function resetMove(k) { k.hist.length = 0; k.rest = k.home = k.c.x; k.sw = null; k.far = false; pend = null; raised = false; }
+  function resetMove(k) { k.hist.length = 0; k.rest = k.home = k.c.x; k.sw = null; k.far = false; pend = null; }
 
   // 中指・薬指・小指をにぎっている手が銃。反対の手を銃の形にして、今の銃の手をしばらく開いていると持ちかえる
   function roles(t, dt) {
@@ -287,10 +290,16 @@ function createHands(C, on) {
     if (t - o.t < .75 && Math.abs(dx) > 1.3 && Math.abs(dx) > 1.5 * Math.abs(dy) && t > quietUntil) { const D = Math.sign(dx); k.lastD = D; k.lastT = t; k.from = o.x; on.turn && on.turn(D, toAngle(C.SWIPE_SPEED * 1.6), nextId++); }
   }
 
+  // 狙いの中心を、画面のはしまで狙っても手がカメラの外へ出ない所に収める（はしで構えた時は、中心の方をずらす）
+  function keepIn(p) {
+    const mx = (range.x + .75) * p, a = Math.min(mx, asp / 2), top = Math.min((range.y * .8 + .75) * p, .5), bot = Math.max(1 - 1.5 * p, .5);
+    neutral.x = clampN(neutral.x, a, asp - a); neutral.y = clampN(neutral.y, top, bot);
+  }
   function gunStep(k, f, t, dt) {
     const px = (f.W.x + f.I.x * 2 + f.K.x) / 4, py = (f.W.y + f.I.y * 2 + f.K.y) / 4;      // 指を動かしてもずれにくい、手のひらの位置で狙う
-    if (!neutral) { neutral = { x: px, y: py }; fx.reset(0); fy.reset(0); }
-    if (settle) { const sp = hyp(k.vx, k.vy) / k.palm; settle.ok = sp < 2 ? settle.ok + dt : 0; if (settle.ok > .09 || t - settle.t > .9) settle = null; neutral = { x: px, y: py }; fx.reset(0); fy.reset(0); H0(k); }
+    const set = () => { neutral = { x: px, y: py }; keepIn(k.palm); fx.reset((px - neutral.x) / k.palm); fy.reset((py - neutral.y) / k.palm); };
+    if (!neutral) set();
+    if (settle) { const sp = hyp(k.vx, k.vy) / k.palm; settle.ok = sp < 2 ? settle.ok + dt : 0; if (settle.ok > .09 || t - settle.t > .9) settle = null; set(); H0(k); }
     let ax = (px - neutral.x) / k.palm, ay = (py - neutral.y) / k.palm;
     for (const a of ['x', 'y']) { const v = a === 'x' ? ax : ay, r = range[a]; if (Math.abs(v) > r) neutral[a] += (v - Math.sign(v) * r) * k.palm; }   // 画面の端を超えたら、中心の方をずらす
     ax = (px - neutral.x) / k.palm; ay = (py - neutral.y) / k.palm;
@@ -319,6 +328,7 @@ function createHands(C, on) {
 
   const toAngle = v => C.TURN_MIN + (C.TURN_MAX - C.TURN_MIN) * Math.min(1, Math.max(0, (v - C.SWIPE_SPEED) / (C.SWIPE_FAST - C.SWIPE_SPEED)));
   function moveStep(k, f, t, dt, gunT) {
+    mv = { x: f.c.x + k.vx * .08, y: f.c.y + Math.min(0, k.vy) * .08, t };
     const H = k.hist; H.push({ t, x: f.c.x, y: f.c.y }); while (H.length > 2 && t - H[0].t > .4) H.shift();
     // --- 上げる＝前進 ---
     const baseY = neutral ? neutral.y : .5, line = baseY - C.RAISE * k.palm;
@@ -354,7 +364,7 @@ const slow = hyp(k.vx, k.vy) / k.palm < 4.5;
   return {
     // hands: [{lm:21点, wl:21点, label}], t: 秒
     feed(hands, t, aspect) {
-      const dt = Math.min(.1, Math.max(.008, t - lastT)); lastT = t;
+      const dt = Math.min(.1, Math.max(.008, t - lastT)); lastT = t; asp = aspect;
       const fs = hands.map(h => feat(h, aspect)).sort((a, b) => Math.abs(b.open - 1.15) - Math.abs(a.open - 1.15));
       if (fs.length > 1 && hyp(fs[0].c.x - fs[1].c.x, fs[0].c.y - fs[1].c.y) < .75 * Math.max(fs[0].size, fs[1].size)) fs.length = 1;   // 同じ手を2つと数えた時は1つにする
       const now = match(fs, t);
@@ -368,16 +378,19 @@ const slow = hyp(k.vx, k.vy) / k.palm < 4.5;
       for (const [k, f] of now) if (k.role === 'move') moveStep(k, f, t, dt);
       for (let i = tracks.length - 1; i >= 0; i--) { const k = tracks[i]; if (k.seen) continue;
         if (k.role === 'move' && !k.lostDone && k.far && dNow < C.RELOAD_NEAR + .7 && t - k.born > .3) { k.far = false; reload(t); }
+        if (!k.lostDone && k.role && t - k.born > .3) { const x = k.c.x + k.vx * .08, y = k.c.y + k.vy * .08, m = k.palm * .9, side = x < m ? 'l' : x > aspect - m ? 'r' : y < m ? 't' : ''; if (side && on.out) on.out(side, k.role); }   // 左右か上へはみ出して見失った
         k.lostDone = true;
-        if (k.role === 'move' && t - k.t > .25 && raised) { raised = false; on.forward && on.forward(false); }
         if (k.role === 'move' && t - k.t > .3) dNow = 99;
         if (t - k.t > .4) { tracks.splice(i, 1); if (k.role === 'gun') armed = true; if (k.role === 'move') { pend = null; nearT = 0; apart = true; ghost = { label: k.label, x: k.c.x, y: k.c.y, t: k.t, home: k.home, palm: k.palm }; } }
       }
+      // 前進の手が、上や横へはみ出して見えなくなっただけなら、少しの間は上げたままと見なす
+      if (raised && mv && !tracks.some(k => k.role === 'move' && k.seen) && t - mv.t > (mv.y < .22 || mv.x < .08 * aspect || mv.x > .92 * aspect ? 4 : .25)) { raised = false; on.forward && on.forward(false); }
       for (const k of tracks) if (k.seen) k.lostDone = false;
     },
     setRange(x, y) { range = { x, y }; },
     recenter() { neutral = null; aim = { x: 0, y: 0 }; },
-    reset() { tracks.length = 0; gunLabel = null; neutral = null; armed = true; shotT = -9; raised = false; pend = null; settle = null; gunSeen = -9; aim = { x: 0, y: 0 }; },
+    reset() { tracks.length = 0; gunLabel = null; neutral = null; armed = true; shotT = -9; raised = false; pend = null; settle = null; gunSeen = -9; mv = null; aim = { x: 0, y: 0 }; },
+    get room() { const g = tracks.find(k => k.role === 'gun'); return g ? asp / g.palm : 0; },   // 映像の横幅に、手のひらが何個ぶん入るか（少ないほど近すぎる）
     get aim() { return aim; }, get armed() { return armed; }, get raised() { return raised; }, get tracks() { return tracks; },
     get gun() { return tracks.find(k => k.role === 'gun') || null; }, get move() { return tracks.find(k => k.role === 'move') || null; },
     get line() { const m = tracks.find(k => k.role === 'move') || tracks[0]; return m ? (neutral ? neutral.y : .5) - C.RAISE * m.palm : null; },
@@ -771,9 +784,10 @@ function snapshot() { camera.updateMatrixWorld(); const s = snaps.length > 30 ? 
 const rayOf = (s, x, y) => { const tf = Math.tan(camera.fov * Math.PI / 360); return new V3((x / W * 2 - 1) * tf * camera.aspect, (1 - y / H * 2) * tf, -1).normalize().applyQuaternion(s.q); };
 function blocked(p, d, L) {        // 弾の通り道に固い物があるか（あれば距離を返す）
   let best = L; for (const s of solids) { let a = 0, b = best, ok = true; for (const [o, v, lo, hi] of [[p.x, d.x, s.x0, s.x1], [p.y, d.y, 0, s.h], [p.z, d.z, s.z0, s.z1]]) { if (Math.abs(v) < 1e-9) { if (o < lo || o > hi) { ok = false; break; } continue; } let t0 = (lo - o) / v, t1 = (hi - o) / v; if (t0 > t1) [t0, t1] = [t1, t0]; a = Math.max(a, t0); b = Math.min(b, t1); if (a > b) { ok = false; break; } } if (ok && a < best && a > 0) best = a; } if (d.y < 0) best = Math.min(best, -p.y / d.y); return best; }
-function magnet(s, dir) {          // 頭の近くを狙っていたら、少しだけ吸いつける
-  const M = CONFIG.MAGNET * (1 + .6 * (up.magnet || 0)); let b = null, ba = M; for (const o of s.z) { v1.copy(o.head).sub(s.p); const L = v1.length(); v1.divideScalar(L); const a = Math.acos(clamp(v1.dot(dir), -1, 1)); if (a < ba && L < 24 && blocked(s.p, v1, L) >= L - .3) { ba = a; b = v1.clone(); } }
-  if (b) { const k = CONFIG.MAGNET_PULL * (1 - ba / M) + (ba < .02 ? .35 : 0); dir.lerp(b, Math.min(.95, k)).normalize(); } return ba;
+let magZ = null;
+function magnet(s, dir) {          // 頭の近くを狙っていたら、少しだけ吸いつける。返す値：このまま撃って頭に当たるか
+  const M = CONFIG.MAGNET * (1 + .6 * (up.magnet || 0)); let b = null, ba = M, bz = null, bo = false; for (const o of s.z) { v1.copy(o.head).sub(s.p); const L = v1.length(); v1.divideScalar(L); const a = Math.acos(clamp(v1.dot(dir), -1, 1)) * (o.z === magZ ? .85 : 1); if (a < ba && L < 24) { const open = blocked(s.p, v1, L) >= L - .3; if (!open && !o.z.ride) continue; ba = a; bz = o.z; bo = open; b = v1.clone(); b.w = CONFIG.HEAD_R * o.z.hr / L + CONFIG.HEAD_ASSIST; } } magZ = bz;   // 電車の窓の中の頭にも吸いつくので、扉が開く前に狙いを合わせておける
+  if (!b) return false; const u = 1 - ba / M, k = CONFIG.MAGNET_PULL * u * (2 - u) + .25 * u * u; dir.lerp(b, Math.min(.93, k)).normalize(); return bo && Math.acos(clamp(dir.dot(b), -1, 1)) < b.w;
 }
 function shootAt(x, y, ago = 0) {  // x,y：画面の位置。ago：何秒前の狙いで撃つか
   if (GAME_STATE !== 'play' || sub === 'end') return; if (sub === 'pick') { pickAt(x, y); return; }
@@ -825,7 +839,8 @@ function pickAt(x, y) { if (pickT < .35) return; const i = cardAt(x, y); if (i <
 function choose(i) { if (sub !== 'pick' || !cards[i]) return; const k = cards[i][0]; up[k] = (up[k] || 0) + 1; if (k === 'life') lives = Math.min(maxLife(), lives + 1); if (k === 'ammo') reserve += 30; if (k === 'mag') mag = Math.min(maxMag(), mag + 4); SE.get(); startPhase(phase + 1); }
 // 試し撃ち：手が映っているか・撃てるかを、1体のゾンビで確かめる（かまれない）
 let calT = 0;
-function calibTick(dt) { const g = HANDS.gun; if (!practice) { bigHint('', ''); calT += dt; if (calT > 1.0) { calDone = true; kills = heads = shots = combo = score = 0; mag = maxMag(); if (mode === 'train') startTrain(); else startPhase(1); } return; }
+function calibTick(dt) { const g = HANDS.gun; if (g && HANDS.room < CONFIG.ROOM) tip('もう少し離れると、手を大きく動かせる', .4);
+  if (!practice) { bigHint('', ''); calT += dt; if (calT > 1.0) { calDone = true; document.body.classList.remove('cal'); kills = heads = shots = combo = score = 0; mag = maxMag(); if (mode === 'train') startTrain(); else startPhase(1); } return; }
   if (!g) { calT = 0; bigHint('手を銃の形にする', '中指・薬指・小指をしっかりにぎる'); } else { calT += dt; if (calT > .35 && !calSet) { calSet = true; HANDS.recenter(); } bigHint('頭を狙って、手をパッと開く', '手を動かすと狙いが動く。<br>開くと撃ち、にぎり直すと次が撃てる'); } if (!practice) bigHint('', ''); }
 let calSet = false;
 function over(win) { if (mode === 'train') return trainOver(win); GAME_STATE = 'result'; act.forward(false); $('pick').classList.remove('on'); bigHint('', ''); let best = 0; try { best = +localStorage.getItem('sonote_best') || 0; } catch (e) {} const rec = phase > best; if (rec) try { localStorage.setItem('sonote_best', phase); } catch (e) {} $('rT').textContent = `フェーズ ${phase}`; $('rS').innerHTML = `${kills}体を倒して、力つきた。<br>頭を撃ち抜いた数 ${heads}（${shots ? Math.round(heads / shots * 100) : 0}%）<br>${rec ? 'これまでで一番長く耐えた。' : `最高はフェーズ ${best}`}`; $('retry').textContent = 'もう1回'; $('result').classList.add('on'); resT = 0; hudShow(false); if (useCam) $('mirror').style.display = 'block'; }
@@ -851,18 +866,21 @@ $('mT').addEventListener('click', () => { soundOn(); if (assetsReady) pickMode('
 $('startTouch').addEventListener('click', () => { soundOn(); if (!assetsReady) return wait(); stopCam(); useCam = false; restartGame(); }); $('startCam').addEventListener('click', startCam);
 $('retry').addEventListener('click', () => { soundOn(); restartGame(); }); $('toTitle').addEventListener('click', toTitle);
 function wait() { $('note').textContent = 'ゲームを準備しています。少し待ってから、もう一度押してください。'; }
-function toTitle() { GAME_STATE = 'title'; stopCam(); $('result').classList.remove('on'); $('title').classList.add('on'); $('mirror').style.display = 'none'; hudShow(false); clearField(); ckpt = 0; titleScene(); }
+function toTitle() { GAME_STATE = 'title'; stopCam(); $('result').classList.remove('on'); $('title').classList.add('on'); $('mirror').style.display = 'none'; hudShow(false); document.body.classList.remove('cal'); clearField(); ckpt = 0; titleScene(); }
 
 // ===== [SEC:CAMERA] =====
 const VER = '0.10.21', MP = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}`, HANDMODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const video = $('cam'); let landmarker = null, stream = null, loopId = 0, lastVT = -1, camNow = [], noGunT = 0, wake = null, camBusy = false;
-const HANDS = createHands(HANDCFG, { fire: (a, ago) => { const p = aimPx(a); act.fire(p.x, p.y, ago + CONFIG.CAM_LAG + camDelay); }, forward: b => act.forward(b), turn: (D, deg, id) => act.turn(D, deg, 'h' + id), reload: () => act.reload(), canReload: () => act.canReload(), role: swap => { if (swap) say('', '銃を持ちかえた', .9); } });
+const HANDS = createHands(HANDCFG, { fire: (a, ago) => { const p = aimPx(a); act.fire(p.x, p.y, ago + CONFIG.CAM_LAG + camDelay); }, forward: b => act.forward(b), turn: (D, deg, id) => act.turn(D, deg, 'h' + id), reload: () => act.reload(), canReload: () => act.canReload(), out: side => handOut(side), role: swap => { if (swap) say('', '銃を持ちかえた', .9); } });
+let outA = { s: '', t: -9 }, outs = []; function handOut(s) { const n = performance.now() / 1000; outA = { s, t: n }; outs = outs.filter(q => n - q < 15); outs.push(n); if (outs.length >= 3 && GAME_STATE === 'play' && sub !== 'calib') { outs = []; tipOnce('out', W < H ? 'スマホから少し離れるか、横向きに立てると、手を広く読み取れる' : 'スマホから少し離れると、手を広く読み取れる', 4, true); } }   // 手がカメラの外へ何度も出る時に伝える
 const palmPx = () => Math.max(CONFIG.PALM_PX * H, W * .2), aimPx = a => ({ x: clamp(W / 2 + a.x * palmPx(), 0, W), y: clamp(H * .47 + a.y * palmPx(), 0, H) });
+async function widest(st) {        // ズームを変えられるカメラなら、いちばん広く映る所にする
+  try { const q = st.getVideoTracks()[0], c = q.getCapabilities && q.getCapabilities(), z = c && c.zoom; if (z && z.min > 0 && (q.getSettings().zoom || 1) > z.min) await q.applyConstraints({ advanced: [{ zoom: z.min }] }); } catch (e) {} }
 async function startCam() {
   soundOn(); if (camBusy) return; if (!assetsReady) return wait(); camBusy = true; const note = $('note'), b = $('startCam'); const fail = m => { camBusy = false; b.textContent = 'カメラで遊ぶ'; note.textContent = m; };
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fail('このブラウザではカメラを使えません。SafariかChromeで開くか、「カメラなしで試す」を押してください。');
   b.textContent = 'カメラを許可してください';
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } } }); } catch (e) { return fail('カメラが使えませんでした。設定でカメラを許可するか、「カメラなしで試す」を押してください。'); }
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 }, resizeMode: { ideal: 'none' } } }); await widest(stream); } catch (e) { return fail('カメラが使えませんでした。設定でカメラを許可するか、「カメラなしで試す」を押してください。'); }
   try { video.srcObject = stream; await video.play(); if (!reader && !landmarker) { b.textContent = '手の認識を準備中…（10秒ほど）'; await makeReader(); } } catch (e) { console.warn('hand model', e); stopCam(); return fail('手の認識を読みこめませんでした。電波のよい所でもう一度押すか、「カメラなしで試す」を押してください。'); }
   camBusy = false; b.textContent = 'カメラで遊ぶ'; useCam = true; HANDS.reset(); loopId++; watch(loopId); try { wake = await navigator.wakeLock.request('screen'); } catch (e) {} restartGame();
 }
@@ -934,6 +952,7 @@ function placeGun(dt) {
 function mirror(aspect) { const c = $('mirror'), g = c.getContext('2d'), w = c.width = c.clientWidth * 2 || 168, h = c.height = c.clientHeight * 2 || 224; const s = Math.max(w / aspect, h) , dw = s * aspect, ox = (w - dw) / 2, oy = (h - s) / 2; g.save(); if (haveShot) { g.translate(w, 0); g.scale(-1, 1); try { g.drawImage(front, ox, oy, dw, s); } catch (e) {} } g.restore(); g.fillStyle = 'rgba(4,10,16,.25)'; g.fillRect(0, 0, w, h);
   const X = x => x / aspect * dw + ox, Y = y => y * s + oy; for (const k of HANDS.tracks) { if (!k.seen || !k.f) continue; const i = camNow.findIndex(q => Math.abs((1 - q.lm[0].x) * aspect - k.f.W.x) < 1e-4); if (i < 0) continue; g.strokeStyle = k.role === 'gun' ? (HANDS.armed ? '#ffc861' : '#ff6a4d') : '#7fd8f5'; g.lineWidth = 4; g.lineCap = 'round'; for (const b of [...BONES, [0, 5, 9, 13, 17, 0]]) { g.beginPath(); b.forEach((j, n) => { const p = camNow[i].lm[j], a = X((1 - p.x) * aspect), d = Y(p.y); n ? g.lineTo(a, d) : g.moveTo(a, d); }); g.stroke(); } }
   const l = HANDS.line; if (l !== null && HANDS.gun) { g.strokeStyle = HANDS.raised ? '#7fd8f5' : 'rgba(127,216,245,.55)'; g.lineWidth = 3; g.setLineDash(HANDS.raised ? [] : [9, 8]); g.beginPath(); g.moveTo(0, Y(l)); g.lineTo(w, Y(l)); g.stroke(); g.setLineDash([]); g.fillStyle = '#c9eefb'; g.font = '600 21px "Hiragino Sans",sans-serif'; g.textAlign = 'center'; g.fillText('↑ 前進', w / 2, Math.max(22, Y(l) - 9)); }
+  const oa = 1 - (performance.now() / 1000 - outA.t) / 1.2; if (oa > 0) { const e = Math.round(w * .14), v = outA.s === 't', q = v ? g.createLinearGradient(0, 0, 0, e) : g.createLinearGradient(outA.s === 'l' ? 0 : w, 0, outA.s === 'l' ? e : w - e, 0); q.addColorStop(0, `rgba(255,150,50,${oa})`); q.addColorStop(1, 'rgba(255,150,50,0)'); g.fillStyle = q; g.fillRect(v ? 0 : outA.s === 'l' ? 0 : w - e, 0, v ? w : e, v ? e : h); }   // 手がはみ出した側を光らせる
   const n = performance.now(); if (lastRead) rate += (1000 / Math.max(8, n - lastRead) - rate) * .08; lastRead = n; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, h - 26, w, 26); g.fillStyle = rate < 9 ? '#ff9c8c' : '#cfe0e8'; g.font = '600 18px "Hiragino Sans",sans-serif'; g.textAlign = 'center'; g.fillText(`認識 毎秒${Math.round(rate)}回`, w / 2, h - 7); }
 let rate = 12, lastRead = 0;
 
@@ -1099,7 +1118,7 @@ function restartGame(seed) {       // 最初に戻す処理は、ここ1つだ�
   Object.assign(pl, { x: 0, z: 1, yaw: 0, want: 0, v: 0, fwd: false, bob: 0, kick: 0, kickV: 0, shake: 0 }); if (mode === 'train') trainPlace(); $('tF').classList.remove('on');
   elapsed = 0; inputs = 0; score = 0; phase = 1; kills = heads = shots = combo = 0; lives = CONFIG.LIVES; safeT = 0; mag = CONFIG.MAG; reserve = CONFIG.RESERVE; reloadT = 0; slowT = stopT = overT = 0; left = toSpawn = 0; hurtA = 0; resT = 0; acc = 0; lastTap = -9; calT = 0; calSet = false; tipT = sayT = 0; $('tip').style.opacity = $('msg').style.opacity = 0; hintKey = '';
   GAME_STATE = 'play'; PAUSED = false; $('title').classList.remove('on'); $('result').classList.remove('on'); $('pick').classList.remove('on'); hudShow(true); flow();
-  if (useCam && !camReady()) { sub = 'calib'; practice = null; left = 1; const z = spawn('walker', mode === 'train' ? [pl.x - Math.sin(pl.yaw) * 5.6, pl.z - Math.cos(pl.yaw) * 5.6] : [0, -4.6]); practice = z; z.st = 'come'; } else if (mode === 'train') startTrain(); else startPhase(1);
+  document.body.classList.toggle('cal', useCam && !camReady()); if (useCam && !camReady()) { sub = 'calib'; practice = null; left = 1; const z = spawn('walker', mode === 'train' ? [pl.x - Math.sin(pl.yaw) * 5.6, pl.z - Math.cos(pl.yaw) * 5.6] : [0, -4.6]); practice = z; z.st = 'come'; } else if (mode === 'train') startTrain(); else startPhase(1);
   if (!useCam && mode === 'town') tip('タップで撃つ。横になぞると向きが変わる', 4); placeCam(0); ui(); snapshot();
 }
 const camReady = () => calDone; let calDone = false;
@@ -1109,7 +1128,7 @@ function tick(dt) {
   if (GAME_STATE !== 'play') { if (GAME_STATE === 'result') resT += dt; return; }
   elapsed += dt; if (safeT > 0) safeT -= dt; if (reloadT > 0 && (reloadT -= dt) <= 0) { const n = Math.min(maxMag() - mag, reserve); mag += n; reserve -= n; ui(); }
   // 歩く・向く
-  const a = pl.want - pl.yaw; pl.yaw += a * Math.min(1, dt * 13); const sp = CONFIG.WALK * (1 + .25 * (up.walk || 0)); pl.v += ((pl.fwd ? sp : 0) - pl.v) * Math.min(1, dt * 9);
+  const a = pl.want - pl.yaw; pl.yaw += a * Math.min(1, dt * 13); const sp = CONFIG.WALK * (1 + .25 * (up.walk || 0)); pl.v += ((pl.fwd && sub !== 'calib' ? sp : 0) - pl.v) * Math.min(1, dt * 9);
   if (pl.v > .01) { const n = Math.max(1, Math.ceil(pl.v * dt / (CONFIG.PLAYER_R * .5))); for (let i = 0; i < n; i++) { const fx = pl.x, fz = pl.z; pl.x -= Math.sin(pl.yaw) * pl.v * dt / n; pl.z -= Math.cos(pl.yaw) * pl.v * dt / n; pushOut(pl, CONFIG.PLAYER_R, fx, fz); } pl.x = clamp(pl.x, -21, 21); pl.z = clamp(pl.z, -21, mode === 'train' ? EDGE - .5 : 21); const b0 = pl.bob; pl.bob += pl.v * dt * 4.6; if (Math.floor(b0 / Math.PI) !== Math.floor(pl.bob / Math.PI)) SE.thud(.22, 0); }
   pl.kickV += (-pl.kick * 420 - pl.kickV * 27) * dt; pl.kick += pl.kickV * dt;
   if ((flowT -= dt) <= 0) { flowT = .22; flow(); for (const z of zs) z.direct = z.st !== 'dead' && clear(z.x, z.z, pl.x, pl.z, .36); }
@@ -1131,7 +1150,7 @@ function placeCam(dt) { shT += dt; pl.shake = Math.max(0, pl.shake - dt * 2.4); 
   const b = Math.min(1, pl.v / 2); camera.position.set(pl.x, CONFIG.EYE + Math.abs(Math.sin(pl.bob)) * .045 * b - (overT > 0 || GAME_STATE === 'result' ? .5 * Math.min(1, GAME_STATE === 'result' ? 1 : 1 - overT / .9) : 0), pl.z); camera.rotation.set(pl.kick * .55 + sw + Math.sin(shT * 71) * s, pl.yaw + Math.sin(shT * 59) * s, Math.sin(pl.bob) * .006 * b + Math.sin(shT * 47) * s); }
 function moveAim(dt) {             // 狙いの表示と、ライトの向き
   if (useCam && HANDS.gun) { const p = aimPx(HANDS.aim); aimS.x = p.x; aimS.y = p.y; } else if (useCam) { /* 手が見えない時は、その場に残す */ }
-  const s = snaps[snaps.length - 1]; aimS.hot = false; if (s && GAME_STATE === 'play' && (useCam ? HANDS.gun : true)) { const d = rayOf(s, aimS.x, aimS.y); if (sub !== 'pick' && useCam && !(sub === 'train' && !gunShown())) { const a = magnet(s, d); v3.copy(s.p).addScaledVector(d, 10); const q = toScreen(v3); aimS.x = q.x; aimS.y = q.y; aimS.hot = a < .03; } }
+  const s = snaps[snaps.length - 1]; aimS.hot = false; if (s && GAME_STATE === 'play' && (useCam ? HANDS.gun : true)) { const d = rayOf(s, aimS.x, aimS.y); if (sub !== 'pick' && useCam && !(sub === 'train' && !gunShown())) { const hit = magnet(s, d); v3.copy(s.p).addScaledVector(d, 10); const q = toScreen(v3); aimS.x = q.x; aimS.y = q.y; aimS.hot = hit; } }
   const tf = Math.tan(camera.fov * Math.PI / 360), k = Math.min(1, dt * 14); v1.set((aimS.x / W * 2 - 1) * tf * camera.aspect * 10, (1 - aimS.y / H * 2) * tf * 10, -10); torch.target.position.lerp(v1, k);
   if (sub === 'pick' && useCam && GAME_STATE === 'play') { const i = cardAt(aimS.x, aimS.y); document.querySelectorAll('.card').forEach((e, j) => e.classList.toggle('hot', i === j)); }
 }
