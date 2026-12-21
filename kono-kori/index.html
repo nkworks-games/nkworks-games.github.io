@@ -754,10 +754,11 @@ function onLangChange() { // 言語を切り替えた時：画面の文と、絵
 }
 
 // ===== [SEC:ADS] =====  下の広告（入れるのは /assets/nk-ads.js）。遊んでいる間は playAd、結果画面は resAd。1回遊ぶごとに広告は1回
+// このゲームは、開いて最初の1回から遊んでいる間の広告を出す（2026-12-22に決定。ほかのゲームの「開いた直後は出さない」は変えない）
 const Ads = {
   at: 0, keep: false,
   live(id) { const h = $(id), e = h.firstElementChild; return !h.hidden && !!e && e.hasAttribute('data-nk-done') && !e.classList.contains('nk-ad-skip') && !e.classList.contains('nk-ad-empty') && !!e.querySelector('ins,.nk-ad-test'); },
-  restart() { this.at = performance.now(); this.keep = false; $('resAd').hidden = true; $('playAd').hidden = true; }, // いったん閉じる（前の広告を取りのぞいて、次は新しい広告にする）
+  restart() { this.at = performance.now(); this.keep = false; $('resAd').hidden = true; $('playAd').hidden = true; window.dispatchEvent(new Event('nk-ad-played')); }, // いったん閉じる（前の広告を取りのぞいて、次は新しい広告にする）。遊び始めた合図を送り、1回目から広告を出せるようにする
   result() { this.keep = this.live('playAd'); $('playAd').hidden = !this.keep; $('resAd').hidden = this.keep; }, // 遊んでいる間の広告が出ていれば、結果画面でもそのまま出す（入れ直さない）
   tick() { if (GAME_STATE === 'play' && $('playAd').hidden && performance.now() - this.at > 500) $('playAd').hidden = false; }, // 閉じてから0.5秒あけて開く
 };
