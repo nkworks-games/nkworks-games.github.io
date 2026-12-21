@@ -715,7 +715,7 @@ const Card = { // シェア用の絵（1080×1080）。氷はぼかして、切�
       this.file = f; this.can = can; $('shareI').textContent = t(can ? 'shareImg' : 'saveImg'); $('shareI').hidden = false; Sheet.fill();
     }, 'image/jpeg', .9);
   },
-  send() { if (!this.file) return; if (this.can) navigator.share({ files: [this.file], text: shareText() + ' ' + shareUrl() }).catch(() => {}); else if (INAPP) Sheet.open(); else { const a = document.createElement('a'); a.href = this.url; a.download = this.file.name; a.click(); } },
+  send() { if (!this.file) return; if (this.can) navigator.share({ files: [this.file], text: shareText() + ' ' + shareUrl() }).catch(() => {}); else if (INAPP || matchMedia('(pointer: coarse)').matches) Sheet.open(); else { const a = document.createElement('a'); a.href = this.url; a.download = this.file.name; a.click(); } },
 };
 // XやInstagramなど、アプリの中のブラウザ：新しい窓・共有・ダウンロードが動かないので、画像の長押し保存・文のコピー・投稿画面を同じ窓で開く、の3つを出す
 const INAPP = /Twitter|Instagram|FBAN|FBAV|Line\/|TikTok|BytedanceWebview|musical_ly|KAKAOTALK/i.test(navigator.userAgent);
@@ -1151,7 +1151,11 @@ $('hint').addEventListener('click', showHint);
 for (const id of ['rk', 'rkT']) $(id).addEventListener('click', () => { const R = rkApi(); if (R) R.open('today'); });
 addEventListener('load', rkText); // ランキングの部品は後から読まれる
 $('shareI').addEventListener('click', () => Card.send());
-$('shareX').addEventListener('click', (e) => { if (INAPP) { e.preventDefault(); Sheet.open(); } }); // アプリの中のブラウザは新しい窓を開けない
+$('shareX').addEventListener('click', (e) => { // 新しい窓で投稿画面を開く。開けない所（アプリの中のブラウザなど）では、シェアの画面を出す
+  e.preventDefault(); if (INAPP) { Sheet.open(); return; }
+  let w = null; try { w = window.open($('shareX').href, '_blank'); } catch { w = null; }
+  if (w) { try { w.opener = null; } catch { /* 開けていればよい */ } } else Sheet.open();
+});
 $('shsOpen').addEventListener('click', () => { location.href = $('shareX').href; }); // 同じ窓で投稿画面へ
 $('shsCopy').addEventListener('click', () => Sheet.copy());
 $('shsX').addEventListener('click', () => Sheet.close());
