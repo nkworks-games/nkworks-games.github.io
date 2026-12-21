@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>この氷、どこで切る？｜N.K. Works</title>
+<meta name="description" content="グラスの上に乗ったでっかい氷を、線を引いて3回だけ切るブラウザ3Dパズル。どこを切ればグラスが氷でいっぱいになるか、正解の切り方を探します。スマホでタッチだけで遊べます。">
+<meta property="og:title" content="この氷、どこで切る？">
+<meta property="og:description" content="3回だけ切って、グラスを氷でいっぱいに。あなたならどこで切る？">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nkworks-games.com/kono-kori/">
+<meta property="og:image" content="https://nkworks-games.com/kono-kori/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://nkworks-games.com/kono-kori/card.png">
+<meta name="google-adsense-account" content="ca-pub-2073267239630350">
+<link rel="canonical" href="https://nkworks-games.com/kono-kori/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0c171c">
+<meta name="claude:search" content="スマホ縦画面で遊ぶ3D物理パズルゲーム。グラスの上に乗った大きないびつな氷のかたまりを、線を引いて3回だけ切り、グラスの中を何％氷で埋められるかを競う。夜のバーのカウンターのような見た目。氷を切るゲーム、ice cutting physics puzzle。">
+<style>
+/* ===== [SEC:BASE-FONT] ===== */
+html{font-family:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;--serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif}
+html:lang(en){--serif:Georgia,"Times New Roman",serif}
+html:lang(ko){font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;--serif:"AppleMyungjo","Noto Serif KR","Noto Serif CJK KR",serif}
+html:lang(zh-CN){font-family:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;--serif:"Songti SC","Noto Serif SC","Noto Serif CJK SC",serif}
+/* ===== [SEC:NKW-UI-CSS] ===== */
+.nkw-bar{position:fixed;z-index:9000;display:flex;gap:6px;top:max(8px,env(safe-area-inset-top))}
+#nkw-left{left:max(8px,env(safe-area-inset-left))}
+#nkw-right{right:max(8px,env(safe-area-inset-right))}
+.nkw-btn{font:inherit;font-size:14px;line-height:1;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nkw-btn:hover{background:rgba(0,0,0,.65)}
+.nkw-btn[hidden]{display:none}
+select.nkw-btn{appearance:none;-webkit-appearance:none;padding-right:12px}
+select.nkw-btn option{color:#000}
+#nkw-confirm{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+#nkw-confirm[hidden]{display:none}
+.nkw-box{background:#fff;color:#222;border-radius:14px;padding:20px;width:min(86vw,340px);text-align:center}
+.nkw-box p{margin:0 0 16px;font-size:16px;line-height:1.5}
+.nkw-box button{font:inherit;font-size:15px;border:0;border-radius:999px;padding:10px 22px;margin:0 6px;cursor:pointer}
+#nkw-yes{background:#e24;color:#fff}
+#nkw-no{background:#ddd;color:#222}
+/* ===== [SEC:CSS] ===== */
+:root{--amber:#f0bd74;--ice:#dff3fb;--ink:#0c171c;--bot:calc(116px + env(safe-area-inset-bottom))}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--ice);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ov{pointer-events:none}
+.serif{font-family:var(--serif)}
+#mute{min-width:40px;padding:8px 10px}
+button{font:inherit;color:inherit;border:0;background:none;touch-action:manipulation;cursor:pointer}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+#hud{position:fixed;left:0;right:0;bottom:0;height:var(--bot);padding:0 14px env(safe-area-inset-bottom);pointer-events:none;background:linear-gradient(to top,rgba(8,14,17,.82),rgba(8,14,17,.55) 70%,transparent)}
+#row1{height:62px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+#pct{font-size:46px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px #000}
+#pct small{font-size:.5em;margin-left:2px}
+.lab{font-size:12px;opacity:.8;line-height:1.35}
+#cutsBox{display:flex;align-items:center;gap:8px}
+#marks{display:flex;gap:5px}
+#marks i{display:block;width:5px;height:26px;border-radius:3px;background:var(--amber);transform:rotate(14deg);transition:opacity .2s,background .2s}
+#marks i.used{background:#fff;opacity:.2}
+#bestBox{text-align:right}
+#best{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+#row2{height:48px;display:flex;gap:10px;justify-content:center}
+#row2 button,#row2 a{pointer-events:auto;height:46px;padding:0 16px;display:flex;align-items:center;justify-content:center;white-space:nowrap;text-decoration:none;color:inherit;border-radius:23px;font-size:15px;font-weight:600;background:rgba(223,243,251,.13);border:1px solid rgba(223,243,251,.32)}
+#row2 button:active{background:rgba(223,243,251,.3)}
+#same{border-color:var(--amber)!important;color:var(--amber)}
+/* 結果画面：下の％の段を消して、ボタンを上へ・その下に広告の場所をあける */
+#hud.res #row1{display:none}
+#resAd{position:fixed;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom));pointer-events:none} /* 結果画面の広告の場所（下のボタンの段の、さらに下） */
+#resAd.nk-ad-host{padding-bottom:0!important}
+#hud.res #row2{margin-top:4px}
+#shareX{background:#000!important;border-color:#555!important;color:#fff}
+#row2 #retry{flex:1;max-width:340px;background:var(--amber);border:0;color:#2a1a05;font-size:18px;font-weight:700}
+#row2 #retry:active{filter:brightness(1.12)}
+#safe{position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top);visibility:hidden}
+[hidden]{display:none!important}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 24px calc(44px + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(to top,rgba(8,14,17,.94) 22%,rgba(8,14,17,.35) 60%,rgba(8,14,17,.1))}
+#title h1{font-size:clamp(34px,10vw,52px);line-height:1.25;font-weight:700;text-shadow:0 3px 18px #000}
+#title p{margin:12px 0 22px;font-size:16px;line-height:1.7}
+#vsBox{margin:-8px 0 18px;padding:9px 16px;border-radius:12px;border:1px solid var(--amber);background:rgba(40,26,8,.7);font-size:15px;line-height:1.5}
+#vsBox b{color:var(--amber)}
+#start{height:58px;min-width:230px;border-radius:29px;background:var(--amber);color:#2a1a05;font-size:20px;font-weight:700}
+#panel{position:fixed;top:calc(94px + env(safe-area-inset-top));left:50%;width:min(370px,calc(100% - 20px));transform:translateX(-50%);padding:12px 12px 10px;border-radius:16px;background:rgba(10,20,25,.95);border:1px solid rgba(223,243,251,.2);text-align:center;animation:drop .28s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes drop{from{opacity:0;transform:translate(-50%,-16px)}}
+#vrow{display:flex;justify-content:center;align-items:baseline;gap:12px;flex-wrap:wrap}
+#verdict{font-size:25px;font-weight:700;line-height:1.3}
+#panel.win #verdict{color:var(--amber);font-size:30px}
+#rpct{font-size:30px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+#rpct small{font-size:.55em;margin-left:1px}
+#ml{font-size:16px;font-weight:700;line-height:1.5;color:#ffcf8f}
+#why{font-size:12.5px;line-height:1.45;margin-top:1px;color:#dff3fb;opacity:.92}
+#why:empty{display:none}
+#sub{font-size:13px;line-height:1.5;margin:1px 0 4px}
+#vsl{font-size:13px;font-weight:700;color:var(--amber);line-height:1.5}
+#vsl:empty{display:none}
+#panel #hint{font-size:12.5px;font-weight:700;padding:2px 10px;margin-left:6px;border-radius:10px;border:1px solid var(--amber);color:var(--amber);vertical-align:1px}
+#thumbs{display:block;position:static;width:100%;height:78px}
+#sup{display:flex;justify-content:center;gap:22px;margin-top:4px;font-size:12px}
+#sup a{color:#f0d9b0;padding:3px 2px;text-decoration:none}
+/* 背の低い画面：結果の枠を少し詰めて、グラスが見える場所を広げる */
+@media (max-height:680px){#panel{padding:9px 11px 7px}#verdict{font-size:22px}#panel.win #verdict{font-size:26px}#rpct{font-size:26px}#ml{font-size:14.5px;line-height:1.4}#why,#sub,#vsl{font-size:12px;line-height:1.4}#sub{margin:1px 0 2px}#thumbs{height:62px}#sup{margin-top:1px}}
+@media (max-height:560px){#thumbs{height:52px}}
+@media (max-width:359px){#nkw-left .nkw-btn span{display:none}} /* とても細い画面：上のボタンは絵だけにして、重ならないようにする */
+#vig{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse 75% 60% at 50% 48%,transparent 55%,rgba(4,8,10,.8))}
+#vig.on{opacity:1}
+#left.last{color:var(--amber)}
+#err{position:fixed;inset:0;z-index:9800;background:var(--ink);display:flex;align-items:center;justify-content:center;padding:30px;text-align:center;line-height:1.8}
+@media (prefers-reduced-motion:reduce){#panel{animation:none}}
+</style>
+</head>
+<body>
+<!-- ===== [SEC:NKW-UI-HTML] ===== -->
+<div id="nkw-left" class="nkw-bar">
+  <button id="nkw-home" class="nkw-btn" type="button">🏠 <span data-i18n="home">ホーム</span></button>
+  <button id="nkw-restart" class="nkw-btn" type="button">↻ <span data-i18n="restart">やり直す</span></button>
+</div>
+<div id="nkw-right" class="nkw-bar">
+  <button id="mute" class="nkw-btn" type="button" data-i18n-aria="soundOff">🔊</button>
+  <select id="nkw-lang" class="nkw-btn" aria-label="Language">
+    <option value="ja">🌐 日本語</option>
+    <option value="en">🌐 English</option>
+    <option value="ko">🌐 한국어</option>
+    <option value="zh">🌐 简体中文</option>
+  </select>
+</div>
+<div id="nkw-confirm" hidden>
+  <div class="nkw-box">
+    <p id="nkw-msg"></p>
+    <button id="nkw-yes" type="button" data-i18n="yes">はい</button>
+    <button id="nkw-no" type="button" data-i18n="no">いいえ</button>
+  </div>
+</div>
+<canvas id="gl"></canvas><canvas id="ov"></canvas><div id="safe" aria-hidden="true"></div>
+<div id="vig"></div>
+<div id="hud" hidden>
+  <div id="row1">
+    <div id="cutsBox"><div id="marks"></div><div class="lab" id="left"></div></div>
+    <div id="pct" class="serif">0<small>%</small></div>
+    <div id="bestBox"><div class="lab" data-i18n="best">ベスト</div><div id="best">—</div></div>
+  </div>
+  <div id="row2"><button id="same" type="button" hidden data-i18n="same">ベストと同じ線で切る</button><a id="shareX" href="https://x.com/" target="_blank" rel="noopener" hidden data-i18n="shareX">Xでシェア</a><button id="shareI" type="button" hidden></button><button id="retry" type="button" hidden data-i18n="retry">もう1回</button></div>
+</div>
+<div id="title"><h1 class="serif"><span data-i18n="title1">この氷、</span><br><span data-i18n="title2">どこで切る？</span></h1><p><span data-i18n="desc1">でっかい氷を、3回だけ切って</span><br><span data-i18n="desc2">グラスを氷でいっぱいにしよう</span></p><div id="vsBox" hidden><b data-i18n="vsTitle">挑戦状が届きました</b><br><span id="vsMsg"></span></div><button id="start" type="button" data-i18n="start">はじめる</button></div>
+<div id="panel" hidden><div id="vrow"><div id="verdict" class="serif"></div><div id="rpct" class="serif"></div></div><div id="ml"></div><div id="why"></div><div id="vsl"></div><div id="sub"><span id="subT"></span><button id="hint" type="button" hidden></button></div><canvas id="thumbs"></canvas><div id="sup"><a href="https://x.com/intent/follow?screen_name=vyaPudzd1E54661" target="_blank" rel="noopener" data-i18n="follow">作者をフォロー</a><a href="https://ofuse.me/nkworks_games" target="_blank" rel="noopener" data-i18n="ofuse">作者を応援する</a></div></div>
+<div id="resAd" hidden><div class="nk-ad" data-nk-ad="result"></div></div>
+<div id="err" hidden></div>
+<script>setTimeout(function () { if (window.__READY) return; var l = (navigator.language || 'en').toLowerCase(), m = { ja: '\u8aad\u307f\u8fbc\u3081\u307e\u305b\u3093\u3067\u3057\u305f\u3002\u96fb\u6ce2\u306e\u3044\u3044\u6240\u3067\u3001\u30da\u30fc\u30b8\u3092\u958b\u304d\u76f4\u3057\u3066\u304f\u3060\u3055\u3044\u3002', ko: '불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.', zh: '加载失败。请在网络良好的地方重新打开页面。', en: "Couldn't load. Please reopen the page with a good connection." }, e = document.getElementById('err'); e.textContent = m[l.slice(0, 2)] || m.en; e.hidden = false; }, 20000);</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","planck":"https://cdn.jsdelivr.net/npm/planck@1.5.1/dist/planck.mjs"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import * as planck from 'planck';
+
+// ===== [SEC:CONFIG] =====  調整する数値はここ（長さの単位：グラスの内側の幅＝2）
+const CONFIG = {
+  HOME_URL: 'https://nkworks-games.com/', SHARE_URL: 'https://nkworks-games.com/kono-kori/',
+  PORTAL: false,                            // 配信サイト版(Playgama等)は true → ホームボタンを消す
+  LANGS: ['ja', 'en', 'ko', 'zh'], FALLBACK_LANG: 'en',
+  FIXED: 1 / 120, MAX_FRAME: 0.1,
+  CUTS: 3,                                  // 切れる数
+  ANSWER: 95,                               // この％以上で「正解！」
+  // 氷の形（真横から見た角の位置。左回り。x＝グラスの真ん中から、y＝グラスの口から。へこみのない形にする）
+  ICE_SHAPE: [[-1.16, 0], [1.387, 0], [1.514, 0.903], [0.839, 2.596], [-0.941, 2.938], [-1.606, 1.957]],
+  ICE_D: 1.76, EDGE_OUT: 0.13, EDGE_CUT: 0.04, // 氷の奥行き・カドの欠け（外側の面／切った面。見た目だけ）
+  GLASS_W: 2.0, GLASS_H: 2.6, WALL: 0.1, BASE: 0.3, // グラスの内側の幅・深さ・壁の厚み・底の厚み
+  GRAV: 30, FRIC: 0.06, REST: 0.08,         // 重力・すべりにくさ・はね返り
+  LDAMP: 0.3, ADAMP: 1.5,                   // 動き・回転のおさまりやすさ
+  KERF: 0.02, CUT_MIN: 0.06, CRUMB: 0.004,  // 刃の厚み・切ったとみなす長さ・消えるくずの大きさ
+  LIVE: 0.2,                                // 落ちている間に引き始めた線が、止まってから使えるようになるまでの秒
+  MIN_DRAG: 0.3,                            // これより短い線は、切らずに取り消し
+  SUB: 2,                                   // 1刻みをさらに分ける数（速い氷のめり込み防止）
+  STILL_V: 0.05, STILL_N: 24,               // 止まったとみなす速さ・続く刻み数
+  CREEP_V: 0.3, CREEP_AFTER: 480, SETTLE_MAX: 2400, // 4秒たってもじわじわ動く時は、この速さ以下で止める・絶対の上限
+  STOP_MIN: 0.05, STOP_PER: 0.04, STOP_MAX: 0.2, // 切った瞬間の止め（秒）：最短・切れ目の長さ1あたり・最長
+  END_WAIT: 0.25, END_WAIT_SPOT: 0.8,       // 結果までの間（秒）：ふつう・「スポッ！」の後
+  SLOW: 0.35, SLOW_T: 0.22, LAND_STOP: 0.07, // 大きい塊が入っていく時のゆっくり具合・その秒数・着地の止め
+  FAST: 4, FAST_AFTER: 60, FAST_V: 0.9,     // ほぼ止まった後の早送り（何倍・何刻み目から・どの速さ以下で）
+  FAST2: 2.5, FAST2_AFTER: 150, FAST2_V: 3, // 長くゆっくり滑っている時の早送り
+  ML: 300,                                  // グラスに入る量（ml）
+  RES_GAP: 10, RES_MIN: 0.45, RES_MAX: 1.3, RES_SPEED: 8, // 結果画面でグラスを寄せる：枠との間(px)・遊ぶ時の何倍まで小さく/大きく・寄る速さ
+  TIERS: [95, 96, 96.5],                    // 称号の段：この％以上で 正解・名人・達人（名前は I18N の tier0〜2）
+  AMB: 1,                                   // 店のざわめきの大きさ（0で消す）
+  TOP: 97.1,                                // 正解した人に見せる、いま見つかっている最高（ゲームの中で出ることを確認した値）
+  HINT_AT: [5, 8, 11],                      // 正解できないまま何回遊んだら、ヒント1〜3が出るか
+  SPOT: 0.28, SPOT_BIG: 0.3, SPOT_V: 1.5,   // 1回の切りでこれだけ増え、グラスの3割以上の塊が底に着き、この速さまでおさまったら「スポッ！」
+  MAX_SPEED: 24,
+};
+{ const X = CONFIG.ICE_SHAPE.map(v => v[0]), Y = CONFIG.ICE_SHAPE.map(v => v[1]); CONFIG.ICE_W = Math.max(...X) - Math.min(...X); CONFIG.ICE_H = Math.max(...Y); } // 形から出る幅と高さ
+
+// ===== [SEC:I18N] =====
+const I18N = {
+  ja: { title: 'この氷、どこで切る？', home: 'ホーム', restart: 'やり直す', yes: 'はい', no: 'いいえ',
+        confirmHome: 'ゲームをやめて、ホームに戻りますか？', confirmRestart: '最初からやり直しますか？',
+        title1: 'この氷、', title2: 'どこで切る？', desc1: 'でっかい氷を、3回だけ切って', desc2: 'グラスを氷でいっぱいにしよう', start: 'はじめる',
+        soundOff: '音を消す', soundOn: '音を出す',
+        vsTitle: '挑戦状が届きました', vsLine: '{p}％（{r}）をこえられる？',
+        best: 'ベスト', prev: '前回', left1: 'あと', left2: '{n}回', last1: '最後の', last2: '1回',
+        same: 'ベストと同じ線で切る', retry: 'もう1回', hint: 'ヒント', hintN: 'ヒント {i}/{n}',
+        shareX: 'Xでシェア', shareImg: '写真でシェア', saveImg: '画像を保存',
+        shareText: '『この氷、どこで切る？』3回切って、グラスの{p}％を氷で埋めた（{r}）。この氷、あなたならどこで切る？ #この氷どこで切る',
+        guide: '氷に線を引いて、指を離すと切れる', rim1: 'ここから上は', rim2: '数えない',
+        noCut: 'グラスに入りきった氷は切れない', noCutShort: '入りきった氷は切れない',
+        spot: 'スポッ！', fit: 'ピッタリ！',
+        tier0: '正解', tier1: '名人', tier2: '達人', tierTop: '最高', verdictTier: '{r}！',
+        v85: 'あと一歩！', v70: 'かなり入った', v50: '半分は入った', v25: 'すき間だらけ', v0: 'ほとんど入らない…',
+        firstRec: '最初の記録', newBest: '自己ベスト更新 {a} → {b}％', sameBest: '自己ベストと同じ', toBest: '自己ベストまで あと {d}',
+        goalAnswer: '{a} / 正解は {n}％以上', goalNext: '{a} / 次は「{r}」{n}％', goalTop: '{a} / いまの最高は {n}％', overTop: '{a} / いまの最高 {n}％をこえた！',
+        whyEnough: '氷は足りている（上の余り {e}％・すき間 {g}％）。入れ方を変えよう', whySpill: 'こぼしすぎて氷が足りない（氷の {s}％がこぼれた）',
+        vsWin: '挑戦状の {p}％に勝った！', vsDraw: '挑戦状の {p}％とならんだ', vsLose: '挑戦状の {p}％まで あと {d}',
+        mlPour: '飲み物 {n}ml', mlLow: '飲み物は {n}ml しか入らない（{s}）', mlHigh: '飲み物は {n}ml も入った（{s}）', mlCard: '飲み物 {n}ml',
+        say1: 'なめるだけ', say2: 'ひとくち', say3: '3口ぶん', say4: 'そこそこ飲める', say5: 'ほぼ飲み物',
+        thNow: '今回 {p}%', thPrevBest: '前のベスト {p}%', thBest: 'ベスト {p}%', thVs: '相手 {p}%',
+        h1: '2回で入れきろうとすると、91％あたりで止まる。3回目で一気に落とす形を作ろう。', h2: '1回目は、右のはしを縦に落とすと、氷が大きく傾く。', h3: '2回目の後、口に引っかかってふくらんでいる所が、3回目に切る所。',
+        cardCall: 'あなたならどこで切る？', follow: '作者をフォロー', ofuse: '作者を応援する' },
+  en: { title: 'Where Do You Cut the Ice?', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
+        confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?',
+        title1: 'Where do you', title2: 'cut the ice?', desc1: 'Make just 3 cuts in a giant block of ice', desc2: 'and fill the glass with ice', start: 'Start',
+        soundOff: 'Mute', soundOn: 'Unmute',
+        vsTitle: 'You got a challenge!', vsLine: 'Can you beat {p}% ({r})?',
+        best: 'Best', prev: 'Last', left1: 'Cuts', left2: '{n} left', last1: 'Last', last2: 'cut!',
+        same: 'Cut like your best', retry: 'Play again', hint: 'Hint', hintN: 'Hint {i}/{n}',
+        shareX: 'Share on X', shareImg: 'Share photo', saveImg: 'Save image',
+        shareText: 'I filled {p}% of the glass with ice in 3 cuts ({r}) in "Where Do You Cut the Ice?" Where would you cut it? #WhereToCutTheIce',
+        guide: 'Draw a line on the ice, lift to cut', rim1: 'Above here', rim2: "doesn't count",
+        noCut: "Ice already in the glass can't be cut", noCutShort: "Can't cut ice in the glass",
+        spot: 'Plop!', fit: 'Perfect fit!',
+        tier0: 'Solved', tier1: 'Expert', tier2: 'Master', tierTop: 'Top', verdictTier: '{r}!',
+        v85: 'So close!', v70: 'Pretty full', v50: 'Half full', v25: 'Full of gaps', v0: 'Barely any ice…',
+        firstRec: 'First record', newBest: 'New best {a} → {b}%', sameBest: 'Tied your best', toBest: '{d} short of your best',
+        goalAnswer: '{a} / Solve at {n}%+', goalNext: '{a} / Next: "{r}" at {n}%', goalTop: '{a} / Top found: {n}%', overTop: '{a} / Beat the top found ({n}%)!',
+        whyEnough: 'You had enough ice ({e}% left on top, {g}% gaps). Change how it drops.', whySpill: 'Spilled too much, not enough ice ({s}% of the ice fell out)',
+        vsWin: 'You beat the challenge ({p}%)!', vsDraw: 'Tied the challenge ({p}%)', vsLose: '{d} short of the challenge ({p}%)',
+        mlPour: '{n} ml of drink', mlLow: 'Only {n} ml of drink fits ({s})', mlHigh: '{n} ml of drink fits ({s})', mlCard: '{n} ml of drink',
+        say1: 'just a lick', say2: 'one sip', say3: '3 sips', say4: 'a decent drink', say5: 'basically a full drink',
+        thNow: 'This time {p}%', thPrevBest: 'Old best {p}%', thBest: 'Best {p}%', thVs: 'Rival {p}%',
+        h1: 'Trying to fit it all in 2 cuts stalls around 91%. Set up a shape that drops in all at once on cut 3.', h2: 'For cut 1, slice the right edge straight down. The ice tilts a lot.', h3: 'After cut 2, the bulge stuck on the rim is where cut 3 goes.',
+        cardCall: 'Where would you cut it?', follow: 'Follow the creator', ofuse: 'Support the creator' },
+  ko: { title: '이 얼음, 어디를 자를까?', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
+        confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?',
+        title1: '이 얼음,', title2: '어디를 자를까?', desc1: '커다란 얼음을 딱 3번만 잘라서', desc2: '잔을 얼음으로 가득 채워요', start: '시작하기',
+        soundOff: '소리 끄기', soundOn: '소리 켜기',
+        vsTitle: '도전장이 도착했어요', vsLine: '{p}%({r})를 넘을 수 있을까요?',
+        best: '베스트', prev: '지난번', left1: '남은', left2: '{n}번', last1: '마지막', last2: '1번',
+        same: '베스트 선으로 자르기', retry: '한 번 더', hint: '힌트', hintN: '힌트 {i}/{n}',
+        shareX: 'X에 공유', shareImg: '사진으로 공유', saveImg: '이미지 저장',
+        shareText: '「이 얼음, 어디를 자를까?」 3번 잘라서 잔의 {p}%를 얼음으로 채웠어요({r}). 당신이라면 어디를 자를까요? #이얼음어디를자를까',
+        guide: '얼음에 선을 긋고 손을 떼면 잘려요', rim1: '여기서부터 위는', rim2: '세지 않아요',
+        noCut: '잔에 다 들어간 얼음은 못 잘라요', noCutShort: '다 들어간 얼음은 못 잘라요',
+        spot: '쏙!', fit: '딱 맞아!',
+        tier0: '정답', tier1: '명인', tier2: '달인', tierTop: '최고', verdictTier: '{r}!',
+        v85: '아깝다!', v70: '꽤 들어갔어요', v50: '반은 들어갔어요', v25: '틈이 숭숭', v0: '거의 안 들어갔어요…',
+        firstRec: '첫 기록', newBest: '베스트 갱신 {a} → {b}%', sameBest: '베스트와 같아요', toBest: '베스트까지 {d}',
+        goalAnswer: '{a} / 정답은 {n}% 이상', goalNext: '{a} / 다음은 「{r}」 {n}%', goalTop: '{a} / 지금까지 최고는 {n}%', overTop: '{a} / 지금까지 최고 {n}%를 넘었어요!',
+        whyEnough: '얼음은 충분해요(위에 남은 얼음 {e}%·틈 {g}%). 넣는 방법을 바꿔 봐요', whySpill: '너무 많이 흘려서 얼음이 모자라요(얼음의 {s}%가 떨어졌어요)',
+        vsWin: '도전장의 {p}%를 이겼어요!', vsDraw: '도전장의 {p}%와 같아요', vsLose: '도전장의 {p}%까지 {d} 남았어요',
+        mlPour: '음료 {n}ml', mlLow: '음료가 {n}ml밖에 안 들어가요({s})', mlHigh: '음료가 {n}ml나 들어갔어요({s})', mlCard: '음료 {n}ml',
+        say1: '핥을 정도', say2: '한 모금', say3: '세 모금', say4: '꽤 마실 만큼', say5: '거의 음료 한 잔',
+        thNow: '이번 {p}%', thPrevBest: '이전 베스트 {p}%', thBest: '베스트 {p}%', thVs: '상대 {p}%',
+        h1: '2번 만에 다 넣으려고 하면 91% 근처에서 멈춰요. 3번째에 한 번에 떨어뜨릴 모양을 만들어요.', h2: '1번째는 오른쪽 끝을 세로로 자르면 얼음이 크게 기울어요.', h3: '2번째 뒤, 잔 입구에 걸려 불룩한 곳이 3번째로 자를 곳이에요.',
+        cardCall: '당신이라면 어디를 자를까요?', follow: '제작자 팔로우', ofuse: '제작자 응원하기' },
+  zh: { title: '这块冰，切哪里？', home: '主页', restart: '重新开始', yes: '是', no: '否',
+        confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？',
+        title1: '这块冰，', title2: '切哪里？', desc1: '大冰块只能切3刀', desc2: '用冰把杯子填满吧', start: '开始',
+        soundOff: '静音', soundOn: '打开声音',
+        vsTitle: '收到一封挑战书', vsLine: '你能超过{p}%（{r}）吗？',
+        best: '最佳', prev: '上次', left1: '还剩', left2: '{n}刀', last1: '最后', last2: '1刀',
+        same: '照最佳的线切', retry: '再来一次', hint: '提示', hintN: '提示 {i}/{n}',
+        shareX: '分享到X', shareImg: '分享图片', saveImg: '保存图片',
+        shareText: '在《这块冰，切哪里？》里切了3刀，用冰填满了杯子的{p}%（{r}）。换你会切哪里？ #这块冰切哪里',
+        guide: '在冰上划一条线，松手就切开', rim1: '这里以上', rim2: '不算数',
+        noCut: '已经进杯的冰不能切', noCutShort: '进杯的冰不能切',
+        spot: '咚！', fit: '刚刚好！',
+        tier0: '过关', tier1: '高手', tier2: '达人', tierTop: '最高', verdictTier: '{r}！',
+        v85: '差一点！', v70: '装进去不少', v50: '装了一半', v25: '到处是缝', v0: '几乎没装进去…',
+        firstRec: '第一次的记录', newBest: '刷新纪录 {a} → {b}%', sameBest: '和最佳纪录一样', toBest: '离最佳纪录还差 {d}',
+        goalAnswer: '{a} / 过关要{n}%以上', goalNext: '{a} / 下一个：「{r}」{n}%', goalTop: '{a} / 目前找到的最高是{n}%', overTop: '{a} / 超过了目前最高的{n}%！',
+        whyEnough: '冰是够的（上面剩{e}%，缝隙{g}%）。换个放法试试', whySpill: '掉得太多，冰不够了（{s}%的冰掉出去了）',
+        vsWin: '赢了挑战书的{p}%！', vsDraw: '和挑战书的{p}%打平', vsLose: '离挑战书的{p}%还差{d}',
+        mlPour: '饮料 {n}ml', mlLow: '只能倒进{n}ml饮料（{s}）', mlHigh: '倒进了{n}ml饮料（{s}）', mlCard: '饮料 {n}ml',
+        say1: '舔一下', say2: '一小口', say3: '三口', say4: '能喝不少', say5: '差不多一整杯',
+        thNow: '本次 {p}%', thPrevBest: '之前最佳 {p}%', thBest: '最佳 {p}%', thVs: '对手 {p}%',
+        h1: '想用2刀装完，会卡在91%左右。先做出第3刀能一下子掉进去的形状。', h2: '第1刀把右边竖着切下来，冰会大幅倾斜。', h3: '第2刀之后，卡在杯口鼓出来的地方，就是第3刀要切的位置。',
+        cardCall: '换你会切哪里？', follow: '关注作者', ofuse: '支持作者' },
+};
+
+// ===== [SEC:NKW-UI-JS] =====
+let LANG = 'ja';
+const HTML_LANG = { ja: 'ja', en: 'en', ko: 'ko', zh: 'zh-CN' };
+function t(key, vars) {
+  let s = I18N[LANG]?.[key] ?? I18N[CONFIG.FALLBACK_LANG]?.[key] ?? I18N.ja[key] ?? key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+  return s;
+}
+function nkwNormLang(s) {
+  s = String(s || '').toLowerCase();
+  return s.startsWith('zh') ? 'zh' : s.slice(0, 2);
+}
+function nkwDetectLang() {
+  const ok = (l) => (CONFIG.LANGS.includes(l) ? l : null);
+  try { const q = ok(nkwNormLang(new URLSearchParams(location.search).get('lang'))); if (q) return q; } catch (e) {}
+  try { const s = ok(localStorage.getItem('nkw_lang')); if (s) return s; } catch (e) {}
+  try { const b = ok(nkwNormLang(window.bridge?.platform?.language)); if (b) return b; } catch (e) {}
+  for (const l of (navigator.languages || [navigator.language])) { const n = ok(nkwNormLang(l)); if (n) return n; }
+  return CONFIG.FALLBACK_LANG;
+}
+function setLang(l, save) {
+  if (!CONFIG.LANGS.includes(l)) l = CONFIG.FALLBACK_LANG;
+  LANG = l;
+  if (save) { try { localStorage.setItem('nkw_lang', l); } catch (e) {} }
+  document.documentElement.lang = HTML_LANG[l];
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  document.getElementById('nkw-home').setAttribute('aria-label', t('home'));
+  document.getElementById('nkw-restart').setAttribute('aria-label', t('restart'));
+  document.getElementById('nkw-lang').value = l;
+  if (typeof onLangChange === 'function') onLangChange();   // canvas/3Dの文字を描き直す
+}
+function nkwFont(px, weight = 'bold') {   // canvas/3Dの文字用（今の言語に合うフォント）
+  return `${weight} ${px}px ${getComputedStyle(document.documentElement).fontFamily}`;
+}
+function nkwIsPortal() {
+  if (CONFIG.PORTAL) return true;
+  try { return window.top !== window.self; } catch (e) { return true; }   // iframe内(配信サイト・itch.io)
+}
+function nkwConfirm(msg, onYes) {
+  const box = document.getElementById('nkw-confirm');
+  const wasPaused = PAUSED;
+  PAUSED = true;
+  document.getElementById('nkw-msg').textContent = msg;
+  box.hidden = false;
+  const close = (yes) => {
+    box.hidden = true;
+    document.getElementById('nkw-yes').onclick = null;
+    document.getElementById('nkw-no').onclick = null;
+    PAUSED = wasPaused;
+    if (yes) onYes();
+  };
+  document.getElementById('nkw-yes').onclick = () => close(true);
+  document.getElementById('nkw-no').onclick = () => close(false);
+}
+function nkwGoHome() {
+  const go = () => { location.href = CONFIG.HOME_URL; };
+  GAME_STATE === 'play' ? nkwConfirm(t('confirmHome'), go) : go();
+}
+function nkwRestart() {
+  GAME_STATE === 'play' ? nkwConfirm(t('confirmRestart'), restartGame) : restartGame();
+}
+function nkwUpdateUI() {   // GAME_STATE を変えたら必ず呼ぶ
+  document.getElementById('nkw-home').hidden = nkwIsPortal();
+  document.getElementById('nkw-restart').hidden = (GAME_STATE === 'title');
+}
+function nkwInitUI() {
+  // ボタンを押した時にゲーム側のタップ・クリックが反応しないようにする
+  ['nkw-left', 'nkw-right', 'nkw-confirm'].forEach((id) => {
+    const el = document.getElementById(id);
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'wheel'].forEach((ev) =>
+      el.addEventListener(ev, (e) => e.stopPropagation()));
+    el.addEventListener('keydown', (e) => e.stopPropagation());
+  });
+  document.getElementById('nkw-home').addEventListener('click', nkwGoHome);
+  document.getElementById('nkw-restart').addEventListener('click', nkwRestart);
+  const sel = document.getElementById('nkw-lang');
+  sel.addEventListener('change', () => { setLang(sel.value, true); sel.blur(); });
+  setLang(nkwDetectLang(), false);
+  nkwUpdateUI();
+}
+
+
+// ===== [SEC:PHYS] =====  2Dの物理（真横から見た形）。描画とは切り離してある
+// piece = { poly:[[x,y]...]（最初の氷の座標のまま）, x, y, a（位置と角度） }
+const Geo = {
+  area(p) { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; },
+  // 直線 n・p = d より小さい側だけを残す
+  half(p, nx, ny, d) {
+    const out = [];
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[(i + 1) % p.length];
+      const da = nx * a[0] + ny * a[1] - d, db = nx * b[0] + ny * b[1] - d;
+      if (da <= 0) out.push(a);
+      if ((da < 0 && db > 0) || (da > 0 && db < 0)) { const k = da / (da - db); out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); }
+    }
+    return Geo.clean(out);
+  },
+  clean(p) { // 近すぎる角をまとめる
+    const o = [];
+    for (const v of p) { const l = o[o.length - 1]; if (!l || Math.hypot(v[0] - l[0], v[1] - l[1]) > 0.012) o.push(v); }
+    while (o.length > 1 && Math.hypot(o[0][0] - o[o.length - 1][0], o[0][1] - o[o.length - 1][1]) <= 0.012) o.pop();
+    return o;
+  },
+  minWidth(p) { // いちばん薄い所の厚み
+    let w = 1e9;
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[(i + 1) % p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-9;
+      let m = 0; for (const v of p) m = Math.max(m, Math.abs((b[0] - a[0]) * (v[1] - a[1]) - (b[1] - a[1]) * (v[0] - a[0])) / l);
+      w = Math.min(w, m);
+    }
+    return w;
+  },
+  world(pc) { const c = Math.cos(pc.a), s = Math.sin(pc.a); return pc.poly.map(v => [pc.x + c * v[0] - s * v[1], pc.y + s * v[0] + c * v[1]]); },
+  segLen(p, x1, y1, x2, y2) { // 線分が多角形の中を通る長さ
+    let t0 = 0, t1 = 1; const dx = x2 - x1, dy = y2 - y1;
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[(i + 1) % p.length], nx = b[1] - a[1], ny = -(b[0] - a[0]);
+      const den = nx * dx + ny * dy, num = nx * (a[0] - x1) + ny * (a[1] - y1);
+      if (Math.abs(den) < 1e-12) { if (num < 0) return 0; } else if (den > 0) t1 = Math.min(t1, num / den); else t0 = Math.max(t0, num / den);
+      if (t0 >= t1) return 0;
+    }
+    return (t1 - t0) * Math.hypot(dx, dy);
+  },
+};
+
+class IceSim {
+  constructor(C, planck) { this.C = C; this.P = planck; this.reset(); }
+  reset() {
+    const C = this.C, h = C.ICE_H / 2;
+    this.pieces = [{ id: 1, poly: C.ICE_SHAPE.map(v => [v[0], v[1] - h]), x: 0, y: C.GLASS_H + h + 0.006, a: 0, vx: 0, vy: 0, w: 0 }];
+    this.nextId = 2; this.cuts = 0; this.lost = 0; this.steps = 0; this.still = 0; this.moving = false; this.events = [];
+    this.build();
+  }
+  build() { // 毎回ゼロから世界を作り直す：同じ切り方なら必ず同じ結果になる
+    const { Vec2, Polygon, Box, World } = this.P, C = this.C;
+    const W = this.world = new World({ gravity: new Vec2(0, -C.GRAV), allowSleep: false });
+    const g = W.createBody(), hw = C.GLASS_W / 2, t = C.WALL;
+    const f = { friction: C.FRIC, restitution: C.REST };
+    g.createFixture(new Box(hw + t, C.BASE / 2, new Vec2(0, -C.BASE / 2)), f);
+    for (const s of [-1, 1]) g.createFixture(new Box(t / 2, C.GLASS_H / 2, new Vec2(s * (hw + t / 2), C.GLASS_H / 2)), f);
+    this.glass = g;
+    this.table = W.createBody();
+    this.table.createFixture(new Box(30, 1, new Vec2(0, -C.BASE - 1)), { friction: 0.6, restitution: 0 });
+    for (const p of this.pieces) {
+      const b = W.createBody({ type: 'dynamic', position: new Vec2(p.x, p.y), angle: p.a, bullet: true, linearDamping: C.LDAMP, angularDamping: C.ADAMP });
+      b.createFixture(new Polygon(p.poly.map(v => new Vec2(v[0], v[1]))), { density: 1, friction: C.FRIC, restitution: C.REST });
+      b.setLinearVelocity(new Vec2(p.vx, p.vy)); b.setAngularVelocity(p.w);
+      p.body = b; b.setUserData(p);
+    }
+    W.on('post-solve', (c, imp) => {
+      const A = c.getFixtureA().getBody(), B = c.getFixtureB().getBody();
+      const pa = A.getUserData(), pb = B.getUserData(), p = pa || pb; if (!p) return;
+      const n = imp.normalImpulses[0] || 0;
+      if (A === this.table || B === this.table) { p.hitTable = true; return; }
+      if (n > 0.05) this.events.push({ type: 'hit', n, glass: A === this.glass || B === this.glass, piece: p });
+    });
+  }
+  canCut(p) { return Math.max(...Geo.world(p).map(v => v[1])) > this.C.GLASS_H + 0.02; }
+  // 線分で切れる氷の一覧
+  targets(x1, y1, x2, y2) { return this.pieces.filter(p => this.canCut(p) && Geo.segLen(Geo.world(p), x1, y1, x2, y2) >= this.C.CUT_MIN); }
+  cut(x1, y1, x2, y2) {
+    const C = this.C, tg = this.targets(x1, y1, x2, y2); if (!tg.length) return null;
+    const L = Math.hypot(x2 - x1, y2 - y1); const made = [];
+    for (const p of tg) {
+      const c = Math.cos(p.a), s = Math.sin(p.a);
+      const lx = (x, y) => { const X = x - p.x, Y = y - p.y; return [c * X + s * Y, -s * X + c * Y]; };
+      const a = lx(x1, y1), b = lx(x2, y2), nx = (b[1] - a[1]) / L, ny = -(b[0] - a[0]) / L, d = nx * a[0] + ny * a[1], k = C.KERF / 2;
+      const parts = [Geo.half(p.poly, nx, ny, d - k), Geo.half(p.poly, -nx, -ny, -d - k)];
+      const keep = parts.filter(q => q.length >= 3 && Geo.area(q) > C.CRUMB && Geo.minWidth(q) > 0.03);
+      const i = this.pieces.indexOf(p);
+      const np = keep.map(q => ({ id: this.nextId++, poly: q, x: p.x, y: p.y, a: p.a, vx: 0, vy: 0, w: 0, parent: p.id }));
+      this.pieces.splice(i, 1, ...np); made.push({ from: p, to: np });
+    }
+    this.cuts++; this.moving = true; this.steps = 0; this.still = 0; this.prevM = 0; this.build();
+    return made;
+  }
+  step(dt) {
+    const C = this.C; for (let k = 0; k < C.SUB; k++) this.world.step(dt / C.SUB, 10, 8); this.steps++;
+    let m = 0; const gone = [];
+    for (const p of this.pieces) {
+      const b = p.body, o = b.getPosition(), v = b.getLinearVelocity();
+      p.x = o.x; p.y = o.y; p.a = b.getAngle(); p.vx = v.x; p.vy = v.y; p.w = b.getAngularVelocity();
+      const c = b.getLinearVelocityFromWorldPoint(b.getWorldCenter());
+      m = Math.max(m, Math.hypot(c.x, c.y), Math.abs(p.w) * 0.8);
+      if (p.hitTable) gone.push(p);
+    }
+    for (const p of gone) { this.pieces.splice(this.pieces.indexOf(p), 1); this.world.destroyBody(p.body); this.lost += Geo.area(p.poly); this.events.push({ type: 'lost', piece: p }); }
+    const growing = m > 0.004 && m > this.prevM; this.prevM = m; // ゆっくり傾き始めた氷を、止まったと間違えない
+    this.still = (m < C.STILL_V && !growing && !gone.length) ? this.still + 1 : 0;
+    if (this.still >= C.STILL_N || (this.steps >= C.CREEP_AFTER && m < C.CREEP_V && !gone.length) || this.steps >= C.SETTLE_MAX) {
+      this.moving = false; for (const p of this.pieces) { p.vx = p.vy = p.w = 0; }
+    }
+  }
+  inside(p) { // グラスの中（口より下）にある面積
+    const C = this.C; let q = Geo.world(p), h = C.GLASS_W / 2;
+    q = Geo.half(q, 1, 0, h); if (q.length) q = Geo.half(q, -1, 0, h); if (q.length) q = Geo.half(q, 0, 1, C.GLASS_H); if (q.length) q = Geo.half(q, 0, -1, 0);
+    return q.length > 2 ? Geo.area(q) : 0;
+  }
+  fill() { let s = 0; for (const p of this.pieces) s += this.inside(p); return s / (this.C.GLASS_W * this.C.GLASS_H); }
+  canCutAny() { return this.pieces.some(p => this.canCut(p)); }
+  snapshot() { return { pieces: this.pieces.map(p => ({ id: p.id, poly: p.poly, x: p.x, y: p.y, a: p.a, vx: 0, vy: 0, w: 0 })), nextId: this.nextId, cuts: this.cuts, lost: this.lost }; }
+  restore(s) { this.pieces = s.pieces.map(p => ({ ...p })); this.nextId = s.nextId; this.cuts = s.cuts; this.lost = s.lost; this.moving = false; this.events = []; }
+}
+
+// ===== [SEC:STATE] =====
+const $ = id => document.getElementById(id);
+let GAME_STATE = 'title';   // 'title' | 'play' | 'result'
+let PAUSED = false;
+let phase = 'aim';          // プレイ中の段階：'aim'(ねらう) 'cut'(切った瞬間) 'fall'(落ちている) 'end'(結果の直前)
+let phaseT = 0, elapsed = 0, inputs = 0, acc = 0, last = performance.now(), manual = false;
+let shots = [], onPath = true, fillFrom = 0, popped = false, areaLimit = 0;
+let line = null;            // いま引いている線 {id,x1,y1,x2,y2}
+let prevCuts = null, onPrev = true, toast = null; // 前回の切り方・いま前回と同じ道をたどっているか・小さいお知らせ
+let stopT = 0, slowT = 0, slowed = false, stepAcc = 0, rate = 1; // 演出の時間：止め・ゆっくり（物理の1刻みは変えないので、結果は変わらない）
+const sim = new IceSim(CONFIG, planck);
+const score = () => Math.round(sim.fill() * 1000) / 10;
+const STORE = 'nkw-ice-glass-v3'; // 氷の形や切り方の記録のしかたを変えたら番号を上げる（v3：線の位置を0.0001単位にそろえた）
+let best = null;
+try { best = JSON.parse(localStorage.getItem(STORE)); if (!best || !Array.isArray(best.cuts)) best = null; } catch { best = null; }
+let fails = 0, hintN = 0;   // 正解するまでに遊んだ回数・いま見ているヒント
+try { fails = Math.max(0, parseInt(localStorage.getItem(STORE + '-n'), 10) || 0); } catch { fails = 0; }
+let rngSeed = 1;            // 見た目（破片）だけに使う乱数。落ち方には使わない
+const rnd = () => { rngSeed = (rngSeed + 0x6D2B79F5) | 0; let k = Math.imul(rngSeed ^ rngSeed >>> 15, 1 | rngSeed); k = k + Math.imul(k ^ k >>> 7, 61 | k) ^ k; return ((k ^ k >>> 14) >>> 0) / 4294967296; };
+
+// ===== [SEC:FLOW] =====
+function restartGame(seed) {
+  rngSeed = seed === undefined ? (Math.random() * 1e9) | 0 : seed;
+  GAME_STATE = 'play'; phase = 'aim'; phaseT = 0; elapsed = 0; inputs = 0; acc = 0;
+  if (shots.length) prevCuts = shots.map(o => o.seg); // 今の切り方を「前回」として残す
+  shots = []; onPath = true; onPrev = true; toast = null; fillFrom = 0; popped = false; line = null; stopT = slowT = stepAcc = 0; slowed = false; hintN = 0;
+  sim.reset(); areaLimit = Geo.area(CONFIG.ICE_SHAPE);
+  clearFx(); syncPieces(); shownFill = 0;
+  lastRes = null; Card.reset(); $('hud').classList.remove('res'); $('resAd').hidden = true;
+  $('title').hidden = true; $('panel').hidden = true; $('hud').hidden = false; nkwUpdateUI(); refreshHud();
+  S = S1 = S0; Y0 = Y01 = Y00; setCam(); // 遊ぶ時の見え方にすぐ戻す
+}
+// 指を置く・動かす・離す（本物の指も、自動チェックも、ここを通る）
+function beginLine(x, y, id) { if (GAME_STATE !== 'play' || PAUSED || phase === 'end' || line) return false; inputs++; line = { id, x1: x, y1: y, x2: x, y2: y, live: phase === 'aim' ? 1 : 0 }; return true; }
+function moveLine(x, y) { if (line) { line.x2 = x; line.y2 = y; } }
+function endLine() {
+  const l = line; line = null; if (!l || l.live < CONFIG.LIVE) return false;
+  const s = [l.x1, l.y1, l.x2, l.y2], ok = cutWith(s);
+  if (!ok && phase === 'aim' && Math.hypot(s[2] - s[0], s[3] - s[1]) >= CONFIG.MIN_DRAG && blocked(s)) toast = { text: t('noCut'), x: s[2], y: s[3], age: 0 };
+  return ok;
+}
+const blocked = s => !sim.targets(...s).length && sim.pieces.some(p => !sim.canCut(p) && Geo.segLen(Geo.world(p), ...s) >= CONFIG.CUT_MIN); // 入りきった氷だけを通る線
+function cutWith(seg) {
+  seg = seg.map(v => Math.round(v * 1e4) / 1e4); // 線の位置は0.0001単位にそろえる（挑戦状のリンクで、同じ線をそのまま送れるように）
+  if (GAME_STATE !== 'play' || PAUSED || phase !== 'aim') return false;
+  const [x1, y1, x2, y2] = seg;
+  if (Math.hypot(x2 - x1, y2 - y1) < CONFIG.MIN_DRAG) return false;
+  const tg = sim.targets(x1, y1, x2, y2); if (!tg.length) return false;
+  const i = shots.length, before = sim.pieces.map(p => Geo.world(p).map(v => v.map(n => +n.toFixed(3))));
+  let len = 0; for (const p of tg) { const c = chord(Geo.world(p), seg); len += Math.hypot(c[2] - c[0], c[3] - c[1]); flashes.push({ c, age: 0 }); }
+  onPath = onPath && !!best && !!best.cuts[i] && best.cuts[i].every((v, k) => v === seg[k]);
+  onPrev = onPrev && !!prevCuts && !!prevCuts[i] && prevCuts[i].every((v, k) => v === seg[k]);
+  shots.push({ seg, before });
+  fillFrom = sim.fill(); popped = false;
+  sim.cut(x1, y1, x2, y2); syncPieces();
+  phase = 'cut'; phaseT = 0; slowed = false; slowT = stepAcc = 0; rate = 1;
+  stopT = Math.min(CONFIG.STOP_MAX, CONFIG.STOP_MIN + CONFIG.STOP_PER * len); // 長く切るほど、長く止めて大きく震わせる
+  bump(0.03 + 0.022 * len, len > 2.2 ? 0.02 * len : 0); chips(flashes.slice(-tg.length)); Snd.slice(Math.min(1, len / 3.2)); refreshHud();
+  return true;
+}
+function afterSettle() { // 全部止まった時
+  if (sim.cuts >= CONFIG.CUTS || !sim.canCutAny()) { phase = 'end'; phaseT = 0; line = null; } else phase = 'aim';
+  refreshHud();
+}
+let lastRes = null; // いま出している結果（言語を切り替えた時に、文を書き直すため）
+function showResult() {
+  GAME_STATE = 'result'; phase = 'end'; line = null; shownFill = sim.fill();
+  const s = score(), old = best ? best.score : null, isBest = old === null || s > old;
+  const now = { score: s, cuts: shots.map(o => o.seg), befores: shots.map(o => o.before), end: sim.pieces.map(p => Geo.world(p).map(v => v.map(n => +n.toFixed(3)))) };
+  const prev = best;
+  if (isBest) { best = now; try { localStorage.setItem(STORE, JSON.stringify(best)); } catch { /* 保存できなくても遊べる */ } }
+  const win = s >= CONFIG.ANSWER;
+  if (!best || best.score < CONFIG.ANSWER) { fails++; try { localStorage.setItem(STORE + '-n', String(fails)); } catch { /* 同上 */ } }
+  // 届かなかった理由：氷が足りなかったのか、入れ方の問題か
+  const GA = CONFIG.GLASS_W * CONFIG.GLASS_H; let tot = 0, ins = 0; for (const p of sim.pieces) { tot += Geo.area(p.poly); ins += sim.inside(p); }
+  lastRes = { s, old, isBest, win, now, prev, gap: 1 - sim.fill(), extra: (tot - ins) / GA, spill: sim.lost / Geo.area(CONFIG.ICE_SHAPE) };
+  $('panel').classList.toggle('win', win); $('panel').hidden = false; $('hud').classList.add('res'); $('resAd').hidden = false;
+  resultText();
+  pour = { age: 0, ml: Math.round((1 - sim.fill()) * CONFIG.ML) }; mlText(0); fitResult(); Snd.pour(); if (win) sparkle();
+  if (win) Snd.win(); else if (isBest) Snd.good();
+  nkwUpdateUI(); refreshHud();
+}
+const tierOf = s => CONFIG.TIERS.reduce((r, v, i) => (s >= v ? i : r), -1); // 何段目の称号か（-1＝まだ正解していない）
+const verdictOf = s => { const k = tierOf(s); return k >= 0 ? t('verdictTier', { r: t('tier' + k) }) : t(s >= 85 ? 'v85' : s >= 70 ? 'v70' : s >= 50 ? 'v50' : s >= 25 ? 'v25' : 'v0'); };
+const rankOf = s => { const k = tierOf(s); return k >= 0 ? t('tier' + k) : verdictOf(s); };
+function resultText() { // 結果の文（言語を切り替えた時も、ここを呼び直す）
+  const R = lastRes; if (!R) return; const { s, old, isBest, win } = R, P = v => Math.max(0, v * 100).toFixed(0), f1 = v => v.toFixed(1);
+  $('verdict').textContent = verdictOf(s); $('rpct').innerHTML = `${f1(s)}<small>%</small>`;
+  const a = isBest ? (old === null ? t('firstRec') : t('newBest', { a: f1(old), b: f1(s) })) : s === old ? t('sameBest') : t('toBest', { d: f1(old - s) });
+  const nx = CONFIG.TIERS.findIndex(v => v > best.score); // 次の目標は、自己ベストの1つ上の段
+  $('subT').textContent = !win ? t('goalAnswer', { a, n: CONFIG.ANSWER }) : s > CONFIG.TOP ? t('overTop', { a, n: CONFIG.TOP }) : nx >= 0 ? t('goalNext', { a, r: t('tier' + nx), n: CONFIG.TIERS[nx] }) : t('goalTop', { a, n: CONFIG.TOP });
+  $('why').textContent = win ? '' : R.extra >= R.gap ? t('whyEnough', { e: P(R.extra), g: P(R.gap) }) : t('whySpill', { s: P(R.spill) });
+  $('vsl').textContent = !VS ? '' : s > VS.score ? t('vsWin', { p: f1(VS.score) }) : s === VS.score ? t('vsDraw', { p: f1(VS.score) }) : t('vsLose', { p: f1(VS.score), d: f1(VS.score - s) });
+  drawThumbs(R.now, VS || (isBest ? R.prev : best), VS ? 'thVs' : isBest ? 'thPrevBest' : 'thBest');
+  $('shareX').href = 'https://x.com/intent/post?text=' + encodeURIComponent(shareText()) + '&url=' + encodeURIComponent(shareUrl());
+  if (pour && pour.age >= 1.2) mlText(1);
+}
+function refreshHud() {
+  const n = Math.max(0, CONFIG.CUTS - sim.cuts), r = GAME_STATE === 'result', lastCut = !r && n === 1 && phase === 'aim';
+  $('marks').innerHTML = Array.from({ length: CONFIG.CUTS }, (_, i) => `<i class="${i < CONFIG.CUTS - n ? 'used' : ''}"></i>`).join('');
+  $('left').innerHTML = lastCut ? `${t('last1')}<br><b>${t('last2')}</b>` : `${t('left1')}<br><b>${t('left2', { n })}</b>`;
+  $('best').textContent = best ? best.score.toFixed(1) + '%' : '—';
+  $('vig').classList.toggle('on', lastCut); $('left').classList.toggle('last', lastCut);
+  const open = !r || (best && best.score >= CONFIG.ANSWER) ? 0 : CONFIG.HINT_AT.filter(k => fails >= k).length; // 使えるヒントの数
+  $('hint').hidden = !open; $('hint').textContent = open > 1 ? t('hintN', { i: Math.max(1, hintN), n: open }) : t('hint');
+  $('retry').hidden = !r; $('shareX').hidden = !r || nkwIsPortal(); $('sup').hidden = nkwIsPortal(); if (!r) $('shareI').hidden = true;
+  $('same').hidden = r || phase !== 'aim' || !onPath || !best || !best.cuts[sim.cuts];
+}
+function showHint() { const open = CONFIG.HINT_AT.filter(k => fails >= k).length; if (!open) return; hintN = hintN % open + 1; $('subT').textContent = t('h' + hintN); refreshHud(); }
+
+// ===== [SEC:SHARE] =====  挑戦状リンク（切り方を短い文字にしてリンクに入れる）と、写真でシェア
+const encCuts = cuts => cuts.map(c => c.map(v => Math.round(v * 1e4).toString(36)).join('.')).join('_');
+function decCuts(s) {
+  try { const c = String(s).split('_').map(q => q.split('.').map(x => parseInt(x, 36) / 1e4)); return c.length >= 1 && c.length <= CONFIG.CUTS && c.every(q => q.length === 4 && q.every(v => Number.isFinite(v) && Math.abs(v) < 30)) ? c : null; } catch { return null; }
+}
+const shareUrl = () => CONFIG.SHARE_URL + '?vs=' + lastRes.s.toFixed(1) + '&c=' + encCuts(lastRes.now.cuts);
+const shareText = () => t('shareText', { p: lastRes.s.toFixed(1), r: rankOf(lastRes.s) });
+let VS = null; // 挑戦状：リンクで届いた相手の切り方を、ここで切り直して確かめた結果（％をごまかせない）
+function readChallenge() {
+  let c = null; try { c = decCuts(new URLSearchParams(location.search).get('c')); } catch { c = null; }
+  if (!c) return;
+  const S = new IceSim(CONFIG, planck), befores = [];
+  for (const x of c) {
+    befores.push(S.pieces.map(p => Geo.world(p).map(v => v.map(n => +n.toFixed(3)))));
+    if (!S.cut(...x)) return;
+    while (S.moving) S.step(CONFIG.FIXED); S.events.length = 0;
+  }
+  if (c.length < CONFIG.CUTS && S.canCutAny()) return; // 途中までの切り方は受けつけない
+  VS = { score: Math.round(S.fill() * 1000) / 10, cuts: c, befores, end: S.pieces.map(p => Geo.world(p).map(v => v.map(n => +n.toFixed(3)))) };
+  $('vsBox').hidden = false; vsMsg();
+}
+function vsMsg() { if (VS) $('vsMsg').textContent = t('vsLine', { p: VS.score.toFixed(1), r: rankOf(VS.score) }); }
+const Card = { // シェア用の絵（1080×1080）。氷はぼかして、切り方は見せない
+  file: null, can: false, url: '', done: false,
+  reset() { this.file = null; this.url = ''; this.done = false; $('shareI').hidden = true; },
+  make() {
+    if (this.done || !lastRes || GAME_STATE !== 'result') return; this.done = true;
+    const R = lastRes, pr = renderer.getPixelRatio(), X0 = -1.75, X1 = 1.75, YT = CONFIG.GLASS_H + .85, YB = -CONFIG.BASE - .15;
+    const x0 = sx(X0), y0 = sy(YT), w = sx(X1) - x0, h = sy(YB) - y0;
+    renderer.render(scene, camera); // 描いた直後に写す
+    const a = document.createElement('canvas'); a.width = 20; a.height = Math.round(20 * h / w); a.getContext('2d').drawImage(renderer.domElement, x0 * pr, y0 * pr, w * pr, h * pr, 0, 0, a.width, a.height);
+    const b = document.createElement('canvas'); b.width = 60; b.height = Math.round(60 * h / w); const bc = b.getContext('2d'); bc.imageSmoothingQuality = 'high'; bc.drawImage(a, 0, 0, b.width, b.height); // 小さく縮めて広げる＝どのブラウザでも同じにぼける
+    const C = document.createElement('canvas'); C.width = C.height = 1080; const g = C.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 0, 1080); bg.addColorStop(0, '#173640'); bg.addColorStop(1, '#0a1316'); g.fillStyle = bg; g.fillRect(0, 0, 1080, 1080);
+    const IW = 470, IH = IW * h / w, IX = 70, IY = 200; g.imageSmoothingQuality = 'high'; g.drawImage(b, IX, IY, IW, IH);
+    const MX = x => IX + (x - X0) / (X1 - X0) * IW, MY = y => IY + (YT - y) / (YT - YB) * IH, hw = CONFIG.GLASS_W / 2 + CONFIG.WALL;
+    g.strokeStyle = 'rgba(235,248,255,.9)'; g.lineWidth = 6; g.lineJoin = 'round'; g.beginPath(); g.moveTo(MX(-hw), MY(CONFIG.GLASS_H)); g.lineTo(MX(-hw), MY(-CONFIG.BASE)); g.lineTo(MX(hw), MY(-CONFIG.BASE)); g.lineTo(MX(hw), MY(CONFIG.GLASS_H)); g.stroke();
+    const tx = (s, x, y, px, c, al = 'left', mw = 440, serif = 1, wt = 700) => { g.textAlign = al; g.textBaseline = 'alphabetic'; let q = px; do { g.font = `${wt} ${q}px ${serif ? SERIF : SANS}`; q -= 2; } while (g.measureText(s).width > mw && q > 18); g.fillStyle = c; g.fillText(s, x, y); };
+    g.fillStyle = '#f0bd74'; g.fillRect(0, 0, 1080, 132); tx(t('title'), 540, 92, 66, '#2a1a05', 'center', 1000);
+    const win = R.win, k = tierOf(R.s);
+    tx(verdictOf(R.s), 590, 330, k >= 0 ? 92 : 70, win ? '#f0bd74' : '#ffffff');
+    tx(R.s.toFixed(1) + '%', 584, 520, 168, '#ffffff', 'left', 450);
+    tx(t('mlCard', { n: pour ? pour.ml : 0 }), 594, 600, 42, '#ffcf8f', 'left', 440, 0);
+    tx(t('cardCall'), 540, 880, 64, '#f0bd74', 'center', 960);
+    tx('nkworks-games.com', 540, 1030, 34, 'rgba(223,243,251,.75)', 'center', 900, 0, 600);
+    this.url = C.toDataURL('image/jpeg', .9);
+    if (nkwIsPortal()) return; // 埋め込み表示では、共有も保存も使えないことが多い
+    C.toBlob((bl) => {
+      if (!bl || GAME_STATE !== 'result') return; const f = new File([bl], CONFIG.SHARE_URL.split('/').slice(-2)[0] + '.jpg', { type: 'image/jpeg' }); let can = false; try { can = !!navigator.canShare && navigator.canShare({ files: [f] }); } catch { can = false; }
+      this.file = f; this.can = can; $('shareI').textContent = t(can ? 'shareImg' : 'saveImg'); $('shareI').hidden = false;
+    }, 'image/jpeg', .9);
+  },
+  send() { if (!this.file) return; if (this.can) navigator.share({ files: [this.file], text: shareText() + ' ' + shareUrl() }).catch(() => {}); else { const a = document.createElement('a'); a.href = this.url; a.download = this.file.name; a.click(); } },
+};
+function onLangChange() { // 言語を切り替えた時：画面の文と、絵の中の文字を描き直す
+  fontsFor(); refreshHud(); vsMsg(); glDirty = true;
+  if (GAME_STATE === 'result') { resultText(); if (Card.done) { Card.done = false; Card.make(); } }
+}
+
+// ===== [SEC:LOOP] =====
+function tick(dt) {
+  if (GAME_STATE === 'play') {
+    elapsed += dt; phaseT += dt;
+    if (line && phase === 'aim') line.live += dt; // 落ちている間に引き始めた線は、止まって少したつまで切れない（うっかり1回減るのを防ぐ）
+    if (stopT > 0) { stopT -= dt; glDirty = true; } // 止め（ヒットストップ）
+    else if (phase === 'cut') { phase = 'fall'; phaseT = 0; }
+    else if (phase === 'fall') {
+      // 見せ場はゆっくり、ほぼ止まった後は早送り。1刻みの中身は同じなので、落ち方は変わらない
+      if (slowT > 0) slowT -= dt;
+      const C = CONFIG, n = sim.steps, m = sim.prevM, goal = n > C.FAST_AFTER && m < C.FAST_V ? C.FAST : n > C.FAST2_AFTER && m < C.FAST2_V ? C.FAST2 : 1;
+      rate = slowT > 0 ? C.SLOW : goal < rate || rate < 1 ? goal : rate + (goal - rate) * .12; // 早送りへは、なめらかに移る
+      stepAcc += rate;
+      while (stepAcc >= 1 && sim.moving && stopT <= 0) { stepAcc -= 1; sim.step(dt); handleEvents(); }
+      glDirty = true; if (!sim.moving) afterSettle();
+    } else if (phase === 'end' && phaseT >= (popped ? CONFIG.END_WAIT_SPOT : CONFIG.END_WAIT)) showResult();
+  }
+  followView(dt); tickFx(dt);
+}
+function update(frameDt) {
+  if (PAUSED || document.hidden) return;
+  acc += Math.min(frameDt, CONFIG.MAX_FRAME);
+  while (acc >= CONFIG.FIXED) { tick(CONFIG.FIXED); acc -= CONFIG.FIXED; }
+}
+function frame(now) {
+  const ms = now - last; if (!manual) update(ms / 1000); last = now;
+  if (phase === 'fall' && ms > 24 && ms < 500) { if (++slowN > 30 && quality > .5) { quality -= .2; slowN = 0; layout(); } } else if (slowN > 0) slowN -= .5;
+  render(); requestAnimationFrame(frame);
+}
+function handleEvents() {
+  for (const e of sim.events) {
+    if (e.type === 'lost') { shatter(e.piece); dropMesh(e.piece.id); Snd.crash(Geo.area(e.piece.poly)); bump(0.05 + 0.02 * Geo.area(e.piece.poly), 0.02); }
+    else if (e.n > 0.35) Snd.clink(Math.min(1, e.n / 12), e.glass, sim.fill());
+  }
+  sim.events.length = 0;
+  // 大きい塊が、口を通って落ち始めた瞬間だけゆっくりにする（1回の切りで1度だけ）
+  if (!slowed && sim.fill() - fillFrom > 0.06) for (const p of sim.pieces) {
+    if (p.vy > -2.2 || Geo.area(p.poly) < 1.5) continue;
+    const w = Geo.world(p), X = w.map(v => v[0]), lo = Math.min(...w.map(v => v[1]));
+    if (Math.min(...X) > -CONFIG.GLASS_W / 2 - .03 && Math.max(...X) < CONFIG.GLASS_W / 2 + .03 && lo > .35) { slowed = true; slowT = CONFIG.SLOW_T; Snd.drop(); break; }
+  }
+  // たくさん入って、勢いがおさまった瞬間（落ちている途中では出さない）
+  const full = CONFIG.GLASS_W * CONFIG.GLASS_H, landed = p => sim.inside(p) > full * CONFIG.SPOT_BIG && Math.min(...Geo.world(p).map(v => v[1])) < 0.1; // 口に引っかかっただけの氷は数えない
+  if (!popped && sim.fill() - fillFrom >= CONFIG.SPOT && sim.pieces.some(landed) && sim.pieces.every(p => Math.hypot(p.vx, p.vy) < CONFIG.SPOT_V)) {
+    popped = true; stopT = CONFIG.LAND_STOP; bump(0.2, 0.06); ring = 0; Snd.spot();
+    const fit = sim.fill() * 100 >= CONFIG.ANSWER; pops.push({ text: t(fit ? 'fit' : 'spot'), color: fit ? '#ffd27a' : '#fff', x: 0, y: CONFIG.GLASS_H + 1.25, age: 0 });
+  }
+}
+
+// ===== [SEC:SCENE] =====
+const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.transmissionResolutionScale = 0.6;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.5, 60);
+const ZF = CONFIG.ICE_D / 2, CAM_D = 14, CAM_Y = 4.3;
+const texRng = (() => { let s = 4242; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+function canvasTex(w, h, draw, srgb) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const x = new THREE.CanvasTexture(c); if (srgb) x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; return x; }
+{ // 店の中の映り込み（氷とグラスが光る元）
+  const es = new THREE.Scene(); es.background = new THREE.Color(0x0a1418);
+  const panel = (w, h, x, y, z, col, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); };
+  panel(3, 9, -8, 3, 4, 0xd8f2ff, 7); panel(1.4, 9, 8, 2, 2, 0xffc680, 7); panel(8, 2, 0, 9, 1, 0xffffff, 6);
+  panel(10, 2.4, 0, 1.5, -9, 0xffa95c, 1.6); panel(2, 5, 5, 4, 8, 0xcfefff, 3); panel(20, 20, 0, -8, 0, 0x3a2413, 0.8);
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.02).texture; pm.dispose();
+}
+scene.background = canvasTex(512, 900, (g, w, h) => {
+  const a = g.createLinearGradient(0, 0, 0, h); a.addColorStop(0, '#16323c'); a.addColorStop(.55, '#1c3f49'); a.addColorStop(1, '#22302c'); g.fillStyle = a; g.fillRect(0, 0, w, h);
+  g.filter = 'blur(3px)';
+  for (let i = 0; i < 26; i++) { const x = texRng() * w, y = h * (.12 + texRng() * .62), r = 14 + texRng() * 34, warm = texRng() < .7; const q = g.createRadialGradient(x, y, r * .2, x, y, r); const c = warm ? '255,176,96' : '150,220,235'; q.addColorStop(0, `rgba(${c},.2)`); q.addColorStop(.85, `rgba(${c},.13)`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  g.filter = 'none'; const v = g.createRadialGradient(w / 2, h * .42, w * .3, w / 2, h * .45, h * .62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
+}, true);
+scene.backgroundIntensity = 1;
+const key = new THREE.DirectionalLight(0xe8f7ff, 1.6); key.position.set(-4, 9, 6); scene.add(key);
+const warm = new THREE.DirectionalLight(0xffc07a, 1.1); warm.position.set(6, 4, 2); scene.add(warm);
+{ // カウンター
+  const wood = canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#4a2a16'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const y = texRng() * h; g.strokeStyle = `rgba(${texRng() < .5 ? '20,9,3' : '160,98,52'},${.03 + texRng() * .1})`; g.lineWidth = .5 + texRng() * 2; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * .3, y + (texRng() - .5) * 16, w * .7, y + (texRng() - .5) * 16, w, y); g.stroke(); } }, true);
+  wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(2, 1);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(26, 2, 12.5), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.34, metalness: 0, envMapIntensity: 0.55 })); m.position.set(0, -CONFIG.BASE - 1, 2); scene.add(m);
+  const sh = canvasTex(256, 256, (g, w) => { const q = g.createRadialGradient(w / 2, w / 2, w * .12, w / 2, w / 2, w / 2); q.addColorStop(0, 'rgba(0,0,0,.75)'); q.addColorStop(.55, 'rgba(0,0,0,.35)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, w, w); });
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.2), new THREE.MeshBasicMaterial({ map: sh, transparent: true, depthWrite: false })); s.rotation.x = -Math.PI / 2; s.position.set(0.15, -CONFIG.BASE + 0.004, 0.1); scene.add(s);
+  const ca = canvasTex(256, 128, (g, w, h) => { g.filter = 'blur(6px)'; for (let i = 0; i < 12; i++) { g.strokeStyle = `rgba(190,232,255,${.05 + texRng() * .1})`; g.lineWidth = 3 + texRng() * 8; g.beginPath(); g.ellipse(w / 2 + (texRng() - .5) * 60, h * .45 + (texRng() - .5) * 30, 20 + texRng() * 70, 6 + texRng() * 30, (texRng() - .5) * .6, 0, 7); g.stroke(); } }, true);
+  const c = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.2), new THREE.MeshBasicMaterial({ map: ca, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); c.rotation.x = -Math.PI / 2; c.position.set(0.5, -CONFIG.BASE + 0.006, 2.1); scene.add(c);
+}
+// グラス：角形（氷の形と当たり判定をぴったり合わせるため）
+const glassMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  uniforms: { k: { value: 1 } },
+  vertexShader: 'varying vec3 n,v,w;void main(){vec4 m=modelMatrix*vec4(position,1.);w=m.xyz;n=normalize(mat3(modelMatrix)*normal);v=normalize(cameraPosition-m.xyz);gl_Position=projectionMatrix*viewMatrix*m;}',
+  fragmentShader: `varying vec3 n,v,w;uniform float k;void main(){float f=1.-abs(dot(normalize(n),normalize(v)));float e=pow(f,2.2);
+    vec3 c=mix(vec3(.62,.84,.92),vec3(1.,.83,.6),smoothstep(-.2,1.1,w.x));
+    float st=(smoothstep(-.82,-.74,w.x)-smoothstep(-.6,-.5,w.x))*.16*smoothstep(.1,2.4,w.y)*step(.9,w.z)*step(.8,n.z);
+    gl_FragColor=vec4(c*(.022+e*.34+st)*k,1.);}`,
+});
+{
+  const rr = (P, h, r) => { P.moveTo(-h + r, -h); P.lineTo(h - r, -h); P.absarc(h - r, -h + r, r, -Math.PI / 2, 0); P.lineTo(h, h - r); P.absarc(h - r, h - r, r, 0, Math.PI / 2); P.lineTo(-h + r, h); P.absarc(-h + r, h - r, r, Math.PI / 2, Math.PI); P.lineTo(-h, -h + r); P.absarc(-h + r, -h + r, r, Math.PI, Math.PI * 1.5); return P; };
+  const hi = CONFIG.GLASS_W / 2, ho = hi + CONFIG.WALL;
+  const ring = rr(new THREE.Shape(), ho, .22); ring.holes.push(rr(new THREE.Path(), hi, .14));
+  const G = new THREE.Group(); G.rotation.x = -Math.PI / 2;
+  const wall = new THREE.Mesh(new THREE.ExtrudeGeometry(ring, { depth: CONFIG.GLASS_H, bevelEnabled: false, curveSegments: 8 }), glassMat); G.add(wall);
+  const bm = glassMat.clone(); bm.uniforms = { k: { value: 2.1 } };
+  const base = new THREE.Mesh(new THREE.ExtrudeGeometry(rr(new THREE.Shape(), ho, .22), { depth: CONFIG.BASE, bevelEnabled: false, curveSegments: 8 }), bm); base.position.z = -CONFIG.BASE + .014; G.add(base);
+  const loop = (h, r, z, rad, op) => { const pts = rr(new THREE.Path(), h, r).getPoints(10).map(p => new THREE.Vector3(p.x, p.y, z)); pts.pop(); const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0), 160, rad, 6, true), new THREE.MeshBasicMaterial({ color: 0xe9f8ff, transparent: true, opacity: op, depthWrite: false })); G.add(m); };
+  loop(ho - .015, .21, CONFIG.GLASS_H, .016, .75); loop(hi + .01, .14, CONFIG.GLASS_H, .011, .5); loop(hi, .14, 0.005, .012, .4); loop(ho - .01, .21, -CONFIG.BASE + .02, .014, .35);
+  G.traverse(o => { if (o.isMesh) o.renderOrder = 5; }); scene.add(G);
+}
+
+// 飲み物：結果で注ぐ。氷のうしろに置くので、すき間だけに色が見える
+const DRINK = (() => {
+  const w = CONFIG.GLASS_W - .02, hh = CONFIG.GLASS_H * .985, G = new THREE.Group();
+  const grad = canvasTex(8, 128, (g, a, b) => { const q = g.createLinearGradient(0, 0, 0, b); q.addColorStop(0, '#ffd27a'); q.addColorStop(.35, '#ffac35'); q.addColorStop(1, '#e8791a'); g.fillStyle = q; g.fillRect(0, 0, a, b); }, true);
+  const geo = new THREE.PlaneGeometry(w, 1); geo.translate(0, .5, 0);
+  const front = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: grad, transparent: true, opacity: .94, depthWrite: false, toneMapped: false })); front.position.z = ZF - .08; front.renderOrder = 3;
+  const back = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xc9741c })); back.position.z = ZF - .25; // 氷ごしに色がすける元
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(w, w), new THREE.MeshBasicMaterial({ color: 0xffd88c, transparent: true, opacity: .75, depthWrite: false, toneMapped: false })); top.rotation.x = -Math.PI / 2; top.renderOrder = 4;
+  const jet = new THREE.Mesh(new THREE.CylinderGeometry(.045, .035, 1, 10), new THREE.MeshBasicMaterial({ color: 0xffb94d, transparent: true, opacity: .9, toneMapped: false })); jet.renderOrder = 4;
+  G.add(front, back, top, jet); G.visible = false; scene.add(G);
+  return { G, set(lv, on) { const y = Math.max(.004, lv * hh); G.visible = lv > 0; front.scale.y = y; back.scale.set(1.02, y + .01, 1); iceMat.emissiveIntensity = .7 - .22 * lv; top.position.y = y; jet.visible = on; jet.scale.y = 7 - y; jet.position.set(.1, (7 + y) / 2, ZF + .06); } };
+})();
+
+// ===== [SEC:ICE] =====
+const iceMap = canvasTex(512, 512, (g, w) => { // 明るい所＝すき通る、暗い所＝白くにごる
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, w); g.filter = 'blur(14px)';
+  for (let i = 0; i < 34; i++) { const x = w * (.5 + (texRng() - .5) * .62), y = w * (.5 + (texRng() - .5) * .66); g.fillStyle = `rgba(70,70,70,${.05 + texRng() * .1})`; g.beginPath(); g.ellipse(x, y, 20 + texRng() * 70, 10 + texRng() * 30, texRng() * 3, 0, 7); g.fill(); }
+  g.filter = 'none'; g.lineCap = 'round';
+  for (let i = 0; i < 16; i++) { let x = w * texRng(), y = w * texRng(), a = texRng() * 6.3; g.strokeStyle = `rgba(20,20,20,${.12 + texRng() * .3})`; g.lineWidth = .8 + texRng() * 1.6; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 7; k++) { a += (texRng() - .5) * .9; x += Math.cos(a) * 22; y += Math.sin(a) * 22; g.lineTo(x, y); } g.stroke(); }
+  for (let i = 0; i < 130; i++) { const x = w * (.5 + (texRng() - .5) * .8), y = w * (.5 + (texRng() - .5) * .8); g.fillStyle = `rgba(30,30,30,${.15 + texRng() * .35})`; g.beginPath(); g.arc(x, y, .7 + texRng() * 2.2, 0, 7); g.fill(); }
+});
+const iceNrm = canvasTex(256, 256, (g, w) => { // 表面のゆるい波
+  const N = 12, gr = Array.from({ length: N * N }, texRng), at = (x, y) => gr[((y % N + N) % N) * N + (x % N + N) % N], sm = v => v * v * (3 - 2 * v);
+  const H = (x, y) => { const X = Math.floor(x), Y = Math.floor(y), u = sm(x - X), v = sm(y - Y); return (at(X, Y) * (1 - u) + at(X + 1, Y) * u) * (1 - v) + (at(X, Y + 1) * (1 - u) + at(X + 1, Y + 1) * u) * v; };
+  const im = g.createImageData(w, w), q = N / w; for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const h = H(x * q, y * q), dx = (H(x * q + .2, y * q) - h) * 1.3, dy = (H(x * q, y * q + .2) - h) * 1.3, i = (y * w + x) * 4; im.data[i] = 128 - dx * 127; im.data[i + 1] = 128 - dy * 127; im.data[i + 2] = 245; im.data[i + 3] = 255; } g.putImageData(im, 0, 0);
+});
+const iceGlow = canvasTex(512, 512, (g, w) => { // 氷の中の白い光：芯のにごり・ひび・泡
+  const q = g.createLinearGradient(0, 0, w * .6, w); q.addColorStop(0, '#b4b4b4'); q.addColorStop(.5, '#7c7c7c'); q.addColorStop(1, '#949494'); g.fillStyle = q; g.fillRect(0, 0, w, w);
+  g.filter = 'blur(18px)'; for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(255,255,255,${.06 + texRng() * .16})`; g.beginPath(); g.ellipse(w * (.5 + (texRng() - .5) * .6), w * (.5 + (texRng() - .5) * .64), 14 + texRng() * 60, 8 + texRng() * 26, texRng() * 3, 0, 7); g.fill(); } g.filter = 'none';
+  for (let i = 0; i < 5; i++) { const x = w * texRng(), y = w * texRng(), a = texRng() * 6.3, l = 90 + texRng() * 150; const m = g.createLinearGradient(x, y, x - Math.sin(a) * 46, y + Math.cos(a) * 46); m.addColorStop(0, 'rgba(255,255,255,.5)'); m.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = m; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.lineTo(x + Math.cos(a + .5) * l * .8, y + Math.sin(a + .5) * l * .8); g.closePath(); g.fill(); }
+});
+for (const x of [iceMap, iceNrm, iceGlow]) { x.wrapS = x.wrapT = THREE.MirroredRepeatWrapping; }
+const iceMat = new THREE.MeshPhysicalMaterial({
+  color: 0xf6fcff, roughness: 0.08, emissive: 0xa6def4, emissiveIntensity: .7, emissiveMap: iceGlow, metalness: 0, transmission: 1, transmissionMap: iceMap, ior: 1.22, thickness: 1.1,
+  attenuationColor: new THREE.Color(0xb9e6f7), attenuationDistance: 6, normalMap: iceNrm, normalScale: new THREE.Vector2(.55, .55),
+  envMapIntensity: 1.6, specularIntensity: 1, clearcoat: .6, clearcoatRoughness: .08,
+});
+const edgeMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false });
+const iceMeshes = new Map();
+function iceGeo(poly) {
+  // もとからの外側の面は大きく欠けたカド、切った面はピシッとしたカドにする
+  const n = poly.length, z = CONFIG.ICE_D / 2, off = CONFIG.ICE_H / 2, sh = CONFIG.ICE_SHAPE, be = [];
+  for (let i = 0; i < n; i++) {
+    const p = poly[i], q = poly[(i + 1) % n];
+    const outer = sh.some((s, k) => { const e = sh[(k + 1) % sh.length], l = Math.hypot(e[0] - s[0], e[1] - s[1]), d = v => Math.abs((e[0] - s[0]) * (v[1] + off - s[1]) - (e[1] - s[1]) * (v[0] - s[0])) / l; return d(p) < .004 && d(q) < .004; });
+    be.push(outer ? CONFIG.EDGE_OUT : CONFIG.EDGE_CUT);
+  }
+  const b = Math.min(...be, CONFIG.EDGE_CUT); let cx = 0, cy = 0; for (const v of poly) { cx += v[0] / n; cy += v[1] / n; }
+  let ins = poly.map((v, i) => { // となり合う2辺を内側へずらした線の交わる所
+    const o = poly[(i + n - 1) % n], q = poly[(i + 1) % n], l1 = Math.hypot(v[0] - o[0], v[1] - o[1]), l2 = Math.hypot(q[0] - v[0], q[1] - v[1]);
+    const a1 = (o[1] - v[1]) / l1, b1 = (v[0] - o[0]) / l1, c1 = a1 * v[0] + b1 * v[1] + be[(i + n - 1) % n], a2 = (v[1] - q[1]) / l2, b2 = (q[0] - v[0]) / l2, c2 = a2 * v[0] + b2 * v[1] + be[i], D = a1 * b2 - a2 * b1;
+    return [(c1 * b2 - c2 * b1) / D, (a1 * c2 - a2 * c1) / D];
+  });
+  const good = ins.every((v, i) => { const q = ins[(i + 1) % n], p = poly[i], r = poly[(i + 1) % n]; return Number.isFinite(v[0] + v[1]) && (q[0] - v[0]) * (r[0] - p[0]) + (q[1] - v[1]) * (r[1] - p[1]) > 0; });
+  if (!good) ins = poly.map(v => { const dx = cx - v[0], dy = cy - v[1], l = Math.hypot(dx, dy) || 1, k = Math.min(b * 1.35, l * .4) / l; return [v[0] + dx * k, v[1] + dy * k]; }); // 細いかけら用
+  const zb = Math.max(...be) * .8, P = [], U = [], put = (v, zz) => { P.push(v[0], v[1], zz); U.push((v[0] + (z - zz) * .6) / CONFIG.ICE_W + .5, (v[1] + (z - zz) * .5) / CONFIG.ICE_H + .5); };
+  const quad = (a, za, c, zc, i) => { const j = (i + 1) % n; put(a[i], za); put(c[i], zc); put(c[j], zc); put(a[i], za); put(c[j], zc); put(a[j], za); };
+  for (let i = 1; i < n - 1; i++) { put(ins[0], z); put(ins[i], z); put(ins[i + 1], z); put(ins[0], -z); put(ins[i + 1], -z); put(ins[i], -z); }
+  for (let i = 0; i < n; i++) { quad(ins, z, poly, z - zb, i); quad(poly, z - zb, poly, -z + zb, i); quad(poly, -z + zb, ins, -z, i); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals();
+  const E = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n; E.push(...ins[i], z, ...ins[j], z, ...poly[i], z - zb, ...poly[i], -z + zb, ...ins[i], z, ...poly[i], z - zb); }
+  const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(E, 3)); return [g, e];
+}
+function dropMesh(id) { const m = iceMeshes.get(id); if (!m) return; scene.remove(m); m.geometry.dispose(); m.children[0].geometry.dispose(); iceMeshes.delete(id); glDirty = true; }
+function syncPieces() { // 物理の氷と、見た目の氷をそろえる
+  const ids = new Set(sim.pieces.map(p => p.id)); for (const id of [...iceMeshes.keys()]) if (!ids.has(id)) dropMesh(id);
+  for (const p of sim.pieces) if (!iceMeshes.has(p.id)) { const [g, e] = iceGeo(p.poly), m = new THREE.Mesh(g, iceMat); m.add(new THREE.LineSegments(e, edgeMat)); scene.add(m); iceMeshes.set(p.id, m); }
+  placePieces();
+}
+function placePieces() { for (const p of sim.pieces) { const m = iceMeshes.get(p.id); if (m) {
+  const k = phase === 'cut' && stopT > 0 ? Math.min(1, stopT / .12) * .022 : 0, q = performance.now() * .13 + p.id * 2.4; // 止めている間の細かい震え（見た目だけ。判定は動かさない）
+  m.position.set(p.x + Math.sin(q) * k, p.y + Math.cos(q * 1.3) * k * .6, 0); m.rotation.z = p.a;
+} } glDirty = true; }
+
+// ===== [SEC:FX] =====
+let glDirty = true, shake = 0, shakeH = 0, shownFill = 0, ring = 9, pour = null; // ring＝着地の輪の時間、pour＝注いでいる飲み物
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? .25 : 1;
+const bump = (v, side) => { shake = Math.max(shake, v * calm); shakeH = Math.max(shakeH, side * calm); }; // 縦ゆれ・横ゆれ（小さい時は縦だけ）
+const flashes = [], pops = [], shards = [], stars = [];
+const SH = 90, shardMesh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.085), new THREE.MeshStandardMaterial({ color: 0xd9f3ff, roughness: .1, envMapIntensity: 1.4, transparent: true, opacity: .7, flatShading: true }), SH);
+shardMesh.frustumCulled = false; shardMesh.count = 0; scene.add(shardMesh);
+function shatter(p) {
+  const w = Geo.world(p), n = Math.min(34, 8 + Math.round(Geo.area(p.poly) * 9)); let cx = 0, cy = 0; for (const v of w) { cx += v[0] / w.length; cy += v[1] / w.length; }
+  for (let i = 0; i < n && shards.length < SH; i++) { const a = w[(rnd() * w.length) | 0], k = rnd(), lim = W / 2 / S - .3; shards.push({ x: Math.max(-lim, Math.min(lim, cx + (a[0] - cx) * k)), y: Math.max(-.2, cy + (a[1] - cy) * k), z: (rnd() - .5) * 1.6, vx: (rnd() - .5) * 4, vy: 1 + rnd() * 5, vz: (rnd() - .3) * 4, r: rnd() * 6, s: .5 + rnd() * 1.6, age: 0 }); }
+}
+function chips(fs) { // 切れ目から飛ぶ細かい氷
+  for (const f of fs) { const [a, b, c, d] = f.c, l = Math.hypot(c - a, d - b) || 1, n = Math.min(16, 4 + Math.round(l * 4)); for (let i = 0; i < n && shards.length < SH; i++) { const k = rnd(), s = rnd() < .5 ? -1 : 1; shards.push({ x: a + (c - a) * k, y: b + (d - b) * k, z: ZF * rnd(), vx: -(d - b) / l * s * (1 + rnd() * 3), vy: (c - a) / l * s * 2 + 1 + rnd() * 3, vz: 1 + rnd() * 2, r: rnd() * 6, s: .18 + rnd() * .34, age: .45 }); } }
+}
+function sparkle() { for (let i = 0; i < 30; i++) stars.push({ x: (rnd() - .5) * 3.4, y: CONFIG.GLASS_H * rnd() * 1.1, v: .5 + rnd() * 1.3, s: 5 + rnd() * 10, age: -rnd() * .7 }); }
+function tickFx(dt) {
+  if (ring < 9) ring += dt;
+  if (toast && (toast.age += dt) > 1.6) toast = null;
+  Snd.amb(dt);
+  for (const s of stars) { s.age += dt; s.y += s.v * dt; } for (let i = stars.length - 1; i >= 0; i--) if (stars[i].age > .9) stars.splice(i, 1);
+  if (pour && pour.age < 1.2) { // 入った量の数字も、注ぐのに合わせて増える
+    pour.age += dt; const k = Math.min(1, Math.max(0, (pour.age - .12) / .85)), e = 1 - (1 - k) * (1 - k); DRINK.set(e, k > 0 && k < 1); glDirty = true;
+    mlText(e); if (pour.age >= 1.2) Card.make(); // 注ぎ終わったら、シェア用の絵を作る
+  }
+  for (const f of flashes) f.age += dt; while (flashes.length && flashes[0].age > .32) flashes.shift();
+  for (const p of pops) p.age += dt; while (pops.length && pops[0].age > .95) pops.shift();
+  for (const s of shards) { s.age += dt; s.vy -= 24 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.r += dt * 7; if (s.y < -CONFIG.BASE + .05) { s.y = -CONFIG.BASE + .05; s.vy *= -.3; s.vx *= .8; s.vz *= .8; } }
+  for (let i = shards.length - 1; i >= 0; i--) if (shards[i].age > 1.1) shards.splice(i, 1);
+  if (shake > 0 || shakeH > 0) { const d = Math.exp(-dt * 13); shake = shake * d < .002 ? 0 : shake * d; shakeH = shakeH * d < .002 ? 0 : shakeH * d; glDirty = true; } // 最初に強く、すぐおさまる
+  if (shards.length || shardMesh.count) glDirty = true;
+  const f = sim.fill(); shownFill += (f - shownFill) * Math.min(1, dt * 14); if (Math.abs(f - shownFill) < .0004) shownFill = f;
+}
+function mlText(e) { // 入った量の数字も、注ぐのに合わせて増える
+  const n = Math.round(pour.ml * e), k = pour.ml < 12 ? 1 : pour.ml < 30 ? 2 : pour.ml < 75 ? 3 : pour.ml < 150 ? 4 : 5;
+  $('ml').textContent = e < 1 ? t('mlPour', { n }) : t(pour.ml < 75 ? 'mlLow' : 'mlHigh', { n, s: t('say' + k) });
+}
+function clearFx() { toast = null; flashes.length = pops.length = shards.length = stars.length = 0; shake = shakeH = 0; ring = 9; pour = null; DRINK.set(0, false); $('ml').textContent = ''; glDirty = true; }
+
+// ===== [SEC:VIEW] =====  画面の点 ⇄ 氷の面の点（真横から見るので、まっすぐ対応する）
+let W = 1, H = 1, S = 1, Y0 = 0, DPR = 1, quality = 1, slowN = 0; const ov = $('ov'), g2 = ov.getContext('2d');
+let S0 = 1, Y00 = 0, S1 = 1, Y01 = 0; // 遊ぶ時の見え方（S0,Y00）と、結果画面の見え方（S1,Y01）。S＝1あたりの画面の点の数
+function layout() {
+  const r = $('gl').getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height); DPR = Math.min(2, devicePixelRatio || 1);
+  // 重い端末では、3Dの細かさ(quality)だけを下げる（文字と線はそのまま）
+  const bot = parseFloat(getComputedStyle($('hud')).height) || 116, top = 58 + $('safe').offsetHeight;
+  S0 = Math.min((H - top - bot) / (CONFIG.ICE_H + CONFIG.GLASS_H + CONFIG.BASE), W / 4.15);
+  Y00 = -CONFIG.BASE + (H / 2 - bot) / S0;
+  renderer.setPixelRatio(Math.max(1, DPR * quality)); renderer.setSize(W, H, false); ov.width = W * DPR; ov.height = H * DPR;
+  { const bg = scene.background, ta = 512 / 900, a = W / H; bg.repeat.set(Math.min(1, a / ta), Math.min(1, ta / a)); bg.offset.set((1 - bg.repeat.x) / 2, (1 - bg.repeat.y) * .62); } // 横長の画面でも玉ボケがつぶれない
+  if (GAME_STATE === 'result') { fitResult(); S = S1; Y0 = Y01; } else { S = S0; Y0 = Y00; }
+  setCam();
+}
+function setCam() { camera.fov = 2 * Math.atan(H / S / 2 / CAM_D) * 180 / Math.PI; camera.aspect = W / H; camera.position.set(0, CAM_Y, ZF + CAM_D); glDirty = true; }
+function fitResult() { // 結果画面：上の結果の枠の下〜下のボタンの上のすき間に、グラスがまるごと入るように寄せる
+  const p = $('panel'); if (p.hidden) { S1 = S0; Y01 = Y00; return; }
+  const top = p.offsetTop + p.offsetHeight + CONFIG.RES_GAP, bot = H - (parseFloat(getComputedStyle($('hud')).height) || 116) - 2;
+  let hi = CONFIG.GLASS_H; for (const q of sim.pieces) for (const v of Geo.world(q)) hi = Math.max(hi, v[1]); // 口より上に残った氷も入れる
+  const lo = -CONFIG.BASE - .1; hi += .14;
+  S1 = Math.max(S0 * CONFIG.RES_MIN, Math.min(W / 4.15, S0 * CONFIG.RES_MAX, (bot - top) / (hi - lo)));
+  Y01 = (bot - top) / S1 >= hi - lo ? (lo + hi) / 2 + ((top + bot) / 2 - H / 2) / S1 : lo + (bot - H / 2) / S1; // 入りきらない時は、底をボタンの上にそろえる
+}
+function followView(dt) { // 結果画面に変わったら、カメラがすっとグラスに寄る（見え方だけ。氷の動きは変わらない）
+  if (GAME_STATE !== 'result' || (S === S1 && Y0 === Y01)) return;
+  const k = 1 - Math.exp(-dt * CONFIG.RES_SPEED); S += (S1 - S) * k; Y0 += (Y01 - Y0) * k;
+  if (Math.abs(S1 - S) < .02 && Math.abs(Y01 - Y0) < .001) { S = S1; Y0 = Y01; }
+  setCam();
+}
+let SANS = 'sans-serif', SERIF = 'serif'; // 今の言語に合う書体（canvas の文字用）
+const F = (px, w = 600, serif) => `${w} ${px}px ${serif ? SERIF : SANS}`;
+function fontsFor() { const cs = getComputedStyle(document.documentElement); SANS = cs.fontFamily || 'sans-serif'; SERIF = cs.getPropertyValue('--serif').trim() || 'serif'; }
+const sx = x => W / 2 + x * S, sy = y => H / 2 - (y - Y0) * S;
+const toWorld = e => { const r = $('gl').getBoundingClientRect(); return [(e.clientX - r.left - W / 2) / S, Y0 - (e.clientY - r.top - H / 2) / S]; };
+function chord(poly, s) { // 線を氷の端から端までのばした時の、切れ目の両端
+  const dx = s[2] - s[0], dy = s[3] - s[1]; let a = -1e9, b = 1e9;
+  for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length], nx = q[1] - p[1], ny = p[0] - q[0], den = nx * dx + ny * dy, num = nx * (p[0] - s[0]) + ny * (p[1] - s[1]); if (Math.abs(den) < 1e-12) continue; if (den > 0) b = Math.min(b, num / den); else a = Math.max(a, num / den); }
+  return [s[0] + dx * a, s[1] + dy * a, s[0] + dx * b, s[1] + dy * b];
+}
+function strokeW(c, seg, width, color, dash) { g2.strokeStyle = color; g2.lineWidth = width; g2.setLineDash(dash || []); g2.beginPath(); g2.moveTo(sx(seg[0]), sy(seg[1])); g2.lineTo(sx(seg[2]), sy(seg[3])); g2.stroke(); g2.setLineDash([]); }
+function drawOverlay() {
+  g2.setTransform(DPR, 0, 0, DPR, 0, 0); g2.clearRect(0, 0, W, H); g2.lineCap = 'round'; g2.textAlign = 'center';
+  if (GAME_STATE === 'title') return;
+  if (phase === 'aim' && GAME_STATE === 'play') {
+    if (best && best.cuts[sim.cuts]) { // ベストの時の線（うすい点線）
+      const s = best.cuts[sim.cuts]; let any = false;
+      for (const p of sim.targets(...s)) { const c = chord(Geo.world(p), s); strokeW(0, c, 2, 'rgba(240,189,116,.75)', [3, 7]); if (!any) { any = true; const up = c[1] > c[3]; g2.font = F(12, 600); const lx = Math.max(26, Math.min(W - 26, sx(up ? c[0] : c[2]))), ly = Math.max(14, sy(up ? c[1] : c[3]) - 8); g2.lineJoin = 'round'; g2.lineWidth = 4; g2.strokeStyle = 'rgba(10,26,33,.9)'; g2.strokeText(t('best'), lx, ly); g2.fillStyle = '#f5c98a'; g2.fillText(t('best'), lx, ly); } }
+    }
+    if (onPrev && prevCuts && prevCuts[sim.cuts]) { // 前回、同じ道で切った線（白い点線）。ベストと同じ線なら出さない
+      const s = prevCuts[sim.cuts], b = best && best.cuts[sim.cuts]; let any = false;
+      if (!b || !b.every((v, k) => v === s[k])) for (const p of sim.targets(...s)) {
+        const c = chord(Geo.world(p), s); strokeW(0, c, 1.6, 'rgba(235,248,255,.8)', [2, 6]);
+        if (!any) { any = true; const lo = c[1] < c[3], lx = Math.max(26, Math.min(W - 26, sx(lo ? c[0] : c[2]))), ly = Math.min(H - 130, sy(lo ? c[1] : c[3]) + 16); g2.font = F(12, 600); g2.lineJoin = 'round'; g2.lineWidth = 4; g2.strokeStyle = 'rgba(10,26,33,.9)'; g2.strokeText(t('prev'), lx, ly); g2.fillStyle = '#eaf7ff'; g2.fillText(t('prev'), lx, ly); }
+      }
+    }
+    if (!best) { // はじめての人へ：グラスの口から上は数えない
+      const y = sy(CONFIG.GLASS_H), xl = sx(-CONFIG.GLASS_W / 2 - CONFIG.WALL), xr = sx(CONFIG.GLASS_W / 2 + CONFIG.WALL);
+      g2.strokeStyle = 'rgba(255,214,150,.85)'; g2.lineWidth = 1.5; g2.setLineDash([5, 5]); g2.beginPath(); g2.moveTo(xl - 6, y); g2.lineTo(xr + 2, y); g2.stroke(); g2.setLineDash([]);
+      g2.font = F(12, 600); g2.textAlign = 'right'; g2.lineJoin = 'round'; g2.lineWidth = 4; g2.strokeStyle = 'rgba(10,26,33,.9)'; g2.fillStyle = '#ffd696';
+      for (const [k, dy] of [['rim1', 16], ['rim2', 32]]) { g2.strokeText(t(k), xl - 8, y + dy); g2.fillText(t(k), xl - 8, y + dy); }
+      g2.textAlign = 'center';
+    }
+    if (!line && !sim.cuts && !best) { // はじめての人へ
+      const k = (performance.now() / 1000) % 2.4 / 2.4, y = sy(CONFIG.GLASS_H + 1.62);
+      g2.font = F(17, 600); g2.fillStyle = '#0c2430'; g2.strokeStyle = 'rgba(235,248,255,.85)'; g2.lineWidth = 5; g2.lineJoin = 'round';
+      g2.strokeText(t('guide'), W / 2, y); g2.fillText(t('guide'), W / 2, y);
+      const x0 = W / 2 - 62, x1 = W / 2 + 62, e = Math.min(1, k * 1.6), yy = y + 34; g2.globalAlpha = k > .85 ? (1 - k) / .15 : 1; g2.strokeStyle = '#0c2430'; g2.lineWidth = 3; g2.setLineDash([7, 6]); g2.beginPath(); g2.moveTo(x0, yy); g2.lineTo(x0 + (x1 - x0) * e, yy); g2.stroke(); g2.setLineDash([]); g2.fillStyle = '#0c2430'; g2.beginPath(); g2.arc(x0 + (x1 - x0) * e, yy, 8, 0, 7); g2.fill(); g2.globalAlpha = 1;
+    }
+  }
+  if (line) {
+    const s = [line.x1, line.y1, line.x2, line.y2], long = Math.hypot(s[2] - s[0], s[3] - s[1]) >= CONFIG.MIN_DRAG;
+    const tg = phase === 'aim' && long && line.live >= CONFIG.LIVE ? sim.targets(...s) : [];
+    strokeW(0, s, 2, tg.length ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.35)', tg.length ? null : [4, 7]);
+    for (const p of tg) { const c = chord(Geo.world(p), s); strokeW(0, c, 6, 'rgba(8,24,32,.5)'); strokeW(0, c, 3, '#fff'); }
+    g2.fillStyle = tg.length ? '#fff' : 'rgba(255,255,255,.4)'; g2.beginPath(); g2.arc(sx(s[0]), sy(s[1]), 5, 0, 7); g2.fill();
+    if (!tg.length && long && line.live >= CONFIG.LIVE && phase === 'aim' && blocked(s)) nq.push([t('noCutShort'), s[2], s[3], 1]);
+  }
+  if (toast) nq.push([toast.text, toast.x, toast.y, toast.age < 1.1 ? 1 : 1 - (toast.age - 1.1) / .5]);
+  for (const f of flashes) { // 切れ目が、引いた向きに走る。暗い線も重ねて、明るい氷の上でも見えるようにする
+    const k = 1 - f.age / .32, e = Math.min(1, f.age / .05 + .25), c = [f.c[0], f.c[1], f.c[0] + (f.c[2] - f.c[0]) * e, f.c[1] + (f.c[3] - f.c[1]) * e];
+    strokeW(0, c, 18 * k * k, `rgba(6,24,34,${.55 * k})`); strokeW(0, c, 9 * k, `rgba(170,230,255,${.8 * k})`); strokeW(0, c, 4 * k, `rgba(255,255,255,${k})`);
+  }
+  if (ring < .4) { // 着地の衝撃の輪
+    const k = ring / .4, q = 1 - k, cx = sx(0), cy = sy(CONFIG.GLASS_H); for (const [w, c] of [[9 * q, `rgba(6,24,34,${.5 * q})`], [4 * q, `rgba(235,250,255,${q})`]]) { g2.lineWidth = w; g2.strokeStyle = c; g2.beginPath(); g2.ellipse(cx, cy, S * (1.05 + k * 1.1), S * (.16 + k * .3), 0, 0, 7); g2.stroke(); }
+  }
+  for (const s of stars) if (s.age > 0) { const k = Math.sin(Math.min(1, s.age / .9) * Math.PI), r = s.s * k, x = sx(s.x), y = sy(s.y); g2.fillStyle = `rgba(255,226,160,${k})`; g2.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * .22 : r; g2.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g2.fill(); }
+  drawGauge();
+  for (const p of pops) { const k = Math.min(1, p.age / .12), o = p.age > .65 ? 1 - (p.age - .65) / .3 : 1; g2.save(); g2.globalAlpha = Math.max(0, o); g2.translate(sx(p.x), sy(p.y) - p.age * 16); const z = .6 + .4 * k + .18 * Math.sin(k * Math.PI); g2.scale(z, z); g2.rotate(-.06); g2.font = F(50, 700, 1); g2.lineJoin = 'round'; g2.lineWidth = 9; g2.strokeStyle = 'rgba(8,20,26,.85)'; g2.strokeText(p.text, 0, 0); g2.fillStyle = p.color; g2.fillText(p.text, 0, 0); g2.restore(); }
+  for (const q of nq.splice(0)) note(...q); // お知らせは目盛りより手前に出す
+}
+const nq = [];
+function note(msg, x, y, o) { // 指の少し上に出す小さいお知らせ
+  g2.save(); g2.globalAlpha = Math.max(0, o); g2.font = F(14, 600); const w = g2.measureText(msg).width + 20, X = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, sx(x))), Y = Math.max(24, sy(y) - 52);
+  g2.fillStyle = 'rgba(40,14,10,.88)'; g2.beginPath(); if (g2.roundRect) g2.roundRect(X - w / 2, Y - 17, w, 30, 15); else g2.rect(X - w / 2, Y - 17, w, 30); g2.fill(); g2.fillStyle = '#ffd7c8'; g2.fillText(msg, X, Y + 3); g2.restore();
+}
+function drawGauge() { // グラスの横の目盛り：いっぱいの高さ＝100％。正解と自己ベストの位置をいつも見せる
+  const x = sx(CONFIG.GLASS_W / 2 + CONFIG.WALL) + 12, y0 = sy(0), y1 = sy(CONFIG.GLASS_H), f = Math.max(0, Math.min(1, shownFill)), Y = v => y0 + (y1 - y0) * v;
+  g2.lineCap = 'butt'; g2.fillStyle = 'rgba(6,16,20,.6)'; g2.fillRect(x - 1, y1 - 1, 9, y0 - y1 + 2); g2.fillStyle = f * 100 >= CONFIG.ANSWER ? '#f0bd74' : '#bfeafa'; g2.fillRect(x, Y(f), 7, y0 - Y(f));
+  g2.font = F(11, 600); g2.textAlign = 'left'; g2.lineJoin = 'round';
+  const mark = (v, s, c, dy) => { const y = Y(v / 100); g2.fillStyle = c; g2.fillRect(x - 3, y - 1, 14, 2); g2.lineWidth = 3; g2.strokeStyle = 'rgba(6,16,20,.85)'; g2.strokeText(s, x + 14, y + dy); g2.fillText(s, x + 14, y + dy); };
+  // 目盛りの目標は、自己ベストの1つ上の段（全部こえたら、見つかっている最高）
+  const bs = best ? best.score : -1, gi = CONFIG.TIERS.findIndex(v => v > bs), goal = gi >= 0 ? [CONFIG.TIERS[gi], t('tier' + gi)] : bs < CONFIG.TOP ? [CONFIG.TOP, t('tierTop')] : null, near = goal && best && goal[0] - bs < 9;
+  if (goal) mark(goal[0], goal[1], '#f0bd74', near ? -3 : 4); if (best) mark(best.score, t('best'), '#fff', near ? 12 : 4);
+  g2.textAlign = 'center'; g2.lineCap = 'round';
+}
+const M4 = new THREE.Matrix4(), QT = new THREE.Quaternion(), EU = new THREE.Euler(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
+let pctText = '';
+function render() {
+  const v = GAME_STATE === 'title' ? '' : (Math.round(shownFill * 1000) / 10).toFixed(1); if (v !== pctText) { pctText = v; $('pct').innerHTML = `${v}<small>%</small>`; }
+  if (glDirty) {
+    glDirty = false; placePieces(); glDirty = false;
+    shards.forEach((s, i) => { const z = s.s * Math.max(0, 1 - Math.max(0, s.age - .6) / .5); shardMesh.setMatrixAt(i, M4.compose(V1.set(s.x, s.y, s.z), QT.setFromEuler(EU.set(s.r, s.r * .7, 0)), V2.set(z, z, z))); }); shardMesh.count = shards.length; shardMesh.instanceMatrix.needsUpdate = true;
+    const qx = Math.sin(performance.now() * .09) * shakeH * S * .6, qy = Math.cos(performance.now() * .11) * shake * S * .6;
+    camera.setViewOffset(W, H, qx, (CAM_Y - Y0) * S + qy, W, H); camera.updateProjectionMatrix(); renderer.render(scene, camera);
+  }
+  drawOverlay();
+}
+function drawThumbs(now, other, otherKey) { // 切り方の記録：どこを切ったかを見くらべる
+  const c = $('thumbs'), w = c.clientWidth || 340, h = c.clientHeight || 104; c.width = w * 2; c.height = h * 2; const g = c.getContext('2d'); g.scale(2, 2); g.clearRect(0, 0, w, h);
+  const groups = [{ name: t('thNow', { p: now.score.toFixed(1) }), d: now }]; if (other) groups.push({ name: t(otherKey, { p: other.score.toFixed(1) }), d: other });
+  const N = CONFIG.CUTS + 1, cell = Math.min(62, (w - 10) / (groups.length * N)), gw = cell * N, gap = groups.length > 1 ? w - gw * 2 : 0; let x0 = groups.length > 1 ? 0 : (w - gw) / 2;
+  const k = Math.min(cell / 3.9, (h - 18) / 6.2), hw = CONFIG.GLASS_W / 2, wl = CONFIG.WALL;
+  for (const q of groups) {
+    g.fillStyle = '#dff3fb'; g.font = F(12, 600); g.textAlign = 'center'; g.fillText(q.name, x0 + gw / 2, 11);
+    [...q.d.cuts, null].forEach((s, i) => { // 最後の1枚は、切り終わった形
+      const ps = s ? q.d.befores[i] : q.d.end || [];
+      const ox = x0 + cell * (i + .5), oy = h - 4 - CONFIG.BASE * k, X = x => ox + x * k, Y = y => oy - y * k;
+      g.save(); g.beginPath(); g.rect(x0 + cell * i + 1, 15, cell - 2, h - 15); g.clip();
+      g.fillStyle = 'rgba(160,214,238,.75)'; for (const p of ps) { g.beginPath(); p.forEach((v, j) => j ? g.lineTo(X(v[0]), Y(v[1])) : g.moveTo(X(v[0]), Y(v[1]))); g.closePath(); g.fill(); g.strokeStyle = '#0c171c'; g.lineWidth = .8; g.stroke(); }
+      g.strokeStyle = '#fff'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(X(-hw - wl / 2), Y(CONFIG.GLASS_H)); g.lineTo(X(-hw - wl / 2), Y(-wl)); g.lineTo(X(hw + wl / 2), Y(-wl)); g.lineTo(X(hw + wl / 2), Y(CONFIG.GLASS_H)); g.stroke();
+      g.strokeStyle = '#ffb04a'; g.lineWidth = 2.2; g.lineCap = 'round';
+      if (s) for (const p of ps) if (Math.max(...p.map(v => v[1])) > CONFIG.GLASS_H + .02 && Geo.segLen(p, ...s) >= CONFIG.CUT_MIN) { const d = chord(p, s); g.beginPath(); g.moveTo(X(d[0]), Y(d[1])); g.lineTo(X(d[2]), Y(d[3])); g.stroke(); }
+      g.restore();
+    });
+    x0 += gw + gap;
+  }
+}
+
+// ===== [SEC:SOUND] =====
+const Snd = (() => {
+  let muted = false, ac = null, out = null, nz = null, lastClink = 0, ambOn = false, farT = 3;
+  const on = () => { try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); const g = ac.createGain(); g.gain.value = muted ? 0 : .8; g.connect(out); out.connect(ac.destination); out = g; nz = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nz.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (ac.state !== 'running') ac.resume(); } catch { ac = null; } };
+  const tone = (f, dur, v, at = 0, type = 'sine', f2) => { if (!ac) return; const n = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, n); if (f2) o.frequency.exponentialRampToValueAtTime(f2, n + dur); g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(Math.max(.0002, v), n + .003); g.gain.exponentialRampToValueAtTime(.0001, n + dur); o.connect(g).connect(out); o.start(n); o.stop(n + dur + .02); };
+  const noise = (dur, v, f, q, at = 0, f2) => { if (!ac) return; const n = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nz; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f, n); if (f2) b.frequency.exponentialRampToValueAtTime(f2, n + dur); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.0001, n + dur); s.connect(b).connect(g).connect(out); s.start(n, Math.random() * .5); s.stop(n + dur + .02); };
+  const startAmb = () => { // 店のざわめき：低いノイズと、遠くの話し声のようなゆらぎ（ずっと小さく流す）
+    if (!ac || ambOn || !CONFIG.AMB) return; ambOn = true; const v = CONFIG.AMB, b = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate), d = b.getChannelData(0); let q = 0; for (let i = 0; i < d.length; i++) { q = q * .97 + (Math.random() * 2 - 1) * .03; d[i] = q * 6; }
+    const s = ac.createBufferSource(); s.buffer = b; s.loop = true; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 600; bp.Q.value = .7;
+    const g1 = ac.createGain(); g1.gain.value = .05 * v; const g3 = ac.createGain(); g3.gain.value = .025 * v; const lfo = ac.createOscillator(); lfo.frequency.value = .17; const lg = ac.createGain(); lg.gain.value = .015 * v;
+    lfo.connect(lg).connect(g3.gain); s.connect(lp).connect(g1).connect(out); s.connect(bp).connect(g3).connect(out); s.start(); lfo.start();
+  };
+  return {
+    on() { on(); startAmb(); },
+    mute(m) { muted = m; if (out) out.gain.value = m ? 0 : .8; },
+    amb(dt) { if (!ambOn || ac.state !== 'running' || (farT -= dt) > 0) return; farT = 4 + Math.random() * 7; const f = 2600 + Math.random() * 1800, v = .014 * CONFIG.AMB; tone(f, .4, v); tone(f * 2.4, .25, v * .5, .01); }, // 遠くのグラスの音
+    vis(hidden) { if (ac) try { hidden ? ac.suspend() : ac.resume(); } catch { /* 無視してよい */ } },
+    slice(k) { noise(.05, 1, 3600 - k * 1400, .7); noise(.1 + k * .1, .7 + k * .3, 2400 - k * 700, .8, .01, 9000); tone(3900 - k * 900, .2 + k * .1, .1, .01, 'sine', 4300 - k * 700); if (k > .45) { tone(150, .12, .5 * k, 0, 'sine', 60); noise(.09, .6 * k, 700, 1.1, .05); } }, // 大きく切るほど、低い音が足されて重くなる
+    drop() { tone(300, .34, .16, 0, 'sine', 120); noise(.3, .12, 500, .8, 0, 1600); },
+    pour() { for (let i = 0; i < 9; i++) { const f = 330 + i * 46; tone(f, .07, .16, .14 + i * .09, 'sine', f * 1.7); } noise(.85, .07, 1800, .7, .12, 3200); },
+    clink(v, glass, fill = 0) { // 埋まるほど高い音になる
+      if (!ac || ac.currentTime - lastClink < .035) return; lastClink = ac.currentTime; const b = (glass ? 1750 : 1350) * (1 + fill * .75) * (.95 + Math.random() * .1); tone(b, glass ? .5 : .16, .05 + v * .22, 0); tone(b * 2.41, glass ? .32 : .1, .03 + v * .1, 0); tone(b * 4.1, .12, .02 + v * .05, 0); noise(.03, .1 + v * .25, 3200, 1); },
+    spot() { noise(.05, .9, 900, .7); tone(210, .16, .8, 0, 'sine', 520); tone(110, .26, .9, 0, 'sine', 52); tone(1760, .9, .16, .06); tone(2637, .8, .1, .1); },
+    crash(a) { const v = Math.min(1, .35 + a * .2); noise(.35, .8 * v, 1400, .6, 0, 500); for (let i = 0; i < 7; i++) tone(1500 + Math.random() * 3200, .12 + Math.random() * .16, .07 * v, i * .022); tone(95, .2, .45 * v, 0, 'sine', 50); },
+    good() { tone(880, .3, .16); tone(1318, .5, .16, .1); },
+    win() { [659, 880, 1109, 1318, 1760].forEach((f, i) => { tone(f, .9, .17, i * .09); tone(f * 2, .6, .05, i * .09); }); },
+  };
+})();
+
+// ===== [SEC:INPUT] =====
+const cv = $('gl');
+cv.addEventListener('pointerdown', e => { Snd.on(); if (e.button > 0 || line) return; const p = toWorld(e); if (beginLine(p[0], p[1], e.pointerId)) { try { cv.setPointerCapture(e.pointerId); } catch { /* 取れなくても動く */ } e.preventDefault(); } });
+cv.addEventListener('pointermove', e => { if (line && line.id === e.pointerId) moveLine(...toWorld(e)); });
+cv.addEventListener('pointerup', e => { if (line && line.id === e.pointerId) { moveLine(...toWorld(e)); endLine(); } });
+cv.addEventListener('pointercancel', e => { if (line && line.id === e.pointerId) line = null; });
+for (const k of ['touchstart', 'touchmove']) document.addEventListener(k, e => { if (!e.target.closest || !e.target.closest('button')) e.preventDefault(); }, { passive: false });
+for (const k of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(k, e => e.preventDefault());
+$('start').addEventListener('click', () => { Snd.on(); restartGame(); });
+$('retry').addEventListener('click', () => { Snd.on(); restartGame(); });
+$('hint').addEventListener('click', showHint);
+$('shareI').addEventListener('click', () => Card.send());
+function setMute(m, save) { Snd.mute(m); $('mute').textContent = m ? '🔇' : '🔊'; $('mute').dataset.i18nAria = m ? 'soundOn' : 'soundOff'; $('mute').setAttribute('aria-label', t($('mute').dataset.i18nAria)); if (save) try { localStorage.setItem('nkw-ice-mute', m ? '1' : ''); } catch { /* 覚えられなくてもよい */ } }
+$('mute').addEventListener('click', () => { Snd.on(); setMute($('mute').textContent !== '🔇', true); });
+$('same').addEventListener('click', () => { Snd.on(); if (onPath && best && best.cuts[sim.cuts]) { inputs++; line = null; cutWith(best.cuts[sim.cuts].slice()); } });
+addEventListener('resize', layout);
+document.addEventListener('visibilitychange', () => { line = null; last = performance.now(); glDirty = true; Snd.vis(document.hidden); });
+
+// ===== [SEC:TEST] =====
+window.__TEST__ = {
+  keys: [], ui: { start: '#start', retry: '#retry', touch: true }, stages: 1,
+  model: /*MODEL*/[[0.8709,-1.308,0.846,6.6921],[-3.8615,0.9893,3.5255,4.0606],[-0.6244,-0.9356,-0.6192,7.0644]]/*MODEL*/,
+  autoplay() { const s = this.model[sim.cuts]; if (s && phase === 'aim') { beginLine(s[0], s[1], -1); moveLine(s[2], s[3]); endLine(); } },
+  randomInput(r) { if (phase !== 'aim') return; const q = n => (r * n) % 1, cs = sim.pieces.filter(p => sim.canCut(p)); if (!cs.length) return; const w = Geo.world(cs[(q(7) * cs.length) | 0]); let cx = 0, cy = 0; for (const v of w) { cx += v[0] / w.length; cy += v[1] / w.length; } cx += (q(13) - .5) * 1.6; cy += (q(29) - .5) * 1.2; const a = q(53) * Math.PI, L = q(97) < .7 ? 4 : .7; beginLine(cx - Math.cos(a) * L, cy - Math.sin(a) * L, -1); moveLine(cx + Math.cos(a) * L, cy + Math.sin(a) * L); endLine(); },
+  reset(seed) { manual = true; restartGame(seed); },
+  finish() { sim.cuts = CONFIG.CUTS; if (GAME_STATE === 'play' && phase === 'aim') afterSettle(); },
+  step(sec, frameDt) { for (let s = 0; s < sec - 1e-9; s += frameDt) update(frameDt); render(); const c = renderer.getContext(); c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, new Uint8Array(4)); /* 描き終わるのを待つ（GPUのない確認環境で絵がたまって固まるのを防ぐ） */ },
+  state() { return { screen: GAME_STATE, time: elapsed, score: score(), inputs, over: GAME_STATE === 'result', phase, toast: toast && toast.text, prev: !!(onPrev && prevCuts && prevCuts[sim.cuts]), cuts: sim.cuts, pieces: sim.pieces.map(p => [p.id, +p.x.toFixed(3), +p.y.toFixed(3), +p.a.toFixed(3)]) }; },
+  cut(s) { return cutWith(s); }, vs: () => VS, enc: encCuts, dec: decCuts, card: () => Card, res: () => lastRes, px(x, y) { return [sx(x), sy(y)]; }, best: () => best, exact: () => sim.fill(),
+  check() {
+    const v = [], hw = CONFIG.GLASS_W / 2, t2 = CONFIG.WALL, top = CONFIG.GLASS_H, dep = (A, B) => { let m = 1e9; for (const [P, Q] of [[A, B], [B, A]]) for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, ny = (a[0] - b[0]) / l; let lo = 1e9; for (const q of Q) lo = Math.min(lo, nx * (q[0] - a[0]) + ny * (q[1] - a[1])); m = Math.min(m, -lo); if (m <= 0) return 0; } return m; };
+    const solid = [['left wall', [[-hw - t2, 0], [-hw, 0], [-hw, top], [-hw - t2, top]]], ['right wall', [[hw, 0], [hw + t2, 0], [hw + t2, top], [hw, top]]], ['bottom', [[-hw - t2, -CONFIG.BASE], [hw + t2, -CONFIG.BASE], [hw + t2, 0], [-hw - t2, 0]]]];
+    const w = sim.pieces.map(p => Geo.world(p)); let area = sim.lost;
+    sim.pieces.forEach((p, i) => {
+      area += Geo.area(p.poly);
+      if (![p.x, p.y, p.a, p.vx, p.vy, p.w].every(Number.isFinite)) v.push(`ice ${p.id}: position/speed is not a number`);
+      if (Math.min(...w[i].map(q => q[1])) < -CONFIG.BASE - .1) v.push(`ice ${p.id}: below the table`);
+      if (Math.hypot(p.vx, p.vy) > CONFIG.MAX_SPEED * 1.5) v.push(`ice ${p.id}: too fast`);
+      for (const [n, s] of solid) { const d = dep(w[i], s); if (d > .03) v.push(`ice ${p.id}: ${d.toFixed(3)} into ${n}`); }
+      for (let j = 0; j < i; j++) { const d = dep(w[i], w[j]); if (d > .03) v.push(`ice ${p.id} overlaps ice ${sim.pieces[j].id} by ${d.toFixed(3)}`); }
+      const m = iceMeshes.get(p.id); if (!m) v.push(`ice ${p.id}: no mesh`); else { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, X = p.poly.map(q => q[0]), Y = p.poly.map(q => q[1]); if (Math.abs((b.max.x - b.min.x) / (Math.max(...X) - Math.min(...X)) - 1) > .1 || Math.abs((b.max.y - b.min.y) / (Math.max(...Y) - Math.min(...Y)) - 1) > .1) v.push(`ice ${p.id}: mesh size differs from collider`); }
+    });
+    if (GAME_STATE === 'play' && (DRINK.G.visible || pour)) v.push('drink left over during play');
+    if (iceMeshes.size !== sim.pieces.length) v.push('mesh left for removed ice');
+    if (GAME_STATE !== 'title' && area > areaLimit + 1e-6) v.push('ice area increased'); areaLimit = area;
+    const f = sim.fill(); if (!(f >= 0 && f <= 1.0001)) v.push('fill outside 0-100%'); if (sim.cuts > CONFIG.CUTS) v.push('more cuts than allowed'); if (sim.steps >= CONFIG.SETTLE_MAX) v.push('never settles');
+    return v;
+  },
+  ready: true,
+};
+
+// ===== [SEC:BOOT] =====
+areaLimit = Geo.area(CONFIG.ICE_SHAPE);
+layout(); syncPieces(); readChallenge(); nkwInitUI();
+if (window.ResizeObserver) new ResizeObserver(() => { if (GAME_STATE === 'result') fitResult(); }).observe($('panel')); // 結果の文の長さが変わったら（言語・ヒント）、グラスの位置も合わせ直す
+try { if (localStorage.getItem('nkw-ice-mute')) setMute(true); } catch { /* 覚えていなくてもよい */ }
+requestAnimationFrame(frame); window.__READY = true;
+</script>
+<script src="/assets/nk-ads.js" data-published="2026-12-21" defer></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "747b6a03970a41c9aae7804501eb411a"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
