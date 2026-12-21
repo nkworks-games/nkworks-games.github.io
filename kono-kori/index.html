@@ -43,7 +43,7 @@ select.nkw-btn option{color:#000}
 #nkw-yes{background:#e24;color:#fff}
 #nkw-no{background:#ddd;color:#222}
 /* ===== [SEC:CSS] ===== */
-:root{--amber:#f0bd74;--ice:#dff3fb;--ink:#0c171c;--bot:calc(116px + env(safe-area-inset-bottom))}
+:root{--amber:#f0bd74;--ice:#dff3fb;--ink:#0c171c;--ad:58px;--bot:calc(116px + var(--ad) + env(safe-area-inset-bottom))} /* --ad＝下の広告1つ分の場所（遊ぶ時も結果画面も、いちばん下にあける） */
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--ice);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -69,9 +69,9 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 #same{border-color:var(--amber)!important;color:var(--amber)}
 /* 結果画面：下の％の段を消して、ボタンを上へ・その下に広告の場所をあける */
 #hud.res #row1{display:none}
-#resAd{position:fixed;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom));pointer-events:none} /* 結果画面の広告の場所（下のボタンの段の、さらに下） */
-#resAd.nk-ad-host{padding-bottom:0!important}
-#hud.res #row2{margin-top:4px}
+#resAd,#playAd{position:fixed;left:0;right:0;bottom:0;height:calc(var(--ad) + env(safe-area-inset-bottom));pointer-events:none} /* 広告の場所（下の段の、さらに下）。結果画面は resAd、遊んでいる間は playAd */
+#resAd.nk-ad-host,#playAd.nk-ad-host{padding-bottom:0!important}
+#hud.res #row2{margin-top:calc(var(--ad) + 4px)} /* ％の段を消した分だけ下げて、ボタンの位置を前と同じにする */
 #shareX{background:#000!important;border-color:#555!important;color:#fff}
 #row2 #retry{flex:1;max-width:340px;background:var(--amber);border:0;color:#2a1a05;font-size:18px;font-weight:700}
 #row2 #retry:active{filter:brightness(1.12)}
@@ -156,7 +156,7 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 <div id="title"><h1 class="serif"><span data-i18n="title1">この氷、</span><br><span data-i18n="title2">どこで切る？</span></h1><p><span data-i18n="desc1">でっかい氷を、3回だけ切って</span><br><span data-i18n="desc2">グラスを氷でいっぱいにしよう</span></p><div id="vsBox" hidden><b data-i18n="vsTitle">挑戦状が届きました</b><br><span id="vsMsg"></span></div><button id="start" type="button" data-i18n="start">はじめる</button><button id="rkT" type="button" hidden data-i18n="rkTitle">🏆 ランキングを見る</button></div>
 <div id="shs" hidden><div class="shb"><button id="shsX" type="button" aria-label="close">×</button><b data-i18n="shTitle">シェアする</b><img id="shsImg" alt="" hidden><p class="shc" data-i18n="shHold">画像を長押しして保存できます</p><button id="shsOpen" type="button" data-i18n="shOpenX">Xの投稿画面を開く</button><textarea id="shsTxt" readonly rows="3"></textarea><button id="shsCopy" type="button" data-i18n="shCopy">文とリンクをコピー</button><p class="shh" data-i18n="shHint">うまくいかない時は、右上のメニューから「ブラウザで開く」を選んでください</p></div></div>
 <div id="panel" hidden><div id="vrow"><div id="verdict" class="serif"></div><div id="rpct" class="serif"></div></div><div id="ml"></div><div id="why"></div><div id="vsl"></div><button id="rk" type="button" hidden></button><div id="sub"><span id="subT"></span><button id="hint" type="button" hidden></button></div><canvas id="thumbs"></canvas><div id="sup"><a href="https://x.com/intent/follow?screen_name=vyaPudzd1E54661" target="_blank" rel="noopener" data-i18n="follow">作者をフォロー</a><a href="https://ofuse.me/nkworks_games" target="_blank" rel="noopener" data-i18n="ofuse">作者を応援する</a></div></div>
-<div id="resAd" hidden><div class="nk-ad" data-nk-ad="result"></div></div>
+<div id="resAd" hidden><div class="nk-ad" data-nk-ad="result"></div></div><div id="playAd" hidden><div class="nk-ad" data-nk-ad data-nk-place="play"></div></div>
 <div id="err" hidden></div>
 <script>setTimeout(function () { if (window.__READY) return; var l = (navigator.language || 'en').toLowerCase(), m = { ja: '\u8aad\u307f\u8fbc\u3081\u307e\u305b\u3093\u3067\u3057\u305f\u3002\u96fb\u6ce2\u306e\u3044\u3044\u6240\u3067\u3001\u30da\u30fc\u30b8\u3092\u958b\u304d\u76f4\u3057\u3066\u304f\u3060\u3055\u3044\u3002', ko: '불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.', zh: '加载失败。请在网络良好的地方重新打开页面。', en: "Couldn't load. Please reopen the page with a good connection." }, e = document.getElementById('err'); e.textContent = m[l.slice(0, 2)] || m.en; e.hidden = false; }, 20000);</script>
 <script>
@@ -580,7 +580,7 @@ function restartGame(seed) {
   shots = []; onPath = true; onPrev = true; toast = null; fillFrom = 0; popped = false; line = null; stopT = slowT = stepAcc = 0; slowed = false; hintN = 0;
   sim.reset(); areaLimit = Geo.area(CONFIG.ICE_SHAPE);
   clearFx(); syncPieces(); shownFill = 0;
-  lastRes = null; Card.reset(); $('hud').classList.remove('res'); $('resAd').hidden = true;
+  lastRes = null; Card.reset(); $('hud').classList.remove('res'); Ads.restart();
   $('title').hidden = true; $('panel').hidden = true; $('hud').hidden = false; nkwUpdateUI(); refreshHud();
   S = S1 = S0; Y0 = Y01 = Y00; setCam(); // 遊ぶ時の見え方にすぐ戻す
   rkState = 'idle'; rkMine = null; rkText(); Sheet.close();
@@ -629,7 +629,7 @@ function showResult() {
   // 届かなかった理由：氷が足りなかったのか、入れ方の問題か
   const GA = CONFIG.GLASS_W * CONFIG.GLASS_H; let tot = 0, ins = 0; for (const p of sim.pieces) { tot += Geo.area(p.poly); ins += sim.inside(p); }
   lastRes = { s, old, isBest, win, now, prev, gap: 1 - sim.fill(), extra: (tot - ins) / GA, spill: sim.lost / Geo.area(CONFIG.ICE_SHAPE) };
-  $('panel').classList.toggle('win', win); $('panel').hidden = false; $('hud').classList.add('res'); $('resAd').hidden = false;
+  $('panel').classList.toggle('win', win); $('panel').hidden = false; $('hud').classList.add('res'); Ads.result();
   resultText();
   pour = { age: 0, ml: Math.round((1 - sim.fill()) * CONFIG.ML) }; mlText(0); fitResult(); Snd.pour(); if (win) sparkle();
   if (win) Snd.win(); else if (isBest) Snd.good();
@@ -752,6 +752,15 @@ function onLangChange() { // 言語を切り替えた時：画面の文と、絵
   fontsFor(); refreshHud(); vsMsg(); rkText(); Sheet.fill(); glDirty = true;
   if (GAME_STATE === 'result') { resultText(); if (Card.done) { Card.done = false; Card.make(); } }
 }
+
+// ===== [SEC:ADS] =====  下の広告（入れるのは /assets/nk-ads.js）。遊んでいる間は playAd、結果画面は resAd。1回遊ぶごとに広告は1回
+const Ads = {
+  at: 0, keep: false,
+  live(id) { const h = $(id), e = h.firstElementChild; return !h.hidden && !!e && e.hasAttribute('data-nk-done') && !e.classList.contains('nk-ad-skip') && !e.classList.contains('nk-ad-empty') && !!e.querySelector('ins,.nk-ad-test'); },
+  restart() { this.at = performance.now(); this.keep = false; $('resAd').hidden = true; $('playAd').hidden = true; }, // いったん閉じる（前の広告を取りのぞいて、次は新しい広告にする）
+  result() { this.keep = this.live('playAd'); $('playAd').hidden = !this.keep; $('resAd').hidden = this.keep; }, // 遊んでいる間の広告が出ていれば、結果画面でもそのまま出す（入れ直さない）
+  tick() { if (GAME_STATE === 'play' && $('playAd').hidden && performance.now() - this.at > 500) $('playAd').hidden = false; }, // 閉じてから0.5秒あけて開く
+};
 
 // ===== [SEC:RANK] =====  ランキング（/assets/nk-rank.js）。nkworks-games.com の上で、埋め込みでない時だけ動く。記録は ％×100 の整数（97.16％ → 9716）
 let rkState = 'idle', rkMine = null; // 'idle'（見るだけ）| 'sending' | 'in'（のった）| 'fail'（受付がお休み）| 'hide'（置き場が読めない→かくす）
@@ -997,7 +1006,7 @@ let S0 = 1, Y00 = 0, S1 = 1, Y01 = 0; // 遊ぶ時の見え方（S0,Y00）と、
 function layout() {
   const r = $('gl').getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height); DPR = Math.min(2, devicePixelRatio || 1);
   // 重い端末では、3Dの細かさ(quality)だけを下げる（文字と線はそのまま）
-  const bot = parseFloat(getComputedStyle($('hud')).height) || 116, top = 58 + $('safe').offsetHeight;
+  const bot = parseFloat(getComputedStyle($('hud')).height) || 174, top = 58 + $('safe').offsetHeight;
   S0 = Math.min((H - top - bot) / (CONFIG.ICE_H + CONFIG.GLASS_H + CONFIG.BASE), W / 4.15);
   Y00 = -CONFIG.BASE + (H / 2 - bot) / S0;
   renderer.setPixelRatio(Math.max(1, DPR * quality)); renderer.setSize(W, H, false); ov.width = W * DPR; ov.height = H * DPR;
@@ -1005,12 +1014,13 @@ function layout() {
   if (GAME_STATE === 'result') { fitResult(); S = S1; Y0 = Y01; } else { S = S0; Y0 = Y00; }
   setCam();
 }
+const adH = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ad')) || 58; // 下の広告1つ分の高さ（CSS の --ad）
 function bgFit(a) { const bg = scene.background, ta = 512 / 900; bg.repeat.set(Math.min(1, a / ta), Math.min(1, ta / a)); bg.offset.set((1 - bg.repeat.x) / 2, (1 - bg.repeat.y) * .62); } // 背景の絵を、画面の形に合わせて切り出す
 function rrect(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); } // 古いSafariでも動くように
 function setCam() { camera.fov = 2 * Math.atan(H / S / 2 / CAM_D) * 180 / Math.PI; camera.aspect = W / H; camera.position.set(0, CAM_Y, ZF + CAM_D); glDirty = true; }
 function fitResult() { // 結果画面：上の結果の枠の下〜下のボタンの上のすき間に、グラスがまるごと入るように寄せる
   const p = $('panel'); if (p.hidden) { S1 = S0; Y01 = Y00; return; }
-  const top = p.offsetTop + p.offsetHeight + CONFIG.RES_GAP, bot = H - (parseFloat(getComputedStyle($('hud')).height) || 116) - 2;
+  const top = p.offsetTop + p.offsetHeight + CONFIG.RES_GAP, bot = H - (parseFloat(getComputedStyle($('hud')).height) || 174) + adH() - 2; // 結果画面は％の段がない分、ボタンの上まで使える
   let hi = CONFIG.GLASS_H; for (const q of sim.pieces) for (const v of Geo.world(q)) hi = Math.max(hi, v[1]); // 口より上に残った氷も入れる
   const lo = -CONFIG.BASE - .1; hi += .14;
   S1 = Math.max(S0 * CONFIG.RES_MIN, Math.min(W / 4.15, S0 * CONFIG.RES_MAX, (bot - top) / (hi - lo)));
@@ -1108,7 +1118,7 @@ function render() {
     const qx = Math.sin(performance.now() * .09) * shakeH * S * .6, qy = Math.cos(performance.now() * .11) * shake * S * .6;
     camera.setViewOffset(W, H, qx, (CAM_Y - Y0) * S + qy, W, H); camera.updateProjectionMatrix(); renderer.render(scene, camera);
   }
-  drawOverlay();
+  drawOverlay(); Ads.tick();
 }
 function drawThumbs(now, other, otherKey) { // 切り方の記録：どこを切ったかを見くらべる
   const c = $('thumbs'), w = c.clientWidth || 340, h = c.clientHeight || 104; c.width = w * 2; c.height = h * 2; const g = c.getContext('2d'); g.scale(2, 2); g.clearRect(0, 0, w, h);
