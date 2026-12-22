@@ -21,6 +21,7 @@ button:focus-visible {outline:2px solid #fbdda7}
 .corner svg {width:2.5em;height:2.5em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .corner span {font-size:1.1em;line-height:1.2}
 .corner[hidden] {display:none}
+.corner.gone {visibility:hidden}
 .corner.quiet {opacity:.18;pointer-events:none}
 #sound[aria-pressed="false"] .on,#sound[aria-pressed="true"] .off {display:none}
 #loading {position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:88%;text-align:center;font:1rem/1.8 sans-serif}
@@ -50,7 +51,8 @@ p {margin:0}
 #result .row {display:flex;gap:.9em;margin-top:1.3em}
 #result button {flex:1;height:2.9em;border-radius:3em;font-size:1.7em}
 #retry {background:linear-gradient(#f8e5ba,#e4be82);color:#21312c;font-weight:600}
-#next {border:1px solid #6b8177}
+#next,#result .film {border:1px solid #6b8177}
+#result .film {display:block;width:100%;height:2.7em;margin-top:.8em;font-size:1.5em}
 #next[hidden],#result [hidden] {display:none}
 #shelf {position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0b1413d9;font-size:var(--u);visibility:hidden;opacity:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #shelf.show {visibility:visible;opacity:1;transition:opacity .1s}
@@ -72,12 +74,14 @@ p {margin:0}
 <div id="levels" role="group" aria-label="難易度を選ぶと最初から始まります"></div>
 <button type="button" id="shelfButton" class="corner" aria-label="皿の棚を開く"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/></svg><span></span></button>
 <button type="button" id="rankButton" class="corner" aria-label="ランキングを見る" hidden><svg viewBox="0 0 24 24"><path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0zM7.5 5.5H4V7a3.5 3.5 0 0 0 3.5 3.5M16.5 5.5H20V7a3.5 3.5 0 0 1-3.5 3.5M12 14v3.5M8.5 20h7M10 17.5h4V20h-4z"/></svg><span></span></button>
+<button type="button" id="filmButton" class="corner" aria-label="いちばん良かった一回を再現する" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.2v7.6l6.2-3.8z" fill="currentColor"/></svg><span></span></button>
 <button type="button" id="sound" class="corner" aria-label="音" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 <section id="result" aria-hidden="true">
   <h2></h2><p class="count"><b></b><span>打</span></p><p class="par"><b></b><span></span></p><p class="fresh" hidden></p>
   <button type="button" class="rank" hidden><span></span><i></i></button>
   <div class="stamp"></div><p class="advice"></p>
   <div class="gift"><canvas width="138" height="138"></canvas><p><b></b><span></span></p></div>
+  <button type="button" class="film"></button>
   <div class="row"><button type="button" id="next" hidden></button><button type="button" id="retry">もう一度</button></div>
 </section>
 </main>
@@ -91,7 +95,7 @@ const CONFIG={
   HZ:240,                // 物理は1秒をこの数に刻む。遊ぶ端末の速さに関係なく、いつも同じ
   TAP_GAP:10,            // 前の一打からこの刻みより短い2打目は数えない（指のふるえ・手のひら。約0.04秒）
   LEVELS:[{slide:.61,assist:3},{slide:.73,assist:2},{slide:.86,assist:1},{slide:1,assist:0}],   // slide＝中央へ戻る力、assist＝打点の甘さ
-  PAR:[14,15,17,20],     // 目標打数（初級・中級・上級・達人）
+  PAR:[24,28,34,42],     // 目標打数（初級・中級・上級・達人）
   JUST_ANGLE:.55,        // ジャストの横幅（自転が起きない角度に対する割合）
   JUST_RIM:6.5,          // ジャストと認める、ふちの線からの距離
   CHARGE_MAX:3,          // ジャスト何回で「渾身」になるか
@@ -101,9 +105,10 @@ const CONFIG={
   TIP_FROM_FULL:102,     // 渾身のときに返せるようになる位置
   STOP:{weak:.016,good:.028,just:.048,full:.09,finish:.15}, // 当たった瞬間に止める長さ（秒）
   CATCH_UP:1.6,          // 止めた分を、このぶん速く動かして取り戻す（打数の難しさを変えないため）
-  RESCUE_FROM:1.5,       // 目標の何倍打ったら、坂が少しずつゆるみ始めるか
-  RESCUE_FULL:3.2,       // 目標の何倍で、いちばんゆるくなるか
+  RESCUE_FROM:.85,       // 目標の何倍打ったら、坂が少しずつゆるみ始めるか
+  RESCUE_FULL:1.5,       // 目標の何倍で、いちばんゆるくなるか
   RESCUE_MAX:.62,        // いちばんゆるんだ時に、坂の引き戻しを減らす割合
+  REPLAY_LEAD:.9,        // 再現が始まってから最初の一打までの間（秒）。録画の頭に使える
   RESULT_WAIT:.55,       // 落ちてから結果が出るまで（秒）
   TIP_AUTO:128,          // 自動テストのお手本が先端を狙い始める位置
 };
@@ -117,6 +122,7 @@ const TX={
   just:'ジャスト！',late:'おくれた',early:'早すぎ',brake:'止めた！',rim:'もっとふちを',wrong:'逆側！',air:'空振り',
   fullHit:'渾身！',close:'おしい！',soon:'先端はまだ早い',
   crash:'ガシャーン！',capo:'カポッ！',
+  film:'再現',filmRun:'▶\uFE0E この一回を再現する',filmAgain:'もう一度見る',filmEnd:'自分で遊ぶ',filmStop:'やめる',
   again:'やり直す',best:'最少',par:'目標',hits:'打',can:'返せる',
   won:['落とした！','くるっと返した！'],
   under:n=>`目標より ${n}打少ない`,even:'目標ぴったり',over:n=>`目標まで あと${n}打`,
@@ -137,7 +143,7 @@ const TX={
   rankLine:n=>`ランキングは ${n}打以内から`,rank100:n=>`100位は ${n}`,rankRest:'ランキングの受付は、いまお休み中です',
   rankAway:'途中で画面をはなれた回は、ランキングにのりません',
   score:(n,t)=>`${n}打 ${t.toFixed(2)}秒`,
-  up:n=>`${n}に挑む`,down:n=>`${n}で遊ぶ`,using:'使用中',owned:'選ぶ',
+  retry:'もう一度',up:n=>`${n}に挑む`,down:n=>`${n}で遊ぶ`,using:'使用中',owned:'選ぶ',
 };
 // ===== [SEC:BASE] =====
 const $=s=>document.querySelector(s);
@@ -584,9 +590,11 @@ const load=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const whole=n=>Number.isSafeInteger(n)&&n>=0;
 const modes=TX.levels.map(label=>({label}));
+// 覚えてある操作で、今も同じ記録になるか（難しさの数字を変えた後は、前の一回を再現できないことがある）
+const sameRun=(i,v)=>{try{return typeof v.moves==='string'&&!!v.moves&&SIM.replay(i,SIM.decode(v.moves))===v.n*100000+Math.round(v.t*100)}catch{return false}};
 // 最少記録は「打数」「秒数（同じ打数なら速い方が上）」「一打ごとの位置（断面図のお手本マーク用）」を持つ
 const records=modes.map((m,i)=>{
-  try{const v=JSON.parse(load(key+'-best-'+i));return v&&whole(v.n)&&v.n>0&&v.t>0&&Array.isArray(v.track)?{n:v.n,t:v.t,track:v.track.filter(Number.isFinite)}:null}catch{return null}
+  try{const v=JSON.parse(load(key+'-best-'+i));return v&&whole(v.n)&&v.n>0&&v.t>0&&Array.isArray(v.track)?{n:v.n,t:v.t,track:v.track.filter(Number.isFinite),moves:sameRun(i,v)?v.moves:''}:null}catch{return null}
 });
 const save={wins:0,broken:0,owned:[0],use:0};
 try{
@@ -600,8 +608,11 @@ try{
 }catch{}
 const keep=()=>store(key+'-plates',JSON.stringify(save));
 // ===== [SEC:LAYOUT] =====
-const rankButton=$('#rankButton'),levelBar=$('#levels'),shelfButton=$('#shelfButton'),soundButton=$('#sound'),resultBox=$('#result'),shelf=$('#shelf');
+const filmButton=$('#filmButton'),rankButton=$('#rankButton'),levelBar=$('#levels'),shelfButton=$('#shelfButton'),soundButton=$('#sound'),resultBox=$('#result'),shelf=$('#shelf');
 let H,Y,S,levelY,headerGap,backdrop=null;
+function fitResult(){           // 結果の枠が下にはみ出す時は、その分だけ上へ
+  resultBox.style.top=Math.max(6,Math.min(Y-176,H-resultBox.offsetHeight/S-6))*S+'px';
+}
 function resize(){
   const body=document.body,css=getComputedStyle(body);
   const pad=k=>parseFloat(css[k])||0;
@@ -623,8 +634,8 @@ function resize(){
   const bh=clamp(44/S,46,54);
   const place=(el,x,y,bw,b=bh)=>Object.assign(el.style,{left:(x-bw/2)*S+'px',top:(y-b/2)*S+'px',width:bw*S+'px',height:b*S+'px'});
   place(levelBar,195,levelY,320);place(again,306,H-57,116);
-  place(shelfButton,31,Y+172,50,50);place(soundButton,359,Y+172,50,50);place(rankButton,31,Y-166,50,50);
-  resultBox.style.top=Math.max(8,Y-176)*S+'px';
+  place(shelfButton,31,Y+172,50,50);place(soundButton,359,Y+172,50,50);place(rankButton,31,Y-166,50,50);place(filmButton,359,Y-166,50,50);
+  fitResult();
   c.setTransform(canvas.width/390,0,0,canvas.height/H,0,0);
   backdrop=null;
 }
@@ -634,12 +645,14 @@ window.addEventListener('pageshow',resize);
 if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
 document.addEventListener('gesturestart',e=>e.preventDefault());
 // ===== [SEC:LOOP] =====
-let GAME_STATE='play';         // 'play' | 'result'
+let GAME_STATE='play';         // 'play' | 'demo'（再現を流している） | 'result'
 let PAUSED=false;              // 皿の棚を開いている間だけ true
 let clock=0,elapsed=0;         // ゲームの中の時計（ミリ秒）と、この回の経過（秒）
 let last=performance.now(),manual=false,rest=0;
 let level=0,best=null,sim=SIM.start(0);
 let fall=null,landed=0,shown=false,pause=0;
+let demo=null;                 // 再現中：{list（操作の列）, i（次の一打）, at（前の一打の刻み）, start, plate, run（もとの記録）}
+let onTable=0;                 // いま台にのっている皿
 let moves=[],moveAt=0,away=false;                      // この回の操作の記録（ランキングの確かめ用）。away＝途中で画面をはなれた
 // 描画用の写し。中身は sim だけが持ち、毎回ここへ写す
 let sx=0,sy=0,vx=0,vy=0,offset=0,phase=0,spin=0,omega=0,angle=0,taps=0,charge=0,stats=sim.s.stats,wood=0;
@@ -647,7 +660,7 @@ const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},wrap=n=>{n%=tau;return n>Math.
 const {grade}=SIM,pitch=()=>SIM.pitch(offset),viewScale=()=>SIM.scale(offset);
 const height=r=>(.0725*r*r+.01525*r**4/edge**2+140*Math.log(Math.cosh(r/14)))/120;
 const isFull=()=>charge>=CONFIG.CHARGE_MAX,tipFrom=()=>SIM.tipFrom(isFull());
-const canTip=()=>!fall&&GAME_STATE==='play'&&offset>tipFrom();
+const canTip=()=>!fall&&GAME_STATE!=='result'&&offset>tipFrom();
 const tipWindow=()=>SIM.tipWindow(offset,isFull(),CONFIG.LEVELS[level].assist);
 function look(ahead=0){        // ahead＝次の刻みまでの残り。画面のコマと刻みのずれで、ガタついて見えるのを防ぐ
   ({sx,sy,vx,vy,offset,phase,omega,taps,charge,stats}=sim.s);
@@ -661,7 +674,10 @@ function step(){
   const s=sim.s,before=wood+s.angle;
   if(!s.taps||s.over)wood+=SIM.DT*SIM.speed(s.offset);  // 打つ前と落ちた後は、台だけが回る
   if(fall)land();
-  else{sim.tick();if(s.over)finish(false)}
+  else{
+    if(demo)playDemo();
+    if(!fall){sim.tick();if(s.over)finish(false)}
+  }
   const turned=wood+s.angle;
   if(Math.floor(turned/(tau/8))!==Math.floor(before/(tau/8)))SND.tick(s.offset/edge);
 }
@@ -684,8 +700,18 @@ function land(){
 }
 // ===== [SEC:RULES] =====  打った結果（SIM が決める）を、画面と音と記録に伝える
 let track,outcome=null,inputs=0,lastTap=-1e9,born=0,fullAt=0;
-function restartGame(){
-  cup=cupOf(save.use);
+// いちばん良かった一回（または今の一回）を、同じ時刻・同じ場所の操作で、もう一度そのまま流す。記録にもランキングにも入れない
+function startDemo(run){
+  restartGame(run.plate);demo={list:SIM.decode(run.moves),i:0,at:0,start:clock+CONFIG.REPLAY_LEAD*1000,run};
+  GAME_STATE='demo';again.setAttribute('aria-label',TX.filmStop);
+}
+function playDemo(){
+  const m=demo.list[demo.i],s=sim.s;
+  if(!m||(demo.i?s.tick-demo.at<m[0]:clock<demo.start))return;
+  demo.i++;demo.at=s.tick;strike(m[1],m[2]);
+}
+function restartGame(plate=save.use){
+  onTable=plate;cup=cupOf(plate);underOf(plate);demo=null;
   sim=SIM.start(level);moves=[];moveAt=0;away=false;pause=rest=0;look();
   fall=null;landed=0;shown=false;elapsed=0;track=[];outcome=null;
   hit=null;words.length=bits.length=0;shake=flash=null;popAt=-1e9;born=clock;last=performance.now();
@@ -694,35 +720,38 @@ function restartGame(){
 const TINT={just:'#ffdda1',fullHit:'#ff9c78',brake:'#bfeee0'};
 function strikeAt(lx,ly){
   if(PAUSED||GAME_STATE!=='play'||fall)return;
-  const s=sim.s,qx=Math.round((lx-195)*10),qy=Math.round((ly-Y)*10),e=sim.hit(qx,qy);
-  if(!e)return;
-  moves.push([s.tick-moveAt,qx,qy]);moveAt=s.tick;track.push(Math.round(e.from));
-  inputs++;popAt=clock;
+  if(strike(Math.round((lx-195)*10),Math.round((ly-Y)*10)))inputs++;
+}
+function strike(qx,qy){
+  const s=sim.s,e=sim.hit(qx,qy);
+  if(!e)return false;
+  moves.push([s.tick-moveAt,qx,qy]);moveAt=s.tick;track.push(Math.round(e.from));popAt=clock;
   const {kind,x,y,a}=e;
-  if(kind==='flip'){finish(true,x,y);return}
+  if(kind==='flip'){finish(true,x,y);return true}
   look();
   if(e.text)say(TX[e.text],x,y,TINT[e.text]||'#f3a37b',kind==='full'?24:17);
-  if(kind==='air'){hit=null;burst(x,y,'#f39265',5,60);SND.dull();return}
+  if(kind==='air'){hit=null;burst(x,y,'#f39265',5,60);SND.dull();return true}
   if(e.ready){SND.ready();fullAt=clock}
   if(kind==='full'){shake={time:clock,amp:5,wide:true};buzz(22)}else if(kind==='just')buzz(9);
   hit={a:a-spin,dir:a,time:clock,kind,power:e.power};
   burst(x,y,kind==='weak'?'#c98f5e':kind==='full'?'#ff9c78':'#ffe7b0',{weak:4,good:5,just:9,full:16}[kind],{weak:55,good:80,just:120,full:190}[kind]);
-  SND.strike(kind,e.from/edge);
+  SND.strike(kind,e.from/edge);return true;
 }
 function finish(flip,x,y){
   look();
   const dir=angle+phase;
-  fall={time:clock+CONFIG.STOP.finish*1000,dir,flip,duration:flip?700:400,spin,plate:save.use};
+  fall={time:clock+CONFIG.STOP.finish*1000,dir,flip,duration:flip?700:400,spin,plate:onTable};
   pause=CONFIG.STOP.finish;
   if(x===undefined){x=(offset+dish)*cos(dir);y=(offset+dish)*sin(dir)}
   flash={time:clock};shake={time:clock,amp:8,wide:true};buzz(35);
   burst(x,y,'#fff0c4',22,230);SND.finish(flip);
   // ---- 記録とごほうび ----
   const par=CONFIG.PAR[level],time=SIM.time(sim.s.tick)/100,prev=best;
-  const fresh=!prev||taps<prev.n||(taps===prev.n&&time<prev.t);
-  if(fresh){best=records[level]={n:taps,t:time,track:track.slice()};store(key+'-best-'+level,JSON.stringify(best))}
+  outcome={level,taps,time,par,flip,prev,fresh:false,stats:{...stats},gifts:[],value:SIM.value(sim.s),moves:SIM.encode(moves),away,plate:onTable,demo:!!demo};
+  if(demo)return;
+  const fresh=outcome.fresh=!prev||taps<prev.n||(taps===prev.n&&time<prev.t);
+  if(fresh){best=records[level]={n:taps,t:time,track:track.slice(),moves:outcome.moves};store(key+'-best-'+level,JSON.stringify(best))}
   save.wins++;if(!flip)save.broken++;
-  outcome={level,taps,time,par,flip,prev,fresh,stats:{...stats},gifts:[],value:SIM.value(sim.s),moves:SIM.encode(moves),away};
   PLATES.forEach((p,i)=>{if(!save.owned.includes(i)&&p.got(outcome)){outcome.gifts.push(i);save.owned.push(i)}});
   save.owned.sort((m,n)=>m-n);
   if(outcome.gifts.length)save.use=outcome.gifts[outcome.gifts.length-1];
@@ -975,7 +1004,7 @@ function drawPlate(){
   c.rotate(dir);
   if(tilt>.01){
     c.save();c.translate(22*sin(tilt),0);c.scale(squash,1);
-    bead(c,0,0,108,toneCss(PLATES[save.use],.12,.7));ring(c,107,'#bba77d',2.5);c.restore();
+    bead(c,0,0,108,toneCss(PLATES[onTable],.12,.7));ring(c,107,'#bba77d',2.5);c.restore();
   }
   c.scale(squash,1);c.rotate(-dir);
   if(kick.dip){c.rotate(hit.dir);c.scale(1-kick.dip,1);c.rotate(-hit.dir)}
@@ -1130,6 +1159,17 @@ function renderWheel(){
   else drawDrop();
   drawBits();drawWords(cam.k);
   c.restore();
+  if(demo&&!fall)drawFinger();
+}
+// 再現の時だけ、叩いた場所に指先の丸を見せる（動画で見た人に、遊び方が伝わるように）
+function drawFinger(){
+  const m=demo.list[demo.i],p=demo.list[demo.i-1],s=sim.s;
+  let x,y,near;
+  if(!p){near=ease(1-(demo.start-clock)/450);x=m[1];y=m[2]+(1-near)*500}
+  else if(!m){x=p[1];y=p[2];near=1-ease((s.tick-demo.at)/40)}
+  else{const u=(s.tick-demo.at)/m[0],k=ease((u-.12)/.8);x=p[1]+(m[1]-p[1])*k;y=p[2]+(m[2]-p[2])*k;near=Math.max(1-u/.16,(u-.8)/.2,0)}
+  c.save();c.translate(195+x/10,Y+y/10);c.globalAlpha=(demo.i||clock>demo.start-450)?.5+.45*near:0;
+  const r=19-5*near;ring(c,r+1.6,'#14211fb0',2);bead(c,0,0,r,'#ffffff48');ring(c,r,'#fffdf4',2.4);c.restore();
 }
 function label(s,x,y,sz,color='#ede9da',align='center',serif=false){
   c.font=sz+'px '+(serif?'"Hiragino Mincho ProN","Yu Mincho",serif':'"Hiragino Sans","Yu Gothic",sans-serif');
@@ -1157,7 +1197,7 @@ function profile(y){
     label(TX.can,width+7,floor(width)+1,11.5,canTip()?'#ffd88d':'#c9b283','left');c.globalAlpha=1;
   }
   if(!landed){
-    const f=fall?clamp((clock-fall.time)/fall.duration,0,1):0,flipping=fall&&fall.flip,plate=PLATES[fall?fall.plate:save.use];
+    const f=fall?clamp((clock-fall.time)/fall.duration,0,1):0,flipping=fall&&fall.flip,plate=PLATES[fall?fall.plate:onTable];
     const r=offset+(edge-offset)*ease(f*3.5);
     c.save();c.translate(r*scale+f*32,floor(r*scale)+52*f*f);
     c.rotate(-Math.atan(grade(r))+(flipping?Math.PI*(.38*f+.62*f*f):f*1.3));
@@ -1170,7 +1210,7 @@ function profile(y){
     c.beginPath();c.moveTo(-46,-17);c.lineTo(46,-17);
     c.strokeStyle=isFull()?'#ff9c78':canTip()?'#ffc461':'#f8e6bf';c.lineWidth=2.6;c.stroke();c.restore();
     // 最少記録の時、同じ打数でどこまで進んでいたか
-    if(!fall&&best&&taps&&taps<best.track.length){
+    if(!fall&&!demo&&best&&taps&&taps<best.track.length){
       const x=best.track[taps]*scale,yy=floor(x)-27;
       c.fillStyle='#bfeee0';c.beginPath();c.moveTo(x,yy+6);c.lineTo(x-5,yy-2);c.lineTo(x+5,yy-2);c.closePath();c.fill();
       label(TX.best,x,yy-9,11,'#bfeee0');
@@ -1185,7 +1225,7 @@ function rounded(x,y,w,h,r){
 }
 function drawModes(){
   c.save();c.translate(35,levelY);
-  if(taps&&GAME_STATE==='play')c.globalAlpha=.42;        // 叩いている間は目立たせない
+  if(demo||(taps&&GAME_STATE==='play'))c.globalAlpha=.42;        // 叩いている間は目立たせない
   rounded(0,-20,320,40,20);
   c.fillStyle='#11232088';c.fill();
   c.lineWidth=1;c.strokeStyle='#667c70';c.stroke();
@@ -1201,7 +1241,7 @@ function drawModes(){
   c.restore();
 }
 function hintText(){
-  if(fall)return ['',''];
+  if(fall||demo)return ['',''];                          // 再現中は、録画の邪魔になる文を出さない
   if(canTip())return [TX.tip,'#ffdda1'];
   if(isFull())return [TX.full,'#ffb296'];
   if(Math.abs(omega)>2.2)return [TX.spin,'#f3b48f'];
@@ -1223,7 +1263,7 @@ function drawBackdrop(){
 }
 function render(){
   if(!S){resize();return}
-  const inward=offset>1?-(sx*vx+sy*vy)/offset:0,live=!PAUSED&&!fall&&GAME_STATE==='play';
+  const inward=offset>1?-(sx*vx+sy*vy)/offset:0,live=!PAUSED&&!fall&&GAME_STATE!=='result';
   SND.hum(live?Math.max(0,inward):0,live?Math.abs(omega):0);
   c.globalAlpha=1;drawBackdrop();renderWheel();
   label('皿 は じ き',195,levelY-headerGap-2,Math.min(34,headerGap*.72),'#f1eada','center',true);
@@ -1236,22 +1276,24 @@ function render(){
   label(TX.hits,w+6,5,16,'#d8d3c4','left');c.restore();
   label(TX.par+' '+par+TX.hits,122,H-67,14,'#d5cdb4','left');
   label(TX.best+' '+(best?best.n+TX.hits+' '+TX.sec(best.t):'—'),122,H-45,13,'#adbbaf','left');
-  if(GAME_STATE==='play'){
-    rounded(249,H-78,114,42,21);c.strokeStyle='#6b8177';c.lineWidth=1;c.stroke();
-    label(TX.again,306,H-56,15);
+  if(GAME_STATE!=='result'){
+    c.globalAlpha=demo?.4:1;rounded(249,H-78,114,42,21);c.strokeStyle='#6b8177';c.lineWidth=1;c.stroke();
+    label(demo?TX.filmStop:TX.again,306,H-56,15);c.globalAlpha=1;
   }
   if(flash){                                           // 白だけだと慣れるので、明→暗→明と切りかえる
     const s=clock-flash.time;
     if(s>190||calm)flash=null;
     else if(s>=0){c.fillStyle=s<45?'rgba(255,248,226,.62)':s<95?'rgba(8,16,15,.42)':'rgba(255,240,205,'+(.28*(1-(s-95)/95)).toFixed(3)+')';c.fillRect(0,0,390,H)}
   }
-  for(const b of [shelfButton,rankButton])b.classList.toggle('quiet',!!taps&&GAME_STATE==='play');
+  for(const b of [shelfButton,rankButton,filmButton])b.classList.toggle('quiet',!!taps&&GAME_STATE==='play');
+  for(const b of [shelfButton,rankButton,filmButton,soundButton])b.classList.toggle('gone',GAME_STATE==='demo');
+  filmButton.hidden=!(best&&best.moves);
 }
 // ===== [SEC:RESULT] =====
 function hideResult(){
   resultBox.classList.remove('show');resultBox.setAttribute('aria-hidden','true');again.style.visibility='visible';
 }
-function rankOf(o){const d=o.taps-o.par;return d<=-4?0:d<=-2?1:d<=0?2:d<=5?3:4}
+function rankOf(o){const r=o.taps/o.par;return r<=.42?0:r<=.6?1:r<=1?2:o.taps<=o.par+5?3:4}
 // 次の1回で何を変えればいいかを、1つだけ伝える
 function adviceFor(o){
   const s=o.stats;
@@ -1261,7 +1303,7 @@ function adviceFor(o){
   if(s.early>=2)return TX.adEarly(s.early);
   if(o.time/o.taps>.42)return TX.adSlow;
   if(s.just<3)return TX.adJust;
-  if(o.taps>o.par-3)return TX.adFull;
+  if(o.taps>o.par*.6)return TX.adFull;
   return TX.adGood;
 }
 function thumb(el,i,locked){
@@ -1286,11 +1328,19 @@ function showResult(){
     thumb(q('.gift canvas'),goal,true);q('.gift b').textContent=TX.nextGift(PLATES[goal].name);
     q('.gift span').textContent=PLATES[goal].how+(goal===5?`（いま${save.broken}枚）`:'');
   }else{thumb(q('.gift canvas'),save.use,false);q('.gift b').textContent=TX.all;q('.gift span').textContent=''}
-  const next=$('#next'),to=d>=0&&o.level<3?o.level+1:o.taps>=o.par*2&&o.level>0?o.level-1:-1;
-  next.hidden=to<0;if(to>=0){next.textContent=to>o.level?TX.up(TX.levels[to]):TX.down(TX.levels[to]);next.onclick=()=>{SND.place();selectMode(to)}}
-  sendRank(o);
+  const next=$('#next'),film=q('.film');
+  for(const b of [q('.advice'),gift,film])b.hidden=o.demo;
+  if(o.demo){
+    next.hidden=false;next.textContent=TX.filmAgain;next.onclick=()=>{SND.tap();startDemo(demo.run)};$('#retry').textContent=TX.filmEnd;
+    q('.rank').hidden=true;
+  }else{
+    const to=d>=0&&o.level<3?o.level+1:o.taps>=o.par*2&&o.level>0?o.level-1:-1;
+    next.hidden=to<0;if(to>=0){next.textContent=to>o.level?TX.up(TX.levels[to]):TX.down(TX.levels[to]);next.onclick=()=>{SND.place();selectMode(to)}}
+    film.textContent=TX.filmRun;film.onclick=()=>{SND.wake();SND.tap();startDemo({moves:o.moves,plate:o.plate})};$('#retry').textContent=TX.retry;
+    sendRank(o);
+  }
   resultBox.setAttribute('aria-hidden','false');resultBox.classList.add('show');again.style.visibility='hidden';
-  if(o.fresh&&o.prev)SND.record();else SND.stamp();
+  fitResult();if(o.fresh&&o.prev)SND.record();else SND.stamp();
   cups[save.use]||cupOf(save.use);underOf(save.use);paintShelfButton();
 }
 $('#retry').addEventListener('click',()=>{SND.wake();SND.place();restartGame()});
@@ -1329,7 +1379,7 @@ function sendRank(o){           // 結果が出た時に1回だけ。線にと�
   }));
 }
 // ===== [SEC:SHELF] =====
-function usePlate(i){save.use=i;keep();cup=cupOf(i);underOf(i)}
+function usePlate(i){save.use=onTable=i;keep();cup=cupOf(i);underOf(i)}
 function paintShelfButton(){shelfButton.querySelector('span').textContent=save.owned.length+'/'+PLATES.length}
 function openShelf(){
   PAUSED=true;const box=$('#plates');box.textContent='';
@@ -1346,6 +1396,8 @@ function closeShelf(){PAUSED=false;last=performance.now();shelf.classList.remove
 shelfButton.addEventListener('click',()=>{if(taps&&GAME_STATE==='play')return;SND.wake();SND.tap();openShelf()});
 $('#close').addEventListener('click',()=>{SND.tap();closeShelf()});
 shelf.addEventListener('click',e=>{if(e.target===shelf)closeShelf()});
+filmButton.addEventListener('click',()=>{if((taps&&GAME_STATE==='play')||!best||!best.moves)return;SND.wake();SND.tap();startDemo({moves:best.moves,plate:save.use})});
+filmButton.querySelector('span').textContent=TX.film;
 soundButton.addEventListener('click',()=>{const on=SND.toggle();soundButton.setAttribute('aria-pressed',String(on));if(on)SND.place()});
 soundButton.setAttribute('aria-pressed',String(SND.on));
 // ===== [SEC:LEVEL] =====
