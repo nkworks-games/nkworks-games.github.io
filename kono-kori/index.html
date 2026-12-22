@@ -1061,8 +1061,8 @@ function iceGeo(poly) {
 }
 function dropMesh(id) { const m = iceMeshes.get(id); if (!m) return; scene.remove(m); m.geometry.dispose(); m.children[0].geometry.dispose(); iceMeshes.delete(id); glDirty = true; }
 function syncPieces() { // 物理の氷と、見た目の氷をそろえる
-  const ids = new Set(sim.pieces.map(p => p.id)); for (const id of [...iceMeshes.keys()]) if (!ids.has(id)) dropMesh(id);
-  for (const p of sim.pieces) if (!iceMeshes.has(p.id)) { const [g, e] = iceGeo(p.poly), m = new THREE.Mesh(g, iceMat); m.add(new THREE.LineSegments(e, edgeMat)); scene.add(m); iceMeshes.set(p.id, m); }
+  const now = new Map(sim.pieces.map(p => [p.id, p.poly])); for (const [id, m] of [...iceMeshes]) if (now.get(id) !== m.poly) dropMesh(id); // 番号が同じでも、形がちがえば作り直す（氷を入れかえた時は、どの氷も1番から始まる）
+  for (const p of sim.pieces) if (!iceMeshes.has(p.id)) { const [g, e] = iceGeo(p.poly), m = new THREE.Mesh(g, iceMat); m.add(new THREE.LineSegments(e, edgeMat)); m.poly = p.poly; scene.add(m); iceMeshes.set(p.id, m); }
   placePieces();
 }
 function placePieces() { for (const p of sim.pieces) { const m = iceMeshes.get(p.id); if (m) {
@@ -1338,7 +1338,7 @@ window.__TEST__ = {
       if (Math.hypot(p.vx, p.vy) > CONFIG.MAX_SPEED * 1.5) v.push(`ice ${p.id}: too fast`);
       for (const [n, s] of solid) { const d = dep(w[i], s); if (d > .03) v.push(`ice ${p.id}: ${d.toFixed(3)} into ${n}`); }
       for (let j = 0; j < i; j++) { const d = dep(w[i], w[j]); if (d > .03) v.push(`ice ${p.id} overlaps ice ${sim.pieces[j].id} by ${d.toFixed(3)}`); }
-      const m = iceMeshes.get(p.id); if (!m) v.push(`ice ${p.id}: no mesh`); else { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, X = p.poly.map(q => q[0]), Y = p.poly.map(q => q[1]); if (Math.abs((b.max.x - b.min.x) / (Math.max(...X) - Math.min(...X)) - 1) > .1 || Math.abs((b.max.y - b.min.y) / (Math.max(...Y) - Math.min(...Y)) - 1) > .1) v.push(`ice ${p.id}: mesh size differs from collider`); }
+      const m = iceMeshes.get(p.id); if (!m) v.push(`ice ${p.id}: no mesh`); else { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, X = p.poly.map(q => q[0]), Y = p.poly.map(q => q[1]); if (Math.max(Math.abs(b.min.x - Math.min(...X)), Math.abs(b.max.x - Math.max(...X)), Math.abs(b.min.y - Math.min(...Y)), Math.abs(b.max.y - Math.max(...Y))) > .01 || m.poly !== p.poly) v.push(`ice ${p.id}: mesh size differs from collider`); }
     });
     if (GAME_STATE === 'play' && (DRINK.G.visible || pour)) v.push('drink left over during play');
     if (iceMeshes.size !== sim.pieces.length) v.push('mesh left for removed ice');
