@@ -8,7 +8,7 @@
  *   await NKRank.submit({ v, c })  … { st: 'sent' | 'below' | 'same' | 'off' | 'nofile' | 'fail' | 'busy' | 'day', mine }（nofile＝置き場が読めない→かくす／fail・busy＝受付がお休み／day＝0時をすぎてお題が変わった）
  *   NKRank.open('today' | 'all')   … ランキングの画面
  *   お題が2種類あるゲーム（毎日変わるお題＋いつもの物など）は、init に tabs を渡す：
- *     tabs: [{ k: 'day', game: 'kono-kori-day', list: 'today', name: { ja: '今日の氷', … }, note: { ja: '…', … } }, { k: 'std', game: 'kono-kori', list: 'all', name: { … } }]
+ *     tabs: [{ k: 'day', game: 'kono-kori-day', list: 'today', name: { ja: '今日の氷', … }, note: { ja: '…', … }, first: 7000（毎日の始まりの線） }, { k: 'std', game: 'kono-kori', list: 'all', name: { … } }]
  *     送る時は submit({ v, c, game: 'kono-kori-day', day: 20261222 })、開く時は open('day')。day は、毎日変わるお題の日（受付係が今日かどうか確かめる）
  *   await NKRank.board(ゲームID)   … ファイルの中身（today・all・yday＝昨日の1位と切り方）
  *   NKRank.onChange = () => {}     … 自分の順位が変わった時（結果画面の文を書き直す）
@@ -53,6 +53,10 @@
   function ownKey(g) { return 'nkw_rank_own:' + g; }
   function own(g) { try { return JSON.parse(ls(ownKey(g))); } catch (e) { return null; } }
   function jstDay() { var d = new Date(Date.now() + 324e5); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); } // 日本時間の今日（例 20261222）
+  // 受付係に「線にとどかない」と言われたら、その線を覚えて、その日はとどかない記録を送らない（線のファイルは最大10分古いので、覚えないと遊ぶたびに送ってしまう）
+  function lineKey(g) { return 'nkw_rank_line:' + g; }
+  function lineSaw(g) { try { var o = JSON.parse(ls(lineKey(g))); return o && o.day === jstDay() ? o.line : null; } catch (e) { return null; } }
+  function lineSet(g, v) { if (typeof v !== 'number') return; var o = lineSaw(g); if (o === null || better(v, o)) lsSet(lineKey(g), JSON.stringify({ day: jstDay(), line: v })); }
   function tabOf(k) { return cfg.tabs.filter(function (x) { return x.k === k; })[0] || cfg.tabs[0]; }
   function listOf(g) { return cfg.tabs.filter(function (x) { return x.game === g; })[0].list; } // そのゲームで、順位を見せる方の表
 
@@ -65,7 +69,7 @@
     return withTimeout(fetch(url).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }), TIMEOUT).then(function (f) {
       var o = own(g);
       var b = { day: f.day, line: f.line, updated: f.updated, today: f.today || [], all: f.all || [], yday: f.yday || null, mineT: null, mineA: null };
-      if (f.day < jstDay()) { b.day = jstDay(); b.today = []; b.line = cfg.order === 'low' ? Infinity : -Infinity; b.yday = null; } // 0時をすぎて、ファイルがまだ昨日の分の時：今日は空から。線は受付係が決める
+      if (f.day < jstDay()) { b.day = jstDay(); b.today = []; var fl = cfg.tabs.filter(function (x) { return x.game === g; })[0].first; b.line = fl !== undefined ? fl : cfg.order === 'low' ? Infinity : -Infinity; b.yday = null; } // 0時をすぎて、ファイルがまだ昨日の分の時：今日は空から。線は、始まりの線（tabs の first）。なければ受付係が決める
       if (o && o.at > f.updated) { if (o.day === b.day) b.today = o.today.list; b.all = o.all.list; b.mineT = o.day === b.day ? o.today.mine : null; b.mineA = o.all.mine; }
       cache[g] = b; cacheAt[g] = Date.now(); return b;
     }).catch(function () { return null; });
@@ -94,12 +98,13 @@
       if (!b) return { st: 'nofile' }; // 置き場が返事をしない時は、ランキングだけかくす
       if (rec.day && rec.day !== b.day) return { st: 'day' }; // お題の日が変わっている
       var o = own(g), om = o && (L === 'all' ? o.all.mine : o.day === b.day ? o.today.mine : null); if (om && !better(rec.v, om.v)) return { st: 'same', mine: om }; // 自分の記録より低い：送らずに、自分の順位を見せる（線より先に見る。午前は線が高めなので）
-      if (better(b.line, rec.v)) return { st: 'below' };
+      var sl = lineSaw(g); if (better(b.line, rec.v) || (sl !== null && better(sl, rec.v))) return { st: 'below' };
       return token().then(function (tk) {
         return withTimeout(fetch('/api/rank/submit', { method: 'POST', headers: { 'content-type': 'application/json', 'x-nk-rank': '1' }, body: JSON.stringify({ g: g, v: rec.v, c: rec.c, n: myName(), d: device(), t: tk, day: rec.day || undefined }) }), TIMEOUT);
       }).then(function (r) {
         if (r.status === 503) return { st: 'busy' };
         return r.json().then(function (j) {
+          lineSet(g, j.line);
           if (j.ok) { lsSet(ownKey(g), JSON.stringify({ at: Date.now(), day: j.day, today: j.today, all: j.all })); cache[g] = null; if (api.onChange) api.onChange(); return { st: 'sent', mine: (L === 'all' ? j.all : j.today).mine, mineAll: j.all.mine }; }
           return { st: j.why === 'line' ? 'below' : j.why === 'day' ? 'day' : 'fail' };
         }, function () { return { st: 'fail' }; }); // 門番の確認ページ（JSONでない）が返った時
