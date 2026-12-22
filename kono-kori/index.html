@@ -239,6 +239,7 @@ const CONFIG = {
   SUB: 2,                                   // 1刻みをさらに分ける数（速い氷のめり込み防止）
   STILL_V: 0.05, STILL_N: 24,               // 止まったとみなす速さ・続く刻み数
   CREEP_V: 0.3, CREEP_AFTER: 480, SETTLE_MAX: 2400, // 4秒たってもじわじわ動く時は、この速さ以下で止める・絶対の上限
+  SHAKE_N: 120, SHAKE_K: 3, SHAKE_MIN: 0.05, // 4秒たっても同じ所でふるえている時は、直前の1秒（この刻み数）のまん中の点数の位置で止める。動いた道のりが、動いた幅のこの倍数以上で、この長さ以上なら「ふるえ」
   STOP_MIN: 0.05, STOP_PER: 0.04, STOP_MAX: 0.2, // 切った瞬間の止め（秒）：最短・切れ目の長さ1あたり・最長
   END_WAIT: 0.25, END_WAIT_SPOT: 0.8,       // 結果までの間（秒）：ふつう・「スポッ！」の後
   SLOW: 0.35, SLOW_T: 0.22, LAND_STOP: 0.07, // 大きい塊が入っていく時のゆっくり具合・その秒数・着地の止め
@@ -562,7 +563,7 @@ class IceSim {
       const np = keep.map(q => ({ id: this.nextId++, poly: q, x: p.x, y: p.y, a: p.a, vx: 0, vy: 0, w: 0, parent: p.id }));
       this.pieces.splice(i, 1, ...np); made.push({ from: p, to: np });
     }
-    this.cuts++; this.moving = true; this.steps = 0; this.still = 0; this.prevM = 0; this.build();
+    this.cuts++; this.moving = true; this.steps = 0; this.still = 0; this.prevM = 0; this.hist = []; this.build();
     return made;
   }
   step(dt) {
@@ -578,9 +579,19 @@ class IceSim {
     for (const p of gone) { this.pieces.splice(this.pieces.indexOf(p), 1); this.world.destroyBody(p.body); this.lost += Geo.area(p.poly); this.events.push({ type: 'lost', piece: p }); }
     const growing = m > 0.004 && m > this.prevM; this.prevM = m; // ゆっくり傾き始めた氷を、止まったと間違えない
     this.still = (m < C.STILL_V && !growing && !gone.length) ? this.still + 1 : 0;
+    if (gone.length) this.hist = []; else if (this.steps > C.CREEP_AFTER - C.SHAKE_N) { this.hist.push({ f: this.fill(), m, n: this.steps, at: this.pieces.map(p => [p.x, p.y, p.a]), w: this.pieces.map(p => Geo.world(p)).flat() }); if (this.hist.length > C.SHAKE_N) this.hist.shift(); }
+    if (this.still < C.STILL_N && this.steps >= C.CREEP_AFTER && this.shaking(dt)) { // きつくはまってふるえ続ける氷：止めた瞬間の運で点数が変わらないように、まん中の点数の時の位置にもどして止める
+      const h = [...this.hist].sort((a, b) => a.f - b.f || a.n - b.n)[C.SHAKE_N >> 1]; this.pieces.forEach((p, i) => { [p.x, p.y, p.a] = h.at[i]; p.vx = p.vy = p.w = 0; }); this.moving = false; this.hist = []; return;
+    }
     if (this.still >= C.STILL_N || (this.steps >= C.CREEP_AFTER && m < C.CREEP_V && !gone.length) || this.steps >= C.SETTLE_MAX) {
       this.moving = false; for (const p of this.pieces) { p.vx = p.vy = p.w = 0; }
     }
+  }
+  shaking(dt) { // 直前の1秒の間、ほとんど同じ所で行ったり来たりしているか
+    const C = this.C, H = this.hist; if (H.length < C.SHAKE_N) return false;
+    let go = 0, wide = 0; for (const h of H) go += h.m * dt; if (go < C.SHAKE_MIN) return false;
+    for (let i = 0; i < H[0].w.length; i++) for (const k of [0, 1]) { let a = 1e9, b = -1e9; for (const h of H) { const v = h.w[i][k]; if (v < a) a = v; if (v > b) b = v; } wide = Math.max(wide, b - a); }
+    return go >= wide * C.SHAKE_K;
   }
   inside(p) { // グラスの中（口より下）にある面積
     const C = this.C; let q = Geo.world(p), h = C.GLASS_W / 2;
