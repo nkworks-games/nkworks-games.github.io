@@ -33,3 +33,10 @@ N.K. Works site root (app-ads.txt)
 
 ## また来た人を数える
 `/assets/nk-visit.js` が、前と別の日に開いた時だけ `/count/again/`（8日以上あいたら `/count/again-long/`）を見えない枠で開く。Cloudflare の Page views で、Path を `/count/` にして見る。`/count/` の中は消さない。
+
+## この氷、どこで切る？の「今日の氷」（毎日0時に形が変わる）
+`kono-kori/index.html` の `[SEC:DAYS]` に、366日分の形が1日1つずつ並んでいる。1つ目の日は `DAY0`、最後まで行ったら最初に戻る。
+- **並びを変えない・消さない・数を変えない**（変えると、その日のランキングの確かめが合わなくなり、記録が消える）。形を入れかえる時は、まだ来ていない日だけにする
+- 正解の％は氷ごと（見つけてある切り方の1.5下）。達人まで本当に届くことを、ゲームと同じ物理で確かめてある
+- 物理（`[SEC:DETMATH]`・`[SEC:CONFIG]`・`[SEC:DAYS]`・`[SEC:PHYS]`）は、ランキングの確かめ役（`nkworks-games/rank` の `games/kono-kori.mjs`・`kono-kori-day.mjs`）が本番のページから直接読んで使う。区切りの名前と順番を変えない
+- ランキングは2つ：今日の氷＝`kono-kori-day`（今日だけ）、定番＝`kono-kori`（歴代だけ）
