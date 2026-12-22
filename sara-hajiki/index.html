@@ -95,7 +95,10 @@ const CONFIG={
   HZ:240,                // 物理は1秒をこの数に刻む。遊ぶ端末の速さに関係なく、いつも同じ
   TAP_GAP:10,            // 前の一打からこの刻みより短い2打目は数えない（指のふるえ・手のひら。約0.04秒）
   LEVELS:[{slide:.61,assist:3},{slide:.73,assist:2},{slide:.86,assist:1},{slide:1,assist:0}],   // slide＝中央へ戻る力、assist＝打点の甘さ
-  PAR:[24,28,34,42],     // 目標打数（初級・中級・上級・達人）
+  // 難易度ごとの数字（初級・中級・上級・達人）
+  PAR:[28,36,44,52],     // 目標打数。ランキングにのるのも、この打数まで。変えても、動きや前の記録には影響しない
+  MASTER:[14,16,20,25],  // 段位「名人」になる打数
+  GOD:[10,12,14,17],     // 段位「神業」になる打数
   JUST_ANGLE:.55,        // ジャストの横幅（自転が起きない角度に対する割合）
   JUST_RIM:6.5,          // ジャストと認める、ふちの線からの距離
   CHARGE_MAX:3,          // ジャスト何回で「渾身」になるか
@@ -105,8 +108,8 @@ const CONFIG={
   TIP_FROM_FULL:102,     // 渾身のときに返せるようになる位置
   STOP:{weak:.016,good:.028,just:.048,full:.09,finish:.15}, // 当たった瞬間に止める長さ（秒）
   CATCH_UP:1.6,          // 止めた分を、このぶん速く動かして取り戻す（打数の難しさを変えないため）
-  RESCUE_FROM:.85,       // 目標の何倍打ったら、坂が少しずつゆるみ始めるか
-  RESCUE_FULL:1.5,       // 目標の何倍で、いちばんゆるくなるか
+  RESCUE_FROM:[20,24,29,36], // 何打から、坂が少しずつゆるみ始めるか
+  RESCUE_FULL:[36,42,51,63], // 何打で、いちばんゆるくなるか
   RESCUE_MAX:.62,        // いちばんゆるんだ時に、坂の引き戻しを減らす割合
   REPLAY_LEAD:.9,        // 再現が始まってから最初の一打までの間（秒）。録画の頭に使える
   RESULT_WAIT:.55,       // 落ちてから結果が出るまで（秒）
@@ -236,15 +239,15 @@ const SIM=(()=>{
   }
   const time=ticks=>Math.max(1,Math.round(ticks*100/CONFIG.HZ));         // 記録の時間（1/100秒の整数）
   function start(level){
-    const {slide,assist}=CONFIG.LEVELS[level],par=CONFIG.PAR[level];
+    const {slide,assist}=CONFIG.LEVELS[level],from=CONFIG.RESCUE_FROM[level],to=CONFIG.RESCUE_FULL[level];
     const s={level,tick:0,taps:0,angle:0,sx:0,sy:0,vx:0,vy:0,offset:0,phase:0,spin:0,omega:0,
       freeze:0,hold:0,owed:0,charge:0,heat:0,over:'',stats:{just:0,spin:0,late:0,early:0,air:0,full:0,tipAt:0}};
     const full=()=>s.charge>=CONFIG.CHARGE_MAX;
     const free=.13+.046*assist;                                           // この幅（sin）までのずれなら自転しない
     const bendRate=()=>(.217-.018*assist)*ease(s.offset/32);
     const brake=3.1+.26*assist;
-    // 目標を大きくこえた人だけ、坂が少しずつゆるむ
-    const rescue=()=>1-CONFIG.RESCUE_MAX*ease((s.taps/par-CONFIG.RESCUE_FROM)/(CONFIG.RESCUE_FULL-CONFIG.RESCUE_FROM));
+    // 打数がかかっている人だけ、坂が少しずつゆるむ（終わらなくなるのを防ぐ）
+    const rescue=()=>1-CONFIG.RESCUE_MAX*ease((s.taps-from)/(to-from));
     function twist(distance,a){                                           // 打点が、台と皿の中心を結ぶ線からどれだけ横にずれたか
       const lateral=-sin(a-s.angle-s.phase);
       const side=clamp((Math.abs(lateral)-free)/(.74-free),0,1);
@@ -1293,7 +1296,7 @@ function render(){
 function hideResult(){
   resultBox.classList.remove('show');resultBox.setAttribute('aria-hidden','true');again.style.visibility='visible';
 }
-function rankOf(o){const r=o.taps/o.par;return r<=.42?0:r<=.6?1:r<=1?2:o.taps<=o.par+5?3:4}
+function rankOf(o){const n=o.taps;return n<=CONFIG.GOD[o.level]?0:n<=CONFIG.MASTER[o.level]?1:n<=o.par?2:n<=o.par+10?3:4}
 // 次の1回で何を変えればいいかを、1つだけ伝える
 function adviceFor(o){
   const s=o.stats;
@@ -1303,7 +1306,7 @@ function adviceFor(o){
   if(s.early>=2)return TX.adEarly(s.early);
   if(o.time/o.taps>.42)return TX.adSlow;
   if(s.just<3)return TX.adJust;
-  if(o.taps>o.par*.6)return TX.adFull;
+  if(o.taps>CONFIG.MASTER[o.level])return TX.adFull;
   return TX.adGood;
 }
 function thumb(el,i,locked){
@@ -1334,7 +1337,7 @@ function showResult(){
     next.hidden=false;next.textContent=TX.filmAgain;next.onclick=()=>{SND.tap();startDemo(demo.run)};$('#retry').textContent=TX.filmEnd;
     q('.rank').hidden=true;
   }else{
-    const to=d>=0&&o.level<3?o.level+1:o.taps>=o.par*2&&o.level>0?o.level-1:-1;
+    const to=d>=0&&o.level<3?o.level+1:o.taps>=o.par*1.5&&o.level>0?o.level-1:-1;
     next.hidden=to<0;if(to>=0){next.textContent=to>o.level?TX.up(TX.levels[to]):TX.down(TX.levels[to]);next.onclick=()=>{SND.place();selectMode(to)}}
     film.textContent=TX.filmRun;film.onclick=()=>{SND.wake();SND.tap();startDemo({moves:o.moves,plate:o.plate})};$('#retry').textContent=TX.retry;
     sendRank(o);
@@ -1346,8 +1349,8 @@ function showResult(){
 $('#retry').addEventListener('click',()=>{SND.wake();SND.place();restartGame()});
 // ===== [SEC:RANK] =====
 // ランキング。サイト共通の部品 /assets/nk-rank.js を使うので、nkworks-games.com の上でだけ動く（ほかの場所ではボタンごと出ない）。
-// 難易度ごとに別の表・歴代100位まで。記録の数は SIM.value（打数×100000＋1/100秒）。始まりの線は目標＋5打（受付係の firstLine と同じ）
-const rankId=i=>'sara-hajiki-'+(i+1),rankLine=i=>(CONFIG.PAR[i]+5)*100000+99999,rankText=v=>TX.score(Math.floor(v/100000),v%100000/100);
+// 難易度ごとに別の表・歴代100位まで。記録の数は SIM.value（打数×100000＋1/100秒）。始まりの線は目標の打数（受付係の firstLine と同じ）
+const rankId=i=>'sara-hajiki-'+(i+1),rankLine=i=>CONFIG.PAR[i]*100000+99999,rankText=v=>TX.score(Math.floor(v/100000),v%100000/100);
 let RANK=null;
 function bootRank(){
   if(location.hostname!=='nkworks-games.com')return;
