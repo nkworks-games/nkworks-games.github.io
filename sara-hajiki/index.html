@@ -71,7 +71,7 @@ p {margin:0}
 <main>
 <canvas id="stage" aria-label="すり鉢状の台で、皿が滑り戻る前にふちを続けて叩き、何打で落とせるか。横にずれると皿が自転します。台から出た先端を叩くとひっくり返せます。"></canvas>
 <button type="button" id="again" aria-label="やり直す"></button>
-<div id="levels" role="group" aria-label="難易度を選ぶと最初から始まります"></div>
+<div id="levels" role="group" aria-label="モードを選ぶと最初から始まります"></div>
 <button type="button" id="shelfButton" class="corner" aria-label="皿の棚を開く"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/></svg><span></span></button>
 <button type="button" id="rankButton" class="corner" aria-label="ランキングを見る" hidden><svg viewBox="0 0 24 24"><path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0zM7.5 5.5H4V7a3.5 3.5 0 0 0 3.5 3.5M16.5 5.5H20V7a3.5 3.5 0 0 1-3.5 3.5M12 14v3.5M8.5 20h7M10 17.5h4V20h-4z"/></svg><span></span></button>
 <button type="button" id="filmButton" class="corner" aria-label="いちばん良かった一回を再現する" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.2v7.6l6.2-3.8z" fill="currentColor"/></svg><span></span></button>
@@ -94,11 +94,12 @@ const CONFIG={
   MAX_FRAME:.1,          // 1コマで進める時間の上限（秒）。タブ復帰で一気に進まないように
   HZ:240,                // 物理は1秒をこの数に刻む。遊ぶ端末の速さに関係なく、いつも同じ
   TAP_GAP:10,            // 前の一打からこの刻みより短い2打目は数えない（指のふるえ・手のひら。約0.04秒）
-  LEVELS:[{slide:.61,assist:3},{slide:.73,assist:2},{slide:.86,assist:1},{slide:1,assist:0}],   // slide＝中央へ戻る力、assist＝打点の甘さ
-  // 難易度ごとの数字（初級・中級・上級・達人）
-  PAR:[28,36,44,52],     // 目標打数。ランキングにのるのも、この打数まで。変えても、動きや前の記録には影響しない
-  MASTER:[14,16,20,25],  // 段位「名人」になる打数
-  GOD:[10,12,14,17],     // 段位「神業」になる打数
+  // ---- モードごとの数字（ふつう・チャレンジの順） ----
+  LEVELS:[{no:2,slide:.86,assist:1},{no:3,slide:1,assist:0}],   // no＝ランキングの表の番号（変えない）、slide＝中央へ戻る力、assist＝打点の甘さ
+  PAR:[48,60],           // 目標打数。ランキングにのるのも、この打数まで。変えても、動きや前の記録には影響しない
+  RANKS:[[14,20,30,48],[17,25,40,60]], // 段位になる打数（神業・名人・腕利き・一人前）。それより多いと見習い
+  RESCUE_FROM:[29,36],   // 何打から、坂が少しずつゆるみ始めるか
+  RESCUE_FULL:[51,63],   // 何打で、いちばんゆるくなるか
   JUST_ANGLE:.55,        // ジャストの横幅（自転が起きない角度に対する割合）
   JUST_RIM:6.5,          // ジャストと認める、ふちの線からの距離
   CHARGE_MAX:3,          // ジャスト何回で「渾身」になるか
@@ -108,8 +109,6 @@ const CONFIG={
   TIP_FROM_FULL:102,     // 渾身のときに返せるようになる位置
   STOP:{weak:.016,good:.028,just:.048,full:.09,finish:.15}, // 当たった瞬間に止める長さ（秒）
   CATCH_UP:1.6,          // 止めた分を、このぶん速く動かして取り戻す（打数の難しさを変えないため）
-  RESCUE_FROM:[20,24,29,36], // 何打から、坂が少しずつゆるみ始めるか
-  RESCUE_FULL:[36,42,51,63], // 何打で、いちばんゆるくなるか
   RESCUE_MAX:.62,        // いちばんゆるんだ時に、坂の引き戻しを減らす割合
   REPLAY_LEAD:.9,        // 再現が始まってから最初の一打までの間（秒）。録画の頭に使える
   RESULT_WAIT:.55,       // 落ちてから結果が出るまで（秒）
@@ -118,8 +117,8 @@ const CONFIG={
 // ===== [SEC:TEXT] =====
 // 画面の言葉（あとで4言語にする時は、ここを差し替える）
 const TX={
-  levels:['初級','中級','上級','達人'],
-  first:'ふちを叩くと、反対側へすべる',keep:'すべり戻る前に、内側のふちを続けて叩こう',
+  levels:['ふつう','チャレンジ'],
+  first:['ふちを叩くと、反対側へすべる','すべり戻りが速く、ずれに厳しいモード'],keep:'すべり戻る前に、内側のふちを続けて叩こう',
   spin:'空回り！　内側のふちをまっすぐ叩くと止まる',tip:'はみ出た金色の先端を叩けば、ひっくり返せる！',
   full:'渾身！　次の一打がぐんと重い',near:n=>`目標まで、あと${n}打`,
   just:'ジャスト！',late:'おくれた',early:'早すぎ',brake:'止めた！',rim:'もっとふちを',wrong:'逆側！',air:'空振り',
@@ -146,7 +145,7 @@ const TX={
   rankLine:n=>`ランキングは ${n}打以内から`,rank100:n=>`100位は ${n}`,rankRest:'ランキングの受付は、いまお休み中です',
   rankAway:'途中で画面をはなれた回は、ランキングにのりません',
   score:(n,t)=>`${n}打 ${t.toFixed(2)}秒`,
-  retry:'もう一度',up:n=>`${n}に挑む`,down:n=>`${n}で遊ぶ`,using:'使用中',owned:'選ぶ',
+  retry:'もう一度',up:n=>`${n}へ`,down:n=>`${n}で遊ぶ`,using:'使用中',owned:'選ぶ',
 };
 // ===== [SEC:BASE] =====
 const $=s=>document.querySelector(s);
@@ -285,10 +284,10 @@ const SIM=(()=>{
       const fix=(px*u+py*v)*(1-squash)/squash,tx=px+u*fix,ty=py+v*fix;
       return {a:atan2(ty,tx),distance:hypot(tx,ty),x:x/k,y:y/k,dir};
     }
-    function hit(qx,qy){                                                  // 一打。打点は台の中心からの位置×10の整数。数えない時は null
+    function hit(qx,qy){                                                  // 一打。打点は台の中心からの位置×10の整数（−0 は 0 にそろえる。角度の向きが逆になり、再生が合わなくなるため）。数えない時は null
       if(s.over)return null;
       if(s.taps&&s.tick-s.last<CONFIG.TAP_GAP)return null;
-      const {a,distance,x,y,dir}=point(qx/10,qy/10),outer=121+2*assist;
+      const {a,distance,x,y,dir}=point((qx||0)/10,(qy||0)/10),outer=121+2*assist;
       if(distance>outer&&hypot(x,y)>EDGE)return null;
       s.taps++;s.last=s.heat=s.tick;
       const r=s.offset,st=s.stats,canTip=r>tipFrom(full()),e={kind:'air',x,y,a,dir,distance,from:r,text:'',power:0,brake:false,ready:false};
@@ -335,8 +334,8 @@ const SIM=(()=>{
   // 記録の数：打数×100000＋1/100秒。小さいほど上（打数が先、同じなら速い方が上）
   const value=s=>s.taps*100000+Math.min(99999,time(s.tick));
   // 一回ぶんの操作 [前の一打からの刻み, 横, 縦] の列を再生して、記録の数を返す。最後まで落ちなければ null
-  function replay(level,moves){
-    const g=start(level),s=g.s;
+  function replay(no,moves){                                              // no＝CONFIG.LEVELS の no
+    const g=start(CONFIG.LEVELS.findIndex(l=>l.no===no)),s=g.s;
     for(const [wait,x,y] of moves){
       for(let i=0;i<wait;i++)g.tick();
       if(s.over||!g.hit(x,y))return null;
@@ -359,10 +358,10 @@ const PLATES=[
   {name:'鯉',how:'はじめから',tone:[[28,85,98],[82,159,158],[126,198,190]],slip:['#10375038','#9fd8bd38'],got:()=>true},
   {name:'桜',how:'はじめて落とす',tone:[[158,74,94],[211,132,146],[240,192,194]],slip:['#8f3c5230','#ffe5e238'],got:()=>true},
   {name:'波千鳥',how:'ひっくり返して勝つ',tone:[[146,166,184],[208,219,224],[240,243,238]],slip:['#4f7fae30','#ffffff50'],got:r=>r.flip},
-  {name:'月うさぎ',how:'中級以上で空回りなし',tone:[[17,20,46],[37,46,90],[70,84,138]],slip:['#0a0f2c50','#8f9fdc38'],got:r=>r.level>=1&&r.stats.spin===0},
-  {name:'赤富士',how:'上級で目標以内',tone:[[178,128,78],[226,190,136],[248,230,190]],slip:['#a8744430','#fff3d050'],got:r=>r.level>=2&&r.taps<=r.par},
+  {name:'月うさぎ',how:'空回りなしで落とす',tone:[[17,20,46],[37,46,90],[70,84,138]],slip:['#0a0f2c50','#8f9fdc38'],got:r=>r.stats.spin===0},
+  {name:'赤富士',how:'目標以内で落とす',tone:[[178,128,78],[226,190,136],[248,230,190]],slip:['#a8744430','#fff3d050'],got:r=>r.taps<=r.par},
   {name:'金継ぎ',how:'皿を10枚割る',tone:[[17,18,21],[39,41,46],[76,78,84]],slip:['#00000050','#9a9da630'],got:()=>save.broken>=10},
-  {name:'曜変',how:'達人で目標以内',tone:[[7,9,28],[15,25,72],[34,72,140]],slip:['#02041850','#4a8fe03c'],got:r=>r.level>=3&&r.taps<=r.par},
+  {name:'曜変',how:'チャレンジで目標以内',tone:[[7,9,28],[15,25,72],[34,72,140]],slip:['#02041850','#4a8fe03c'],got:r=>r.level===1&&r.taps<=r.par},
 ];
 function toneAt(plate,u,dim=1){
   const [d,m,l]=plate.tone,v=clamp(u,0,1)*2,i=v<1?0:1,k=v-i,a=i?m:d,b=i?l:m;
@@ -592,12 +591,12 @@ const edge=SIM.EDGE, dish=SIM.DISH, key='sara-hajiki-just-1';
 const load=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const whole=n=>Number.isSafeInteger(n)&&n>=0;
-const modes=TX.levels.map(label=>({label}));
+const modes=TX.levels.map((label,i)=>({label,no:CONFIG.LEVELS[i].no}));
 // 覚えてある操作で、今も同じ記録になるか（難しさの数字を変えた後は、前の一回を再現できないことがある）
-const sameRun=(i,v)=>{try{return typeof v.moves==='string'&&!!v.moves&&SIM.replay(i,SIM.decode(v.moves))===v.n*100000+Math.round(v.t*100)}catch{return false}};
+const sameRun=(i,v)=>{try{return typeof v.moves==='string'&&!!v.moves&&SIM.replay(modes[i].no,SIM.decode(v.moves))===v.n*100000+Math.round(v.t*100)}catch{return false}};
 // 最少記録は「打数」「秒数（同じ打数なら速い方が上）」「一打ごとの位置（断面図のお手本マーク用）」を持つ
 const records=modes.map((m,i)=>{
-  try{const v=JSON.parse(load(key+'-best-'+i));return v&&whole(v.n)&&v.n>0&&v.t>0&&Array.isArray(v.track)?{n:v.n,t:v.t,track:v.track.filter(Number.isFinite),moves:sameRun(i,v)?v.moves:''}:null}catch{return null}
+  try{const v=JSON.parse(load(key+'-best-'+m.no));return v&&whole(v.n)&&v.n>0&&v.t>0&&Array.isArray(v.track)?{n:v.n,t:v.t,track:v.track.filter(Number.isFinite),moves:sameRun(i,v)?v.moves:''}:null}catch{return null}
 });
 const save={wins:0,broken:0,owned:[0],use:0};
 try{
@@ -753,7 +752,7 @@ function finish(flip,x,y){
   outcome={level,taps,time,par,flip,prev,fresh:false,stats:{...stats},gifts:[],value:SIM.value(sim.s),moves:SIM.encode(moves),away,plate:onTable,demo:!!demo};
   if(demo)return;
   const fresh=outcome.fresh=!prev||taps<prev.n||(taps===prev.n&&time<prev.t);
-  if(fresh){best=records[level]={n:taps,t:time,track:track.slice(),moves:outcome.moves};store(key+'-best-'+level,JSON.stringify(best))}
+  if(fresh){best=records[level]={n:taps,t:time,track:track.slice(),moves:outcome.moves};store(key+'-best-'+modes[level].no,JSON.stringify(best))}
   save.wins++;if(!flip)save.broken++;
   PLATES.forEach((p,i)=>{if(!save.owned.includes(i)&&p.got(outcome)){outcome.gifts.push(i);save.owned.push(i)}});
   save.owned.sort((m,n)=>m-n);
@@ -1232,15 +1231,11 @@ function drawModes(){
   rounded(0,-20,320,40,20);
   c.fillStyle='#11232088';c.fill();
   c.lineWidth=1;c.strokeStyle='#667c70';c.stroke();
-  for(let i=1;i<4;i++){
-    if(i===level||i===level+1)continue;
-    c.beginPath();c.moveTo(i*80,-7);c.lineTo(i*80,7);
-    c.strokeStyle='#465f54';c.stroke();
-  }
+  const wide=320/modes.length;
   const gold=c.createLinearGradient(0,-17,0,17);
   gold.addColorStop(0,'#f8e5ba');gold.addColorStop(1,'#e4be82');
-  c.fillStyle=gold;rounded(80*level+3,-17,74,34,17);c.fill();
-  modes.forEach((m,i)=>label(m.label,40+i*80,0,15,i===level?'#21312c':'#c8d8cd'));
+  c.fillStyle=gold;rounded(wide*level+3,-17,wide-6,34,17);c.fill();
+  modes.forEach((m,i)=>label(m.label,wide*(i+.5),0,15.5,i===level?'#21312c':'#c8d8cd'));
   c.restore();
 }
 function hintText(){
@@ -1248,18 +1243,20 @@ function hintText(){
   if(canTip())return [TX.tip,'#ffdda1'];
   if(isFull())return [TX.full,'#ffb296'];
   if(Math.abs(omega)>2.2)return [TX.spin,'#f3b48f'];
-  if(!taps)return [TX.first,'#d5e4da'];
+  if(!taps)return [TX.first[level],'#d5e4da'];
   const rest=CONFIG.PAR[level]-taps;
   if(rest>0&&rest<=4)return [TX.near(rest),'#d5e4da'];
-  return offset>6&&(save.wins<3||level===0)?[TX.keep,'#d5e4da']:['',''];
+  return offset>6&&save.wins<3?[TX.keep,'#d5e4da']:['',''];
 }
 function drawBackdrop(){
   if(!backdrop){
     backdrop=document.createElement('canvas');backdrop.width=390;backdrop.height=Math.ceil(H);
     const g=backdrop.getContext('2d'),glow=g.createRadialGradient(180,Y,88,195,Y,390);
-    glow.addColorStop(0,'#344742');glow.addColorStop(1,'#172322');g.fillStyle=glow;g.fillRect(0,0,390,H);
+    const [near,far]=[['#344742','#172322'],['#4c3531','#211614']][level];
+    glow.addColorStop(0,near);glow.addColorStop(1,far);g.fillStyle=glow;g.fillRect(0,0,390,H);
     const fade=g.createLinearGradient(0,0,390,0);
-    fade.addColorStop(0,'#172322');fade.addColorStop(.1,'#17232200');fade.addColorStop(.9,'#17232200');fade.addColorStop(1,'#172322');
+    fade.addColorStop(0,far);fade.addColorStop(.1,far+'00');fade.addColorStop(.9,far+'00');fade.addColorStop(1,far);
+    document.documentElement.style.background=document.body.style.background=far;document.querySelector('meta[name=theme-color]').content=far;
     g.fillStyle=fade;g.fillRect(0,0,390,H);
   }
   c.drawImage(backdrop,0,0,390,Math.ceil(H));
@@ -1296,7 +1293,7 @@ function render(){
 function hideResult(){
   resultBox.classList.remove('show');resultBox.setAttribute('aria-hidden','true');again.style.visibility='visible';
 }
-function rankOf(o){const n=o.taps;return n<=CONFIG.GOD[o.level]?0:n<=CONFIG.MASTER[o.level]?1:n<=o.par?2:n<=o.par+10?3:4}
+function rankOf(o){const i=CONFIG.RANKS[o.level].findIndex(n=>o.taps<=n);return i<0?4:i}
 // 次の1回で何を変えればいいかを、1つだけ伝える
 function adviceFor(o){
   const s=o.stats;
@@ -1306,7 +1303,7 @@ function adviceFor(o){
   if(s.early>=2)return TX.adEarly(s.early);
   if(o.time/o.taps>.42)return TX.adSlow;
   if(s.just<3)return TX.adJust;
-  if(o.taps>CONFIG.MASTER[o.level])return TX.adFull;
+  if(rankOf(o)>1)return TX.adFull;
   return TX.adGood;
 }
 function thumb(el,i,locked){
@@ -1337,7 +1334,7 @@ function showResult(){
     next.hidden=false;next.textContent=TX.filmAgain;next.onclick=()=>{SND.tap();startDemo(demo.run)};$('#retry').textContent=TX.filmEnd;
     q('.rank').hidden=true;
   }else{
-    const to=d>=0&&o.level<3?o.level+1:o.taps>=o.par*1.5&&o.level>0?o.level-1:-1;
+    const to=o.level===0?(d>=0?1:-1):(d<0?0:-1);        // ふつうで目標以内なら次へ、チャレンジで届かなければふつうへ
     next.hidden=to<0;if(to>=0){next.textContent=to>o.level?TX.up(TX.levels[to]):TX.down(TX.levels[to]);next.onclick=()=>{SND.place();selectMode(to)}}
     film.textContent=TX.filmRun;film.onclick=()=>{SND.wake();SND.tap();startDemo({moves:o.moves,plate:o.plate})};$('#retry').textContent=TX.retry;
     sendRank(o);
@@ -1349,14 +1346,14 @@ function showResult(){
 $('#retry').addEventListener('click',()=>{SND.wake();SND.place();restartGame()});
 // ===== [SEC:RANK] =====
 // ランキング。サイト共通の部品 /assets/nk-rank.js を使うので、nkworks-games.com の上でだけ動く（ほかの場所ではボタンごと出ない）。
-// 難易度ごとに別の表・歴代100位まで。記録の数は SIM.value（打数×100000＋1/100秒）。始まりの線は目標の打数（受付係の firstLine と同じ）
-const rankId=i=>'sara-hajiki-'+(i+1),rankLine=i=>CONFIG.PAR[i]*100000+99999,rankText=v=>TX.score(Math.floor(v/100000),v%100000/100);
+// モードごとに別の表・歴代100位まで。記録の数は SIM.value（打数×100000＋1/100秒）。始まりの線は目標の打数（受付係の firstLine と同じ）
+const rankId=i=>'sara-hajiki-'+(modes[i].no+1),rankLine=i=>CONFIG.PAR[i]*100000+99999,rankText=v=>TX.score(Math.floor(v/100000),v%100000/100);
 let RANK=null;
 function bootRank(){
   if(location.hostname!=='nkworks-games.com')return;
   const el=document.createElement('script');el.src='/assets/nk-rank.js?v=20261222b';
   el.onload=()=>{
-    const R=window.NKRank,names=[TX.levels,['Easy','Normal','Hard','Master'],['초급','중급','상급','달인'],['初级','中级','高级','达人']];
+    const R=window.NKRank,names=[TX.levels,['Normal','Challenge'],['보통','챌린지'],['普通','挑战']];
     if(!R||!R.init({game:rankId(0),order:'low',fmt:rankText,portal:false,tabs:TX.levels.map((_,i)=>({k:String(i+1),game:rankId(i),list:'all',first:rankLine(i),name:{ja:names[0][i],en:names[1][i],ko:names[2][i],zh:names[3][i]}}))}))return;
     RANK=R;rankButton.hidden=false;rankButton.querySelector('span').textContent=TX.rank;
   };
@@ -1411,22 +1408,22 @@ const choices=modes.map((item,index)=>{
   levelBar.appendChild(button);return button;
 });
 function selectMode(index,remember=true){
-  level=index;best=records[level];
+  level=index;best=records[level];backdrop=null;
   choices.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===level)));
-  if(remember)store(key+'-level',String(level));
+  if(remember)store(key+'-level',String(modes[level].no));
   restartGame();
 }
 // ===== [SEC:START] =====
 const chosen=load(key+'-level');
 paintShelfButton();
-selectMode(/^[0-3]$/.test(chosen||'')?Number(chosen):0,false);     // はじめての人は初級から
+selectMode(Math.max(0,modes.findIndex(m=>String(m.no)===chosen)),false);     // はじめての人は「ふつう」から
 $('#loading').remove();bootRank();
 function frame(now){sync(now);render();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 // ===== [SEC:TEST] =====
 // 自動チェック用の口。画面には何も出さない
 window.__TEST__={
-  keys:[],ui:{start:null,retry:'#retry',touch:true},stages:4,
+  keys:[],ui:{start:null,retry:'#retry',touch:true},stages:2,
   aim(outer){ // 皿のふちの、内側（outer=false）か先端（true）の画面上の点
     const dir=angle+phase,k=viewScale(),r=(outer?108:-108)*cos(pitch());
     return [195+(offset+r)*cos(dir)*k,Y+(offset+r)*sin(dir)*k];
