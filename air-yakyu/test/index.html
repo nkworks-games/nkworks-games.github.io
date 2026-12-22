@@ -223,7 +223,8 @@ const CONFIG={
   EXIT:{base:27,add:19.4}, LAUNCH:27,  // ダービーの打球の速さ(m/s)と角度(度)
   DIR:{c:-.02,pull:.5,pow:.55,nar:{game:1.4,derby:1.45,bc:1.2}}, // 打球の方向と強さ：c=いちばん強く飛ぶタイミング（前に飛ぶ幅に対する割合。少し早め） / pull=早い側のずれを何倍に小さく見るか（引っ張った打球も伸びる） / pow=小さいほど、少しのずれで左右に散る / nar=ずれた時に弱くなる早さ（ホームランの数を前と同じにするため。ぴったりの時の強さは変わらない）
   BAT:{base:27.4,add:17.2,la:14.5,sd:[5,13],core:[4,5],az:9}, // 試合の打球：速さ(m/s)・角度のまんなか(度)・角度のばらつき(ぴったりの時, ずれた時)
-  ZONE:{lo:.52,mid:.84,hi:1.16,w:.27},  // 球が来る高さの範囲(m)：ひざの上〜胸。w=枠の横幅の半分
+  ZONE:{lo:.52,mid:.84,hi:1.16,w:.27},
+  PIP:{hip:.9,side:.27,bat:.8,lead:.22,down:.2,fol:.24}, // 右下の自分の画面：腰の高さ(m・ゾーンを体に合わせる目安) / 腰を置く場所(画面の横幅の何割。ホームベースの反対側) / バットの長さ(m) / 球が見えてから届くまで(秒) / 振り下ろし・振り抜きにかける時間(秒)  // 球が来る高さの範囲(m)：ひざの上〜胸。w=枠の横幅の半分
   HGT:{just:.07,hit:.20,foul:.27,sure:.15,up:150,upD:110}, // バットと球の高さのずれ(m)：芯/前に飛ぶ/ファウル。それより外は空振り。sure=先に音を出していい範囲。up=1mずれると打球の角度が何度変わるか(試合, ダービー)
   HAND:{side:.16,b0:1.1,sb:.5,sig:.10,a:-.10,b:.06,low:.35,glove:{b0:.95,sb:.3,sig:.06,a:-.04,b:.03,early:.9}}, // 手の高さの読み取り：手の動き→バットの高さの倍率(はじめの値・幅)、読み取りのばらつき、見る時間の範囲(秒)
   DRAG:.0052, FENCE:100, FENCE_H:3,
@@ -1275,20 +1276,20 @@ function contact(r,e,d){ // 当たった音・光・ゆれ・止め。芯に近�
   HM.hit(b.p,r==='hit'?.45+q*.75:.28);burst(b.p,r==='hit'?10+Math.round(q*18):6,2.4+q*2.2,.26,.04,'#fff6e8');G.flash=G.flash0=r==='hit'?.12+.16*q:0;G.shake=r==='hit'?.05+.09*q:.03;G.shakeV=r!=='hit'||q<.35;return lerp(H[0],H[1],q)}
 function fire(){ // 先読みした瞬間：振る音・バットが回る。当たりそうなら、すぐ打球音まで出す
   const s=G.sw,b=G.ball;s.fired=true;s.firedAt=clock;s.late=clock-s.pred.at;const e=s.pred.at-G.tb,r=rank(e),y=s.final?s.final.y:SW.early(P.buf,s.ref,s.sp||1);s.y=s.y0=y;SFX.whiff(r==='miss'?1:.5);
-  if(r==='miss'||!b||!(b.mode==='pitch'||b.mode==='gone'&&MODE==='cam'))return;
+  if(r==='miss')s.pipK='miss';if(r==='miss'||!b||!(b.mode==='pitch'||b.mode==='gone'&&MODE==='cam'))return;
   b.mode='stop';trail.length=0;b.p.copy(ballAt(Math.min(s.pred.at,G.tb+.04)));const d=y-G.pitch.y;
-  if(s.final||Math.abs(d)<=CONFIG.HGT.sure){const w=s.final?worse(r,rankH(d)):r;if(w==='miss'){s.missed=true;b.until=clock+.03;return}b.until=clock+contact(w,e,d)+(MODE==='cam'?.04:0)}
+  if(s.final||Math.abs(d)<=CONFIG.HGT.sure){const w=s.final?worse(r,rankH(d)):r;if(w==='miss'){s.missed=true;s.pipK='miss';b.until=clock+.03;return}b.until=clock+contact(w,e,d)+(MODE==='cam'?.04:0)}
   else{s.wait=s.wasWait=true;b.until=clock+.17} // 高さが合っているかあやしい時は、手の高さが読めるまで一瞬止めて待つ
 }
 const gauss=()=>(rand()+rand()+rand()+rand()-2)/.577;
 function stopTick(){ // 球を止めている間：手の高さが読めたら、当たったかを決める
   const s=G.sw,b=G.ball,f=s.final;if(s.missed){if(clock>=b.until)passBall();return}
-  if(s.wait){if(!f&&clock<b.until)return;s.wait=false;const e=(f||s.pred).at-G.tb,d=(f?f.y:s.y)-G.pitch.y,r=worse(rank(s.pred.at-G.tb),rankH(d));if(r==='miss'){passBall();return}b.until=clock+contact(r,e,d)*.65;return}
+  if(s.wait){if(!f&&clock<b.until)return;s.wait=false;const e=(f||s.pred).at-G.tb,d=(f?f.y:s.y)-G.pitch.y,r=worse(rank(s.pred.at-G.tb),rankH(d));if(r==='miss'){s.pipK='miss';passBall();return}b.until=clock+contact(r,e,d)*.65;return}
   if(clock>=b.until&&(f||clock>b.until+.16))launch()}
 function passBall(){const b=G.ball;b.mode='gone';b.p.z=.6;caught()}
 function caught(){const k=clamp((.85-G.pitch.fl)/.35,0,1);SFX.mitt(k);G.shake=Math.max(G.shake,.018+.035*k);G.shakeV=true} // 捕手のミットに「バシッ」：速い球ほど強く
 function launch(){ // 止めている間に届いた映像で、本当の結果を決めて飛ばす
-  const s=G.sw,f=s.final||s.pred,b=G.ball,W=CONFIG.WIN,H=CONFIG.HGT,C=CONFIG.BAT;let e=f.at-G.tb,d=(s.final?s.final.y:s.y)-G.pitch.y,r=worse(rank(e),rankH(d));s.y=d+G.pitch.y;if(r==='miss')r='foul';if(s.heard==='foul'&&r==='hit')e=Math.sign(e||1)*Math.max(Math.abs(e),W.fair*.8); // 打球音が出たのに空振りにはしない（ファウルにする）
+  const s=G.sw,f=s.final||s.pred,b=G.ball,W=CONFIG.WIN,H=CONFIG.HGT,C=CONFIG.BAT;let e=f.at-G.tb,d=(s.final?s.final.y:s.y)-G.pitch.y,r=worse(rank(e),rankH(d));s.y=d+G.pitch.y;if(r==='miss')r='foul';s.pipK=r;if(s.heard==='foul'&&r==='hit')e=Math.sign(e||1)*Math.max(Math.abs(e),W.fair*.8); // 打球音が出たのに空振りにはしない（ファウルにする）
   const a=Math.abs(e),ad=Math.abs(d),off=Math.sign(d)*Math.max(0,ad-H.just),V=LV(),DR=CONFIG.DIR,ex=e-DR.c*V.fair,ap=(ex<0?-ex*DR.pull:ex)*DR.nar[GM],qt=clamp(1-Math.pow(ap/V.fair,1.35),0,1),qh=clamp(1-Math.pow(Math.max(0,ad-.05)/(V.hh-.05),1.6)*.65,0,1),q=qt*qh,pw=clamp(f.v/(SW.vm||SW.v0),.75,1.12),sd=SW.right?1:-1;let sp,la,az;
   // バットが球の下を通ればフライ、上ならゴロ
   if(GM==='derby'){sp=CONFIG.EXIT.base+CONFIG.EXIT.add*q;la=clamp(CONFIG.LAUNCH-(1-qt)*8-off*H.upD+(rand()-.5)*5,2,66)}
@@ -1510,8 +1511,39 @@ function drawOverlay(){const c=$('ov'),bx=$('camBox'),cls=bx.className;if(!cls)r
   const w=ME.w,h=ME.h,k=big?1.5:2,x=c.getContext('2d'),raw=big&&ME.raw;x.setTransform(k,0,0,k,0,0);if(raw)x.clearRect(0,0,w,h);else{x.fillStyle='#fff';x.fillRect(0,0,w,h)}
   const vs=CAM.w&&CAM.h?Math.max(w/CAM.w,h/CAM.h):1,ow=(w-CAM.w*vs)/2,oh=(h-CAM.h*vs)/2,L=P.lm;
   if(L){const a=ME.s;ME.s=a?a.map((v,i)=>i%3===2?L[i]:lerp(v,L[i],.6)):Array.from(L)}
-  if(ME.s&&(P.base||big)){const Q=ME.s,T=P.L||1,z=big?vs:h*.248/T,B=big?null:P.base,q=i=>big?[w-(Q[i*3]*CAM.w*vs+ow),Q[i*3+1]*CAM.h*vs+oh]:[w/2-(Q[i*3]*CAM.w-B.x)*z,h*.53+(Q[i*3+1]*CAM.h-B.y)*z];if(P.seen||!big){x.globalAlpha=raw?.8:1;drawPerson(x,q,i=>Q[i*3+2],T*z,P.seen?BLUE:'#b9c8e6');x.globalAlpha=1}}
+  if(ME.s&&(P.base||big)){const Q=ME.s,T=P.L||1,lay=cls==='pip'?pipLay(w,h,T):null,z=big?vs:lay?lay.z:h*.248/T,B=big?null:P.base,X0=lay?lay.xh:w/2,q=i=>big?[w-(Q[i*3]*CAM.w*vs+ow),Q[i*3+1]*CAM.h*vs+oh]:[X0-(Q[i*3]*CAM.w-B.x)*z,h*.53+(Q[i*3+1]*CAM.h-B.y)*z];if(P.seen||!big){x.globalAlpha=raw?.8:1;drawPerson(x,q,i=>Q[i*3+2],T*z,P.seen?BLUE:'#b9c8e6');x.globalAlpha=1}if(lay&&B)pipZone(x,w,h,z,lay)}
   if(big){const u=Math.max(CAM.w,CAM.h)*vs*CONFIG.FOCAL*CONFIG.TORSO_M/2.2||h*.16,cx=w/2,cy=h*.5;x.strokeStyle=G.hold>0?'#12b24a':'#ff8a00';x.lineWidth=5;x.setLineDash(G.hold>0?[]:[14,10]);x.beginPath();x.arc(cx,cy-u*1.42,u*.36,0,7);x.stroke();x.beginPath();x.roundRect(cx-u*.5,cy-u*1.05,u,u*1.15,u*.25);x.stroke();x.beginPath();x.roundRect(cx-u*.42,cy+u*.14,u*.84,u*1.5,u*.2);x.stroke();x.setLineDash([])}}
+// ===== [SEC:PIPZONE] 右下の自分の画面に、ストライクゾーン・球・バットを重ねる（どこを振ったかを見せる） =====
+// カメラは投手の側から自分を見ている（テレビ中継のセンターカメラと同じ向き。右下はそれを鏡にした絵）。ゾーンは体の横（ホームベースの側）、球は画面のこちら側から奥のゾーンへ届く。
+// 球は「映っている自分」と同じ時刻にそろえる（カメラの遅れの分だけ遅らせる）ので、振るのが早い・遅いもそのまま見える
+function pipLay(w,h,T){ // 自分の画面の並べ方：腰をホームベースの反対側に寄せ、ゾーンとバットが入る大きさにする
+  const C=CONFIG.PIP,ps=SW.right?1:-1,X=SW.tpl?clamp(Math.abs(SW.T(0)[0])+.7,1.4,3):2.2,Tp=Math.min(h*.22,(w*(1-C.side)-4)/(X+.62));
+  return{ps,X,Tp,z:Tp/T,xh:ps>0?w*C.side:w*(1-C.side)}} // ps=ホームベースのある側(右下の絵で+1=右) / X=腰からゾーンの真ん中まで(胴の長さいくつ分。その人の振りで、当たる瞬間の手より少し先) / Tp=胴の長さ(px)
+function pipZone(x,w,h,z,lay){
+  if(GAME_STATE!=='play'||!ME.s)return;const pt=G.pitch,has=!!(pt&&pt.from); // has=球が手を離れた後（投げる前は、ゾーンとバットだけ出す）
+  const C=CONFIG.PIP,Z=CONFIG.ZONE,s=G.sw||{},Lp=lay.Tp,pxm=Lp/CONFIG.TORSO_M,ps=lay.ps,my=m=>h*.53-(m-C.hip)*pxm,cx=lay.xh+ps*lay.X*Lp,hw=Z.w*pxm,top=my(Z.hi),bot=my(Z.lo),lw=Math.max(1,Lp*.04);
+  const tg=p2g(P.lastT-SW.D),f=s.final||s.pred,tc=f?f.at:G.tb,yb=s.fired?(s.final?s.final.y:s.y):undefined,B1=has?ballAt(G.tb):null,rb=Math.max(2.6,.045*pxm),K=s.pipK,bxAt=t=>cx+ps*(ballAt(t).x-B1.x)*pxm;
+  x.lineCap=x.lineJoin='round'; // ゾーン（3×3のマス）
+  x.fillStyle='rgba(16,24,48,.07)';x.fillRect(cx-hw,top,hw*2,bot-top);x.strokeStyle='rgba(16,24,48,.6)';x.lineWidth=lw;x.strokeRect(cx-hw,top,hw*2,bot-top);
+  x.lineWidth=lw*.5;x.beginPath();for(const k of[1,2]){const X=cx-hw+hw*2*k/3,Y=top+(bot-top)*k/3;x.moveTo(X,top);x.lineTo(X,bot);x.moveTo(cx-hw,Y);x.lineTo(cx+hw,Y)}x.stroke();
+  const ball=(X,Y,r,a=1)=>{x.globalAlpha=a;x.fillStyle='#fff';x.strokeStyle='#10183a';x.lineWidth=lw;x.beginPath();x.arc(X,Y,r,0,7);x.fill();x.stroke();x.globalAlpha=1};
+  if(has&&tg>=tc&&s.fired&&yb!==undefined){const Y=my(yb),col=K==='hit'?'#ffb000':K==='foul'?'#ff8a00':K==='miss'?'#ff3b30':'#8a93a6'; // 振った高さの線（当たった瞬間から、次の球まで残す）。色＝ヒット黄・ファウル橙・空振り赤
+    if(K==='miss'){x.setLineDash([lw*2,lw*2]);x.strokeStyle='#ff3b30';x.lineWidth=lw;x.beginPath();x.moveTo(cx,Y);x.lineTo(cx,my(B1.y));x.stroke();x.setLineDash([])} // 空振りは、球との高さのずれを点線で
+    x.strokeStyle='#fff';x.lineWidth=Lp*.2;x.beginPath();x.moveTo(cx-hw*1.2,Y);x.lineTo(cx+hw*1.2,Y);x.stroke();x.strokeStyle=col;x.lineWidth=Lp*.13;x.stroke()}
+  if(has&&tg>G.tb){x.strokeStyle='#10183a';x.lineWidth=lw;x.beginPath();x.arc(cx,my(B1.y),rb,0,7);x.stroke()} // 球が来た所の印
+  const fly=(K==='hit'||K==='foul')&&tg>=tc,u=(G.tb-tg)/C.lead; // 飛んでくる球：こちら（投手）から奥のゾーンへ、だんだん小さく
+  if(!has);else if(fly){const d=tg-tc;if(d<.3)ball(cx+ps*d*pxm*1.5,my(B1.y)-d*pxm*7,rb*(1+d*9))}
+  else if(u>0&&u<1)ball(bxAt(tg),my(ballAt(tg).y),rb*(1+u*2.6));else if(u<=0&&u>-.6&&(!s.fired||K==='miss'))ball(bxAt(tg),my(ballAt(tg).y),rb*(1+u*.8),1+u*1.6); // 打てなかった球は奥（捕手）へ
+  // バット：にぎっている所から。構え＝頭の後ろに立てる → 振った瞬間＝振った高さでゾーンを横切る → 振り抜き＝背中の側へ。回る途中は奥を向くので短く見える
+  const Q=ME.s,qq=i=>({x:Q[i*3]*CAM.w,y:Q[i*3+1]*CAM.h,v:Q[i*3+2]}),g=grip(qq,(qq(11).x+qq(12).x)/2,qq(15),qq(16));if(!g)return;
+  const gx=lay.xh-(g.x-P.base.x)*z,gy=h*.53+(g.y-P.base.y)*z,yt=s.final?s.final.y:SW.lim(SW.ha+SW.hb*(P.base.y-g.y)/(P.L||1));let dx=cx+ps*hw*.5-gx;const dy=my(yt)-gy;if(dx*ps<Lp*.6)dx=ps*Lp*.6; // 振った高さ＝決まるまでは今の手の高さから（決まり方と同じ読み方）。当たる瞬間は、ゾーンの真ん中をその高さで通す
+  const aS=Math.atan2(-1,-ps*.4),aC=Math.atan2(dy,dx),aF=Math.atan2(-.6,-ps*.8),tau=f?tg-f.at:-9,A=(a,b,k)=>a+((((b-a)%6.2832)+9.4248)%6.2832-3.1416)*sm(k),sh=k=>1-.6*Math.sin(Math.PI*clamp(k,0,1));
+  let a=aS,lf=1;if(tau>=-C.down&&tau<0){const k=(tau+C.down)/C.down;a=A(aS,aC,k);lf=sh(k)}else if(tau>=0&&tau<C.fol){const k=tau/C.fol;a=A(aC,aF,k);lf=sh(k)}else if(tau>=C.fol&&tau<C.fol+.7)a=aF;else if(tau>=C.fol+.7)a=A(aF,aS,(tau-C.fol-.7)/.4);
+  const L=C.bat*pxm*lf,ux=Math.cos(a),uy=Math.sin(a),kx=gx-ux*.06*pxm,ky=gy-uy*.06*pxm,R=[[0,.055],[.06,.03],[.35,.032],[.62,.058],[.86,.072],[.97,.068],[1,.045]],pt_=(t,r)=>[kx+ux*L*t-uy*r*Lp,ky+uy*L*t+ux*r*Lp];
+  x.beginPath();R.forEach(([t,r_],i)=>{const p=pt_(t,r_);i?x.lineTo(...p):x.moveTo(...p)});for(let i=R.length-1;i>=0;i--)x.lineTo(...pt_(R[i][0],-R[i][1]));x.closePath();x.fillStyle='#d3a869';x.fill();x.strokeStyle='#5a3a18';x.lineWidth=Math.max(.8,lw*.7);x.stroke();
+  x.strokeStyle='#17181c';x.lineWidth=Lp*.07;x.beginPath();x.moveTo(...pt_(.04,0));x.lineTo(...pt_(.27,0));x.stroke(); // グリップ
+  for(const t of[.08,.17]){const p=pt_(t,0);x.fillStyle='#fff';x.beginPath();x.arc(p[0],p[1],Lp*.13,0,7);x.fill();x.fillStyle=BLUE;x.beginPath();x.arc(p[0],p[1],Lp*.1,0,7);x.fill()} // にぎっている両手
+}
 let lastDraw=0,cutV=0;
 // 計算は1/120秒きざみなので、そのまま描くと1コマに1〜3きざみとばらついて、速い球がガタつく。描く時だけ、残りの時間(acc)の分も進めた位置にする
 const VP=new THREE.Vector3();let lastVC=0;
@@ -1577,7 +1609,7 @@ window.__TEST__={keys:[],ui:{start:'#finger',retry:'#retry',touch:true},stages:6
     {const A=[...F.filter(a=>a.show),...RUN.filter(a=>a.show)];for(const a of A){const ca=Math.abs(Math.atan2(a.x-CP.x,CP.z-a.z)-Math.atan2(look.x-CP.x,CP.z-look.z)),hv=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect);if(Math.hypot(a.x-CP.x,a.z-CP.z)<5&&CP.y<4&&ca<hv+.12)v.push('person blocks view');if(!fin([a.x,a.z,a.h]))v.push('person NaN');const d=Math.hypot(a.x,a.z);if(d>CONFIG.FENCE-.3)v.push('person in fence '+d.toFixed(1));if(a.v>13)v.push('person too fast '+a.v.toFixed(1));if(Math.hypot(a.x,a.z-CONFIG.MOUND_Z)<1&&a.z<-5)v.push('person overlaps pitcher')}for(let i=0;i<A.length;i++)for(let k=i+1;k<A.length;k++){const d=Math.hypot(A[i].x-A[k].x,A[i].z-A[k].z);if(d<.5)v.push(`people overlap ${i}-${k} ${d.toFixed(2)}`)}}
     for(const k of[1,2,3])if(G.phase!=='fly'&&RUN.filter(r=>r.base===k).length>1)v.push('two on a base');if(b&&b.mode==='held'&&!G.play?.has)v.push('ball held by nobody');
     if(VIEW==='F'){const V=G.tv;if(!V)v.push('stuck chase camera');else if(cam.position.distanceTo(CP)<.01&&b){const r=groundDist(CP),a=Math.atan2(CP.x,-CP.z)*57.3,w=Math.abs(a)<116?wallR(a):19,up=r>w?3.6+(r-w)*.48:0;if(CP.y<up+(CH.from?2.19:2.5))v.push('camera in stands or ground '+CP.y.toFixed(1));const q=b.p.clone().project(cam);if(b.mode==='fly'&&!CH.show&&(Math.abs(q.x)>1||Math.abs(q.y)>1||q.z>1))v.push('ball out of chase view '+q.x.toFixed(1)+','+q.y.toFixed(1))}}if(G.results.length>G.n)v.push('more results than pitches');if(G.best<0||G.best>200)v.push('bad distance '+G.best);if(GAME_STATE==='play'&&!G.phase)v.push('play is stuck');if(FX.length>FXN)v.push('too many sparks');return v},
-  dev:{BC,TG,MACH,bcFl,ME,LINK,FU,AI,msg,board,hud,toTitle,vis:{get ball(){return ballM},get ring2(){return ring2}},TOT,BATS,setBat,reward,HM,SLOW,advice,CONFIG,setLevel,applyLevel,FORM,chase,CH,planChase,ballAt,ringAt,wallR,LV,G,P,SW,CAM,LAG,PIT,R,rawDraw:()=>draw(),F,RUN,FD,planPlay,endPitch:(...a)=>endPitch(...a),setGM,cam,look,scene,POS,startPitch,launch,onPose,startCam,openCamera,loadDet,GL,CORE,setView,getView:()=>VIEW,VIEWS,mark,BAT,batN,ST,BT,MIR,tapY,setHand,set(o){if('manual'in o)manual=o.manual;if('mode'in o)MODE=o.mode;if('perf'in o)perfAt=o.perf},get(){return{perfAt,clock,acc,GAME_STATE}},restartGame,toSetup,update,p2g,g2p,render},
+  dev:{pipZone,drawOverlay,BC,TG,MACH,bcFl,ME,LINK,FU,AI,msg,board,hud,toTitle,vis:{get ball(){return ballM},get ring2(){return ring2}},TOT,BATS,setBat,reward,HM,SLOW,advice,CONFIG,setLevel,applyLevel,FORM,chase,CH,planChase,ballAt,ringAt,wallR,LV,G,P,SW,CAM,LAG,PIT,R,rawDraw:()=>draw(),F,RUN,FD,planPlay,endPitch:(...a)=>endPitch(...a),setGM,cam,look,scene,POS,startPitch,launch,onPose,startCam,openCamera,loadDet,GL,CORE,setView,getView:()=>VIEW,VIEWS,mark,BAT,batN,ST,BT,MIR,tapY,setHand,set(o){if('manual'in o)manual=o.manual;if('mode'in o)MODE=o.mode;if('perf'in o)perfAt=o.perf},get(){return{perfAt,clock,acc,GAME_STATE}},restartGame,toSetup,update,p2g,g2p,render},
   ready:true};
 </script>
 </body>
