@@ -86,11 +86,11 @@ body{font-family:var(--f);color:#fff;-webkit-user-select:none;user-select:none;-
 #tip.now{display:inline-block;padding:5px 14px;border-radius:14px;background:#ffc928;color:#3a2600;font-size:14px;font-weight:900;opacity:1;text-shadow:none}
 #vs{margin:0 0 11px;padding:8px 10px 9px;border-radius:14px;background:#ffc928;color:#3a2600;text-shadow:none;line-height:1.3}#vs small{display:block;font-size:12px;font-weight:800}#vs b{display:block;text-wrap:balance;font-size:17px;font-weight:900}
 .btn.aim{animation:aim .9s ease-in-out infinite alternate}@keyframes aim{to{box-shadow:0 5px 0 #0b1c4a,0 0 0 4px #ffc928}}
-.ovp{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(4,8,28,.72);text-align:center}.ovp.on{display:flex}.ovp .card{width:min(100%,400px)}.dh{font-weight:900;font-size:20px}#albS{margin:5px 0 13px;font-size:13px;font-weight:700;opacity:.92}#albL{display:grid;grid-template-columns:1fr 1fr;gap:9px}#albL button{min-height:50px;border:0;border-radius:13px;background:#2a5fd6;color:#fff;font-family:inherit;font-weight:800;font-size:15px;touch-action:manipulation;cursor:pointer}#albL button:disabled{background:rgba(255,255,255,.10);color:rgba(255,255,255,.55);cursor:default}#albL button:last-child{grid-column:1/3}
+.ovp{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(4,8,28,.72);text-align:center}.ovp.on{display:flex}.ovp .card{width:min(100%,400px)}.dh{font-weight:900;font-size:20px}#albS{margin:5px 0 13px;font-size:13px;font-weight:700;opacity:.92}#albL{display:grid;grid-template-columns:1fr 1fr;gap:9px}#albL .jb{background:linear-gradient(#ffd84a,#ffb21e);color:#4a1e00;line-height:1.15;padding:4px}#albL button{min-height:50px;border:0;border-radius:13px;background:#2a5fd6;color:#fff;font-family:inherit;font-weight:800;font-size:15px;touch-action:manipulation;cursor:pointer}#albL button:disabled{background:rgba(255,255,255,.10);color:rgba(255,255,255,.55);cursor:default}
 #hint.red{background:#e3262e;color:#fff;border-color:#fff}
 .sfx{position:fixed;left:0;top:0;font-weight:900;font-size:46px;color:#fff;-webkit-text-stroke:2px #15204d;paint-order:stroke fill;pointer-events:none;will-change:transform,opacity;white-space:nowrap}
 .slam{position:fixed;left:0;top:0;writing-mode:vertical-rl;font-family:var(--k);font-weight:900;line-height:1;letter-spacing:-.06em;white-space:nowrap;color:#fff;pointer-events:none;opacity:0;will-change:transform,opacity}
-html:lang(en) .slam{writing-mode:horizontal-tb;letter-spacing:-.03em}
+html:lang(en) .slam,.slam.hz{writing-mode:horizontal-tb;letter-spacing:-.03em}
 .slam:before{content:attr(data-t);position:absolute;left:0;top:0;z-index:-1;color:#0b1238;-webkit-text-stroke:.17em #0b1238;text-shadow:.04em .06em 0 rgba(4,8,30,.6)}
 #spd{width:100%;height:100%}
 #fxl{overflow:hidden}
@@ -219,9 +219,17 @@ const CONFIG = {
   CLK_PRE: 0.30,             // 押してから「コ」まで（ビュンと戻る時間）
   SC_SPEED: [0.82, 1.22],    // 待っている間の演出の速さ。毎回この間で変わる（時計がわりに使えないように）
   CLK_OVER: 5,               // 7時をこれだけ過ぎても鳴かないと、寝坊
-  CLK_JUST: 0.10,            // 「7時ぴったり」と言われるずれ
+  CLK_JUST: 0.10,            // このずれまでなら、鳴き声といっしょに朝日がのぼる
   CLK_ALL: 0.05,             // このずれまでなら、100人全員が起きる
   CLK_SOFT: 0.65,            // 大きいほど、ずれても多くの人が起きる
+  // --- ぴったりの時だけの演出「大時計の朝日」（秒は、押した瞬間から） ---
+  J_ERR: 0,                  // この演出が出るずれ（秒）。0なら「0.00秒」と出た時だけ
+  J_CLICK: 0.42,             // 全部止まってから、針が「カチッ」と7時になるまで
+  J_AT: [0.62, 0.88, 1.14, 1.40],  // コ・ケ・コッ・コー（時報のピッ・ピッ・ピッ・ポーンと同じで、間は全部同じ長さ）
+  J_FLY: 2.34, J_FLYT: 0.42, // 大時計の朝日が、空へのぼり始める時／のぼる長さ
+  J_SUN: 3.1,                // 空にのぼった後の、朝日の半径（度）
+  J_NOTE: 2.46, J_STEP: 0.215,     // 窓が開き始める時／1音の間（7つの音で、100人の窓が開く）
+  AFTER_JUST: 2.3,           // 「おはよう！」から結果まで
   // --- 後の演出（秒） ---
   AFTER_OK: 1.75, AFTER_CHOKE: 2.5, AFTER_NONE: 1.5,
   CROWN_AT: 0.85, CROWN_TIME: 2.3,  // 本物の7時に鳴いた時：王冠が落ちてくるまで／その場面の長さ
@@ -254,17 +262,17 @@ const I18N = {
     notYet: 'まだ！', crack: 'ヒッ', cough: 'ゲホッ！', unitUp: '人 起きた', errE: '秒 はやい', errL: '秒 おそい', err0: '秒 ぴったり！', upN: '{n}人が 気持ちよく起きた', up1: '1人が 気持ちよく起きた', up0: 'まだ だれも起きていない',
     hTap: '玉に合わせて コ・ケ・コッ', hTap2: 'コ・ケ・コッ！', hHold: '長押し！', hLet: 'はなして！', hKeep: 'おさえたまま…', hBefore: 'むせる前に はなす', hVanish: '5秒前に、時計が消えます', hJust: '7時ぴったりで たたく！',
     sayOk: ['おはよう！', 'ふぁ〜…', 'もう7時！？', 'いい声！', '遅刻だー！', 'あと5分…', 'うるさーい！', '今日、日曜だよ！', '朝ごはん！', 'だれだ今の！', '元気だねえ', 'もう起きてたよ'], sayNg: ['なんだ、夢か…', 'むにゃ…', '二度寝しよ', 'すやぁ…', '気のせいか', 'まだ夜だね…'],
-    sayJust: ['7時ぴったり！', '時計いらず！', 'おはよう！', 'さすが！', 'いい朝！', '目ざまし いらないね', 'すっきり！'], sayEarly: ['まだ7時じゃない！', 'はやいよ！', 'もう少し寝られた…', 'うるさーい！', 'ふぁ〜…', 'せっかちだなあ', 'あと5分…'], sayLate: ['遅刻だー！', 'もう7時すぎてる！', 'いそげー！', '寝すごした！', 'ニワトリも寝坊？', '朝ごはん ぬき！', 'バスが行っちゃう！'],
+    sayJust: ['いい時間！', '時計いらず！', 'おはよう！', 'さすが！', 'いい朝！', '目ざまし いらないね', 'すっきり！'], sayAll: 'おはよう！', jClick: 'カチッ', sayEarly: ['まだ7時じゃない！', 'はやいよ！', 'もう少し寝られた…', 'うるさーい！', 'ふぁ〜…', 'せっかちだなあ', 'あと5分…'], sayLate: ['遅刻だー！', 'もう7時すぎてる！', 'いそげー！', '寝すごした！', 'ニワトリも寝坊？', '朝ごはん ぬき！', 'バスが行っちゃう！'],
     pin: 'ニワトリ', cEgg: 'ぼくは、タマゴだった。', cDad: '父さんの声は、でかかった。', cSeven: '「7時は、まかせたぞ。」', cFine: '<small>※父は、今も元気です。</small>', cVow: 'あの日の約束を、ぼくは忘れない。', cWhat: 'たしか、あれは……', cForgot: 'なんだっけ。<br><small>（ニワトリは、3歩で忘れる）</small>', gasp: 'ハッ', snap: 'カッ', baa: 'メェーッ！？',
     sheepN: 'ひつじが {n}匹', sheepW: ['あれ？', 'えーと'], duelA: 'ニワトリ', duelB: '太陽', dzUp: ['ねてない、ねてない。', 'ちょっと 目を閉じただけ。', '……はっ。', '……。'], dzDown: ['', '…すー…', '……すー……', '………すぴー………'],
     credits: [['', '朝7時、鳴きます。', 'h'], ['主演', 'ニワトリ'], ['助演', '太陽'], ['街のみなさん', '街のみなさん'], ['声の出演', 'ニワトリ'], ['とさか指導', 'ニワトリ'], ['スタント', 'ニワトリ'], ['タマゴ時代', 'ニワトリ'], ['父', '父'], ['屋根', 'となりの家'], ['早起き監修', '近所のおじいさん'], ['協力', '朝'], ['監督', 'ニワトリ'], ['', '終', 'h'], ['', '※まだ、鳴いていません。', 's'], ['', '※そろそろ、鳴いてください。', 's']],
     loud: '声の大きさ', like: '{r}なみ', rc: ['ひよこの寝言', 'ひそひそ話', '鳩時計', '目ざまし時計', '校内放送', '防災無線', 'ジェット機', '伝説のニワトリ'], acc: '正確さ', rt: ['原子時計', '電波時計', '日本の電車', '腕時計', '古い柱時計', '鳩時計', '砂時計', '日時計'], rtNone: '寝坊したニワトリ',
     nextC: 'つぎは「{r}」{n}人から', nextT: 'つぎは「{r}」{n}秒まで', top: 'これより上は、ありません', rSleep: 'ニワトリが寝坊しました。', rSilent: '「コーー」が出ませんでした。', rChoke: 'むせた！ {m}人起きたのに、{n}人が二度寝', rAll: '全員、起きました！', rNone: 'だれも気づきませんでした。', rGap: '限界まで、あと{n}秒 のばせた', rGapS: '限界まで、あと{n}秒！ 紙一重！',
-    k0: '0.00秒！ 時計より正確！', k1: '全員、7時ぴったりに起きた！', k2: '7時ぴったり！', kE1: 'ほんの少し、せっかち。', kL1: 'ほんの少し、のんびり。', kE2: 'まだ7時じゃないよ！', kL2: 'ちょっと寝すごしました。', kE3: 'はやすぎて、怒られました。', kL3: 'みんな、遅刻です。', kNone: '7時を5秒すぎても、鳴きませんでした',
+    k0: '0.00秒！ 時計より正確！', k1: '全員 起きた！ ぴったりまで、あと{n}秒！', k2: 'おしい！ ほとんど7時！', kE1: 'ほんの少し、せっかち。', kL1: 'ほんの少し、のんびり。', kE2: 'まだ7時じゃないよ！', kL2: 'ちょっと寝すごしました。', kE3: 'はやすぎて、怒られました。', kL3: 'みんな、遅刻です。', kNone: '7時を5秒すぎても、鳴きませんでした',
     rhythm: 'リズム', voice: '声{n}%', early: 'はやい', late: 'おそい', bestC: 'ベスト{n}人', bestT: 'ベスト{n}秒', bestNew: 'ベスト更新！', nP: '{n}人', nS: '{n}秒', retry: 'もう1回 鳴く', share: 'Xでシェア', fol: '新作のお知らせ',
-    seen: '見た演出 {n}／{m}', albT: '見た演出', albSub: '選ぶと、その演出で7時を待ちます', albAll: '7つ全部 見た！', close: 'とじる', sn: ['宇宙', '回想', 'ひつじ', '決闘', 'うとうと', 'エンドロール', '時計だらけ'],
-    vsT: '友だちからの挑戦状', vsC: '100人中{n}人を、こえられる？', vsK: 'ずれ{n}秒より、近づける？', vsWin: '挑戦状に勝った！（友だちは{n}）', vsTie: '友だちと引き分け！（{n}）', vsLose: '友だちの{n}まで、あと{x}',
-    shareC: '『朝7時、鳴きます。』ニワトリの一声で、街の100人中{n}人を起こした。声の大きさは「{r}」。あなたなら何人起こせる？ #朝7時鳴きます', shareT: '『朝7時、鳴きます。』時計なしで朝7時に鳴いたら、ずれは{n}秒。正確さは「{r}」。これより近づける？ #朝7時鳴きます', noGL: 'この端末では、3Dを表示できませんでした。',
+    seen: '見た演出 {n}／{m}', albT: '見た演出', albSub: '選ぶと、その演出で7時を待ちます', albAll: '8つ全部 見た！', snJ: '大時計の朝日', snJ0: '？ 0.00秒で出る', justGot: 'はじめての 7時ぴったり！', watchN: '見直し中（記録には数えません）', tryJ: '▶ ぴったりの演出を見る（試作用）', close: 'とじる', sn: ['宇宙', '回想', 'ひつじ', '決闘', 'うとうと', 'エンドロール', '時計だらけ'],
+    vsT: '友だちからの挑戦状', vsC: '100人中{n}人を、こえられる？', vsK: 'ずれ{n}秒より、近づける？', vsK0: 'ずれ0.00秒を、出せる？', vsWin: '挑戦状に勝った！（友だちは{n}）', vsTie: '友だちと引き分け！（{n}）', vsLose: '友だちの{n}まで、あと{x}',
+    shareC: '『朝7時、鳴きます。』ニワトリの一声で、街の100人中{n}人を起こした。声の大きさは「{r}」。あなたなら何人起こせる？ #朝7時鳴きます', shareJ: '『朝7時、鳴きます。』時計なしで、朝7時ぴったりに鳴いた。ずれは0.00秒。あなたも出せる？ #朝7時鳴きます', shareT: '『朝7時、鳴きます。』時計なしで朝7時に鳴いたら、ずれは{n}秒。正確さは「{r}」。これより近づける？ #朝7時鳴きます', noGL: 'この端末では、3Dを表示できませんでした。',
   },
   en: {
     title: '7 AM. Time\u00a0to\u00a0Crow.', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No', confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?',
@@ -275,17 +283,17 @@ const I18N = {
     notYet: 'Not yet!', crack: 'EEK', cough: 'COUGH!', unitUp: 'awake', errE: 's early', errL: 's late', err0: 's. Perfect!', upN: '{n} people woke up happy', up1: '1 person woke up happy', up0: 'Nobody woke up',
     hTap: 'Tap with the ball: ER · ER · ER', hTap2: 'ER · ER · ER!', hHold: 'HOLD!', hLet: 'LET GO!', hKeep: 'Keep holding…', hBefore: 'Let go before you choke', hVanish: 'The clock vanishes at 6:59:55', hJust: 'Tap at exactly 7:00!',
     sayOk: ['Good morning!', '*yawn*', '7 already?!', 'Nice voice!', 'I’m late!', '5 more minutes…', 'TOO LOUD!', 'It’s Sunday!', 'Breakfast!', 'Who was THAT?', 'So much energy', 'I was already up'], sayNg: ['Just a dream…', 'Mmm…', 'Back to sleep', 'Zzz…', 'Imagined it…', 'Still night…'],
-    sayJust: ['7:00 on the dot!', 'Who needs a clock?', 'Good morning!', 'Impressive!', 'What a morning!', 'Bye, alarm clock', 'So refreshed!'], sayEarly: ['It’s not 7 yet!', 'Too early!', 'I was still asleep…', 'TOO LOUD!', '*yawn*', 'So impatient', '5 more minutes…'], sayLate: ['I’m late!', 'It’s past 7!', 'Hurry!', 'I overslept!', 'Lazy rooster!', 'No breakfast!', 'My bus!'],
+    sayJust: ['Right on time!', 'Who needs a clock?', 'Good morning!', 'Impressive!', 'What a morning!', 'Bye, alarm clock', 'So refreshed!'], sayAll: 'Good morning!', jClick: 'CLICK', sayEarly: ['It’s not 7 yet!', 'Too early!', 'I was still asleep…', 'TOO LOUD!', '*yawn*', 'So impatient', '5 more minutes…'], sayLate: ['I’m late!', 'It’s past 7!', 'Hurry!', 'I overslept!', 'Lazy rooster!', 'No breakfast!', 'My bus!'],
     pin: 'Rooster', cEgg: 'I was once an egg.', cDad: 'Dad was LOUD.', cSeven: '“7:00 is yours now, son.”', cFine: '<small>*Dad is alive and well.</small>', cVow: 'I’ll never forget that promise.', cWhat: 'It was, um…', cForgot: 'What was it?<br><small>(Roosters forget everything in 3 steps)</small>', gasp: 'GASP!', snap: 'SNAP!', baa: 'BAAA?!',
     sheepN: '{n} sheep', sheepW: ['Wait…', 'Um…'], duelA: 'THE ROOSTER', duelB: 'THE SUN', dzUp: ['I’m awake, I’m awake.', 'Just resting my eyes.', '…huh?!', '……'], dzDown: ['', '…zzz…', '……zzz……', '………snooore………'],
     credits: [['', '7 AM. Time to Crow.', 'h'], ['Starring', 'The Rooster'], ['Co-starring', 'The Sun'], ['Townspeople', 'The Townspeople'], ['Voice', 'The Rooster'], ['Comb Styling', 'The Rooster'], ['Stunts', 'The Rooster'], ['As the Egg', 'The Rooster'], ['Dad', 'Dad'], ['Rooftop', 'The Neighbors'], ['Early Bird Advisor', 'Old Man Next Door'], ['Thanks to', 'Morning'], ['Directed by', 'The Rooster'], ['', 'THE END', 'h'], ['', '*Nobody has crowed yet.', 's'], ['', '*You should probably crow now.', 's']],
     loud: 'Loudness', like: '{r}', rc: ['Sleepy chick', 'Whisper', 'Cuckoo clock', 'Alarm clock', 'School PA', 'Town siren', 'Jet engine', 'Legendary rooster'], acc: 'Accuracy', rt: ['Atomic clock', 'GPS satellite', 'Japanese train', 'Wristwatch', 'Grandfather clock', 'Cuckoo clock', 'Hourglass', 'Sundial'], rtNone: 'Overslept rooster',
     nextC: 'Next: {r} ({n}+)', nextT: 'Next: {r} (≤{n}s)', top: 'It doesn’t get better', rSleep: 'The rooster overslept.', rSilent: 'The big ERRRR never came out.', rChoke: 'Choked! {m} woke up, {n} dozed off again', rAll: 'Everyone is awake!', rNone: 'Nobody noticed.', rGap: 'You could’ve held {n}s longer', rGapS: '{n}s from choking. So close!',
-    k0: '0.00s! Better than a clock!', k1: 'Everyone woke up right at 7:00!', k2: '7:00 on the dot!', kE1: 'Just a little eager.', kL1: 'Just a little laid-back.', kE2: 'It’s not 7 yet!', kL2: 'Overslept a little.', kE3: 'Way too early. People are angry.', kL3: 'Now everybody’s late.', kNone: 'No crow, even 5s after 7:00',
+    k0: '0.00s! Better than a clock!', k1: 'Everyone’s up! Just {n}s from perfect!', k2: 'So close to 7:00!', kE1: 'Just a little eager.', kL1: 'Just a little laid-back.', kE2: 'It’s not 7 yet!', kL2: 'Overslept a little.', kE3: 'Way too early. People are angry.', kL3: 'Now everybody’s late.', kNone: 'No crow, even 5s after 7:00',
     rhythm: 'Rhythm', voice: 'Voice {n}%', early: 'Early', late: 'Late', bestC: 'Best {n}', bestT: 'Best {n}s', bestNew: 'New best!', nP: '{n}', nS: '{n}s', retry: 'Crow again', share: 'Share on X', fol: 'New games',
-    seen: 'Scenes {n}/{m}', albT: 'Scene album', albSub: 'Pick a scene to wait for 7:00 with', albAll: 'You’ve seen all 7!', close: 'Close', sn: ['Outer space', 'Flashback', 'Sheep', 'Showdown', 'Dozing off', 'Credits', 'Clocks'],
-    vsT: 'A friend challenges you', vsC: 'They woke {n} of 100. Beat that?', vsK: 'They were {n}s off. Get closer?', vsWin: 'Challenge won! (Friend: {n})', vsTie: 'Tied with your friend! ({n})', vsLose: '{x} away from your friend’s {n}',
-    shareC: 'One crow and I woke {n} of 100 people in “7 AM. Time to Crow.” Loudness: {r}. How many can you wake? #TimeToCrow', shareT: 'No clock, one crow, and I was {n}s off 7:00 in “7 AM. Time to Crow.” Accuracy: {r}. Can you get closer? #TimeToCrow', noGL: 'This device can’t show 3D graphics.',
+    seen: 'Scenes {n}/{m}', albT: 'Scene album', albSub: 'Pick a scene to wait for 7:00 with', albAll: 'You’ve seen all 8!', snJ: 'Clock Sunrise', snJ0: '? Hit 0.00s', justGot: 'Your first exact 7:00!', watchN: 'Replay (not counted)', tryJ: '▶ Watch the exact-7:00 scene (test)', close: 'Close', sn: ['Outer space', 'Flashback', 'Sheep', 'Showdown', 'Dozing off', 'Credits', 'Clocks'],
+    vsT: 'A friend challenges you', vsC: 'They woke {n} of 100. Beat that?', vsK: 'They were {n}s off. Get closer?', vsK0: 'They hit 0.00s. Can you?', vsWin: 'Challenge won! (Friend: {n})', vsTie: 'Tied with your friend! ({n})', vsLose: '{x} away from your friend’s {n}',
+    shareC: 'One crow and I woke {n} of 100 people in “7 AM. Time to Crow.” Loudness: {r}. How many can you wake? #TimeToCrow', shareJ: 'No clock, one crow, and I hit 7:00 exactly. 0.00s off in “7 AM. Time to Crow.” Can you do it? #TimeToCrow', shareT: 'No clock, one crow, and I was {n}s off 7:00 in “7 AM. Time to Crow.” Accuracy: {r}. Can you get closer? #TimeToCrow', noGL: 'This device can’t show 3D graphics.',
   },
   ko: {
     title: '아침 7시, 웁니다.', home: '홈', restart: '다시 하기', yes: '네', no: '아니요', confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?',
@@ -296,17 +304,17 @@ const I18N = {
     notYet: '아직!', crack: '히익', cough: '콜록!', unitUp: '명 기상', errE: '초 빨랐어요', errL: '초 늦었어요', err0: '초 정각!', upN: '{n}명이 기분 좋게 일어났어요', up1: '1명이 기분 좋게 일어났어요', up0: '아무도 일어나지 않았어요',
     hTap: '공에 맞춰 꼬 · 끼 · 오', hTap2: '꼬 · 끼 · 오!', hHold: '길게 꾹!', hLet: '손 떼요!', hKeep: '누른 채로…', hBefore: '사레들리기 전에 떼기', hVanish: '5초 전에 시계가 사라져요', hJust: '7시 정각에 탭!',
     sayOk: ['좋은 아침!', '하암~', '벌써 7시?!', '목청 좋네!', '지각이다!', '5분만 더…', '시끄러워!', '오늘 일요일인데!', '아침밥!', '방금 누구야?', '기운도 좋네', '난 벌써 일어났지'], sayNg: ['뭐야, 꿈이네…', '음냐…', '더 자야지', '쿨쿨…', '기분 탓인가', '아직 밤이네…'],
-    sayJust: ['7시 정각!', '시계가 필요 없네!', '좋은 아침!', '역시!', '상쾌한 아침!', '알람 필요 없겠다', '개운해!'], sayEarly: ['아직 7시 아니야!', '너무 빨라!', '더 잘 수 있었는데…', '시끄러워!', '하암~', '성격도 급하네', '5분만 더…'], sayLate: ['지각이다!', '7시 넘었잖아!', '서둘러!', '늦잠 잤다!', '닭도 늦잠?', '아침밥은 포기!', '버스 놓치겠다!'],
+    sayJust: ['딱 좋은 시간!', '시계가 필요 없네!', '좋은 아침!', '역시!', '상쾌한 아침!', '알람 필요 없겠다', '개운해!'], sayAll: '좋은 아침!', jClick: '찰칵', sayEarly: ['아직 7시 아니야!', '너무 빨라!', '더 잘 수 있었는데…', '시끄러워!', '하암~', '성격도 급하네', '5분만 더…'], sayLate: ['지각이다!', '7시 넘었잖아!', '서둘러!', '늦잠 잤다!', '닭도 늦잠?', '아침밥은 포기!', '버스 놓치겠다!'],
     pin: '수탉', cEgg: '나는 달걀이었다.', cDad: '아빠 목소리는 컸다.', cSeven: '“7시는 너에게 맡긴다.”', cFine: '<small>※아빠는 지금도 건강합니다.</small>', cVow: '그날의 약속을 나는 잊지 않는다.', cWhat: '그러니까, 그게……', cForgot: '뭐였더라.<br><small>(닭은 세 걸음이면 잊어버린다)</small>', gasp: '헉！', snap: '번쩍！', baa: '매애애?!',
     sheepN: '양이 {n}마리', sheepW: ['어라?', '어디 보자'], duelA: '수탉', duelB: '태양', dzUp: ['안 잔다, 안 자.', '잠깐 눈만 감은 거야.', '……헛.', '……'], dzDown: ['', '…쿨…', '……쿨쿨……', '………드르렁………'],
     credits: [['', '아침 7시, 웁니다.', 'h'], ['주연', '수탉'], ['조연', '태양'], ['마을 사람들', '마을 사람들'], ['목소리 출연', '수탉'], ['볏 스타일링', '수탉'], ['스턴트', '수탉'], ['달걀 시절', '수탉'], ['아빠', '아빠'], ['지붕', '옆집'], ['일찍 일어나기 자문', '동네 할아버지'], ['협력', '아침'], ['감독', '수탉'], ['', '끝', 'h'], ['', '※아직 울지 않았습니다.', 's'], ['', '※슬슬 울어 주세요.', 's']],
     loud: '목소리 크기', like: '{r}급', rc: ['병아리 잠꼬대', '귓속말', '뻐꾸기시계', '알람시계', '학교 방송', '재난 방송', '제트기', '전설의 수탉'], acc: '정확도', rt: ['원자시계', 'GPS 위성', '일본 전철', '손목시계', '괘종시계', '뻐꾸기시계', '모래시계', '해시계'], rtNone: '늦잠 잔 수탉',
     nextC: '다음은 ‘{r}’ {n}명부터', nextT: '다음은 ‘{r}’ {n}초 이내', top: '이보다 위는 없어요', rSleep: '수탉이 늦잠을 잤어요.', rSilent: '마지막 긴 울음이 안 나왔어요.', rChoke: '사레들렸어요! {m}명 중 {n}명이 다시 잠들었어요', rAll: '모두 일어났어요!', rNone: '아무도 눈치채지 못했어요.', rGap: '한계까지 {n}초 더 버틸 수 있었어요', rGapS: '한계까지 단 {n}초! 아슬아슬!',
-    k0: '0.00초! 시계보다 정확해요!', k1: '모두 7시 정각에 일어났어요!', k2: '7시 정각!', kE1: '아주 조금 성급했어요.', kL1: '아주 조금 느긋했어요.', kE2: '아직 7시가 아니에요!', kL2: '살짝 늦잠 잤어요.', kE3: '너무 일러서 혼났어요.', kL3: '모두 지각이에요.', kNone: '7시에서 5초가 지나도 울지 않았어요',
+    k0: '0.00초! 시계보다 정확해요!', k1: '모두 일어났어요! 정각까지 단 {n}초!', k2: '아까워요! 거의 7시!', kE1: '아주 조금 성급했어요.', kL1: '아주 조금 느긋했어요.', kE2: '아직 7시가 아니에요!', kL2: '살짝 늦잠 잤어요.', kE3: '너무 일러서 혼났어요.', kL3: '모두 지각이에요.', kNone: '7시에서 5초가 지나도 울지 않았어요',
     rhythm: '리듬', voice: '목소리 {n}%', early: '빠름', late: '늦음', bestC: '최고 {n}명', bestT: '최고 {n}초', bestNew: '최고 기록!', nP: '{n}명', nS: '{n}초', retry: '한 번 더 울기', share: 'X에 공유', fol: '신작 소식',
-    seen: '본 연출 {n}/{m}', albT: '본 연출', albSub: '고르면 그 연출로 7시를 기다려요', albAll: '7가지 모두 봤어요!', close: '닫기', sn: ['우주', '회상', '양 세기', '결투', '꾸벅꾸벅', '엔딩 크레딧', '시계 천지'],
-    vsT: '친구가 보낸 도전장', vsC: '100명 중 {n}명, 넘을 수 있어요?', vsK: '{n}초 차이, 더 맞출 수 있어요?', vsWin: '도전 성공! (친구는 {n})', vsTie: '친구와 무승부! ({n})', vsLose: '친구의 {n}까지 {x} 남았어요',
-    shareC: '〈아침 7시, 웁니다.〉 울음소리 한 번으로 마을 사람 100명 중 {n}명을 깨웠어요. 목소리 크기는 ‘{r}’. 당신은 몇 명 깨울 수 있나요? #아침7시웁니다', shareT: '〈아침 7시, 웁니다.〉 시계 없이 아침 7시에 맞춰 울었더니 {n}초 차이. 정확도는 ‘{r}’. 더 가까이 맞출 수 있나요? #아침7시웁니다', noGL: '이 기기에서는 3D를 표시할 수 없어요.',
+    seen: '본 연출 {n}/{m}', albT: '본 연출', albSub: '고르면 그 연출로 7시를 기다려요', albAll: '8가지 모두 봤어요!', snJ: '시계 해돋이', snJ0: '? 0.00초에 울기', justGot: '첫 7시 정각!', watchN: '다시 보기 (기록 제외)', tryJ: '▶ 정각 연출 보기 (시험용)', close: '닫기', sn: ['우주', '회상', '양 세기', '결투', '꾸벅꾸벅', '엔딩 크레딧', '시계 천지'],
+    vsT: '친구가 보낸 도전장', vsC: '100명 중 {n}명, 넘을 수 있어요?', vsK: '{n}초 차이, 더 맞출 수 있어요?', vsK0: '오차 0.00초, 낼 수 있어요?', vsWin: '도전 성공! (친구는 {n})', vsTie: '친구와 무승부! ({n})', vsLose: '친구의 {n}까지 {x} 남았어요',
+    shareC: '〈아침 7시, 웁니다.〉 울음소리 한 번으로 마을 사람 100명 중 {n}명을 깨웠어요. 목소리 크기는 ‘{r}’. 당신은 몇 명 깨울 수 있나요? #아침7시웁니다', shareJ: '〈아침 7시, 웁니다.〉 시계 없이 아침 7시 정각에 울었어요. 오차 0.00초. 당신도 할 수 있나요? #아침7시웁니다', shareT: '〈아침 7시, 웁니다.〉 시계 없이 아침 7시에 맞춰 울었더니 {n}초 차이. 정확도는 ‘{r}’. 더 가까이 맞출 수 있나요? #아침7시웁니다', noGL: '이 기기에서는 3D를 표시할 수 없어요.',
   },
   zh: {
     title: '早上7点，准时打鸣。', home: '主页', restart: '重新开始', yes: '是', no: '否', confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？',
@@ -317,17 +325,17 @@ const I18N = {
     notYet: '还没到！', crack: '呃', cough: '咳咳！', unitUp: '人醒了', errE: '秒 早了', errL: '秒 晚了', err0: '秒 正好！', upN: '{n}人舒舒服服地醒了', up1: '1人舒舒服服地醒了', up0: '还没有人醒来',
     hTap: '跟着小球点：喔·喔·喔', hTap2: '喔·喔·喔！', hHold: '长按！', hLet: '松手！', hKeep: '按住别放…', hBefore: '呛到之前松手', hVanish: '最后5秒，时钟会消失', hJust: '7点整点一下！',
     sayOk: ['早上好！', '哈欠～', '都7点了？！', '好嗓子！', '要迟到了！', '再睡5分钟…', '吵死啦！', '今天是星期天！', '吃早饭！', '刚才谁在叫？', '真有精神', '我早就起来了'], sayNg: ['原来是梦…', '嗯…', '接着睡', '呼噜…', '听错了吧', '天还没亮…'],
-    sayJust: ['7点整！', '不用看表了！', '早上好！', '厉害！', '美好的早晨！', '不用闹钟了', '神清气爽！'], sayEarly: ['还没到7点！', '太早了！', '还能再睡会儿…', '吵死啦！', '哈欠～', '真是急性子', '再睡5分钟…'], sayLate: ['迟到啦！', '都过7点了！', '快快快！', '睡过头了！', '公鸡也赖床？', '早饭不吃了！', '赶不上公交了！'],
+    sayJust: ['时间刚刚好！', '不用看表了！', '早上好！', '厉害！', '美好的早晨！', '不用闹钟了', '神清气爽！'], sayAll: '早上好！', jClick: '咔嗒', sayEarly: ['还没到7点！', '太早了！', '还能再睡会儿…', '吵死啦！', '哈欠～', '真是急性子', '再睡5分钟…'], sayLate: ['迟到啦！', '都过7点了！', '快快快！', '睡过头了！', '公鸡也赖床？', '早饭不吃了！', '赶不上公交了！'],
     pin: '公鸡', cEgg: '我，曾是一颗蛋。', cDad: '爸爸的嗓门，很大。', cSeven: '“7点，就交给你了。”', cFine: '<small>※爸爸现在也很健康。</small>', cVow: '那天的约定，我不会忘记。', cWhat: '那个约定是……', cForgot: '是什么来着？<br><small>（公鸡走三步就忘）</small>', gasp: '啊！', snap: '唰！', baa: '咩——？！',
     sheepN: '{n}只羊', sheepW: ['咦？', '嗯……'], duelA: '公鸡', duelB: '太阳', dzUp: ['没睡，没睡。', '只是闭一下眼。', '……啊。', '……'], dzDown: ['', '…呼…', '……呼呼……', '………呼噜………'],
     credits: [['', '早上7点，准时打鸣。', 'h'], ['主演', '公鸡'], ['配角', '太阳'], ['全体镇民', '全体镇民'], ['配音', '公鸡'], ['鸡冠造型', '公鸡'], ['特技', '公鸡'], ['蛋的时期', '公鸡'], ['爸爸', '爸爸'], ['屋顶', '邻居家'], ['早起顾问', '附近的老爷爷'], ['协助', '早晨'], ['导演', '公鸡'], ['', '剧终', 'h'], ['', '※还没有打鸣。', 's'], ['', '※差不多该打鸣了。', 's']],
     loud: '嗓门', like: '{r}级', rc: ['小鸡说梦话', '悄悄话', '布谷鸟钟', '闹钟', '校园广播', '村口大喇叭', '喷气机', '传说中的公鸡'], acc: '准确度', rt: ['原子钟', '卫星导航', '高铁', '手表', '老座钟', '布谷鸟钟', '沙漏', '日晷'], rtNone: '睡过头的公鸡',
     nextC: '下一级：{r}（{n}人起）', nextT: '下一级：{r}（误差{n}秒内）', top: '已经是最高级了', rSleep: '公鸡睡过头了。', rSilent: '最后那一长声没叫出来。', rChoke: '呛到了！{m}人醒了，{n}人又睡了', rAll: '全镇都醒了！', rNone: '谁都没注意到。', rGap: '离极限还能再坚持{n}秒', rGapS: '离极限只差{n}秒！好险！',
-    k0: '0.00秒！比钟还准！', k1: '全镇7点整准时起床！', k2: '7点整！', kE1: '稍微心急了一点。', kL1: '稍微慢了一点。', kE2: '还没到7点呢！', kL2: '稍微睡过头了。', kE3: '太早了，被骂了。', kL3: '大家都迟到了。', kNone: '过了7点5秒，也没有打鸣',
+    k0: '0.00秒！比钟还准！', k1: '全员起床！离7点整只差{n}秒！', k2: '可惜！差一点就7点整！', kE1: '稍微心急了一点。', kL1: '稍微慢了一点。', kE2: '还没到7点呢！', kL2: '稍微睡过头了。', kE3: '太早了，被骂了。', kL3: '大家都迟到了。', kNone: '过了7点5秒，也没有打鸣',
     rhythm: '节奏', voice: '嗓门{n}%', early: '早', late: '晚', bestC: '最佳{n}人', bestT: '最佳{n}秒', bestNew: '新纪录！', nP: '{n}人', nS: '{n}秒', retry: '再叫一次', share: '分享到X', fol: '新游戏通知',
-    seen: '看过的演出 {n}/{m}', albT: '看过的演出', albSub: '选一个，陪你等到7点', albAll: '7个全都看过了！', close: '关闭', sn: ['宇宙', '回忆', '数羊', '决斗', '打瞌睡', '片尾字幕', '满天时钟'],
-    vsT: '好友的挑战书', vsC: '好友叫醒了{n}人，你能超过吗？', vsK: '好友只差{n}秒，你能更准吗？', vsWin: '挑战成功！（好友{n}）', vsTie: '和好友打平！（{n}）', vsLose: '离好友的{n}还差{x}',
-    shareC: '《早上7点，准时打鸣。》只叫一声，叫醒了镇上100人中的{n}人。嗓门：{r}。你能叫醒几个人？ #早上7点准时打鸣', shareT: '《早上7点，准时打鸣。》不看钟打鸣，离7点整只差{n}秒。准确度：{r}。你能更准吗？ #早上7点准时打鸣', noGL: '这台设备无法显示3D画面。',
+    seen: '看过的演出 {n}/{m}', albT: '看过的演出', albSub: '选一个，陪你等到7点', albAll: '8个全都看过了！', snJ: '大钟日出', snJ0: '？ 0.00秒才能看', justGot: '第一次准点7:00！', watchN: '重看（不计入记录）', tryJ: '▶ 看准点演出（试玩用）', close: '关闭', sn: ['宇宙', '回忆', '数羊', '决斗', '打瞌睡', '片尾字幕', '满天时钟'],
+    vsT: '好友的挑战书', vsC: '好友叫醒了{n}人，你能超过吗？', vsK: '好友只差{n}秒，你能更准吗？', vsK0: '好友打出了0.00秒，你能吗？', vsWin: '挑战成功！（好友{n}）', vsTie: '和好友打平！（{n}）', vsLose: '离好友的{n}还差{x}',
+    shareC: '《早上7点，准时打鸣。》只叫一声，叫醒了镇上100人中的{n}人。嗓门：{r}。你能叫醒几个人？ #早上7点准时打鸣', shareJ: '《早上7点，准时打鸣。》不看钟，正好7点整打鸣。误差0.00秒。你也能做到吗？ #早上7点准时打鸣', shareT: '《早上7点，准时打鸣。》不看钟打鸣，离7点整只差{n}秒。准确度：{r}。你能更准吗？ #早上7点准时打鸣', noGL: '这台设备无法显示3D画面。',
   },
 };
 
@@ -455,10 +463,10 @@ class Quads {
 
 // ===== [SEC:AUDIO] =====
 let muted = false; try { muted = localStorage.getItem('asa7ji_mute') === '1'; } catch (e) { /* 保存できない環境 */ }   // 「音なし」を選んだか
-let MASTER = null, AC = null, outG = null, dryG = null, wetG = null, bedG = null, noiseB = null, VOICE = null, BAND = null, GRV = null, audioOn = false;
+let MASTER = null, LIM = null, AC = null, outG = null, dryG = null, wetG = null, bedG = null, noiseB = null, VOICE = null, BAND = null, GRV = null, audioOn = false;
 function buildAudio(ctx) {   // ctx を差しかえれば、録音用（テスト）でも同じ音を作れる
   AC = ctx; VOICE = BAND = GRV = null;
-  const lim = AC.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 3; lim.ratio.value = 14; lim.attack.value = 0.002; lim.release.value = 0.09; const fin = AC.createGain(); fin.gain.value = muted ? 0 : 0.86; MASTER = fin; lim.connect(fin); fin.connect(AC.destination);   // 音割れ止め
+  const lim = AC.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 3; lim.ratio.value = 14; lim.attack.value = 0.002; lim.release.value = 0.09; const fin = AC.createGain(); fin.gain.value = muted ? 0 : 0.86; MASTER = fin; LIM = lim; lim.connect(fin); fin.connect(AC.destination);   // 音割れ止め
   outG = AC.createGain(); outG.gain.value = 0.62;
   const comp = AC.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.14; const mg = AC.createGain(); mg.gain.value = 0.72;
   outG.connect(comp); comp.connect(mg); mg.connect(lim);
@@ -512,16 +520,16 @@ function tone(at, f0, f1, dur, vol, type = 'sine', wet = 0, to = outG) {
 function sTick(at, strong) { noiseHit(at, strong ? 2600 : 3300, 2, 0.04, strong ? 2.0 : 1.5); tone(at, strong ? 1500 : 1900, strong ? 1100 : 1500, 0.045, strong ? 0.42 : 0.30, 'square'); }
 // 声の節：ド・ファ・レ・ソ。ファンファーレのように、はねて上がる
 const MEL = [523.25, 698.46, 587.33, 783.99];
-function sSyllable(i, at, power, beat = CONFIG.BEAT) {   // コ・ケ・コッ。beat＝1拍の長さ（声の長さも、拍に合わせる）
-  if (!AC) return; const pk = 0.5 + 0.5 * power, f = MEL[i] * (power > 0.5 ? 1 : 0.92), d = [0.40, 0.42, 0.27][i] * beat, a = at + 0.010, g0 = 0.95 * pk;
+function sSyllable(i, at, power, beat = CONFIG.BEAT, f0 = 0) {   // コ・ケ・コッ。beat＝1拍の長さ（声の長さも、拍に合わせる）
+  if (!AC) return; const pk = 0.5 + 0.5 * power, f = (f0 || MEL[i]) * (power > 0.5 ? 1 : 0.92), d = [0.40, 0.42, 0.27][i] * beat, a = at + 0.010, g0 = 0.95 * pk;
   noiseHit(at, i === 1 ? 2900 : 1600, 1.5, 0.024, 0.75 * pk);   // 「k」の音
   const v = throat(at, i === 1 ? 'e' : 'o', 0.40, 0.10), g = v.g.gain;   // 残響はほとんど付けない（「ッ」の休みを、はっきり聞かせる）
   pitch(v, [[f * 0.78, a], [f * 1.03, a + d * 0.34], [f, a + d * 0.6], [f * [0.92, 0.95, 1.0][i], a + d]]);
   if (i !== 1) { mouth(v, 0.78, at, 0.001); mouth(v, 1.10, a + 0.012, 0.024); }
   g.linearRampToValueAtTime(g0, a + 0.010); g.setValueAtTime(g0 * 0.92, a + d - 0.022); g.linearRampToValueAtTime(0, a + d + (i === 2 ? 0.004 : 0.014)); v.stop(a + d + 0.06);
 }
-function sHoldStart(at, power) {     // コーーー（指を離すまで鳴り続ける）
-  if (!AC) return; sHoldEnd('cut', at); const f = MEL[3];
+function sHoldStart(at, power, f0 = 0) {     // コーーー（指を離すまで鳴り続ける）
+  if (!AC) return; sHoldEnd('cut', at); const f = f0 || MEL[3];
   noiseHit(at, 1600, 1.4, 0.030, 0.9);
   const v = throat(at, 'o', 0.36, 0.55), a = at + 0.010; pitch(v, [[f * 0.66, a], [f * 1.09, a + 0.11], [f * 1.05, a + 0.17], [f, a + 0.32]]); mouth(v, 0.66, at, 0.001); mouth(v, 0.95, a + 0.03, 0.06);
   v.pow = 0.66 + 0.30 * power; v.f = f; v.g.gain.linearRampToValueAtTime(Math.min(1.15, v.pow * 1.3), a + 0.022); v.g.gain.setTargetAtTime(v.pow * 0.82, a + 0.22, 0.16); v.vd.gain.setValueAtTime(0, a + 0.34); v.vd.gain.linearRampToValueAtTime(46, a + 1.0); v.at = a; VOICE = v;
@@ -536,9 +544,9 @@ function sHoldUpdate(strain, near) { // 限界に近いほど、声が高くな�
 function sCrack() {                  // 声が裏返る「ヒッ」
   if (!AC || !VOICE) return; const at = AC.currentTime, v = VOICE, f = v.f; v.crk = at + 0.10; for (const [o, k] of [[v.o1, 1], [v.o2, 0.5]]) { o.frequency.cancelScheduledValues(at); o.frequency.setValueAtTime(f * 1.78 * k, at); o.frequency.linearRampToValueAtTime(f * 1.92 * k, at + 0.075); o.frequency.setValueAtTime(f * 1.05 * k, at + 0.09); }
 }
-function sHoldEnd(kind, when) {
+function sHoldEnd(kind, when, wet = 0.9) {
   if (!AC || !VOICE) return; const v = VOICE, at = when ?? AC.currentTime; VOICE = null; const g = v.g.gain; g.cancelScheduledValues(at); g.setValueAtTime(v.pow * 0.82, at);
-  if (kind === 'ok') { const f = v.f; for (const [o, k] of [[v.o1, 1], [v.o2, 0.5]]) { o.frequency.cancelScheduledValues(at); o.frequency.setValueAtTime(f * k, at); o.frequency.exponentialRampToValueAtTime(f * 1.07 * k, at + 0.05); o.frequency.exponentialRampToValueAtTime(f * 0.50 * k, at + 0.28); } mouth(v, 0.62, at + 0.06, 0.07); v.ws.gain.setValueAtTime(0.9, at); g.linearRampToValueAtTime(v.pow, at + 0.05); g.linearRampToValueAtTime(v.pow * 0.75, at + 0.17); g.linearRampToValueAtTime(0, at + 0.30); v.stop(at + 0.36); }
+  if (kind === 'ok') { const f = v.f; for (const [o, k] of [[v.o1, 1], [v.o2, 0.5]]) { o.frequency.cancelScheduledValues(at); o.frequency.setValueAtTime(f * k, at); o.frequency.exponentialRampToValueAtTime(f * 1.07 * k, at + 0.05); o.frequency.exponentialRampToValueAtTime(f * 0.50 * k, at + 0.28); } mouth(v, 0.62, at + 0.06, 0.07); v.ws.gain.setValueAtTime(wet, at); g.linearRampToValueAtTime(v.pow, at + 0.05); g.linearRampToValueAtTime(v.pow * 0.75, at + 0.17); g.linearRampToValueAtTime(0, at + 0.30); v.stop(at + 0.36); }
   else { g.linearRampToValueAtTime(0, at + 0.015); v.stop(at + 0.05); }
 }
 // --- 声の後ろの太鼓とラッパ（どれも bedG へ） ---
@@ -548,8 +556,8 @@ function sDrum(at, vol, hi = 0, to = bedG) {   // hi=0「ドン」／1「テン�
   if (hi) { thump(at, 'triangle', 660, 430, 0.03, 0.12, vol * 1.5, to); noiseHit(at, 2300, 1.0, 0.045, vol * 2.4, 'bandpass', 0, to); }
   else { thump(at, 'sine', 150, 62, 0.09, 0.40, vol * 0.85, to); thump(at, 'triangle', 420, 205, 0.055, 0.20, vol * 1.7, to); noiseHit(at, 1000, 0.7, 0.06, vol * 2.8, 'bandpass', 0, to); }
 }
-function brass(at, fs, vol, bright) {   // ラッパ（ノコギリ波を少しずらして重ねる）
-  const g = AC.createGain(), lp = AC.createBiquadFilter(), os = []; lp.type = 'lowpass'; lp.Q.value = 0.9; lp.frequency.setValueAtTime(500, at); lp.frequency.exponentialRampToValueAtTime(bright, at + 0.035); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.014); lp.connect(g); g.connect(bedG);
+function brass(at, fs, vol, bright, to = bedG) {   // ラッパ（ノコギリ波を少しずらして重ねる）
+  const g = AC.createGain(), lp = AC.createBiquadFilter(), os = []; lp.type = 'lowpass'; lp.Q.value = 0.9; lp.frequency.setValueAtTime(500, at); lp.frequency.exponentialRampToValueAtTime(bright, at + 0.035); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.014); lp.connect(g); g.connect(to);
   for (const f of fs) for (const c of [-7, 7]) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = c; o.connect(lp); o.start(at); os.push(o); }
   return { g, lp, os, vol, stop(t1) { for (const o of os) { try { o.stop(t1); } catch (e) { /* もう止まっている */ } } } };
 }
@@ -632,14 +640,15 @@ const U = {
   uM: { value: 0 }, uT: { value: 0 },                    // 空の朝の進みぐあい／時間
   uFogN: { value: COL(0x2a3a78) }, uFogD: { value: COL(0xd3e5f3) },
   uSep: { value: 0 },                                    // 回想の茶色い画面（0〜1）
+  uSil: { value: 0 },                                    // ニワトリが、逆光で影になるぐあい（0〜1）
 };
 const PATCH_V = 'varying vec3 vWP;';
-const PATCH_F = `varying vec3 vWP; uniform float uR,uBand,uLit,uDay,uAll,uM,uT; uniform float uSep; uniform vec3 uFogN,uFogD;`;
+const PATCH_F = `varying vec3 vWP; uniform float uR,uBand,uLit,uDay,uAll,uM,uT; uniform float uSep,uSil; uniform vec3 uFogN,uFogD;`;
 // 夜→朝の塗り分けと、声の輪・かすみを、three.js の材質に足す
 function patch(mat, o = {}) {
-  const gain = o.gain ?? 1, tint = o.tint ? '#define TINT\n' : '', wall = o.wall ? '#define WALL\n' : '', warm = (o.warm ?? 0).toFixed(2);
+  const gain = o.gain ?? 1, tint = o.tint ? '#define TINT\n' : '', wall = (o.wall ? '#define WALL\n' : '') + (o.sil ? '#define SIL\n' : ''), warm = (o.warm ?? 0).toFixed(2);
   mat.onBeforeCompile = (s) => {
-    for (const k of ['uR', 'uBand', 'uLit', 'uDay', 'uAll', 'uM', 'uT', 'uFogN', 'uFogD', 'uSep']) s.uniforms[k] = U[k];
+    for (const k of ['uR', 'uBand', 'uLit', 'uDay', 'uAll', 'uM', 'uT', 'uFogN', 'uFogD', 'uSep', 'uSil']) s.uniforms[k] = U[k];
     s.vertexShader = tint + s.vertexShader.replace('#include <common>', `#include <common>\n${PATCH_V}\n#ifdef TINT\nattribute float aPart; attribute vec3 iC0,iC1,iC2;\n#endif`)
       .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef TINT\nif(aPart<.5) vColor=iC0; else if(aPart<1.5) vColor=iC1; else if(aPart<2.5) vColor=iC2;\n#endif')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvWP=(modelMatrix*wq).xyz;');
@@ -662,6 +671,9 @@ outgoingLight+=uBand*(fr*1.15+tr*.62)*(vec3(1.,.84,.42)*(.30+diffuseColor.rgb*1.
 float cd=length(cameraPosition-vWP), fg=1.-exp(-pow(cd*.0042,1.6));
 outgoingLight=mix(outgoingLight,mix(uFogN*(.55+uM*.5),uFogD,max(day,uM*.35)),fg*mix(.85,.42,day));
 outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.30,.59,.11))*vec3(1.18,.93,.62),uSep);
+#ifdef SIL
+float rim=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.6); outgoingLight=mix(outgoingLight,vec3(.030,.016,.040)+vec3(1.7,.80,.20)*rim,uSil);
+#endif
 #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => 'nk' + gain + tint + wall + warm;
@@ -998,6 +1010,7 @@ const ACT = {
   ke: { wo: [0.95, 1], wa: [-0.70, 0.55], tw: -0.12, ln: -0.12, cr: 0, tu: 0.20, k: 0.46, bow: 0, look: 0, sw: 0.18, rf: 0.18 },
   kok: { wo: [0.55, 0.55], wa: [0.30, 0.30], tw: 0, ln: 0, cr: 0.085, tu: 0.45, k: -0.10, bow: 0.50, look: 0.10, sw: 0.55, rf: 0.55 },
   koo: { wo: [1, 1], wa: [0.30, 0.30], tw: -0.36, ln: 0, cr: -0.015, tu: 0.16, k: 1, bow: 0, look: 0, sw: 0.2, rf: 0.22 },
+  hero: { wo: [1, 1], wa: [0.14, 0.02], tw: 0.62, ln: 0, cr: -0.015, tu: 0.30, k: 0.74, bow: 0, look: 0, sw: 1.52, rf: 0.22 },   // ぴったりの時：朝日の前で、真横を向く
   win: { wo: [0, 0], wa: [0, 0], tw: 0, ln: 0, cr: 0, tu: 0.12, k: 0.34, bow: 0, look: 0.72, sw: 0.3, rf: 0 },   // 鳴き終わって、こちらをチラッと見る
 };
 const spr = (o, a, v, to, K, D, h) => { o[v] += ((to - o[a]) * K - o[v] * D) * h; o[a] += o[v] * h; };
@@ -1006,7 +1019,7 @@ const RO = { P: 'rest', wo: Object.assign([0, 0], { v0: 0, v1: 0 }), wa: Object.
   const NS = 44, NR = 22, mk = (n) => new Float32Array(n), N = (NS + 1) * (NR + 1), pos = mk(N * 3), nor = mk(N * 3), col = mk(N * 3), ix = [];
   for (let i = 0; i < NS; i++) for (let j = 0; j < NR; j++) { const a = i * (NR + 1) + j; ix.push(a, a + 1, a + NR + 1, a + 1, a + NR + 2, a + NR + 1); }
   const g = new THREE.BufferGeometry(); for (const [n, a] of [['position', pos], ['normal', nor], ['color', col]]) { const b = new THREE.BufferAttribute(a, 3); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); } g.setIndex(ix);
-  const std = (o, p = {}) => patch(new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.78 }, o)), Object.assign({ gain: 2.9 }, p));
+  const std = (o, p = {}) => patch(new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.78 }, o)), Object.assign({ gain: 2.9, sil: 1 }, p));
   const body = new THREE.Mesh(g, std({ vertexColors: true, side: THREE.DoubleSide })); body.castShadow = true; body.receiveShadow = true; body.frustumCulled = false; rooster.add(body);
   // えりの羽（首を一周する、とがった羽）
   const HK = []; for (const [v, n, L] of [[4.75, 19, 0.20], [5.35, 17, 0.18], [5.95, 15, 0.155], [6.5, 13, 0.13], [7.05, 11, 0.105]]) for (let i = 0; i < n; i++) HK.push({ v, a: (i + (HK.length % 2) * 0.5) / n * Math.PI * 2, L: L * (0.92 + 0.16 * ((i * 37 % 10) / 10)) });
@@ -1115,10 +1128,10 @@ function animRooster(dt, vt) {
   R.comb.rotation.x = Math.sin(vt * 40) * sh * 0.12 - R.kv * 0.012; for (const w of R.wat) w.rotation.x = -R.head.rotation.x * 0.8 + R.kv * 0.03 + Math.sin(vt * 47) * sh * 0.3;
   R.blink -= dt; const bl = R.blink < 0.1 || (R.open > 0.5 && R.eye < 0.3 && R.k > 0.5); if (R.blink < 0) R.blink = 1.5 + Math.random() * 2.5; for (const e of R.eyes) { e.lid.visible = bl; const z = 1 + R.eye * 0.75; e.e.scale.set(z, z, z); e.pu.scale.set(0.0076 * (1 - R.eye * 0.5), 0.0076 * (1 - R.eye * 0.5), 0.004); }
   // つばさ・尾・足
-  spine(3.75, _a); R.WO.forEach((W, i) => {
+  const big = R.P === 'koo' || R.P === 'hero'; spine(3.75, _a); R.WO.forEach((W, i) => {
     const o = clamp(R.wo[i], 0, 1.2); W.mir.visible = o > 0.10; R.wings[i].m.visible = o < 0.45; if (!W.mir.visible) return;
-    W.mir.position.set(W.s * _a.rx * 0.74, _a.y + 0.075, _a.z - 0.01); W.arm.scale.setScalar(lerp(0.45, R.P === 'koo' ? 1.2 : 1.05, smooth(0.05, 0.7, o)));
-    W.arm.rotation.set(0, -R.sw, lerp(-1.25, 0, o) + R.wa[i] + (R.P === 'koo' ? Math.sin(vt * 34 + i) * (0.035 + sh * 0.07) : 0)); W.hand.rotation.z = lerp(-1.8, 0, o) + (R.P === 'koo' ? Math.sin(vt * 34 + i - 0.9) * (0.05 + sh * 0.09) : 0);
+    W.mir.position.set(W.s * _a.rx * 0.74, _a.y + 0.075, _a.z - 0.01); W.arm.scale.setScalar(lerp(0.45, big ? 1.2 : 1.05, smooth(0.05, 0.7, o)));
+    W.arm.rotation.set(0, -R.sw, lerp(-1.25, 0, o) + R.wa[i] + (big ? Math.sin(vt * 34 + i) * (0.035 + sh * 0.07) : 0)); W.hand.rotation.z = lerp(-1.8, 0, o) + (big ? Math.sin(vt * 34 + i - 0.9) * (0.05 + sh * 0.09) : 0);
   });
   for (const { w, s } of R.wings) { w.position.set(s * (_a.rx * 0.93 + R.puff * 0.01), _a.y + 0.055, _a.z - 0.02); w.rotation.set(0.10 - R.k * 0.24 + R.bow * 0.25, s * (0.10 + R.wing * 0.45), s * (0.10 + R.wing * (0.55 + 0.18 * Math.sin(vt * 32)))); }
   spine(1.0, _a); R.tail.position.set(0, _a.y - 0.005, _a.z - 0.03); R.tail.rotation.x = R.k * 0.28 - R.bow * 0.35 + R.tailSp - R.tu;
@@ -1160,7 +1173,7 @@ function pickScene(r) {   // 1回目は宇宙、2回目は回想。まだ見て�
   const L = (rest.length ? rest : SC_ALL).filter((n) => n !== scLast); return L[Math.floor(r() * L.length)] || 'space';
 }
 function sceneStart(n, seed) {
-  sceneStop(); const r = makeRng(seed); r(); SC = { n, r, t: 0, sp: lerp(CONFIG.SC_SPEED[0], CONFIG.SC_SPEED[1], r()), view: null, dark: 0, ex: false, nx: {}, from: null }; scLast = n; if (!manual && !scSeen.includes(n)) { scSeen.push(n); try { localStorage.setItem('asa7ji_scenes', scSeen.join(',')); } catch (e) { /* 保存できない環境 */ } }
+  sceneStop(); const r = makeRng(seed); r(); SC = { n, r, t: 0, sp: lerp(CONFIG.SC_SPEED[0], CONFIG.SC_SPEED[1], r()), view: null, dark: 0, ex: false, nx: {}, from: null }; scLast = n; if (!manual && !G.watch && !scSeen.includes(n)) { scSeen.push(n); try { localStorage.setItem('asa7ji_scenes', scSeen.join(',')); } catch (e) { /* 保存できない環境 */ } }
   ambOpen(); SCN[n].start(SC);
 }
 function sceneStop() {
@@ -1169,10 +1182,12 @@ function sceneStop() {
 // 押した後の0.3秒：遠くからニワトリの横顔まで、一気に飛びこむ
 const FAR = V3(-13, 44, 25), _r1 = V3(), _r2 = V3();
 function rush(S, u) { const e = easeO(u, 4); _r1.lerpVectors(S.from || FAR, CUT[0].p, e); _r2.lerpVectors(S.fromL || V3(-1, 4, -12), CUT[0].l, easeO(u, 6)); camTo(_r1, _r2, lerp(92, CUT[0].f, easeO(u, 3))); }
+const FZ = { p: V3(), q: new THREE.Quaternion(), f: 50, s: V3(), u: ['uSep', 'uAll', 'uDay', 'uM'], v: [], z: 1 };   // 止まった時に、そのまま残すカメラと明るさ
 function sceneUp(dt) {    // animate() の最後（カメラを決めた後）に呼ぶ
   const S = SC, g = G; if (!S) return;
-  if (g.phase === 'wait') { S.t += dt; SCN[S.n].up(S, dt, S.t * S.sp); if (S.view) S.view.fit(S.fov ?? 50); return; }
-  if (g.phase !== 'auto' || g.autoT >= CONFIG.CLK_PRE) { sceneStop(); return; }
+  if (g.phase === 'wait') { S.t += dt; SCN[S.n].up(S, dt, S.t * S.sp); if (S.view) S.view.fit(S.fov ?? 50); else { FZ.p.copy(camera.position); FZ.q.copy(camera.quaternion); FZ.f = camera.fov; FZ.u.forEach((k, i) => { FZ.v[i] = U[k].value; }); FZ.s.copy(skyU.uSun.value); FZ.z = zU.uZ.value; } return; }
+  if (g.phase !== 'auto' || g.autoT >= g.at[0]) { sceneStop(); return; }
+  if (g.jp) { ambCut(); if (S.view) S.view.fit(S.fov ?? 50); else { camera.clearViewOffset(); camera.position.copy(FZ.p); camera.quaternion.copy(FZ.q); camera.fov = FZ.f; camera.updateProjectionMatrix(); FZ.u.forEach((k, i) => { U[k].value = FZ.v[i]; }); skyU.uSun.value.copy(FZ.s); zU.uZ.value = FZ.z; } return; }   // ぴったりの時は、その場で全部止まる
   if (!S.ex) { S.ex = true; if (!S.view) { S.from = camera.userData.sp || null; S.fromL = camera.userData.sl || null; } ambCut(); speed(1, CONFIG.CLK_PRE + 0.05, false); }
   const k = clamp(g.autoT / CONFIG.CLK_PRE, 0, 1); SCN[S.n].exit(S, k, dt); if (S.view) S.view.fit(S.fov ?? 50);
 }
@@ -1365,7 +1380,7 @@ SCN.clocks = {
 const PB = [];   // 用意にかかった時間（ミリ秒。テスト用）
 let prepMs = 0;   // 前のコマから今までに、用意にかかった時間（「重い端末」の判定から引く）
 function prebuild() {   // 出る前に作っておく（出た瞬間に画面が止まらないように）
-  const jobs = [() => spaceWorld(), () => sheepWorld(), () => clockWorld(), () => memActors(), () => duelActors(), () => dozeActors(), ...[spaceWorld, sheepWorld, clockWorld].map((f) => () => { const w = f(); w.fit(50); renderer.compile(w.sc, w.cam); w.sc.traverse((o) => { for (const m of [].concat(o.material || [])) { if (m.map) renderer.initTexture(m.map); for (const u of Object.values(m.uniforms || {})) if (u.value?.isTexture) renderer.initTexture(u.value); } }); }), () => { for (const a of [memActors().g, duelActors().sun, duelActors().weed, dozeActors().b]) { const v = a.visible; a.visible = true; renderer.compile(a, camera, scene); a.visible = v; } if (duelActors().sun.material.map) renderer.initTexture(duelActors().sun.material.map); }];
+  const jobs = [() => { justMesh(); renderer.initTexture(JU.tF.value); renderer.compile(JD.sc, JD.cam); }, () => spaceWorld(), () => sheepWorld(), () => clockWorld(), () => memActors(), () => duelActors(), () => dozeActors(), ...[spaceWorld, sheepWorld, clockWorld].map((f) => () => { const w = f(); w.fit(50); renderer.compile(w.sc, w.cam); w.sc.traverse((o) => { for (const m of [].concat(o.material || [])) { if (m.map) renderer.initTexture(m.map); for (const u of Object.values(m.uniforms || {})) if (u.value?.isTexture) renderer.initTexture(u.value); } }); }), () => { for (const a of [memActors().g, duelActors().sun, duelActors().weed, dozeActors().b]) { const v = a.visible; a.visible = true; renderer.compile(a, camera, scene); a.visible = v; } if (duelActors().sun.material.map) renderer.initTexture(duelActors().sun.material.map); }];
   const go = () => { const j = jobs.shift(); if (!j) return; const t0 = performance.now(); try { j(); } catch (e) { console.error(e); } { const q = performance.now() - t0; PB.push(Math.round(q)); prepMs += q; } setTimeout(go, 40); }; setTimeout(go, 250);
 }
 // ===== [SEC:EXTRA] 身のまわりの物でたとえる・合計・本物の7時・挑戦状・音の入り切り =====
@@ -1392,7 +1407,7 @@ const CROWN = (() => {      // とさかを、ぐるっと囲む形
   P.push({ g: new THREE.CylinderGeometry(1, 0.94, 0.024, 36, 1, true), m: TRS(0, 0, 0, 0, 0, 0, X, 1, Z), c: g0 }, { g: new THREE.CylinderGeometry(0.93, 0.88, 0.022, 36, 1), m: TRS(0, -0.001, 0, 0, 0, 0, X, 1, Z), c: 0xb3131c });
   for (const y of [-0.012, 0.012]) P.push({ g: new THREE.TorusGeometry(1, 0.055, 6, 36), m: TRS(0, y, 0, Math.PI / 2, 0, 0, X, Z, 0.075), c: g1 });
   for (let i = 0; i < N; i++) { const a = (i + 0.5) / N * Math.PI * 2; P.push({ g: new THREE.ConeGeometry(0.021, 0.050, 4), m: at(a, 0.034).multiply(TRS(0, 0, 0, 0, Math.PI / 4, 0, 1, 1, 0.45)), c: g0 }, { g: ball(0.0085, 8, 6), m: at(a, 0.062), c: g1 }, { g: ball(0.0075, 8, 6), m: at(a, 0, 1.03), c: [0xe3262e, 0x2a7fd6, 0x2fae5a][i % 3] }); }
-  const m = paint(P); m.material.side = THREE.DoubleSide; m.position.set(0, 0.080, -0.010); m.rotation.x = -0.06; m.visible = realN > 0; RO.head.add(m); return m;
+  const m = paint(P); patch(m.material, { gain: 2.6, sil: 1 }); m.material.side = THREE.DoubleSide; m.position.set(0, 0.080, -0.010); m.rotation.x = -0.06; m.visible = realN > 0; RO.head.add(m); return m;
 })();
 
 // ===== [SEC:BIRDS] 声の輪が通ると、屋根の鳥がいっせいに飛び立つ =====
@@ -1413,36 +1428,155 @@ function birdsUp(r) {        // r＝声がとどいた所（m）
 
 // ===== [SEC:ALBUM] 見た演出のアルバム。見たものは、選んで遊べる =====
 function drawAlbum() {
-  $('albS').textContent = t(scSeen.length >= SC_ALL.length ? 'albAll' : 'albSub'); const L = $('albL'); L.textContent = '';
+  $('albS').textContent = t(seenN() >= SEEN_M ? 'albAll' : 'albSub'); const L = $('albL'); L.textContent = '';
   SC_ALL.forEach((n, i) => { const b = document.createElement('button'), ok = scSeen.includes(n); b.type = 'button'; b.textContent = ok ? t('sn')[i] : '？？？'; b.disabled = !ok; b.addEventListener('click', (e) => { e.stopPropagation(); initAudio(); openAlbum(false); MODE = 'clock'; restartGame(); G.scn = n; }); L.appendChild(b); });
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'jb'; b.textContent = t(justSeen ? 'snJ' : 'snJ0'); b.disabled = !justSeen; b.addEventListener('click', (e) => { e.stopPropagation(); initAudio(); openAlbum(false); watchJust(); }); L.appendChild(b);   // 8つ目は、ぴったりを出した人だけ
 }
 const albumOpen = () => $('album').classList.contains('on');
 function openAlbum(on) { if (on && GAME_STATE === 'play') return; if (on) drawAlbum(); $('album').classList.toggle('on', on); }
+// ===== [SEC:JUST] ぴったり（ずれ J_ERR 秒以内＝0.00秒）の時だけの演出 =====
+// 押した瞬間に全部止まる → 針が「カチッ」と7時 → 時報と同じ「ピッ・ピッ・ピッ・ポーン」で鳴く → 7時を指す大時計の朝日 → 窓が開くたびに朝の曲 → 100人そろって「おはよう！」
+const J3 = CONFIG.J_AT[3], JNOTE = (k) => CONFIG.J_NOTE + k * CONFIG.J_STEP, JEND = JNOTE(6);   // コーの時／k番目の音の時／最後（7番目）の音の時
+const JR = Array.from({ length: 7 }, (_, k) => PERSONS[Math.round(PERSONS.length * (k + 1) / 7) - 1].d + 0.01);   // k番目の音で、どこまで起きるか（m）
+const justR = (T) => { const k = clamp(Math.floor((T - CONFIG.J_NOTE) / CONFIG.J_STEP), -1, 6); return k < 0 ? 6 : lerp(k ? JR[k - 1] : 6, JR[k], easeO((T - JNOTE(k)) / 0.11, 2)); };
+const justT = () => (!G || !G.jp ? -1 : G.phase === 'auto' ? G.autoT : JEND + G.endT);          // 押してからの時間
+const justHold = () => G && G.jp && G.phase === 'auto' && G.autoT < CONFIG.J_AT[0];             // 全部止まっている間
+// --- 大時計（1枚の絵で、線だけの時計から朝日まで全部かく） ---
+const JU = {
+  uC: { value: new THREE.Vector2() }, uA: { value: 1 }, uR0: { value: 0.5 }, uZ: { value: 0 }, uBox: { value: new THREE.Vector4(-1, -1, 1, 1) }, uPx: { value: 0.01 },   // 真ん中・画面のたてよこ・半径・奥行き・かく範囲・1ドットの大きさ
+  uLine: { value: 0 }, uDraw: { value: 0 }, uGold: { value: 0 }, uHit: { value: 0 }, uFit: { value: 0 }, uBase: { value: 0 }, uDawn: { value: 0 }, uSun: { value: 0 }, uSunY: { value: -3 }, uSec: { value: 0 }, uSeven: { value: 0 }, uHand: { value: V3() }, uT: U.uT, tF: { value: null },
+};
+const JD = { m: null, sc: null, cam: null, over: false, t: -1 };   // t＝最後にかいた時の、押してからの時間
+function dialFace() {        // 文字ばん（赤＝線と数字、緑＝「7」だけ）
+  const [c, x] = canvas2(1024, 1024), S = 1024 / 2.3; x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 1024); x.translate(512, 512); x.globalCompositeOperation = 'lighter'; x.strokeStyle = '#f00';
+  x.lineWidth = 0.050 * S; x.beginPath(); x.arc(0, 0, S, 0, 7); x.stroke();
+  for (let i = 0; i < 60; i++) { const a = i / 30 * Math.PI, b = i % 5 === 0; x.lineWidth = (b ? 0.040 : 0.012) * S; x.beginPath(); x.moveTo(Math.sin(a) * (b ? 0.835 : 0.89) * S, -Math.cos(a) * (b ? 0.835 : 0.89) * S); x.lineTo(Math.sin(a) * 0.935 * S, -Math.cos(a) * 0.935 * S); x.stroke(); }
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 ${Math.round(0.215 * S)}px system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif`;
+  for (let h = 1; h <= 12; h++) { const a = h / 6 * Math.PI; x.fillStyle = h === 7 ? '#0f0' : '#f00'; x.fillText(String(h), Math.sin(a) * 0.685 * S, -Math.cos(a) * 0.685 * S + 0.012 * S); }
+  const q = new THREE.CanvasTexture(c); q.anisotropy = 4; return q;
+}
+function justMesh() {        // 使う前に用意しておく（初めての時に、画面が引っかからないように）
+  if (JD.m) return; JU.tF.value = dialFace();
+  const mat = (over) => new THREE.ShaderMaterial({ uniforms: JU, transparent: true, depthWrite: false, depthTest: !over, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'uniform vec4 uBox; uniform float uZ; varying vec2 vN; void main(){ vN=mix(uBox.xy,uBox.zw,uv); gl_Position=vec4(vN,uZ,1.); }',
+    fragmentShader: `varying vec2 vN; uniform vec2 uC; uniform vec3 uHand; uniform float uA,uR0,uPx,uLine,uDraw,uGold,uHit,uFit,uBase,uDawn,uSun,uSunY,uSec,uSeven,uT; uniform sampler2D tF;
+float arcd(vec2 p,float r,float an,float k){ float w=k*6.28318; return k>.999||an<k?abs(r-1.):min(length(p-vec2(0.,1.)),length(p-vec2(sin(w),cos(w)))); }
+float hand(vec2 p,float a,float l,float w,float b){ vec2 d=vec2(sin(a),cos(a)); float k=dot(p,d),s=abs(p.x*d.y-p.y*d.x),ww=w*(1.-.55*clamp(k/l,0.,1.)); return 1.-smoothstep(-uPx,uPx,max(s-ww,max(-b-k,k-l))); }
+void main(){
+ vec2 p=vec2((vN.x-uC.x)*uA,vN.y-uC.y)/uR0; float r=length(p), an=fract(atan(p.x,p.y)/6.28318+1.), h=vN.y*.5+.5;
+ vec3 nite=mix(vec3(.050,.070,.200),vec3(.014,.022,.090),h), dawn=mix(vec3(1.,.55,.20),mix(vec3(.66,.25,.36),vec3(.10,.14,.44),smoothstep(.46,1.,h)),smoothstep(.12,.62,h));
+ vec3 c=mix(nite,dawn,uDawn)*uBase; float a=uBase;
+ vec2 q=vec2(p.x,p.y-uSunY); float rs=length(q), aq=atan(q.x,q.y), ds=uSun*(1.-smoothstep(1.-uPx,1.+uPx,rs)), ry=pow(.5+.5*sin(aq*5.+uT*.5)*sin(aq*3.-uT*.35+1.3),2.);
+ c+=vec3(1.,.52,.15)*uSun*(1.-ds)*(exp(-max(0.,rs-1.)*3.2)*.80+exp(-max(0.,rs-1.)*1.1)*.34*ry);
+ vec3 sc=mix(vec3(1.,.985,.84),vec3(1.,.79,.27),smoothstep(.05,.95,rs)); sc=mix(sc,vec3(1.,.63,.13),smoothstep(.84,1.,rs)*.75);
+ c=c*(1.-ds)+sc*ds; a=a*(1.-ds)+ds;
+ c+=vec3(.42,.58,1.)*exp(-arcd(p,r,an,uDraw)*13.)*.34*uLine*(1.-ds)*step(.002,uDraw);
+ float go=(1.-smoothstep(uGold-.003,uGold+.003,an))*step(.001,uGold); c+=vec3(1.,.66,.16)*exp(-arcd(p,r,an,uGold)*8.)*.62*step(.002,uGold)*(1.-ds)*uLine;
+ vec4 f=abs(p.x)<1.14&&abs(p.y)<1.14?texture2D(tF,p/2.3+.5):vec4(0.); f*=step(an,uDraw)*uLine;
+ vec3 on=vec3(.93,.96,1.), br=vec3(.47,.15,.03), gd=vec3(1.,.84,.34), lc=mix(mix(on,gd,go*step(.82,r)),br,ds);
+ c=mix(c,lc,f.r); a=mix(a,1.,f.r);
+ vec3 sv=mix(mix(on,gd,uSeven),vec3(.86,.09,.04),ds); c=mix(c,sv,f.g); a=mix(a,1.,f.g);
+ vec3 hc=mix(mix(on,gd,uSeven),vec3(.33,.09,.02),ds); float hd=max(max(hand(p,uHand.x,.50,.060,.0),hand(p,uHand.y,.80,.044,.0)),1.-smoothstep(.088-uPx,.088+uPx,r))*uLine; c=mix(c,hc,hd); a=mix(a,1.,hd);
+ float se=max(hand(p,uHand.z,.88,.017,.20),1.-smoothstep(.045-uPx,.045+uPx,r))*uSec; c=mix(c,vec3(.96,.20,.14),se); a=mix(a,1.,se);
+ c+=vec3(1.,.93,.74)*(exp(-abs(r-1.-(1.-uHit)*.75)*16.)*uHit*.95+uHit*uHit*.30*(1.-smoothstep(.0,1.25,r)))*step(.004,uHit);
+ c+=vec3(1.,.90,.62)*(exp(-abs(r-1.-(1.-uFit)*1.6)*9.)*uFit+uFit*uFit*.45)*step(.004,uFit);
+ gl_FragColor=vec4(c,a); }` });
+  const g = new THREE.PlaneGeometry(2, 2); JD.m = new THREE.Mesh(g, mat(false)); JD.m.frustumCulled = false; JD.m.renderOrder = 6; JD.m.visible = false; scene.add(JD.m);
+  JD.sc = new THREE.Scene(); const o = new THREE.Mesh(g, mat(true)); o.frustumCulled = false; JD.sc.add(o); JD.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+}
+const OHA = (() => { const mk = (c) => { const e = document.createElement('div'); e.className = c; e.style.opacity = 0; e.setAttribute('aria-hidden', 'true'); document.body.appendChild(e); return e; }; return { e: mk('slam hz'), c: mk('sfx') }; })();   // 100人の「おはよう！」と、針の「カチッ」
+function animOha() {
+  const k = G.oha ? justT() - JEND : 9, e = OHA.e, D = 1.75; if (k > D || GAME_STATE !== 'play' || G.cr) { if (e.style.opacity !== '0') e.style.opacity = 0; return; }
+  const W = Math.min(innerWidth, innerHeight * 0.95), n = [...e.textContent].reduce((s, c) => s + (/[ -~]/.test(c) ? 0.56 : 1), 0), fs = Math.min(W * 0.90 / n, innerHeight * 0.17), z = k < 0.06 ? lerp(2.4, 0.88, k / 0.06) : k < 0.15 ? lerp(0.88, 1.04, (k - 0.06) / 0.09) : lerp(1.04, 1, clamp((k - 0.15) / 0.1, 0, 1)), o = smooth(D - 0.30, D, k);
+  e.style.fontSize = fs.toFixed(1) + 'px'; e.style.transform = `translate(${(innerWidth / 2 + Math.sin(k * 96) * Math.max(0, 0.35 - k) * 16 * MO).toFixed(1)}px,${(innerHeight * 0.665 - o * 26 - Math.abs(Math.sin(k * 9)) * Math.max(0, 0.7 - k) * 26 * MO).toFixed(1)}px) translate(-50%,-50%) rotate(-4deg) scale(${z.toFixed(3)})`; e.style.color = '#ffd83a'; e.style.opacity = Math.min(1, k * 40) * (1 - o);
+}
+const _j = V3(), wob = (k, a, w, d) => a * Math.exp(-k * d) * Math.sin(k * w);
+function justUp() {          // animate() の最後（カメラを決めた後）に呼ぶ
+  const T = justT(), show = T >= 0 && GAME_STATE !== 'title'; JD.t = show ? T : -1; if (!show) { if (JD.m) JD.m.visible = false; if (JD.over) { JD.over = false; $('fxl').style.opacity = 1; } if (U.uSil.value) U.uSil.value = 0; for (const e of [OHA.e, OHA.c]) if (e.style.opacity !== '0') e.style.opacity = 0; return; } justMesh();
+  const u = JU, C = CONFIG, A = camera.aspect, L = Math.min(0.80 * A, 0.62), H = innerHeight, cy = A < 0.8 ? 0.245 : 0.175, click = T - C.J_CLICK, hit = G.sy > 3 ? Math.max(0, T - J3) : Math.min(-1e-4, T - J3), fly = smooth(0, C.J_FLYT, T - C.J_FLY), rad = Math.PI / 180;
+  // 針：7時の少し前から、秒針がすべりこんで「カチッ」
+  const k = clamp((T - 0.12) / (C.J_CLICK - 0.12), 0, 1), w = click > 0; u.uHand.value.set((210 + (w ? wob(click, 5, 70, 16) : -1.2)) * rad, (w ? wob(click, -7, 80, 15) : -6) * rad, (w ? wob(click, 6, 95, 14) : -54 * (1 - k * k)) * rad);
+  u.uLine.value = smooth(0.05, 0.13, T); u.uDraw.value = clamp((T - 0.05) / 0.17, 0, 1) * 1.001; u.uSec.value = u.uLine.value * (1 - smooth(-0.03, 0.03, hit)); u.uHit.value = w ? Math.exp(-click * 7) * (MO < 1 ? 0.5 : 1) : 0; u.uSeven.value = w ? 1 : 0;
+  // 「ピッ」のたびに、金色の線が3分の1ずつのびる
+  let gold = 0; for (let i = 0; i < 3; i++) gold += easeO((T - C.J_AT[i]) / 0.13) / 3; u.uGold.value = gold * 1.002;
+  // 朝日：コッ のうちに下からのぼり、コー！で、時計にぴったりはまる
+  const up = clamp((T - C.J_AT[2] - 0.03) / (J3 - C.J_AT[2] - 0.03), 0, 1); u.uSun.value = T > C.J_AT[2] ? 1 : 0; u.uSunY.value = hit < 0 ? lerp(-2.7, -1.25, up * up) : -1.25 * Math.exp(-hit * 34) * Math.cos(hit * 26); u.uFit.value = hit > 0 ? Math.exp(-hit * 6.5) * (MO < 1 ? 0.35 : 1) : 0;
+  u.uDawn.value = smooth(-0.10, 0.30, hit); u.uBase.value = (hit < 0 ? 0.86 * smooth(0.03, 0.15, T) : lerp(0.86, 0.80, smooth(0, 0.3, hit))) * (1 - smooth(0, 0.45, fly));
+  U.uSil.value = hit < 0 ? 0.55 * up : lerp(1, 0.22, smooth(0.10, 0.42, hit)) * (1 - fly);
+  // 場所と大きさ：最後は空へのぼって、本物の朝日になる
+  const pop = hit > 0 ? 1 + 0.16 * Math.exp(-hit * 9) + 0.05 * hit : 1, tf = Math.tan(camera.fov * rad / 2); let x = 0, y = cy, R = L * pop;
+  if (fly > 0) { _j.copy(skyU.uSun.value).multiplyScalar(100).add(camera.position).project(camera); x = lerp(0, _j.x, fly); y = lerp(cy, _j.y, fly) + Math.sin(fly * Math.PI) * 0.12; R = lerp(R, C.J_SUN * rad / tf, 1 - (1 - fly) ** 1.6); }
+  u.uC.value.set(x, y); u.uA.value = A; u.uR0.value = R; u.uPx.value = 1 / (R * H * 0.5 * PXR.value) * 1.1;
+  if (u.uBase.value > 0.002 || T < J3 + 0.5) u.uBox.value.set(-1, -1, 1, 1); else { const q = R * 4.2; u.uBox.value.set(Math.max(-1, x - q / A), Math.max(-1, y - q), Math.min(1, x + q / A), Math.min(1, y + q)); }
+  const e = camera.projectionMatrix.elements, d = camera.position.distanceTo(_j.set(rooster.position.x, 0.5, 0)) + 1.1; u.uZ.value = clamp(-e[10] + e[14] / d, -1, 1);   // ニワトリの、すぐ後ろ
+  JD.over = justHold(); JD.m.visible = !JD.over; if (fly > 0 && _j.copy(skyU.uSun.value).dot(camera.getWorldDirection(V3())) < 0.1) R = u.uR0.value = 1e-3; $('fxl').style.opacity = JD.over ? (1 - smooth(0.02, 0.14, T)).toFixed(3) : 1;
+  { const q = click / 0.23, s = OHA.c.style; if (q < 0 || q > 1) { if (s.opacity !== '0') s.opacity = 0; } else { if (OHA.c.textContent !== t('jClick')) OHA.c.textContent = t('jClick'); const z = q < 0.18 ? lerp(1.9, 0.92, q / 0.18) : lerp(0.92, 1, clamp((q - 0.18) / 0.15, 0, 1)); s.transform = `translate(${(innerWidth * (0.5 + L / A * 0.34)).toFixed(1)}px,${Math.max(82, H * (0.5 - cy / 2 - L * 0.57)).toFixed(1)}px) translate(-50%,-50%) rotate(9deg) scale(${z.toFixed(3)})`; s.opacity = (1 - smooth(0.80, 1, q)).toFixed(2); } }
+  if (T >= C.J_FLY && !G.flew) { G.flew = 1; slamOut(true); } if (T >= JEND && !G.oha) { G.oha = 1; buzz([40, 50, 30]); OHA.e.textContent = OHA.e.dataset.t = t('sayAll'); } animOha();
+}
+// --- 音：時報（ピッ・ピッ・ピッ・ポーン）と同じ高さで鳴き、窓が開くたびに、グリーグの「朝」のメロディーが1音ずつ鳴る（作曲者は1907年に亡くなり、だれでも使える曲） ---
+const OUTV = 0.62; let JG = null;               // この演出の音の出口。途中でやり直したら、まとめて止める
+function justCut() { if (!AC || !JG) return; const g = JG, at = AC.currentTime; JG = null; outG.gain.cancelScheduledValues(at); outG.gain.setValueAtTime(OUTV, at); for (const p of [g.gain, g.w.gain]) { p.cancelScheduledValues(at); p.setValueAtTime(p.value, at); p.linearRampToValueAtTime(0, at + 0.04); } }
+function jn(at, f, dur, vol, o = {}) {   // 1つの音。flat＝同じ大きさで鳴る長さ
+  const s = AC.createOscillator(), g = AC.createGain(), a = o.att ?? 0.003; s.type = o.type || 'sine'; s.frequency.value = f; if (o.det) s.detune.value = o.det; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + a);
+  if (o.flat) { g.gain.setValueAtTime(vol, at + o.flat); g.gain.linearRampToValueAtTime(0, at + o.flat + 0.012); } else g.gain.setTargetAtTime(0, at + a, dur / 5); s.connect(g); g.connect(JG); if (o.wet) { const w = AC.createGain(); w.gain.value = o.wet; g.connect(w); w.connect(JG.w); } s.start(at); s.stop(at + (o.flat ? o.flat + 0.03 : dur * 1.3));
+}
+const jz = (at, f, q, dur, vol, type = 'bandpass') => noiseHit(at, f, q, dur, vol, type, 0, JG);
+function sClick(at) {        // 針がはまる「カ・チッ」と、時計のかねの「チーン」
+  jz(at - 0.045, 2300, 2.2, 0.022, 1.6); jn(at - 0.045, 1650, 0.03, 0.24, { type: 'square' }); jz(at, 4300, 1.4, 0.034, 3.0); jz(at, 1500, 1.1, 0.045, 2.2); jn(at, 210, 0.12, 0.60, { type: 'triangle' });
+  for (const [f, v, d] of [[2093, 0.30, 1.4], [4186, 0.15, 0.9], [5760, 0.10, 0.5], [8900, 0.05, 0.3]]) jn(at, f, d, v, { wet: 0.9 });
+}
+function jChoir(at, fs, dur, vol) {      // 「アー」と伸ばす合唱
+  const g = AC.createGain(), pre = AC.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.06); g.gain.setTargetAtTime(0, at + dur * 0.45, dur * 0.22); for (const [f, q, v] of [[800, 5, 1], [1180, 7, 0.75], [2850, 8, 0.32]]) { const b = AC.createBiquadFilter(), k = AC.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; k.gain.value = v; pre.connect(b); b.connect(k); k.connect(g); }
+  g.connect(JG); const w = AC.createGain(); w.gain.value = 0.8; g.connect(w); w.connect(JG.w); for (const f of fs) for (const c of [-11, 4, 13]) { const o = AC.createOscillator(), l = AC.createOscillator(), d = AC.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = c; l.frequency.value = 4.6 + Math.abs(c) * 0.05; d.gain.value = 9; l.connect(d); d.connect(o.detune); o.connect(pre); o.start(at); l.start(at); o.stop(at + dur * 1.6); l.stop(at + dur * 1.6); }
+}
+const JMEL = [1567.98, 1318.51, 1174.66, 1046.50, 1174.66, 1318.51, 1567.98];   // ソ・ミ・レ・ド・レ・ミ・ソー
+function sCrowJust() {       // まとめて音の時計に予約するので、画面がカクついてもリズムがくずれない
+  if (!AC) return; justCut(); JG = AC.createGain(); JG.gain.value = 0.9; JG.connect(LIM); JG.w = AC.createGain(); JG.w.connect(wetG); const C = CONFIG, t0 = AC.currentTime + 0.008, B = 2 * (C.J_AT[1] - C.J_AT[0]), h = t0 + J3, e = t0 + JEND;
+  { const q = outG.gain, z = t0 + C.J_CLICK; q.cancelScheduledValues(t0 - 0.008); q.setValueAtTime(OUTV, t0); q.linearRampToValueAtTime(0, t0 + 0.035); q.setValueAtTime(0, z - 0.07); q.linearRampToValueAtTime(OUTV, z - 0.05); }   // 前の音の余韻も消して、しんとさせる
+  sClick(t0 + C.J_CLICK);
+  for (let i = 0; i < 3; i++) { const at = t0 + C.J_AT[i]; sSyllable(i, at, 1, B * 0.72, 523.25); sStab(i, at, 0.72, B * 0.72); jn(at, 523.25, 0, 0.36, { flat: 0.19 }); jn(at, 1046.5, 0, 0.13, { flat: 0.19 }); }   // ピッ（鳴き声より少し長くして、はっきり聞かせる）
+  sHoldStart(h, 1, 1046.5); sImpact(h, 1); jn(h, 1046.5, 5.5, 0.40); jn(h, 2093, 3, 0.09); const c = t0 + C.J_FLY - 0.16; sHoldEnd('ok', c, 0.3); sBandEnd('ok', c);   // ポーーン
+  for (let k = 0; k < 7; k++) {          // 窓が開く音
+    const at = t0 + JNOTE(k), f = JMEL[k], v = k === 6 ? 1.15 : 0.9 + k * 0.03; jn(at, f, 0.55, 0.26 * v, { wet: 0.5 }); jn(at, f / 2, 0.40, 0.20 * v, { type: 'triangle' }); jn(at, f * 4, 0.09, 0.07 * v); jz(at, 2100, 0.9, 0.05, 1.0 * v); sDrum(at, k % 3 ? 0.35 : 0.9, k % 3 ? 1 : 0, JG.d ??= jBus(0.36));
+  }
+  for (const [k, fs] of [[0, [130.81, 261.63, 329.63, 392]], [3, [174.61, 261.63, 349.23, 440]]]) { const b = brass(t0 + JNOTE(k), fs, 0.13, 1500, JG.d); b.g.gain.setTargetAtTime(b.vol * 0.7, t0 + JNOTE(k) + 0.1, 0.2); b.g.gain.setTargetAtTime(0, t0 + JNOTE(k + 3) - 0.05, 0.02); b.stop(t0 + JNOTE(k + 3) + 0.1); }
+  // 100人そろって「おはよう！」
+  sDrum(e, 1.25, 0, JG.d); sDrum(e + 0.215, 0.9, 1, JG.d); sDrum(e + 0.43, 0.95, 0, JG.d); thump(e, 'sine', 95, 38, 0.5, 1.0, 0.8, JG.d); noiseHit(e + 0.004, 5200, 0.5, 1.5, 0.75, 'highpass', 0, JG.d); noiseHit(e + 0.004, 700, 0.6, 0.2, 1.3, 'bandpass', 0, JG.d);
+  const b = brass(e, [130.81, 196, 261.63, 329.63, 392, 523.25, 659.26], 0.30, 3600, JG.d); b.g.gain.setTargetAtTime(b.vol * 0.5, e + 0.14, 0.2); b.lp.frequency.setTargetAtTime(1300, e + 0.15, 0.3); b.g.gain.setTargetAtTime(0, e + 0.7, 0.28); b.stop(e + 2.4);
+  jChoir(e, [261.63, 329.63, 392, 523.25, 659.26], 1.8, 0.34); [1046.5, 1318.5, 1568, 2093, 2637].forEach((f, i) => jn(e + 0.05 + i * 0.045, f, 1.3, 0.15, { wet: 0.7 }));
+  for (let i = 0; i < 70; i++) { const q = i / 70; jz(e + 0.10 + q * 1.35 + Math.random() * 0.03, 1100 + Math.random() * 1500, 1.3, 0.035, (0.75 - q * 0.6) * (0.5 + Math.random() * 0.5)); }   // 拍手
+}
+const jBus = (v) => { const g = AC.createGain(); g.gain.value = v; g.connect(JG); return g; };
+// --- 見直す：一度ぴったりを出したら、「見た演出」からいつでも見られる（記録には数えない） ---
+let justSeen = store('asa7ji_just') === '1' || (bestClk !== null && bestClk <= CONFIG.J_ERR), watchN = 0;
+const SEEN_M = SC_ALL.length + 1, seenN = () => scSeen.length + (justSeen ? 1 : 0);
+function watchJust() { MODE = 'clock'; restartGame(); const g = G, L = scSeen.length ? scSeen : ['space']; Object.assign(g, { watch: true, lead: 0, show: 0, scn: L[watchN++ % L.length] }); elapsed = CONFIG.CLK_HIDE - 1.6; }
 
 // ===== [SEC:FX] 舞う羽・声の輪・飛び出す文字 =====
 const FEA = [], feaIM = new THREE.InstancedMesh(leafGeo(1, 0.36, 0.5), patch(new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: 0.8 }), { gain: 3 }), 40);
 feaIM.frustumCulled = false; scene.add(feaIM); for (let i = 0; i < 40; i++) { FEA.push({ p: V3(), v: V3(), a: 0, b: 0, w: 0, life: 0, s: 0.1 }); feaIM.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); }
 let feaI = 0;
 function feather(n, pow) { for (let k = 0; k < n; k++) { const f = FEA[feaI++ % 40]; f.p.set(rooster.position.x + (Math.random() - 0.5) * 0.35, 0.45 + Math.random() * 0.4, (Math.random() - 0.5) * 0.35); f.v.set((Math.random() - 0.5) * 2.2, 0.7 + Math.random() * 1.6, (Math.random() - 0.5) * 2.2).multiplyScalar(pow); f.a = Math.random() * 6; f.b = Math.random() * 6; f.w = (Math.random() - 0.5) * 12; f.life = 1.5 + Math.random(); f.s = 0.09 + Math.random() * 0.07; } }
-const ARC = []; { const g = new THREE.RingGeometry(0.90, 1, 40); for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; scene.add(m); ARC.push({ m, k: 9 }); } }
+const ARC = []; { const g = new THREE.RingGeometry(0.90, 1, 40); for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; m.renderOrder = 7; scene.add(m); ARC.push({ m, k: 9 }); } }
 let arcI = 0; const _bk = V3(), _bd = V3();
-const SHK = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 56), new THREE.MeshBasicMaterial({ color: 0xffe7a6, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; m.frustumCulled = false; scene.add(m); return { m, k: 9, pow: 1 }; });   // ニワトリから広がる、衝撃の輪
+const SHK = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 56), new THREE.MeshBasicMaterial({ color: 0xffe7a6, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; m.frustumCulled = false; m.renderOrder = 7; scene.add(m); return { m, k: 9, pow: 1 }; });   // ニワトリから広がる、衝撃の輪
 function shock(i, pow, wait) { Object.assign(SHK[i], { k: -wait, pow }); }
 function arc(pow) { const a = ARC[arcI++ % 9]; beakPos(_bk); a.k = 0; a.pow = pow; _bd.set(0, 0, -1).applyQuaternion(RO.head.getWorldQuaternion(_q)); a.p = _bk.clone(); a.d = _bd.clone(); a.m.visible = true; a.m.quaternion.setFromUnitVectors(V3(0, 0, 1), a.d); }
 const sfxPool = []; for (let i = 0; i < 8; i++) { const e = document.createElement('div'); e.className = 'sfx'; e.style.opacity = 0; e.setAttribute('aria-hidden', 'true'); document.body.appendChild(e); sfxPool.push({ e, k: 9, dur: 1 }); }
 let sfxI = 0;
 function toScreen(v) { _p.copy(v).project(camera); return [(_p.x * 0.5 + 0.5) * innerWidth, (-_p.y * 0.5 + 0.5) * innerHeight]; }
-function sfx(txt, o = {}) { const s = sfxPool[sfxI++ % 8]; beakPos(_bk); const [x, y] = o.at || toScreen(_bk); const hw = txt.length * 23 * (o.sc ?? 1) + 14, x0 = Math.max(hw, x + (o.dx ?? -14)), y0 = Math.max(250, y + (o.dy ?? -18)); Object.assign(s, { k: 0, dur: o.dur ?? 0.55, x: x0, y: y0, vx: Math.max(o.vx ?? -70, hw - x0), vy: Math.max(o.vy ?? -150, 236 - y0), rot: o.rot ?? -10, sc: o.sc ?? 1 }); s.e.textContent = txt; s.e.style.color = o.color || '#fff'; }
+function sfx(txt, o = {}) { const s = sfxPool[sfxI++ % 8]; beakPos(_bk); const [x, y] = o.at || toScreen(_bk); const hw = txt.length * 23 * (o.sc ?? 1) + 14, x0 = Math.max(hw, x + (o.dx ?? -14)), top = o.top ?? 250, y0 = Math.max(top, y + (o.dy ?? -18)); Object.assign(s, { k: 0, dur: o.dur ?? 0.55, x: x0, y: y0, vx: Math.max(o.vx ?? -70, hw - x0), vy: Math.max(o.vy ?? -150, top - 14 - y0), rot: o.rot ?? -10, sc: o.sc ?? 1 }); s.e.textContent = txt; s.e.style.color = o.color || '#fff'; }
 // 鳴き声の大きな文字。拍に合わせてバンと出て、「コーー」で吹き飛ぶ
 const SLM = [0, 1, 2, 3].map(() => { const e = document.createElement('div'); e.className = 'slam'; e.setAttribute('aria-hidden', 'true'); document.body.appendChild(e); return { e, on: false, t: 0, out: 0 }; });
 const SLP = [[0.21, 0.73, -11, 0.40], [0.79, 0.74, 9, 0.40], [0.18, 0.70, -7, 0.35], [0.85, 0.63, 4, 0.205]];   // 縦書きの言葉：場所（画面の割合）・傾き・大きさ
 const SLH = [[0.27, 0.735, -11, 0.42], [0.73, 0.745, 9, 0.42], [0.27, 0.72, -7, 0.42], [0.50, 0.81, -5, 0.94]];   // 横書きの言葉：最後は、1行の長さ
-function slam(i, txt, gold) { slamOut(i < 3); const hz = LANG === 'en'; SLM[i].hz = hz; SLM[i].fit = hz ? SLH[i][3] / (0.68 * Math.max(i < 3 ? 2 : 5, txt.length)) : SLP[i][3]; const s = SLM[i]; s.e.dataset.t = txt; s.e.textContent = txt; s.e.style.textOrientation = /\d/.test(txt) ? 'upright' : ''; s.e.style.color = gold ? '#ffd83a' : '#fff'; s.on = true; s.t = 0; s.out = 0; }
+const SLJ = [0.135, 0.755, -4, 0.152];   // ぴったりの時のコー！（たて書き）は、大時計にかぶらない左下
+function slam(i, txt, gold, jp) { slamOut(i < 3); const hz = LANG === 'en'; SLM[i].at = jp && !hz ? SLJ : null; SLM[i].hz = hz; SLM[i].fit = hz ? SLH[i][3] / (0.68 * Math.max(i < 3 ? 2 : 5, txt.length)) : (SLM[i].at || SLP[i])[3]; const s = SLM[i]; s.e.dataset.t = txt; s.e.textContent = txt; s.e.style.textOrientation = /\d/.test(txt) ? 'upright' : ''; s.e.style.color = gold ? '#ffd83a' : '#fff'; s.on = true; s.t = 0; s.out = 0; }
 function slamOut(all) { SLM.forEach((s, i) => { if (s.on && !s.out && (all || i < 3)) s.out = 1e-6; }); }
 function animSlam(dt) {
   const H = innerHeight, W = Math.min(innerWidth, H * 0.72), x0 = (innerWidth - W) / 2;
   SLM.forEach((s, i) => {
-    if (!s.on) return; const [px, py, rot] = (s.hz ? SLH : SLP)[i], sz = s.fit; s.t += dt; if (s.out > 0) s.out += dt; else if (s.t > (i === 3 ? 0.95 : 1.7)) s.out = 1e-6;
+    if (!s.on) return; const [px, py, rot] = s.at || (s.hz ? SLH : SLP)[i], sz = s.fit; s.t += dt; if (s.out > 0) s.out += dt; else if (s.t > (i === 3 ? (s.at ? 1.5 : 0.95) : 1.7)) s.out = 1e-6;
     const z = s.t < 0.05 ? lerp(2.2, 0.90, s.t / 0.05) : s.t < 0.12 ? lerp(0.90, 1, (s.t - 0.05) / 0.07) : 1, o = clamp(s.out / (i === 3 ? 0.22 : 0.13), 0, 1), q = i === 3 ? Math.max(0, 0.6 - s.t) * 5 : Math.max(0, 0.16 - s.t) * 22, fs = Math.min(W * sz, H * sz * 0.62) * (s.hz && i === 3 ? 1 : 1);
     s.e.style.fontSize = fs.toFixed(1) + 'px'; s.e.style.transform = `translate(${(x0 + W * px + Math.sin(VT * 97 + i) * q * MO + (i < 3 ? (px - 0.5) * o * 420 : 0)).toFixed(1)}px,${(H * py + Math.cos(VT * 89 + i) * q * MO - (i < 3 ? o * 90 : 0)).toFixed(1)}px) translate(-50%,-50%) rotate(${rot}deg) scale(${(z * (1 + o * 0.35)).toFixed(3)})`; s.e.style.opacity = Math.min(1, s.t * 40) * (1 - o);
     if (o >= 1) { s.on = false; s.e.style.opacity = 0; }
@@ -1465,7 +1599,7 @@ function animSpeed(dt) {
 const AUR = { k: 0, to: 0 }, auraM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0 }, uT: U.uT },
   vertexShader: 'varying vec2 vU; void main(){ vU=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: 'varying vec2 vU; uniform float uK,uT; void main(){ float r=length(vU),a=atan(vU.y,vU.x),g=pow(max(0.,1.-r),2.3),y=pow(.5+.5*sin(a*7.+uT*.9)*sin(a*4.-uT*.6+1.7),2.); gl_FragColor=vec4(vec3(1.,.70,.27)*g*(.50+1.05*y*smoothstep(.06,.4,r))*uK,1.); }' }));
-auraM.frustumCulled = false; auraM.visible = false; scene.add(auraM);
+auraM.frustumCulled = false; auraM.renderOrder = 7; auraM.visible = false; scene.add(auraM);
 // 目の光：「ッ」と止まった間に、キラッと光る
 const GLT = { k: 9, dur: 0.2 }, glintM = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); for (const [a, L, w] of [[0, 62, 5], [Math.PI / 2, 62, 5], [Math.PI / 4, 26, 4], [-Math.PI / 4, 26, 4]]) { x.save(); x.translate(64, 64); x.rotate(a); const g = x.createLinearGradient(-L, 0, L, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(-L, 0); x.lineTo(0, -w); x.lineTo(L, 0); x.lineTo(0, w); x.fill(); x.restore(); } const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; m.renderOrder = 9; scene.add(m); return m; })();
 function animGlow(dt) {
@@ -1478,7 +1612,7 @@ function clearSay() { for (const b of BUB) { b.p = null; b.e.style.opacity = 0; 
 function say(list, lines, z, max) {   // 画面の中で重ならない人を選んで、しゃべらせる
   const used = [], L = lines.slice().sort(() => Math.random() - 0.5), W = innerWidth, H = innerHeight; let n = 0;
   for (const p of list.slice().sort(() => Math.random() - 0.5)) {
-    if (n >= max) break; const [x, y] = toScreen(_bk.set(p.w.p.x, p.w.p.y + 1.6, p.w.p.z)); if (x < 62 || x > W - 62 || y < (MODE === 'clock' ? 262 : 244) || y > H * 0.86 || used.some(([a, b]) => Math.abs(a - x) < 112 && Math.abs(b - y) < 36)) continue;
+    if (n >= max) break; const [x, y] = toScreen(_bk.set(p.w.p.x, p.w.p.y + 1.6, p.w.p.z)); if (x < 62 || x > W - 62 || y < (MODE === 'clock' ? 262 : 244) || y > H * 0.86 || (G.jp && Math.abs(y - H * 0.655) < H * 0.115) || used.some(([a, b]) => Math.abs(a - x) < 112 && Math.abs(b - y) < 36)) continue;
     used.push([x, y]); const b = BUB.find((q) => !q.p); if (!b) break; b.p = p; b.k = 0; b.z = z; b.wait = z ? Math.random() * 0.7 : -1; b.e.textContent = L[n % L.length]; b.e.className = z ? 'bub z' : 'bub'; n++;
   }
 }
@@ -1537,8 +1671,8 @@ function resetPeople() { for (const p of PERSONS) { p.up = false; p.hop = 0; } }
 function newRound(seed) {
   const r = makeRng(seed ?? Math.floor(Math.random() * 1e9)); r(); const t100 = lerp(CONFIG.T100[0], CONFIG.T100[1], r()), limit = t100 + lerp(CONFIG.MARGIN[0], CONFIG.MARGIN[1], r());
   elapsed = 0; G = { phase: 'count', lead: roundNo > 1 ? CONFIG.LEAD_RETRY : CONFIG.LEAD, hits: [null, null, null, null], off: [], t100, limit, q: 0, tHold: 0, r: 0, n: 0, peak: 0, final: 0, end: null, endT: 0, gap: 0, cracked: false, ptr: null, tick: [], pop: 0, dayT: 0, morning: false, coughs: 0, cut: -1, cutT: 0, gj: 1, hA: 0 };
-  if (MODE === 'clock') Object.assign(G, { phase: 'wait', lead: CONFIG.CLK_LEAD, show: CONFIG.CLK_SHOW, hid: false, rz: null, err: null, just: false, autoT: 0, sy: 0, sT: [], rT: 0, dur: 1, scn: seed === undefined ? null : SC_ALL[Math.floor(r() * SC_ALL.length)] });   // seed がある時（テスト）は、演出も seed で決まる
-  resetPeople(); ringR = -50; ringB = 0; popAt = 0; clearSay(); slamOut(true); sceneStop(); SPD.k = 9; stopT = 0; GLT.k = 9; AUR.to = 0; kick = fovP = 0; if (VOICE) sHoldEnd('cut'); if (BAND || GRV) sBandEnd('cut');
+  if (MODE === 'clock') Object.assign(G, { phase: 'wait', lead: CONFIG.CLK_LEAD, show: CONFIG.CLK_SHOW, hid: false, rz: null, err: null, just: false, jp: false, at: null, autoT: 0, sy: 0, sT: [], rT: 0, dur: 1, scn: seed === undefined ? null : SC_ALL[Math.floor(r() * SC_ALL.length)] });   // seed がある時（テスト）は、演出も seed で決まる
+  resetPeople(); ringR = -50; ringB = 0; popAt = 0; clearSay(); slamOut(true); sceneStop(); justCut(); SPD.k = 9; stopT = 0; GLT.k = 9; AUR.to = 0; kick = fovP = 0; if (VOICE) sHoldEnd('cut'); if (BAND || GRV) sBandEnd('cut');
   Object.assign(RO, { P: 'rest', kT: 0.1, openT: 0, red: 0, shake: 0, bowT: 0, wingT: 0, puffT: 0, eye: 0 }); HUD.jT = 0; HUD.fl = 0;
 }
 function restartGame(seed) { roundNo = ++RN[MODE]; newRound(seed); acc = 0; $('title').style.display = 'none'; $('result').classList.remove('show'); openAlbum(false); GAME_STATE = 'play'; nkwUpdateUI(); }
@@ -1550,7 +1684,7 @@ const POW = { p: 1, g: 0.7, b: 0.4 };
 function press(id, at, ts) {  // 画面（スペースキー）を押した。at＝ゲームの時間、ts＝本物の時計
   const g = G; if (GAME_STATE !== 'play' || PAUSED || !g) return; inputs++;
   if (g.phase === 'after') { skipAfter(); return; }
-  if (MODE === 'clock') { pressClock(at, ts); return; }
+  if (MODE === 'clock') { if (!g.watch) pressClock(at, ts); return; }
   if (g.phase !== 'count') return; g.ptr = id;
   if (at < beatAt(0) - CONFIG.HIT_WINDOW) { RO.hopY = Math.max(RO.hopY, 0.5); if (!g.early) { g.early = 1; sfx(t('notYet'), { sc: 0.62, dur: 0.6, vy: -70, color: '#cfe0ff' }); } return; }
   if (at >= beatAt(3) - CONFIG.HIT_WINDOW) { startHold(at, at - beatAt(3)); return; }
@@ -1567,6 +1701,9 @@ function burst(q, gold) {     // コーー！：「ッ」でためた力が、�
   const g = G; g.cut = -1; Object.assign(RO, { P: 'koo', kT: 1, bowT: 0, openT: 1, oT: 0, puff: 1, puffT: 0.5, wingT: 0, hopY: 1 }); RO.kv += 8; RO.sqV += 5.5; camK = -0.40; fovP = 15; kick = 1.5; AUR.k = Math.max(AUR.k, 0.7); AUR.to = 0.55 + 0.35 * q;
   slamOut(); slam(3, t('slam')[3], gold); speed(1, 0.6, true); shock(0, 2.6, 0); shock(1, 3.8, 0.22); GLT.k = 9; arc(1.2); feather(16, 1.6);
 }
+function burstJust() {        // ぴったりの時のコー！：朝日を背に、真横を向いて鳴く
+  const g = G; g.cut = -1; Object.assign(RO, { P: 'hero', kT: ACT.hero.k, bowT: 0, openT: 1, oT: 0, puff: 1, puffT: 0.5, wingT: 0, hopY: 0.6 }); RO.kv += 8; RO.sqV += 5.5; kick = 1.5; AUR.to = 0; slamOut(true); slam(3, t('slam')[3], true, true); speed(1, 0.45, true); shock(0, 2.6, 0); GLT.k = 9; feather(16, 1.6); buzz(60);
+}
 function startHold(at, off) {
   const g = G, k = judge(3, off); const V = { p: CONFIG.VOICE_PERFECT, g: CONFIG.VOICE_GOOD, b: CONFIG.VOICE_BAD }; g.q = CONFIG.VOICE_BASE + g.hits.reduce((s, h) => s + (h ? V[h.k] : 0), 0); g.q = Math.min(1, g.q);
   const pct = Math.round(g.q * 100); if (pct >= 100) { HUD.judge.textContent = t('jFull'); HUD.judge.style.color = '#ffe27a'; } else HUD.judge.textContent = t('jV', { j: HUD.judge.textContent, n: pct }); HUD.jT = 1.3;
@@ -1575,12 +1712,12 @@ function startHold(at, off) {
   if (g.off.length >= 2) { const m = g.off.reduce((a, b) => a + b, 0) / g.off.length; bias = clamp(bias + (m - bias) * 0.35, -0.04, 0.12); }   // 端末ごとの音や画面のおくれに、少しずつ合わせる
 }
 function release(id) { const g = G; if (!g || g.ptr !== id) return; g.ptr = null; if (GAME_STATE === 'play' && g.phase === 'hold') finishRound('ok'); }
-function wakeTo(r) { const g = G; while (g.n < PERSONS.length && PERSONS[g.n].d <= r) { const p = PERSONS[g.n++]; p.up = true; p.k = 0.05; p.kv = 6; g.pop = 1; sPop(g.n); } }
+function wakeTo(r) { const g = G; while (g.n < PERSONS.length && PERSONS[g.n].d <= r) { const p = PERSONS[g.n++]; p.up = true; p.k = 0.05; p.kv = 6; g.pop = 1; if (!g.jp) sPop(g.n); } }
 function finishRound(kind) {   // 鳴き終わり。ok＝指を離した／choke＝むせた／silent＝コーを鳴きそびれた／sleep＝何もしなかった
   const g = G; g.phase = 'after'; g.end = kind; g.endT = 0; g.peak = g.n; g.gap = g.limit - g.tHold; g.final = kind === 'choke' ? Math.floor(g.n * (1 - CONFIG.RELAPSE)) : g.n;
   Object.assign(RO, { P: kind === 'ok' && g.n > 0 ? 'win' : 'rest', kT: 0.12, openT: 0, wingT: 0, bowT: 0 }); if (RO.P === 'win') RO.kT = ACT.win.k; g.cut = -1; AUR.to = 0;
-  hitStop(kind === 'choke' ? CONFIG.STOP_CHOKE : kind === 'ok' ? CONFIG.STOP_OK : 0); if (kind === 'choke') { kick = 1.6; buzz([30, 40, 60]); } else if (kind === 'ok') kick = Math.max(kick, 0.7);
-  if (kind === 'ok') { if (MODE === 'crow') { sHoldEnd('ok'); sBandEnd('ok'); if (AC) sDrum(AC.currentTime, 1.15); } RO.puffT = 0.6; RO.sqV += 1.5; g.rEnd = g.r; feather(5, 1); g.crown = g.n > 0 && realFirst(); }
+  hitStop(kind === 'choke' ? CONFIG.STOP_CHOKE : kind === 'ok' && !g.jp ? CONFIG.STOP_OK : 0); if (kind === 'choke') { kick = 1.6; buzz([30, 40, 60]); } else if (kind === 'ok') kick = Math.max(kick, 0.7);
+  if (kind === 'ok') { if (MODE === 'crow') { sHoldEnd('ok'); sBandEnd('ok'); if (AC) sDrum(AC.currentTime, 1.15); } RO.puffT = 0.6; RO.sqV += 1.5; g.rEnd = g.r; feather(5, 1); g.crown = g.n > 0 && !g.watch && realFirst(); }
   else if (kind === 'choke') { sHoldEnd('cut'); sBandEnd('cut'); RO.bowT = 1; RO.kT = 0; feather(14, 1.3); sfx(t('cough'), { sc: 1.25, dur: 0.8, color: '#ff6a5c', vy: -90, rot: 8 }); if (AC) { sCough(AC.currentTime); sCough(AC.currentTime + 0.24, 0.9); sCough(AC.currentTime + 0.46, 0.8); } g.rEnd = g.final ? PERSONS[g.final - 1].d + 0.01 : -50; }
   else { g.rEnd = -50; if (kind === 'sleep') { RO.bowT = 0.55; } if (AC) sSad(); }
 }
@@ -1598,7 +1735,7 @@ function tick(dt) {
     g.endT += dt;
     if (g.end === 'choke') { const to = Math.round(lerp(g.peak, g.final, clamp((g.endT - 0.75) / 0.95, 0, 1))); while (g.n > to) { const p = PERSONS[--g.n]; p.up = false; sOff(g.n); } if (g.coughs < 2 && g.endT > 0.24 * (g.coughs + 1)) { g.coughs++; RO.kv += 5; RO.open = 1; feather(3, 1); } }
     if (g.crown) { const c = CONFIG.CROWN_AT; if (!g.cr && g.endT >= c) { g.cr = 1; CROWN.visible = true; slamOut(true); clearSay(); speed(0.8, 0.3, true); if (AC) sZoom(AC.currentTime, 0.36, true); } if (g.cr === 1 && g.endT >= c + 0.40) { g.cr = 2; RO.sqV -= 5; RO.kv += 5; GLT.k = 0; GLT.dur = 0.4; kick = 1.2; feather(9, 1.2); slam(3, realN ? t('crownN', { n: realN + 1 }) : t('crown'), true); buzz([25, 30, 25]); if (AC) sStamp(true); } }   // 王冠が、頭にスポッとはまる
-    if (g.endT >= (g.crown ? CONFIG.CROWN_AT + CONFIG.CROWN_TIME : g.end === 'ok' ? CONFIG.AFTER_OK : g.end === 'choke' ? CONFIG.AFTER_CHOKE : CONFIG.AFTER_NONE)) showResult();
+    if (g.endT >= (g.crown ? CONFIG.CROWN_AT + CONFIG.CROWN_TIME : g.jp ? CONFIG.AFTER_JUST : g.end === 'ok' ? CONFIG.AFTER_OK : g.end === 'choke' ? CONFIG.AFTER_CHOKE : CONFIG.AFTER_NONE)) showResult();
   }
 }
 let resAt = 0;             // 結果の画面が出た時刻（連打で、結果を見る前に始まらないように）
@@ -1607,14 +1744,17 @@ function skipAfter() {     // 鳴いた後の場面は、タップで飛ばせ�
 }
 function showResult() { GAME_STATE = 'result'; G.ptr = null; resAt = performance.now(); nkwUpdateUI(); settle(); drawResult(); $('result').classList.add('show'); }
 function settle() {        // 記録・合計・本物の7時。1回鳴くごとに、1度だけ数える
+  if (G.watch) { G.res = { best: false, news: ['watchN'] }; return; }
   const g = G, R = g.res = { best: false, news: null }, ab = g.err === null ? 99 : Math.abs(g.err);
   if (MODE === 'crow') { if (g.n > best) { best = g.n; R.best = true; store('asa7ji_best', best); } } else if (ab < (bestClk ?? 99)) { bestClk = ab; R.best = true; store('asa7ji_best_clock', ab); }
-  if (MODE === 'clock' && scSeen.length >= SC_ALL.length && store('asa7ji_all') !== '1') { store('asa7ji_all', 1); R.news = ['albAll']; }
+  if (g.jp && !justSeen) { justSeen = true; store('asa7ji_just', 1); R.news = ['justGot']; }
+  if (MODE === 'clock' && seenN() >= SEEN_M && store('asa7ji_all') !== '8') { store('asa7ji_all', 8); R.news = ['albAll']; }
   const was = total; if (g.n) { total += g.n; store('asa7ji_total', total); } CONFIG.TOTAL_STEPS.forEach((v, i) => { if (was < v && total >= v) R.news = ['totUp', i]; });
   if (g.crown || (g.n && realFirst())) { realLast = dayKey(); realN++; store('asa7ji_real', realN + ',' + realLast); CROWN.visible = true; R.news = [realN === 1 ? 'realGot' : 'realDay']; if (AC) sStamp(true); }
 }
 const nameC = (n) => { const i = rankC(n), r = t('rc')[i]; return i > 0 && i < 7 ? t('like', { r }) : r; }, nameT = (e) => (e === null ? t('rtNone') : t('like', { r: t('rt')[rankT(Math.abs(e))] }));   // 「〇〇なみ」
-function shareText() { const g = G; return MODE === 'crow' ? t('shareC', { n: g.n, r: nameC(g.n) }) : t('shareT', { n: sec2(Math.abs(g.err)), r: nameT(g.err) }); }
+function shareText() { const g = G; return MODE === 'crow' ? t('shareC', { n: g.n, r: nameC(g.n) }) : g.err === 0 ? t('shareJ') : t('shareT', { n: sec2(Math.abs(g.err)), r: nameT(g.err) }); }
+const vsAsk = () => (VS.m === 'crow' ? t('vsC', { n: VS.v }) : VS.v === 0 ? t('vsK0') : t('vsK', { n: sec2(VS.v) }));   // 挑戦状の問いかけ
 function drawResult() {    // 結果のカード。言葉を切りかえた時も、これで書き直す
   const g = G, R = g.res; if (!R) return; const crow = MODE === 'crow', e = g.err, ab = Math.abs(e ?? 99), txt = (id, s) => { $(id).textContent = s; $(id).style.display = s ? '' : 'none'; };
   txt('rnews', !R.news ? '' : R.news[0] === 'totUp' ? t('totUp', { n: num(CONFIG.TOTAL_STEPS[R.news[1]]), r: t('totR')[R.news[1]] }) : t(R.news[0], { n: realN }));
@@ -1623,21 +1763,22 @@ function drawResult() {    // 結果のカード。言葉を切りかえた時�
     const n = g.end === 'choke' ? g.peak - g.n : 0; txt('rmsg', g.end === 'sleep' ? t('rSleep') : g.end === 'silent' ? t('rSilent') : g.end === 'choke' ? t('rChoke', { m: g.peak, n }) : g.n >= 100 ? t('rAll') : g.n < 1 ? t('rNone') : t(g.gap < 0.12 ? 'rGapS' : 'rGap', { n: sec2(Math.max(0.01, g.gap)) }));
     $('rrow').innerHTML = g.end === 'sleep' ? '' : `<span>${t('rhythm')}</span>` + g.hits.map((h, i) => `<em class="${h ? h.k : 'b'}">${t('syl')[i]}${h ? { p: '◎', g: '○', b: '△' }[h.k] : '―'}</em>`).join('') + (g.q ? `<span>${t('voice', { n: Math.round(g.q * 100) })}</span>` : '');
   } else {
-    txt('rmsg', e === null ? t('kNone') : t(ab === 0 ? 'k0' : ab <= CONFIG.CLK_ALL ? 'k1' : ab <= CONFIG.CLK_JUST ? 'k2' : ab <= 0.3 ? (e < 0 ? 'kE1' : 'kL1') : ab <= 1 ? (e < 0 ? 'kE2' : 'kL2') : e < 0 ? 'kE3' : 'kL3'));
+    txt('rmsg', e === null ? t('kNone') : t(ab === 0 ? 'k0' : ab <= CONFIG.CLK_ALL ? 'k1' : ab <= CONFIG.CLK_JUST ? 'k2' : ab <= 0.3 ? (e < 0 ? 'kE1' : 'kL1') : ab <= 1 ? (e < 0 ? 'kE2' : 'kL2') : e < 0 ? 'kE3' : 'kL3', { n: sec2(ab) }));
     $('rrow').innerHTML = e === null ? '' : `<span>${t('early')}</span><div class="ln"><b></b><i style="left:${(50 + 50 * Math.sign(e) * ab / (ab + 0.5)).toFixed(1)}%"></i></div><span>${t('late')}</span>`;
   }
   // 目の前の目標：挑戦状の記録か、つぎの「たとえ」
   const none = crow ? best < 1 : bestClk === null, fmt = (v) => (crow ? t('nP', { n: v }) : t('nS', { n: sec2(v) })), i = crow ? rankC(best) : none ? 8 : rankT(bestClk), last = crow ? i === 7 : i === 0, j = crow ? i + 1 : i - 1;
   const goal = last ? t('top') : crow ? t('nextC', { r: t('rc')[j], n: CONFIG.RANK_PEOPLE[j] }) : t('nextT', { r: t('rt')[j], n: sec2(CONFIG.RANK_ERR[j]) }), bs = none ? '' : R.best ? t('bestNew') : crow ? t('bestC', { n: best }) : t('bestT', { n: sec2(bestClk) });
   const vs = VS && VS.m === MODE, d = vs ? (crow ? g.n - VS.v : Math.round((VS.v - ab) * 100) / 100) : 0; $('rbest').className = vs && d > 0 ? 'win' : '';
-  $('rbest').innerHTML = vs ? `<span>${d > 0 ? t('vsWin', { n: fmt(VS.v) }) : d === 0 ? t('vsTie', { n: fmt(VS.v) }) : e === null && !crow ? t('vsK', { n: sec2(VS.v) }) : t('vsLose', { n: fmt(VS.v), x: fmt(-d) })}</span>` : (bs ? `<b>${bs}</b>` : '') + `<span>${goal}</span>`;
-  $('seen2').style.display = crow || !scSeen.length ? 'none' : ''; $('seen2').textContent = t('seen', { n: scSeen.length, m: SC_ALL.length });
+  $('rbest').innerHTML = vs ? `<span>${d > 0 ? t('vsWin', { n: fmt(VS.v) }) : d === 0 ? t('vsTie', { n: fmt(VS.v) }) : e === null && !crow ? vsAsk() : t('vsLose', { n: fmt(VS.v), x: fmt(-d) })}</span>` : (bs ? `<b>${bs}</b>` : '') + `<span>${goal}</span>`;
+  if (g.watch) $('rbest').textContent = '';
+  $('seen2').style.display = crow || !seenN() ? 'none' : ''; $('seen2').textContent = t('seen', { n: seenN(), m: SEEN_M });
   $('retry').className = crow ? 'btn' : 'btn blue'; $('other').textContent = t(crow ? 'm2' : 'm1');
-  const ok = crow ? g.n > 0 : e !== null; $('shareX').href = 'https://x.com/intent/post?text=' + encodeURIComponent(ok ? shareText() : t('title') + ' ' + t('sub')) + '&url=' + encodeURIComponent(CONFIG.SHARE_URL + (ok ? `?m=${MODE}&vs=${crow ? g.n : sec2(ab)}` : ''));
+  const ok = !g.watch && (crow ? g.n > 0 : e !== null); $('shareX').href = 'https://x.com/intent/post?text=' + encodeURIComponent(ok ? shareText() : t('title') + ' ' + t('sub')) + '&url=' + encodeURIComponent(CONFIG.SHARE_URL + (ok ? `?m=${MODE}&vs=${crow ? g.n : sec2(ab)}` : ''));
 }
 function drawTitle() {     // タイトル：挑戦状・アルバム・本物の7時
-  $('vs').style.display = VS ? '' : 'none'; if (VS) { $('vsT').textContent = t('vsT'); $('vsQ').textContent = t(VS.m === 'crow' ? 'vsC' : 'vsK', { n: VS.m === 'crow' ? VS.v : sec2(VS.v) }); $(VS.m === 'crow' ? 'start' : 'start2').classList.add('aim'); }
-  $('seen1').style.display = scSeen.length ? '' : 'none'; $('seen1').textContent = t('seen', { n: scSeen.length, m: SC_ALL.length });
+  $('vs').style.display = VS ? '' : 'none'; if (VS) { $('vsT').textContent = t('vsT'); $('vsQ').textContent = vsAsk(); $(VS.m === 'crow' ? 'start' : 'start2').classList.add('aim'); }
+  $('seen1').style.display = seenN() ? '' : 'none'; $('seen1').textContent = t('seen', { n: seenN(), m: SEEN_M });
   const now = realFirst(); $('tip').className = now ? 'now' : ''; $('tip').textContent = now ? t('realNow') : realN ? t('realHave', { n: realN }) : t('realTip'); $('tot').textContent = total ? t('tot', { n: num(total) }) : ''; $('tot').style.display = total ? '' : 'none';
 }
 function onLangChange() {  // 言葉が変わった時に、文字を全部書き直す
@@ -1647,28 +1788,29 @@ function onLangChange() {  // 言葉が変わった時に、文字を全部書�
 // ===== [SEC:CLOCK] 「7時ぴったり」モード：5秒前に時計が消える。7時だと思った時に、1回たたいて鳴く =====
 const zeroAt = () => G.lead + G.show + CONFIG.CLK_HIDE;                       // ゲームの時間で、7:00:00になる時
 const nearK = (e) => 1 / (1 + Math.pow(Math.max(0, Math.abs(e) - CONFIG.CLK_ALL) / CONFIG.CLK_SOFT, 1.4));   // 7時に近いほど1に近い
-const errText = (e) => t(e < 0 ? 'errE' : e > 0 ? 'errL' : 'err0');
+const errText = (e) => t(e < 0 ? 'errE' : e > 0 ? 'errL' : 'err0');   // 「ぴったり！」は、0.00秒の時だけ
 function timeText(sec, dec) { const t100 = Math.round((7 * 3600 + sec) * 100), a = Math.floor(t100 / 100), h = Math.floor(a / 3600), m = Math.floor(a / 60) % 60, s = a % 60; return [`${h}:${String(m).padStart(2, '0')}`, String(s).padStart(2, '0') + (dec ? '.' + String(t100 % 100).padStart(2, '0') : '')]; }
 function pressClock(at, ts) {
   const g = G; if (g.phase !== 'wait') return;
   if (!g.hid) { RO.hopY = Math.max(RO.hopY, 0.5); if (!g.early) { g.early = 1; sfx(t('notYet'), { sc: 0.62, dur: 0.6, vy: -70, color: '#cfe0ff' }); } return; }
   const raw = manual || g.rz === null || ts === undefined ? at - zeroAt() : (ts - g.rz) / 1000 - clamp(bias, 0.02, 0.06);   // 本物の時計で測り、画面と指のおくれを引く
   g.err = Math.round(raw * 100) / 100 || 0; g.q = nearK(g.err); g.rT = CONFIG.R0 + (RTOWN + 0.01 - CONFIG.R0) * g.q; g.dur = CONFIG.CLK_BEAT * 2 * (1 + Math.round(2 * g.q)); g.phase = 'auto'; g.autoT = 0; g.sy = 0;   // 7時に近いほど、長く鳴く（2・4・6拍）
-  g.just = Math.abs(g.err) <= CONFIG.CLK_JUST; ambCut(); sCrowAuto(g.q, g.dur, g.just); buzz(20); autoStep();
+  g.jp = Math.abs(g.err) <= CONFIG.J_ERR; g.at = g.jp ? CONFIG.J_AT : CONFIG.SYL_AT.map((q) => CONFIG.CLK_PRE + q * CONFIG.CLK_BEAT); if (g.jp) g.dur = JEND - J3;   // at＝コ・ケ・コッ・コーを鳴く時
+  g.just = Math.abs(g.err) <= CONFIG.CLK_JUST; ambCut(); if (g.jp) sCrowJust(); else sCrowAuto(g.q, g.dur, g.just); buzz(g.jp ? [20, 380, 25, 180, 15, 245, 15, 245, 15] : 20); autoStep();
 }
 function autoStep() {          // コケコッコーは、自動で最後まで鳴く。口で言うのと同じ「タ・タ・タッ（休み）ターーー」
-  const g = G, S = CONFIG.SYL_AT, B = CONFIG.CLK_BEAT; if (g.sy > 3 || g.autoT < CONFIG.CLK_PRE + S[g.sy] * B - 1e-9) return; g.sT.push(g.autoT); if (g.sy < 3) strike(g.sy, 1); else burst(g.q, true); g.sy++;
+  const g = G; if (g.sy > 3 || g.autoT < g.at[g.sy] - 1e-9) return; g.sT.push(g.autoT); if (g.sy < 3) strike(g.sy, 1); else if (g.jp) burstJust(); else burst(g.q, true); g.sy++;
 }
 function tickClock(dt) {
-  const g = G, z = zeroAt(), t3 = CONFIG.CLK_PRE + CONFIG.SYL_AT[3] * CONFIG.CLK_BEAT;
-  if (g.phase === 'wait') { if (!g.hid && elapsed >= z - CONFIG.CLK_HIDE) { g.hid = true; sVanish(); sceneStart(g.scn || pickScene(Math.random), Math.floor((g.limit * 1e6) % 1e6) + 1); } else if (elapsed > z + CONFIG.CLK_OVER) finishRound('sleep'); return; }
+  const g = G, z = zeroAt();
+  if (g.phase === 'wait') { if (!g.hid && elapsed >= z - CONFIG.CLK_HIDE) { g.hid = true; sVanish(); sceneStart(g.scn || pickScene(Math.random), Math.floor((g.limit * 1e6) % 1e6) + 1); } else if (g.watch) { if (elapsed >= z) pressClock(z); } else if (elapsed > z + CONFIG.CLK_OVER) finishRound('sleep'); return; }
   g.autoT += dt; autoStep(); if (g.sy < 4) return;
-  g.tHold = g.autoT - t3 + 1e-6; g.r = lerp(CONFIG.R0, g.rT, Math.min(1, g.tHold / g.dur)); wakeTo(g.r); if (g.tHold >= g.dur) finishRound('ok');
+  g.tHold = g.autoT - g.at[3] + 1e-6; const end = g.tHold >= g.dur; g.r = g.jp ? (end ? JR[6] : justR(g.autoT)) : lerp(CONFIG.R0, g.rT, Math.min(1, g.tHold / g.dur)); wakeTo(g.r); if (end) finishRound('ok');
 }
 function clockSound() { const g = G; if (quiet() || GAME_STATE !== 'play' || g.phase !== 'wait') return; const now = gameNow(), z = zeroAt(); for (let i = -(g.show + CONFIG.CLK_HIDE); i <= -CONFIG.CLK_HIDE; i++) { const tb = z + i; if (!g.tick[-i] && tb - now < 0.13) { g.tick[-i] = 1; if (tb - now > -0.05) sTick(AC.currentTime + Math.max(0, tb - now - outLag()), i === -CONFIG.CLK_HIDE); } } }   // 見えている間だけ、1秒ごとに「カッ」
 function animHudClock(dt) {
   const g = G, after = g.phase === 'after', blind = g.hid && !after; let a, b, c;
-  if (g.phase === 'auto') { a = '？:？？'; b = ''; c = 'off'; } else if (!g.hid && !after && elapsed < g.lead) { [a, b] = timeText(-(g.show + CONFIG.CLK_HIDE), false); c = 'big off'; } else if (blind) { a = '？:？？'; b = ''; c = 'hid'; } else if (after) { [a, b] = g.err === null ? timeText(CONFIG.CLK_OVER, false) : timeText(g.err, true); c = g.err !== null && Math.abs(g.err) <= CONFIG.CLK_JUST ? 'go' : ''; } else { [a, b] = timeText(Math.floor(elapsed - zeroAt() + 1e-6), false); c = 'big'; }
+  if (g.phase === 'auto') { a = '？:？？'; b = ''; c = 'off'; } else if (!g.hid && !after && elapsed < g.lead) { [a, b] = timeText(-(g.show + CONFIG.CLK_HIDE), false); c = 'big off'; } else if (blind) { a = '？:？？'; b = ''; c = 'hid'; } else if (after) { [a, b] = g.err === null ? timeText(CONFIG.CLK_OVER, false) : timeText(g.err, true); c = g.jp ? 'off' : g.err !== null && Math.abs(g.err) <= CONFIG.CLK_JUST ? 'go' : ''; } else { [a, b] = timeText(Math.floor(elapsed - zeroAt() + 1e-6), false); c = 'big'; }
   setT(HUD.ck, 'ck', a); setT(HUD.cs, 'cs', b); if (HUD.last.go !== c) { HUD.last.go = c; HUD.clock.className = c; }
   const show = after && g.err !== null; HUD.count.style.opacity = show ? 1 : 0; HUD.vig.style.opacity = 0;
   if (show) { setT(HUD.cn, 'cn', Math.abs(g.err).toFixed(2)); setT(HUD.cu, 'cu', errText(g.err)); const k = Math.min(1, g.endT / 0.16); HUD.cn.style.transform = `scale(${(1 + (1 - k) * 0.9).toFixed(3)})`; HUD.cn.style.color = g.just ? '#ffe27a' : '#fff'; HUD.judge.textContent = g.n > 1 ? t('upN', { n: g.n }) : t(g.n ? 'up1' : 'up0'); HUD.judge.style.color = '#fff'; HUD.judge.style.opacity = k; }
@@ -1678,7 +1820,10 @@ function animHudClock(dt) {
 const _cp = V3(), _cl = V3(); let camSh = 0, tipAt = 0;
 // 鳴く瞬間のカメラ［場所・見る所・画角］。コ＝左の横顔、ケ＝棟の上を正面から、コッ＝顔に寄る
 const CUT = [{ p: V3(-1.45, 0.62, 1.15), l: V3(0.02, 0.62, 0.02), f: 50 }, { p: V3(-1.75, 0.52, -0.62), l: V3(0.10, 0.70, 0.02), f: 50 }, { p: V3(-1.00, 0.58, -0.14), l: V3(-0.16, 0.56, -0.17), f: 48 }];
+// ぴったりの時のコー！のカメラ：屋根のすぐ上から、朝日を背にしたニワトリを見上げる（たて長の画面 p・l・f／横長の画面 w・wl・wf）
+const HERO = { p: V3(-0.150, 0.42, 2.85), l: V3(-0.150, 0.93, 0), f: 52, w: V3(-0.19, 0.42, 3.20), wl: V3(-0.19, 0.92, 0), wf: 40 };
 function animate(dt) {
+  if (justHold()) dt = 0;   // ぴったりの時は、押した瞬間に全部止まる
   VT += dt; U.uT.value = VT; const g = G, hold = g.phase === 'hold', sing = hold || (g.phase === 'auto' && g.tHold > 0);   // sing＝コーーーと鳴いている間（どちらのモードでも）
   // ニワトリの合図：限界に近いほど、赤く・ふるえる
   if (GAME_STATE === 'play' && g.phase === 'count' && g.cut < 0) { const tb = (elapsed - g.lead) / CONFIG.BEAT, inh = tb > 3.15 && tb < 4.4; RO.puffT = inh ? 1.2 : tb > 0 && tb < 4 ? 0.25 + 0.20 * Math.floor(tb) : 0.35; RO.kT = inh ? 0.46 : tb > 0 ? 0.12 + clamp(tb / 4, 0, 1) * 0.16 : 0.05; if (tb > 0 && tb < 4 && Math.floor(tb) !== g.tkI) { g.tkI = Math.floor(tb); RO.kv += 1.6; } }
@@ -1686,18 +1831,22 @@ function animate(dt) {
   if (hold) {
     const near = smooth(g.limit - CONFIG.SIGN, g.limit, g.tHold), rd = clamp(0.62 * g.tHold / g.limit + 0.38 * near, 0, 1.05); RO.red = damp(RO.red, rd, 14, dt); RO.shake = near * near * 1.0 + 0.05 + (g.cracked ? 0.35 : 0); RO.openT = 1; RO.kT = 1 + near * 0.06; RO.puff = Math.max(RO.puff, 0.5); sHoldUpdate(g.tHold / g.limit, near); sBandUpdate(g.tHold / g.limit, near); grooveSound(near);
     if (Math.random() < dt * near * 9) feather(1, 0.8); g.arcT = (g.arcT ?? 0) - dt; if (g.arcT <= 0) { g.arcT = 0.13; arc(1.1); }
-  } else if (sing) { RO.openT = 1; RO.kT = 1; RO.shake = 0.05; g.arcT = (g.arcT ?? 0) - dt; if (g.arcT <= 0) { g.arcT = 0.13; arc(1.1); }
+  } else if (sing && g.jp && g.autoT > CONFIG.J_FLY + 0.10) { if (!g.shut) { g.shut = 1; Object.assign(RO, { P: 'win', kT: ACT.win.k, openT: 0, puffT: 0.6 }); } RO.shake = damp(RO.shake, 0, 9, dt);   // 鳴き終わって、窓が開くのを見ている
+  } else if (sing) { RO.openT = 1; RO.kT = g.jp ? ACT.hero.k : 1; RO.shake = 0.05; g.arcT = (g.arcT ?? 0) - dt; if (g.arcT <= 0) { g.arcT = 0.13; arc(1.1); }
   } else { RO.red = damp(RO.red, g.phase === 'after' && g.end === 'choke' ? 0.25 : 0, g.end === 'choke' ? 1.2 : 5, dt); RO.shake = damp(RO.shake, g.phase === 'wait' && g.hid ? 0.09 : g.cut === 2 && g.cutT > 0.12 ? 0.45 : 0, 9, dt); RO.eye = damp(RO.eye, 0, 7, dt); }
   // 決めポーズのカット：「ッ」で目が光る。次をたたかなければ、元の画面へもどる
   if (g.cut === 2 && !g.gl && g.cutT > (MODE === 'clock' ? 0.09 : 0.17)) { g.gl = 1; GLT.k = 0; GLT.dur = MODE === 'clock' ? 0.20 : 0.30; }
   if (g.cut >= 0 && g.cut < 2 && g.phase === 'count' && g.cutT > 0.60) { g.cut = -1; RO.P = 'rest'; RO.bowT = 0; slamOut(true); }
   // 声の輪
-  if (sing) { ringR = g.r; ringB = 0.9 + 0.25 * g.q; ringV = hold ? (RTOWN - CONFIG.R0) * g.q / g.t100 : (g.rT - CONFIG.R0) / g.dur; } else { ringR += ringV * dt; ringB = damp(ringB, 0, g.phase === 'after' ? 5 : 8, dt); }
+  if (sing && g.jp) { ringR = g.r; ringB = g.autoT < CONFIG.J_NOTE ? 0 : 1.15; ringV = 80; } else if (sing) { ringR = g.r; ringB = 0.9 + 0.25 * g.q; ringV = hold ? (RTOWN - CONFIG.R0) * g.q / g.t100 : (g.rT - CONFIG.R0) / g.dur; } else { ringR += ringV * dt; ringB = damp(ringB, 0, g.phase === 'after' ? 5 : 8, dt); }
   U.uR.value = ringR; U.uBand.value = ringB; U.uLit.value = sing ? g.r : g.n > 0 ? (g.n === g.peak && g.end ? Math.max(g.r, PERSONS[g.n - 1].d + 0.005) : PERSONS[g.n - 1].d + 0.005) : -50;
   if (sing) birdsUp(g.r); BIRD.m.visible = VT - BIRD.t < 4.5;
   // 朝が来る：指を離した瞬間に、起きた所まで朝の光が広がる
   let day = -50, all = 0, mor = sing ? 0.16 * clamp(g.r / RTOWN, 0, 1) : 0; const jk = MODE === 'clock' && g.just;
-  if (jk && (sing || g.phase === 'after')) { const u = sing ? clamp(g.tHold / g.dur, 0, 1) : 1; day = sing ? Math.max(-8, g.r - 5) : 300; all = smooth(0.75, 1, u); mor = lerp(0.12, 1, smooth(0, 0.7, u)); if (!sing) { g.dayT += dt; if (g.endT > 0.05 && !g.said) { g.said = 1; say(PERSONS.slice(0, g.final), t('sayJust'), false, 7); } if (!g.morning) { g.morning = true; sMorning(1); HUD.fl = 0.7; } } for (const p of PERSONS) if (p.up && !p.hopped && p.d < day + 6) { p.hopped = g; p.hop = 0.5 + p.s * 0.5; } }   // 7時ぴったりの時は、「コーーー」といっしょに朝日がのぼる
+  if (g.jp && (sing || g.phase === 'after')) {   // ぴったり：大時計の朝日がのぼり、音に合わせて、手前から朝が広がる
+    const T = justT(); day = T < CONFIG.J_FLY ? 14 : sing ? g.r + 4 : 300; all = smooth(JEND - 0.05, JEND + 0.3, T); mor = T < CONFIG.J_FLY ? 0.14 + 0.36 * smooth(J3, J3 + 0.3, T) : lerp(0.5, 1, smooth(CONFIG.J_FLY, JEND, T));
+    if (!sing) { g.dayT += dt; if (!g.morning) { g.morning = true; HUD.fl = 0.65; for (const p of PERSONS) { p.hopped = g; p.hop = 1; } say(PERSONS, [t('sayAll')], false, 7); for (const b of BUB) if (b.p) b.wait = 0.03; } }
+  } else if (jk && (sing || g.phase === 'after')) { const u = sing ? clamp(g.tHold / g.dur, 0, 1) : 1; day = sing ? Math.max(-8, g.r - 5) : 300; all = smooth(0.75, 1, u); mor = lerp(0.12, 1, smooth(0, 0.7, u)); if (!sing) { g.dayT += dt; if (g.endT > 0.05 && !g.said) { g.said = 1; say(PERSONS.slice(0, g.final), t('sayJust'), false, 7); } if (!g.morning) { g.morning = true; sMorning(1); HUD.fl = 0.7; } } for (const p of PERSONS) if (p.up && !p.hopped && p.d < day + 6) { p.hopped = g; p.hop = 0.5 + p.s * 0.5; } }   // 7時ぴったりの時は、「コーーー」といっしょに朝日がのぼる
   else if (g.phase === 'after') {
     const ok = g.end === 'ok', t0 = ok ? 0.10 : 1.75, k = clamp((g.dayT - t0) / 0.95, 0, 1), e = 1 - (1 - k) ** 2; g.dayT += dt; const f = g.final / CONFIG.PEOPLE;
     if (g.final > 0 && k > 0) { day = lerp(-8, g.final >= 100 ? 260 : g.rEnd + 7, e); all = g.final >= 100 ? smooth(0.45, 1, k) : 0; }
@@ -1710,19 +1859,20 @@ function animate(dt) {
   U.uDay.value = day; U.uAll.value = all; U.uM.value = damp(U.uM.value, mor, g.phase === 'count' || g.phase === 'wait' ? 6 : 12, dt); zU.uZ.value = 1;
   skyU.uSun.value.set(SUN_SKY.x, lerp(-0.06, SUN_SKY.y, smooth(0.10, 1, U.uM.value)), SUN_SKY.z).normalize();
   // カメラ：のばすほど引いて、街が広がる
-  const before = g.phase === 'count' || g.phase === 'wait' || (g.phase === 'auto' && g.sy < 4), cutOn = GAME_STATE === 'play' && g.cut >= 0 && before, kt = GAME_STATE === 'title' ? 0.62 : before ? 0 : sing ? smooth(0, hold ? 2.1 : 1.1, g.tHold) : 1; camK = damp(camK, kt, before ? 7 : 5, dt); const k = camK, por = camera.aspect < 0.8;
+  const before = g.phase === 'count' || g.phase === 'wait' || (g.phase === 'auto' && g.sy < 4), hero = g.jp && g.phase === 'auto' && g.sy > 3 && g.autoT < CONFIG.J_FLY, cutOn = GAME_STATE === 'play' && g.cut >= 0 && before, kt = GAME_STATE === 'title' ? 0.62 : before ? 0 : g.jp ? 1 : sing ? smooth(0, hold ? 2.1 : 1.1, g.tHold) : 1; camK = damp(camK, kt, before ? 7 : 5, dt); const k = camK, por = camera.aspect < 0.8;
   camE = damp(camE, GAME_STATE === 'play' ? 0 : 1, GAME_STATE === 'play' ? 9 : 5, dt); const e2 = por ? camE : camE * 0.25; _cp.lerpVectors(CAM.nearP, CAM.farP, k).lerp(CAM.endP, e2); _cl.lerpVectors(CAM.nearL, CAM.farL, Math.max(0, k)).lerp(CAM.endL, e2); _cp.y += Math.sin(k * Math.PI) * 0.25; camSh = damp(camSh, hold ? RO.shake : 0, 14, dt); kick = damp(kick, 0, 9, dt); fovP = damp(fovP, 0, 5, dt);
   if (cutOn) { const C = CUT[g.cut], z = 1 - Math.exp(-g.cutT * 6); g.cutT += dt; camK = 0; _cp.lerpVectors(C.p, C.l, 0.14 * z); _cl.copy(C.l); }
+  if (hero) { const c = g.autoT - J3, z = 1 - Math.exp(-c * 5), P = por ? HERO.p : HERO.w; _cp.copy(P); _cp.z += 0.35 * z; _cp.y += 0.05 * z; _cl.copy(por ? HERO.l : HERO.wl); camK = 0.30; }
   const crn = g.crown && g.cr && GAME_STATE === 'play'; if (crn) { const c = g.endT - CONFIG.CROWN_AT, z = smooth(0, 1.8, c); _cp.set(-1.22 + z * 0.10, 0.99, 0.60 - z * 0.05); _cl.set(-0.06, 0.90, -0.14); const f = clamp(c / 0.40, 0, 1), b = Math.max(0, c - 0.40); CROWN.position.y = 0.080 + (1 - f * f) * 0.75 + (b > 0 ? 0.05 * Math.abs(Math.sin(b * 13)) * Math.exp(-b * 7) : 0); CROWN.rotation.y = (1 - f) * 5; } else { CROWN.position.y = 0.080; CROWN.rotation.y = 0; }
   { const q = (camSh * 0.022 + kick * (cutOn ? 0.012 : 0.040)) * MO; _cp.x += Math.sin(VT * 63) * q; _cp.y += Math.sin(VT * 79 + 2) * q; }
   if (GAME_STATE === 'title') { _cp.x += Math.sin(VT * 0.35) * 0.25; if (VT - tipAt > 5) { tipAt = VT; drawTitle(); } }   // 開いたまま7時になったら、案内も変わる
-  camera.position.copy(_cp); camera.lookAt(_cl); const f0 = lerp(lerp(CAM.nearF, CAM.farF, k), CAM.endF, e2), hMin = Math.tan(THREE.MathUtils.degToRad(f0 / 2)) * 0.462; camera.fov = por ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(Math.tan(THREE.MathUtils.degToRad(f0 / 2)) * 0.93, Math.min(hMin / camera.aspect, 0.72)))) : f0 * 0.84; if (crn) camera.fov = por ? 44 : 32; else if (cutOn) camera.fov = CUT[g.cut].f * (por ? 1 : 0.72); else camera.fov += fovP * MO; camera.updateProjectionMatrix();
+  camera.position.copy(_cp); camera.lookAt(_cl); const f0 = lerp(lerp(CAM.nearF, CAM.farF, k), CAM.endF, e2), hMin = Math.tan(THREE.MathUtils.degToRad(f0 / 2)) * 0.462; camera.fov = por ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(Math.tan(THREE.MathUtils.degToRad(f0 / 2)) * 0.93, Math.min(hMin / camera.aspect, 0.72)))) : f0 * 0.84; if (crn) camera.fov = por ? 44 : 32; else if (hero) camera.fov = por ? HERO.f : HERO.wf; else if (cutOn) camera.fov = CUT[g.cut].f * (por ? 1 : 0.72); else camera.fov += fovP * MO; camera.updateProjectionMatrix();
   camera.clearViewOffset(); if (camE > 0.002 && (innerHeight > 480 || camera.aspect < 1)) {   // 下のカードにニワトリがかくれないように、画面を上へずらす
     const H = innerHeight, top = H - (GAME_STATE === 'title' ? $('tcard').offsetHeight + 26 : $('result').offsetHeight); camera.updateMatrixWorld(); _p.set(0, -0.06, 0).project(camera); const fy = (-_p.y * 0.5 + 0.5) * H, dy = Math.max(0, fy - (top - 8)) * camE; if (dy > 0.5) camera.setViewOffset(innerWidth, H, 0, dy, innerWidth, H);
   }
   sceneUp(dt);   // 待っている間の演出
   const px = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))); for (const u of scene.userData.px) u.value = px;
-  animRooster(dt, VT); if (SC) SCN[SC.n].late?.(SC); animPeople(dt, VT); animFx(dt); animHud(dt); if (MODE === 'clock') clockSound(); else beatSound();
+  animRooster(dt, VT); if (SC) SCN[SC.n].late?.(SC); animPeople(dt, VT); justUp(); animFx(dt); animHud(dt); if (MODE === 'clock') clockSound(); else beatSound();
 }
 function grooveSound(near) { const g = G; if (quiet() || !g.hA) return; const st = CONFIG.BEAT / 4, now = AC.currentTime; while (g.hA + g.gj * st < now + 0.11) { const at = g.hA + g.gj * st; if (at > now - 0.03) sGroove(Math.max(at, now), g.gj, g.tHold / g.limit, near); g.gj++; } }   // のばしている間の太鼓。少し先まで予約して、拍をくずさない
 function beatSound() { const g = G; if (quiet() || GAME_STATE !== 'play' || g.phase !== 'count') return; const now = gameNow();
@@ -1746,7 +1896,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && MO
 document.addEventListener('contextmenu', (e) => e.preventDefault()); document.addEventListener('touchstart', (e) => { if (!e.target.closest || !e.target.closest('button,a,select,.nk-next,.nk-ad')) e.preventDefault(); }, { passive: false }); document.addEventListener('gesturestart', (e) => e.preventDefault());
 const onTap = (id, f) => { const b = $(id); b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.addEventListener('click', (e) => { e.stopPropagation(); b.blur(); initAudio(); f(); }); };
 for (const [id, f] of [['start', () => { MODE = 'crow'; restartGame(); }], ['start2', () => { MODE = 'clock'; restartGame(); }], ['retry', () => restartGame()], ['other', () => { MODE = MODE === 'crow' ? 'clock' : 'crow'; restartGame(); }]]) onTap(id, () => { if (GAME_STATE === 'title' || (GAME_STATE === 'result' && performance.now() - resAt > 300)) f(); });   // 連打の指が、出てきたばかりのボタンを押さないように
-for (const id of ['snd1', 'snd2']) onTap(id, () => setMute(!muted)); for (const id of ['seen1', 'seen2']) onTap(id, () => openAlbum(true)); onTap('albX', () => openAlbum(false)); for (const id of ['shareX', 'fol', 'album']) $(id).addEventListener('pointerdown', (e) => e.stopPropagation());
+for (const id of ['snd1', 'snd2']) onTap(id, () => setMute(!muted)); for (const id of ['seen1', 'seen2']) onTap(id, () => openAlbum(true)); onTap('albX', () => openAlbum(false)); for (const id of ['try1', 'try2']) if ($(id)) onTap(id, () => { if (GAME_STATE !== 'play') watchJust(); }); for (const id of ['shareX', 'fol', 'album']) $(id).addEventListener('pointerdown', (e) => e.stopPropagation());
 let pauseAt = 0; function onPause(p) {   // 確認の画面が出ている間は、音も、7時をはかる本物の時計も止める
   if (p) { pauseAt = performance.now(); if (AC) AC.suspend().catch(() => {}); } else { if (G && G.rz != null) G.rz += performance.now() - pauseAt; if (AC) AC.resume().catch(() => {}); }
 }
@@ -1760,7 +1910,7 @@ function update(frameDt) {
   if (GAME_STATE === 'play') { acc += f; while (acc >= CONFIG.FIXED && GAME_STATE === 'play') { tick(CONFIG.FIXED); acc -= CONFIG.FIXED; } if (GAME_STATE !== 'play') acc = 0; }
   animate(f);
 }
-function render() { const v = SC && SC.view; renderer.render(v ? v.sc : scene, v ? v.cam : camera); }
+function render() { const v = SC && SC.view; renderer.render(v ? v.sc : scene, v ? v.cam : camera); if (JD.over) { renderer.autoClear = false; renderer.render(JD.sc, JD.cam); renderer.autoClear = true; } }   // 止まっている間は、止まった画面の上に大時計を重ねる
 function frame(now) {
   if (!manual) { const d = (now - last) / 1000; update(Math.max(0, d)); const c = d - prepMs / 1000, W = CONFIG.SLOW; prepMs = 0;   // 用意にかかった分は「重い」に数えない
     if (c > W[0] && d < 2) slow += c > W[2] ? 11 : c > W[1] ? 6 : 1; else slow = Math.max(0, slow - 0.6);
@@ -1779,7 +1929,7 @@ window.__TEST__ = {
   autoplay() { const g = G; if (GAME_STATE !== 'play') return; if (MODE === 'clock') { if (g.phase === 'wait' && g.hid && Math.abs(elapsed - zeroAt()) < 0.051) press('auto', elapsed); return; } if (g.phase === 'count') { for (let i = 0; i < 4; i++) if (!g.hits[i] && Math.abs(elapsed - beatAt(i)) < 0.051) { press('auto', elapsed); if (i < 3) release('auto'); break; } } else if (g.phase === 'hold' && g.tHold >= g.limit - 0.22) release('auto'); },
   randomInput(r) { if (GAME_STATE !== 'play') return; if (G.ptr === null) { if (r < 0.55) press('rnd', elapsed); } else if (r < 0.4) release(G.ptr); },
   reset(seed, stage = 0) { manual = true; MODE = (stage === 1) !== T_CLK ? 'clock' : 'crow'; restartGame(seed); },
-  finish() { const g = G; if (g.phase === 'wait') elapsed = Math.max(elapsed, zeroAt() + CONFIG.CLK_OVER - 0.05); else if (g.phase === 'auto') { g.jump = 1; g.autoT = Math.max(g.autoT, CONFIG.CLK_PRE + CONFIG.SYL_AT[3] * CONFIG.CLK_BEAT + g.dur - 0.05); } if (g.phase === 'count') elapsed = Math.max(elapsed, beatAt(3) + CONFIG.LATE - 0.05); else if (g.phase === 'hold') g.tHold = Math.max(g.tHold, g.limit - 0.05); if (g.phase === 'after') g.endT = Math.max(g.endT, 1.4); },
+  finish() { const g = G; if (g.phase === 'wait') elapsed = Math.max(elapsed, zeroAt() + CONFIG.CLK_OVER - 0.05); else if (g.phase === 'auto') { g.jump = 1; g.autoT = Math.max(g.autoT, g.at[3] + g.dur - 0.05); } if (g.phase === 'count') elapsed = Math.max(elapsed, beatAt(3) + CONFIG.LATE - 0.05); else if (g.phase === 'hold') g.tHold = Math.max(g.tHold, g.limit - 0.05); if (g.phase === 'after') g.endT = Math.max(g.endT, 1.4); },
   step(sec, frameDt) { for (let s = 0; s < sec - 1e-9; s += frameDt) update(frameDt); if (!this.mute) { render(); const gl = renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } },   // 描き終わるまで待つ
   state() { const g = G; return { mode: MODE, err: g.err ?? null, hid: !!g.hid, screen: GAME_STATE, time: elapsed, score: g.n, inputs, over: GAME_STATE === 'result', phase: g.phase, end: g.end, tHold: +g.tHold.toFixed(3), limit: +g.limit.toFixed(3), q: +g.q.toFixed(3), peak: g.peak, final: g.final, r: +g.r.toFixed(2), hits: g.hits.map((h) => h && h.k).join(',') }; },
   check() {
@@ -1792,10 +1942,13 @@ window.__TEST__ = {
       if (g.phase === 'after' && g.err !== null && HUD.cn.textContent !== Math.abs(g.err).toFixed(2)) v.push(`shown error (${HUD.cn.textContent}) != real error (${g.err})`);
       if (g.err !== null && !Number.isFinite(g.err)) v.push('error is not a number'); if (g.phase === 'after' && g.err !== null && Math.abs(g.err) <= CONFIG.CLK_ALL && g.n !== CONFIG.PEOPLE) v.push('exact but not everyone is up');
     } else if (HUD.cn.textContent !== String(g.n)) v.push(`shown count (${HUD.cn.textContent}) != count (${g.n})`);
-    if (MODE === 'clock' && g.sT.length && !g.jump) g.sT.forEach((q, i) => { if (Math.abs(q - CONFIG.CLK_PRE - CONFIG.SYL_AT[i] * CONFIG.CLK_BEAT) > 1.5 * CONFIG.FIXED) v.push(`syllable ${i + 1} off the beat (${q.toFixed(3)}s)`); });
+    if (MODE === 'clock' && g.sT.length && !g.jump) g.sT.forEach((q, i) => { if (Math.abs(q - g.at[i]) > 1.5 * CONFIG.FIXED) v.push(`syllable ${i + 1} off the beat (${q.toFixed(3)}s)`); });
     { let hi = 0, lo = 0; for (const p of PERSONS) { hi = Math.max(hi, p.k); lo = Math.min(lo, p.k); } if (!(hi < 1.6 && lo > -0.35)) v.push('person size out of range'); this._big = Math.max(this._big || 0, hi); } if (!Number.isFinite(RO.kv) || Math.abs(RO.kv) > 90) v.push('rooster neck too fast'); this._kv = Math.max(this._kv || 0, Math.abs(RO.kv));
     if (SC && !(MODE === 'clock' && GAME_STATE === 'play' && (g.phase === 'wait' || g.phase === 'auto'))) v.push('scene left over: ' + SC.n); if (MODE === 'clock' && g.phase === 'wait' && g.hid && !SC) v.push('no scene after the clock vanished');
     if (g.just && Math.abs(g.err) > CONFIG.CLK_JUST) v.push('exact effect without an exact crow');
+    { const T = JD.t, hold = T >= 0 && T < CONFIG.J_AT[0] && g.phase === 'auto', hit = g.err != null && Math.abs(g.err) <= CONFIG.J_ERR; if (MODE === 'clock' && !!g.jp !== hit) v.push('clock sunrise shown for the wrong crow'); if (JD.over !== hold) v.push('freeze picture at the wrong time'); if (JD.m && JD.m.visible !== (T >= 0 && !hold)) v.push('big clock at the wrong time'); if (justT() - T > 0.12 && T >= 0) v.push('big clock lags behind');
+      if (!hold && $('fxl').style.opacity !== '' && $('fxl').style.opacity !== '1') v.push('scene layer left faded'); if (T < 0 && U.uSil.value) v.push('rooster left dark'); if (T < JEND && +OHA.e.style.opacity > 0) v.push('greeting too early'); if (GAME_STATE !== 'play' && +OHA.e.style.opacity > 0) v.push('greeting left over');
+      if (T > CONFIG.J_CLICK + 0.5 && (Math.abs(JU.uHand.value.x - Math.PI * 7 / 6) > 0.02 || Math.abs(JU.uHand.value.y) > 0.02)) v.push('big clock does not show 7:00'); if (T > CONFIG.J_FLY + CONFIG.J_FLYT && !(JU.uR0.value > 0.01 && JU.uR0.value < 0.6)) v.push('sun size wrong'); if (g.jp && g.phase === 'after' && !g.jump && Math.abs(g.autoT - JEND) > 1.5 * CONFIG.FIXED) v.push('greeting off the beat'); }
     if (GAME_STATE !== 'play' || g.phase === 'after') { if (U.uSep.value) v.push('sepia left over'); if (!rooster.visible) v.push('rooster still hidden'); }
     if (GAME_STATE === 'result') { const R = g.res; if (!R) v.push('no result data'); else { const k = MODE === 'crow' ? nameC(g.n) : nameT(g.err); if ($('rkV').textContent !== k) v.push(`rank text (${$('rkV').textContent}) does not match`); } }
     if (MODE === 'crow' && g.n > best && GAME_STATE === 'result') v.push('best is lower than the result'); if (stopT > 0.2) v.push('hit stop too long');
@@ -1811,7 +1964,7 @@ window.__TEST__ = {
     if (GAME_STATE === 'result' && !$('result').classList.contains('show')) v.push('result screen missing'); if (GAME_STATE === 'play' && $('result').classList.contains('show')) v.push('result screen left over during play');
     return v;
   },
-  rec(ctx) { buildAudio(ctx); audioOn = true; REC = true; }, scene(n, seed = 7) { G.scn = n; if (SC) { sceneStart(n, seed); } }, SC: () => SC, SUN(x, y) { skyU.uSun.value.set(x, y, -1).normalize(); }, SC_ALL, PB, BIRD, CROWN, rankC, rankT, VS, I18N, setLang, press, release, skipAfter, openAlbum, showResult, info2: () => ({ best, bestClk, total, realN, realLast, muted, scSeen: scSeen.slice() }), setMode(m) { MODE = m; },
+  rec(ctx) { buildAudio(ctx); audioOn = true; REC = true; }, scene(n, seed = 7) { G.scn = n; if (SC) { sceneStart(n, seed); } }, SC: () => SC, SUN(x, y) { skyU.uSun.value.set(x, y, -1).normalize(); }, SC_ALL, PB, BIRD, CROWN, rankC, rankT, VS, I18N, setLang, press, release, skipAfter, openAlbum, watchJust, showResult, info2: () => ({ best, bestClk, total, realN, realLast, muted, scSeen: scSeen.slice() }), setMode(m) { MODE = m; },
   ready: true, G: () => G, CONFIG, PERSONS, RO, U, info: () => ({ visible: scene.userData.visible, wins: WIN.length, houses: BOX.length, R: RTOWN, d0: PERSONS[0].d, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }), setManual(v) { manual = v; }, ACT, CUT, audio: { buildAudio, sSyllable, sHoldStart, sHoldEnd, sHoldUpdate, sCrack, sCough, sPop, sMorning, sTick, sSad, sCrowAuto, sStab, sImpact, get AC() { return AC; }, set AC(v) { AC = v; } }, camera, scene, render, CAM, anim() { for (let i = 0; i < 3; i++) animRooster(0.0001, 1.3); },
 };
 </script>
