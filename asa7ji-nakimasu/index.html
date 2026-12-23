@@ -194,6 +194,7 @@ import * as THREE from 'three';
 // 遊びの調整は、ほとんどここの数字だけでできます
 const CONFIG = {
   FIXED: 1 / 120, MAX_FRAME: 0.1,
+  PR_MIN: 0.6, SLOW: [0.040, 0.09, 0.20],   // 1コマがこの秒数をこえたら「重い」「かなり重い」「とても重い」。続いたら、絵のきめ細かさを下げる（省電力モードの1秒30コマは数えない）
   PEOPLE: 100,
   // --- リズム（秒） ---
   BEAT: 0.5,                 // 1拍の長さ
@@ -250,7 +251,7 @@ const I18N = {
     realTip: '本物の朝7時台に鳴くと、王冠がもらえる', realNow: 'いま、本当に朝7時台。鳴けば王冠！', realHave: '本物の朝7時に鳴いた日：{n}日', realGot: '本物の朝7時に鳴いた！ 王冠をもらった！', realDay: '本物の朝7時に鳴いた！ {n}日目',
     crown: '王冠！', crownN: '{n}日目！', tot: '起こした人 合計{n}人', totUp: '合計{n}人！ {r}を起こした！', totR: ['ジャンボ機1機ぶん', '豪華客船1隻ぶん', '小さな町ひとつぶん', '満員のスタジアムぶん', '大きな都市ひとつぶん'],
     syl: ['コ', 'ケ', 'コッ', 'コー'], chip: ['コ', 'ケ', 'コ', 'コーー'], rest: 'ッ', slam: ['コ', 'ケ', 'コッ', 'コーーーッ'], jP: 'ぴったり！', jGL: 'おしい（少しおそい）', jGE: 'おしい（少しはやい）', jBL: 'ずれた（おそい）', jBE: 'ずれた（はやい）', jV: '{j}　声{n}％', jFull: '声100％！ 全員に届く！',
-    notYet: 'まだ！', crack: 'ヒッ', cough: 'ゲホッ！', unitUp: '人 起きた', errE: '秒 はやい', errL: '秒 おそい', err0: '秒 ぴったり！', upN: '{n}人が 気持ちよく起きた',
+    notYet: 'まだ！', crack: 'ヒッ', cough: 'ゲホッ！', unitUp: '人 起きた', errE: '秒 はやい', errL: '秒 おそい', err0: '秒 ぴったり！', upN: '{n}人が 気持ちよく起きた', up1: '1人が 気持ちよく起きた', up0: 'まだ だれも起きていない',
     hTap: '玉に合わせて コ・ケ・コッ', hTap2: 'コ・ケ・コッ！', hHold: '長押し！', hLet: 'はなして！', hKeep: 'おさえたまま…', hBefore: 'むせる前に はなす', hVanish: '5秒前に、時計が消えます', hJust: '7時ぴったりで たたく！',
     sayOk: ['おはよう！', 'ふぁ〜…', 'もう7時！？', 'いい声！', '遅刻だー！', 'あと5分…', 'うるさーい！', '今日、日曜だよ！', '朝ごはん！', 'だれだ今の！', '元気だねえ', 'もう起きてたよ'], sayNg: ['なんだ、夢か…', 'むにゃ…', '二度寝しよ', 'すやぁ…', '気のせいか', 'まだ夜だね…'],
     sayJust: ['7時ぴったり！', '時計いらず！', 'おはよう！', 'さすが！', 'いい朝！', '目ざまし いらないね', 'すっきり！'], sayEarly: ['まだ7時じゃない！', 'はやいよ！', 'もう少し寝られた…', 'うるさーい！', 'ふぁ〜…', 'せっかちだなあ', 'あと5分…'], sayLate: ['遅刻だー！', 'もう7時すぎてる！', 'いそげー！', '寝すごした！', 'ニワトリも寝坊？', '朝ごはん ぬき！', 'バスが行っちゃう！'],
@@ -269,9 +270,9 @@ const I18N = {
     title: '7 AM. Time\u00a0to\u00a0Crow.', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No', confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?',
     sub: 'Can one crow wake the whole town?', m1: 'Wake 100 people', m1s: 'Tap ER-ER-ER to the beat, then hold ERRRR!', m2: 'Crow at 7:00 sharp', m2s: 'The clock vanishes at 6:59:55. Tap at 7:00!', sndOn: 'Sound on', sndOff: 'Sound off',
     realTip: 'Crow in the real 7 a.m. hour to win a crown', realNow: 'It’s really 7 a.m. now. Crow for a crown!', realHave: 'Real 7 a.m. crows: {n}', realGot: 'A real 7 a.m. crow! You won a crown!', realDay: 'A real 7 a.m. crow! Day {n}',
-    crown: 'CROWN!', crownN: 'DAY {n}!', tot: '{n} people woken in total', totUp: '{n} woken in total! That’s {r}!', totR: ['a whole jumbo jet', 'a whole cruise ship', 'a whole small town', 'a packed stadium', 'an entire city'],
+    crown: 'CROWN!', crownN: 'DAY {n}!', tot: 'People woken so far: {n}', totUp: '{n} woken in total! That’s {r}!', totR: ['a whole jumbo jet', 'a whole cruise ship', 'a whole small town', 'a packed stadium', 'an entire city'],
     syl: ['ER', 'ER', 'ER', 'ERRR'], chip: ['ER', 'ER', 'ER', 'ERRRR'], rest: '…', slam: ['ER', 'ER', 'ER', 'ERRRRR!'], jP: 'Perfect!', jGL: 'Close (a bit late)', jGE: 'Close (a bit early)', jBL: 'Off (late)', jBE: 'Off (early)', jV: '{j} Voice {n}%', jFull: 'Voice 100%! All can hear you!',
-    notYet: 'Not yet!', crack: 'EEK', cough: 'COUGH!', unitUp: 'awake', errE: 's early', errL: 's late', err0: 's. Perfect!', upN: '{n} people woke up happy',
+    notYet: 'Not yet!', crack: 'EEK', cough: 'COUGH!', unitUp: 'awake', errE: 's early', errL: 's late', err0: 's. Perfect!', upN: '{n} people woke up happy', up1: '1 person woke up happy', up0: 'Nobody woke up',
     hTap: 'Tap with the ball: ER · ER · ER', hTap2: 'ER · ER · ER!', hHold: 'HOLD!', hLet: 'LET GO!', hKeep: 'Keep holding…', hBefore: 'Let go before you choke', hVanish: 'The clock vanishes at 6:59:55', hJust: 'Tap at exactly 7:00!',
     sayOk: ['Good morning!', '*yawn*', '7 already?!', 'Nice voice!', 'I’m late!', '5 more minutes…', 'TOO LOUD!', 'It’s Sunday!', 'Breakfast!', 'Who was THAT?', 'So much energy', 'I was already up'], sayNg: ['Just a dream…', 'Mmm…', 'Back to sleep', 'Zzz…', 'Imagined it…', 'Still night…'],
     sayJust: ['7:00 on the dot!', 'Who needs a clock?', 'Good morning!', 'Impressive!', 'What a morning!', 'Bye, alarm clock', 'So refreshed!'], sayEarly: ['It’s not 7 yet!', 'Too early!', 'I was still asleep…', 'TOO LOUD!', '*yawn*', 'So impatient', '5 more minutes…'], sayLate: ['I’m late!', 'It’s past 7!', 'Hurry!', 'I overslept!', 'Lazy rooster!', 'No breakfast!', 'My bus!'],
@@ -292,7 +293,7 @@ const I18N = {
     realTip: '진짜 아침 7시대에 울면 왕관을 받아요', realNow: '지금 진짜 아침 7시대! 울면 왕관!', realHave: '진짜 아침 7시에 운 날: {n}일', realGot: '진짜 아침 7시에 울었어요! 왕관 획득!', realDay: '진짜 아침 7시에 울었어요! {n}일째',
     crown: '왕관！', crownN: '{n}일째！', tot: '지금까지 깨운 사람 {n}명', totUp: '합계 {n}명! {r}만큼 깨웠어요!', totR: ['점보 여객기 한 대', '호화 유람선 한 척', '작은 마을 하나', '꽉 찬 경기장', '큰 도시 하나'],
     syl: ['꼬', '끼', '오', '오—'], chip: ['꼬', '끼', '오', '오오오'], rest: '…', slam: ['꼬', '끼', '오', '오오오—！'], jP: '딱 맞았어요!', jGL: '아까워요 (조금 늦음)', jGE: '아까워요 (조금 빠름)', jBL: '빗나감 (늦음)', jBE: '빗나감 (빠름)', jV: '{j} 목소리 {n}%', jFull: '목소리 100%! 모두에게 닿아요!',
-    notYet: '아직!', crack: '히익', cough: '콜록!', unitUp: '명 기상', errE: '초 빨랐어요', errL: '초 늦었어요', err0: '초 정각!', upN: '{n}명이 기분 좋게 일어났어요',
+    notYet: '아직!', crack: '히익', cough: '콜록!', unitUp: '명 기상', errE: '초 빨랐어요', errL: '초 늦었어요', err0: '초 정각!', upN: '{n}명이 기분 좋게 일어났어요', up1: '1명이 기분 좋게 일어났어요', up0: '아무도 일어나지 않았어요',
     hTap: '공에 맞춰 꼬 · 끼 · 오', hTap2: '꼬 · 끼 · 오!', hHold: '길게 꾹!', hLet: '손 떼요!', hKeep: '누른 채로…', hBefore: '사레들리기 전에 떼기', hVanish: '5초 전에 시계가 사라져요', hJust: '7시 정각에 탭!',
     sayOk: ['좋은 아침!', '하암~', '벌써 7시?!', '목청 좋네!', '지각이다!', '5분만 더…', '시끄러워!', '오늘 일요일인데!', '아침밥!', '방금 누구야?', '기운도 좋네', '난 벌써 일어났지'], sayNg: ['뭐야, 꿈이네…', '음냐…', '더 자야지', '쿨쿨…', '기분 탓인가', '아직 밤이네…'],
     sayJust: ['7시 정각!', '시계가 필요 없네!', '좋은 아침!', '역시!', '상쾌한 아침!', '알람 필요 없겠다', '개운해!'], sayEarly: ['아직 7시 아니야!', '너무 빨라!', '더 잘 수 있었는데…', '시끄러워!', '하암~', '성격도 급하네', '5분만 더…'], sayLate: ['지각이다!', '7시 넘었잖아!', '서둘러!', '늦잠 잤다!', '닭도 늦잠?', '아침밥은 포기!', '버스 놓치겠다!'],
@@ -313,7 +314,7 @@ const I18N = {
     realTip: '在真正的早上7点多打鸣，可得皇冠', realNow: '现在真的是早上7点多！打鸣得皇冠！', realHave: '真正早上7点打鸣：{n}天', realGot: '真正的早上7点打鸣！获得皇冠！', realDay: '真正的早上7点打鸣！第{n}天',
     crown: '皇冠！', crownN: '第{n}天！', tot: '累计叫醒{n}人', totUp: '累计{n}人！叫醒了{r}！', totR: ['一整架大客机', '一整艘邮轮', '一整座小镇', '坐满的体育场', '一整座大城市'],
     syl: ['喔', '喔', '喔', '喔—'], chip: ['喔', '喔', '喔', '喔——'], rest: '…', slam: ['喔', '喔', '喔', '喔———！'], jP: '正好！', jGL: '差一点（稍晚）', jGE: '差一点（稍早）', jBL: '没对上（晚了）', jBE: '没对上（早了）', jV: '{j}　嗓门{n}%', jFull: '嗓门100%！全镇都能听到！',
-    notYet: '还没到！', crack: '呃', cough: '咳咳！', unitUp: '人醒了', errE: '秒 早了', errL: '秒 晚了', err0: '秒 正好！', upN: '{n}人舒舒服服地醒了',
+    notYet: '还没到！', crack: '呃', cough: '咳咳！', unitUp: '人醒了', errE: '秒 早了', errL: '秒 晚了', err0: '秒 正好！', upN: '{n}人舒舒服服地醒了', up1: '1人舒舒服服地醒了', up0: '还没有人醒来',
     hTap: '跟着小球点：喔·喔·喔', hTap2: '喔·喔·喔！', hHold: '长按！', hLet: '松手！', hKeep: '按住别放…', hBefore: '呛到之前松手', hVanish: '最后5秒，时钟会消失', hJust: '7点整点一下！',
     sayOk: ['早上好！', '哈欠～', '都7点了？！', '好嗓子！', '要迟到了！', '再睡5分钟…', '吵死啦！', '今天是星期天！', '吃早饭！', '刚才谁在叫？', '真有精神', '我早就起来了'], sayNg: ['原来是梦…', '嗯…', '接着睡', '呼噜…', '听错了吧', '天还没亮…'],
     sayJust: ['7点整！', '不用看表了！', '早上好！', '厉害！', '美好的早晨！', '不用闹钟了', '神清气爽！'], sayEarly: ['还没到7点！', '太早了！', '还能再睡会儿…', '吵死啦！', '哈欠～', '真是急性子', '再睡5分钟…'], sayLate: ['迟到啦！', '都过7点了！', '快快快！', '睡过头了！', '公鸡也赖床？', '早饭不吃了！', '赶不上公交了！'],
@@ -1362,9 +1363,10 @@ SCN.clocks = {
   exit(S, k, dt) { if (!S.nx.go) { S.nx.go = 1; if (AC) sGlass(AC.currentTime + 0.06); } const w = S.w, q = clamp(k / 0.2, 0, 1), e = Math.max(0, k - 0.2) / 0.35; for (const c of w.L) { c.H[0].rotation.z = lerp(c.H[0].rotation.z % 6.2832, -7 / 12 * 6.2832, q); c.H[1].rotation.z = lerp(c.H[1].rotation.z % 6.2832, 0, q); c.H[2].rotation.z = 0; c.g.position.copy(c.p).multiplyScalar(1 + e * e * 3.2); c.g.position.z = c.p.z + e * e * 9; c.g.rotation.x += dt * 14 * e; c.g.rotation.y += dt * 11 * e; } show(ELS.wht, smooth(0.40, 0.55, k) * (1 - smooth(0.6, 0.85, k))); if (k >= 0.55) { S.view = null; rush(S, (k - 0.55) / 0.45); } },
 };
 const PB = [];   // 用意にかかった時間（ミリ秒。テスト用）
+let prepMs = 0;   // 前のコマから今までに、用意にかかった時間（「重い端末」の判定から引く）
 function prebuild() {   // 出る前に作っておく（出た瞬間に画面が止まらないように）
   const jobs = [() => spaceWorld(), () => sheepWorld(), () => clockWorld(), () => memActors(), () => duelActors(), () => dozeActors(), ...[spaceWorld, sheepWorld, clockWorld].map((f) => () => { const w = f(); w.fit(50); renderer.compile(w.sc, w.cam); w.sc.traverse((o) => { for (const m of [].concat(o.material || [])) { if (m.map) renderer.initTexture(m.map); for (const u of Object.values(m.uniforms || {})) if (u.value?.isTexture) renderer.initTexture(u.value); } }); }), () => { for (const a of [memActors().g, duelActors().sun, duelActors().weed, dozeActors().b]) { const v = a.visible; a.visible = true; renderer.compile(a, camera, scene); a.visible = v; } if (duelActors().sun.material.map) renderer.initTexture(duelActors().sun.material.map); }];
-  const go = () => { const j = jobs.shift(); if (!j) return; const t0 = performance.now(); try { j(); } catch (e) { console.error(e); } PB.push(Math.round(performance.now() - t0)); setTimeout(go, 40); }; setTimeout(go, 250);
+  const go = () => { const j = jobs.shift(); if (!j) return; const t0 = performance.now(); try { j(); } catch (e) { console.error(e); } { const q = performance.now() - t0; PB.push(Math.round(q)); prepMs += q; } setTimeout(go, 40); }; setTimeout(go, 250);
 }
 // ===== [SEC:EXTRA] 身のまわりの物でたとえる・合計・本物の7時・挑戦状・音の入り切り =====
 const MO = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0.2 : 1;   // 端末で「動きを減らす」を選んでいる人には、画面のゆれと光を弱くする
@@ -1669,7 +1671,7 @@ function animHudClock(dt) {
   if (g.phase === 'auto') { a = '？:？？'; b = ''; c = 'off'; } else if (!g.hid && !after && elapsed < g.lead) { [a, b] = timeText(-(g.show + CONFIG.CLK_HIDE), false); c = 'big off'; } else if (blind) { a = '？:？？'; b = ''; c = 'hid'; } else if (after) { [a, b] = g.err === null ? timeText(CONFIG.CLK_OVER, false) : timeText(g.err, true); c = g.err !== null && Math.abs(g.err) <= CONFIG.CLK_JUST ? 'go' : ''; } else { [a, b] = timeText(Math.floor(elapsed - zeroAt() + 1e-6), false); c = 'big'; }
   setT(HUD.ck, 'ck', a); setT(HUD.cs, 'cs', b); if (HUD.last.go !== c) { HUD.last.go = c; HUD.clock.className = c; }
   const show = after && g.err !== null; HUD.count.style.opacity = show ? 1 : 0; HUD.vig.style.opacity = 0;
-  if (show) { setT(HUD.cn, 'cn', Math.abs(g.err).toFixed(2)); setT(HUD.cu, 'cu', errText(g.err)); const k = Math.min(1, g.endT / 0.16); HUD.cn.style.transform = `scale(${(1 + (1 - k) * 0.9).toFixed(3)})`; HUD.cn.style.color = g.just ? '#ffe27a' : '#fff'; HUD.judge.textContent = t('upN', { n: g.n }); HUD.judge.style.color = '#fff'; HUD.judge.style.opacity = k; }
+  if (show) { setT(HUD.cn, 'cn', Math.abs(g.err).toFixed(2)); setT(HUD.cu, 'cu', errText(g.err)); const k = Math.min(1, g.endT / 0.16); HUD.cn.style.transform = `scale(${(1 + (1 - k) * 0.9).toFixed(3)})`; HUD.cn.style.color = g.just ? '#ffe27a' : '#fff'; HUD.judge.textContent = g.n > 1 ? t('upN', { n: g.n }) : t(g.n ? 'up1' : 'up0'); HUD.judge.style.color = '#fff'; HUD.judge.style.opacity = k; }
   if (GAME_STATE !== 'play' || g.phase !== 'wait') hint(''); else if (!g.hid) hint(elapsed < g.lead ? '' : t('hVanish')); else hint(t('hJust'), roundNo <= 3 ? 'hot' : 'dim');
 }
 // ===== [SEC:ANIM] 見た目だけの動き =====
@@ -1760,7 +1762,9 @@ function update(frameDt) {
 }
 function render() { const v = SC && SC.view; renderer.render(v ? v.sc : scene, v ? v.cam : camera); }
 function frame(now) {
-  if (!manual) { const d = (now - last) / 1000; update(Math.max(0, d)); if (d > 0.030 && d < 2) slow += d > 0.09 ? 6 : 1; else slow = Math.max(0, slow - 0.6); if (slow > 30 && pr > 1) { pr = Math.max(1, pr - 0.34); slow = 0; resize(); } }   // 重い端末では、きめ細かさを少し下げる
+  if (!manual) { const d = (now - last) / 1000; update(Math.max(0, d)); const c = d - prepMs / 1000, W = CONFIG.SLOW; prepMs = 0;   // 用意にかかった分は「重い」に数えない
+    if (c > W[0] && d < 2) slow += c > W[2] ? 11 : c > W[1] ? 6 : 1; else slow = Math.max(0, slow - 0.6);
+    const lo = c > W[1] ? CONFIG.PR_MIN : 1; if (slow > 30 && pr > lo) { pr = Math.max(lo, c > W[2] ? pr / 2 : pr - 0.34); slow = 0; resize(); } }   // 重い端末では、きめ細かさを少しずつ下げる（とても重い時は一気に）
   last = now; if (MODE === 'clock' && G.hid && G.rz === null) G.rz = now + (zeroAt() - elapsed - acc) * 1000;   // 時計が消えた瞬間から、本物の時計で7時を決める
   if (!manual && !window.__TEST__?.noDraw) render(); requestAnimationFrame(frame);
 }
