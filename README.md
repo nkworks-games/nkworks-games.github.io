@@ -40,3 +40,8 @@ N.K. Works site root (app-ads.txt)
 - 正解の％は氷ごと（見つけてある切り方の1.5下）。達人まで本当に届くことを、ゲームと同じ物理で確かめてある
 - 物理（`[SEC:DETMATH]`・`[SEC:CONFIG]`・`[SEC:DAYS]`・`[SEC:PHYS]`）は、ランキングの確かめ役（`nkworks-games/rank` の `games/kono-kori.mjs`・`kono-kori-day.mjs`）が本番のページから直接読んで使う。区切りの名前と順番を変えない
 - ランキングは2つ：今日の氷＝`kono-kori-day`（今日だけ）、定番＝`kono-kori`（歴代だけ）
+
+## 勇者が、家に入ってきました。のランキング（置く前に必ず確かめる）
+`yuusha-ie/index.html` を直した時は、置く前に `nkworks-games/rank` で `node scripts/check-yuusha.mjs 場所/index.html` を動かす。ランキングの確かめ役（`games/yuusha-ie.mjs`）が、公開中のページをそのまま読んで遊び直しているため。
+- 「全部OK」なら、そのまま置ける（文・見た目・音・ボタンだけの直しは、OKのままになる）
+- 「ちがう」が出たら、遊びの中身（`CONFIG`・`SCRIPT`・当たり判定・乱数を使う順番）が変わっている。前の記録とくらべられないので、`CONFIG.RANK.VER` を1つ増やし、見本を `--save` で作り直す
