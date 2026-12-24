@@ -170,16 +170,6 @@ b{font-weight:900}
 #ad-banner ins{max-height:var(--ad-h)!important;overflow:hidden}
 #ad-banner ins.adsbygoogle[data-ad-status="unfilled"]{display:none!important}
 
-/* アプリの宣伝（結果画面で1回だけ。×ですぐ閉じられる） */
-#promo{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 14px;background:rgba(10,4,2,.6);animation:pmFade .2s ease-out}
-#promo.on{display:flex}
-#promo .pcard{position:relative;display:flex;flex-direction:column;align-items:center;max-height:100%;background:#fbf8f3;color:#2a2622;border-radius:20px;padding:8px 8px 10px;box-shadow:0 18px 50px rgba(0,0,0,.45);animation:pmPop .28s cubic-bezier(.2,1.3,.4,1)}
-#promo .pr{margin:2px 0 6px;font-size:11px;font-weight:700;color:#7a7065}
-#promo .pr b{margin-right:6px;padding:1px 6px;border:1px solid #b9ae9f;border-radius:4px;font-size:10px}
-#promo .pfull{display:block;width:auto;height:auto;max-width:min(330px,calc(100vw - 44px));max-height:calc(100vh - 90px - env(safe-area-inset-top,0px));max-height:calc(100dvh - 90px - env(safe-area-inset-top,0px));border-radius:12px}
-#promoX{position:absolute;z-index:1;right:-10px;top:-10px;width:38px;height:38px;padding:0;border:none;border-radius:50%;background:#fbf8f3;color:#4a443e;font-size:21px;line-height:38px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
-@keyframes pmFade{from{opacity:0}} @keyframes pmPop{from{transform:scale(.88);opacity:0}}
-@media (max-height:560px){ #promo .pr span{display:none} }
 </style>
 <style>/* nkw-guide：遊び方ページへのリンク（Googleにも説明ページを伝える） */.nkw-guide{margin:10px 0 0;text-align:center;font-size:12px;line-height:1.4}.nkw-guide a,a.nkw-info{display:inline-block;padding:6px 4px;color:inherit;opacity:.85;text-decoration:underline;text-underline-offset:2px;pointer-events:auto;letter-spacing:.04em}a.nkw-info{margin-left:.8em}</style>
 </head>
@@ -253,13 +243,6 @@ b{font-weight:900}
   </div>
   <div id="loading">地球を用意しています…</div>
 </div>
-<div id="promo" role="dialog" aria-modal="true" aria-label="アプリのお知らせ">
-  <div class="pcard">
-    <button id="promoX" aria-label="閉じる">×</button>
-    <p class="pr"><b>PR</b><span>N.K. Works のアプリ</span></p>
-    <a id="promoGo" target="_blank" rel="noopener" data-google-vignette="false"><img class="pfull" id="promoImg" alt="一画一会：部品を組み合わせて、漢字をつくるパズル。App Store で無料" width="720" height="1280"></a>
-  </div>
-</div>
 <!-- 広告の帯（ゲームとの間は75pxあける）。広告が出ない時も帯の高さはそのまま -->
 <div id="ad-zone"><div id="ad-banner"></div></div>
 
@@ -275,9 +258,6 @@ const CONFIG = {
   TAG: '#地球ツキヌケ',
   FOLLOW_X: 'vyaPudzd1E54661',             // 「作者をフォロー」のXアカウント
   TIP_URL: 'https://ofuse.me/nkworks_games', // 「作者を応援する」（OFUSE。結果画面だけ。空なら出さない）
-  APP_AD: { NAME: '一画一会', URL: 'https://apps.apple.com/jp/app/%E4%B8%80%E7%94%BB%E4%B8%80%E4%BC%9A/id6815909260', SHOT: '/assets/ikkaku-ichie-ad.webp' }, // 結果画面の宣伝（空の URL なら出さない）
-  APP_AD_ONLY_APPLE: true,                 // iPhone・iPad・Mac だけに出す
-  APP_AD_DELAY: 1.4,                       // 結果画面が出てから宣伝が出るまで(秒)
   AD_ON: true,                            // バナー広告（AdSense合格・2026-12-02）
   AD_H: 60, AD_GAP: 75, AD_CLIENT: 'ca-pub-2073267239630350', AD_SLOT: '6261635446',
   MAP_URL: 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json', // 国の形（Natural Earth）
@@ -748,7 +728,7 @@ function toTitle() {
   turnTo(faceQ(v3(30, 139), -.05), 1.2);
 }
 function startGame() {
-  ac(); rounds = pickRounds(); ri = 0; total = 0; log = []; hide('title', 'result'); show('bHome'); closePromo(); setupRound();
+  ac(); rounds = pickRounds(); ri = 0; total = 0; log = []; hide('title', 'result'); show('bHome'); setupRound();
 }
 function setupRound() {
   state = 'aim'; const r = rounds[ri], A = CC[r.from], B = CC[r.to];
@@ -879,19 +859,9 @@ function showResult() {
   $('bShare').onclick = () => { const t = `地球ツキヌケで${total}点（${rank}）でした。\nまっすぐ掘って、ぴったり到着${hits}回。\n${CONFIG.TAG}\n作者→@${CONFIG.FOLLOW_X}`; open('https://x.com/intent/post?text=' + encodeURIComponent(t) + '&url=' + encodeURIComponent(CONFIG.URL), '_blank', 'noopener'); };
   $('bAgain').onclick = () => { sfx('tick'); startGame(); };
   $('bTop').onclick = () => { sfx('tick'); toTitle(); };
-  setTimeout(() => { if (state === 'result') openPromo(); }, CONFIG.APP_AD_DELAY * 1000 / SPEED);
 }
 function setFollow() { document.querySelectorAll('.fbtn').forEach(a => { a.href = 'https://x.com/intent/follow?screen_name=' + CONFIG.FOLLOW_X; a.textContent = '𝕏 @' + CONFIG.FOLLOW_X; }); }
 setFollow();
-
-// ===== [SEC:PROMO] =====
-// 自分のアプリ（一画一会）の宣伝：結果画面が出た時に1回だけ、画面いっぱいに。×・外側・Escですぐ閉じられる
-const PROMO_OK = !!CONFIG.APP_AD.URL && (!CONFIG.APP_AD_ONLY_APPLE || /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) && !CARD;
-function openPromo() { if (!PROMO_OK) return; $('promoImg').src = CONFIG.APP_AD.SHOT; $('promoGo').href = CONFIG.APP_AD.URL; $('promo').classList.add('on'); }
-function closePromo() { $('promo').classList.remove('on'); }
-$('promoX').onclick = closePromo; $('promoGo').addEventListener('click', () => setTimeout(closePromo, 300));
-$('promo').addEventListener('click', e => { if (e.target.id === 'promo') closePromo(); });
-addEventListener('keydown', e => { if (e.key === 'Escape') { closePromo(); hide('help'); } });
 
 // ===== [SEC:ADS] =====
 if (CONFIG.AD_ON) {
@@ -903,7 +873,8 @@ if (CONFIG.AD_ON) {
 // ===== [SEC:BOOT] =====
 $('start').onclick = () => { sfx('tick'); if (!store.get('ct-help')) { store.set('ct-help', '1'); show('help'); $('helpOk').onclick = () => { hide('help'); startGame(); }; return; } startGame(); };
 $('bHelp').onclick = () => { $('helpOk').onclick = () => hide('help'); show('help'); };
-$('bHome').onclick = () => { sfx('tick'); if (state === 'dig') return; closePromo(); toTitle(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') hide('help'); }); // Esc で遊び方を閉じる
+$('bHome').onclick = () => { sfx('tick'); if (state === 'dig') return; toTitle(); };
 function resize() { const W = canvas.clientWidth, H = canvas.clientHeight; if (W < 2 || H < 2) return; renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
 resize();
