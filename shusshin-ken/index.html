@@ -192,6 +192,11 @@ a{color:inherit;}
 #maps{background:rgba(5,10,18,.6);padding-top:calc(env(safe-area-inset-top) + 10px);z-index:7;}
 #mapsCard,#creditCard{max-height:100%;display:flex;flex-direction:column;overflow:hidden;}
 #mapsBody,#creditBody{flex:1 1 auto;min-height:0;overflow:auto;}
+/* 低い画面では、結果のカードをつめて、塔の見える所を広くする */
+@media (max-height:720px){#resCard{padding-top:12px;padding-bottom:8px;}#rExtra.opt{display:none;}#rBars{margin:5px 0;gap:4px;}#rKey{margin-bottom:6px;}#rShare{min-height:46px;}#resCard .row{margin-top:7px;}#resCard .row .btn{min-height:40px;}#resCard .nk-follow{margin-top:7px;padding:6px 10px 6px 12px;}#rFoot{margin-top:1px;}#rFoot .lnk{padding:6px 4px;}#rrCard{padding-top:12px;padding-bottom:12px;}#rrCard .btn.main{min-height:46px;}#rrCard .row .btn{min-height:40px;}#rrCard .nk-follow{margin-top:7px;padding:6px 10px 6px 12px;}}
+@media (max-height:650px){#rKey,#rFoot,.rb:nth-child(3):not(.t),#rBars:has(.t:nth-child(n+3)) .rb:nth-child(2){display:none;}#resCard{padding-bottom:12px;}}
+@media (max-width:340px){#rTitle b{font-size:30px!important;}}
+.ovl .nk-next{visibility:hidden!important;pointer-events:none!important;}
 #mapsCard .btn,#creditCard .btn{flex:0 0 auto;margin-top:10px;}
 #mapsCard h3{font-size:16px;font-weight:800;}
 #mapsCard .note{font-size:12px;font-weight:700;color:var(--sub);line-height:1.55;margin:2px 0 6px;}
@@ -393,7 +398,7 @@ const CONFIG = {
   MAP: { DEPTH: 0.12, HS: 0.12, MAX_H: 84, RAISE: 5.5, LON0: 137.0, LAT0: 36.5, OKI_SHIFT: [8, 4], MIN_ISLAND: 0.0004, MIN_STEP: 0, TOKYO_MIN_LAT: 31 },
   DROP: { SEC: 0.3, WAVE: 0.26, HEIGHT: 2.6 },   // 地層が落ちてくる：1枚が落ちる秒数・西から東へ順に落ちるずれ・落ちる高さ
   FALL: { START: 0.55, SPAN: 1.0, LAST: [0.16, 0.2, 0.26, 0.34, 0.52, 0.8], HOLD: 0.3 },   // 発表：低い県から順に下がる（始まり・40県が下がる秒数・最後の6県の間・残り1つになってから）
-  CAM: { FOV: 32, PITCH: 1.02, SPEED: 2.6, MIN_R: 2.6, SPREAD: 2.3, PAD: 1.2, HERO: 0.62 },
+  CAM: { FOV: 32, PITCH: 1.02, SPEED: 2.6, MIN_R: 2.6, SPREAD: 2.3, PAD: 1.2, HERO: 0.62, RES_X: 0.24 },
   PIN: { DROP_SEC: 0.85, HEIGHT: 14, WAIT_SEC: 0.55 },
   COLOR: { land: '#efe4cc', side: '#c9b893', dim: '#34445c', dimSide: '#26334a', gold: '#ffb31f', glow: '#ff8a00', a: '#ff7a59', b: '#22aebd', mid: '#e9e1d0', truth: '#4fd1c5', sea: '#0f2236', line: '#5b4a33' },
 };
@@ -1185,6 +1190,7 @@ function updateDrop(dt) {
 // ---- 発表：低い県から順に下がって、いちばん高い1本だけが残る ----
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FALL = { on: false, t: 0, i: 0, order: [], at: [], onStep: null, onEnd: null };
+function stopFall() { FALL.on = false; FALL.onEnd = null; }
 function startFall(H, onStep) {
   const F = CONFIG.FALL, m = N - 1 - F.LAST.length, at = []; let t = F.START;
   for (let i = 0; i < m; i++) at.push(F.START + F.SPAN * Math.pow(i / m, 0.8)); t = F.START + F.SPAN;
@@ -1200,7 +1206,7 @@ function updateFall(dt) {
 }
 
 // ===== [SEC:CAMERA] =====
-const CAMS = { tx: 0, ty: 0, tz: 0, d: 40, gtx: 0, gty: 0, gtz: 0, gd: 40, pitch: CONFIG.CAM.PITCH, gpitch: CONFIG.CAM.PITCH, yaw: 0, shake: 0 };
+const CAMS = { tx: 0, ty: 0, tz: 0, d: 40, ox: 0, gtx: 0, gty: 0, gtz: 0, gd: 40, gox: 0, pitch: CONFIG.CAM.PITCH, gpitch: CONFIG.CAM.PITCH, yaw: 0, shake: 0 };
 let FOCUS = { top: 0, bot: 1 };
 function viewSize() { const g = $('game'); return [g.clientWidth || 1, g.clientHeight || 1]; }
 // 地図を見せる場所（上の文字と下のカードのあいだ）
@@ -1222,7 +1228,7 @@ function measureFocus() {
 function virtualH() { const [, H] = viewSize(); return H + 2 * Math.abs(H / 2 - (FOCUS.top + FOCUS.bot) / 2); }
 // 箱（中心 cx,cz・横の半分 rx・奥行きの半分 rz・高さ y0〜y1）が、見せる場所におさまるように動かす
 function camBox(cx, cz, rx, rz, y0, y1, pitch = CONFIG.CAM.PITCH) {
-  const [W] = viewSize(), Hv = virtualH(), tanF = Math.tan(THREE.MathUtils.degToRad(CONFIG.CAM.FOV) / 2), hf = Math.max(80, FOCUS.bot - FOCUS.top), hy = (y1 - y0) / 2, sp = Math.sin(pitch), cp = Math.cos(pitch);
+  const W = viewSize()[0] * (1 - 2 * CAMS.gox), Hv = virtualH(), tanF = Math.tan(THREE.MathUtils.degToRad(CONFIG.CAM.FOV) / 2), hf = Math.max(80, FOCUS.bot - FOCUS.top), hy = (y1 - y0) / 2, sp = Math.sin(pitch), cp = Math.cos(pitch);
   Object.assign(CAMS, { gpitch: pitch, gtx: cx, gty: (y0 + y1) / 2, gtz: cz, gd: Math.max(rx * Hv / (W * 0.9 * tanF), (rz * sp + hy * cp) * Hv / (hf * 0.9 * tanF)) + rz * cp * 0.35 + hy * sp });
 }
 const towerTop = () => layerY(Math.max(...TOWER));
@@ -1261,14 +1267,15 @@ function placeCam(c, tx, ty, tz, d, pitch, yaw = 0) {
   c.lookAt(tx, ty, tz);
 }
 function applyView() {
-  const [W, H] = viewSize(), fc = (FOCUS.top + FOCUS.bot) / 2, d = H / 2 - fc;
-  cam.aspect = W / (H + 2 * Math.abs(d));   // ずらした分も入れた大きさで縦横比を決める（ゆがまないように）
-  if (Math.abs(d) < 0.5) cam.clearViewOffset(); else if (d > 0) cam.setViewOffset(W, H + 2 * d, 0, 2 * d, W, H); else cam.setViewOffset(W, H - 2 * d, 0, 0, W, H);
+  const [W, H] = viewSize(), fc = (FOCUS.top + FOCUS.bot) / 2, d = H / 2 - fc, FW = W * (1 + 2 * CAMS.ox), FH = H + 2 * Math.abs(d);   // CAMS.ox：右へずらす量（画面の幅の何倍か）
+  cam.aspect = FW / FH;   // ずらした分も入れた大きさで縦横比を決める（ゆがまないように）
+  if (Math.abs(d) < 0.5 && FW - W < 0.5) cam.clearViewOffset(); else cam.setViewOffset(FW, FH, 0, Math.max(0, 2 * d), W, H);
   cam.updateProjectionMatrix();
 }
 function updateCam(dt, t) {
   const f = 1 - Math.exp(-dt * CONFIG.CAM.SPEED);
   for (const a of ['tx', 'ty', 'tz', 'd', 'pitch']) CAMS[a] += (CAMS['g' + a] - CAMS[a]) * f;
+  if (CAMS.ox !== CAMS.gox) { CAMS.ox = Math.abs(CAMS.gox - CAMS.ox) < 0.0005 ? CAMS.gox : CAMS.ox + (CAMS.gox - CAMS.ox) * f; applyView(); }
   const yaw = VIS.mode === 'title' ? Math.sin(t * 0.25) * 0.12 : VIS.mode === 'reveal' ? Math.sin(t * 0.35) * 0.16 : 0;
   CAMS.yaw += (yaw - CAMS.yaw) * f;
   placeCam(cam, CAMS.tx, CAMS.ty, CAMS.tz, CAMS.d, CAMS.pitch, CAMS.yaw);
@@ -1345,11 +1352,12 @@ const G = { run: 0, ans: [], skipped: [], seen: [], q: null, flip: false, R: nul
 function show(name) {
   SCREEN = name;
   for (const id of SCREENS) $(id).classList.toggle('hide', id !== name && !(name === 'pick' && id === PICK.from) && !(name === 'credit' && id === CREDIT_FROM) && !(name === 'maps' && id === 'result'));
-  $('hud').classList.toggle('hide', name !== 'quiz');
+  $('hud').classList.toggle('hide', name !== 'quiz'); document.body.classList.toggle('ovl', name === 'maps');   // ◯枚の地図の間は「ほかのゲームも遊ぶ」をかくす
   requestAnimationFrame(() => { measureFocus(); applyView(); refitCam(); });
 }
 function refitCam() {
   if (!JP) return;
+  if (SCREEN === 'result' || SCREEN === 'revRes') CAMS.gox = $('game').getBoundingClientRect().left < 60 ? CONFIG.CAM.RES_X : 0; else if (SCREEN !== 'maps' && SCREEN !== 'credit') CAMS.gox = 0;   // 結果：左上に「ほかのゲームも遊ぶ」が出るので、塔は右に寄せる
   if (SCREEN === 'quiz') camToPost(G.R.P);
   else if (SCREEN === 'guess' || (SCREEN === 'pick' && PICK.from === 'guess')) { if (FALL.on) camToJapan(CONFIG.CAM.PITCH, towerTop()); else if (G.guess >= 0) camToPillar(G.guess); }
   else if (SCREEN === 'result' && G.guess >= 0) camToResult();
@@ -1361,7 +1369,7 @@ function renderTitleStat() {
   const t = ST.t || 0;
   $('tStat').textContent = t >= CONFIG.SHOW_COUNT_MIN ? `これまで ${fmt(t)}人が答えました` : `質問は全部で${VQ.length}こ。毎回ちがう組み合わせです`;
 }
-function goTitle() { G.run++; G.q = null; hidePin(); titleStrata(); setVisual('title'); renderTitleStat(); $('tMain').classList.remove('hide'); $('tRev').classList.add('hide'); show('title'); }
+function goTitle() { G.run++; G.q = null; stopFall(); hidePin(); titleStrata(); setVisual('title'); renderTitleStat(); $('tMain').classList.remove('hide'); $('tRev').classList.add('hide'); show('title'); }
 function startQuiz() {
   shareSeq++; SHARE = null;
   Object.assign(G, { run: G.run + 1, ans: [], skipped: [], seen: lsGet('sk.seen', []), q: null, R: tally([]), guess: -1, truth: -1, hit: false, seki: false, lock: false, last: false, ext: false, sec: 0 });
@@ -1431,16 +1439,17 @@ function skipQ() {
   if (last) finishQuiz(); else nextQ(false);
 }
 async function finishQuiz() {
+  const run = G.run, gone = () => run !== G.run || SCREEN !== 'guess';   // 発表の途中でタイトルへもどったら、続きはしない
   G.lock = true; G.q = null; settle(); lsSet('sk.seen', G.ans.filter(x => x.q.c !== 'last').map(x => x.q.id));
   G.guess = argmax(G.R.H);
   $('gName').textContent = ''; $('gName').classList.remove('pop'); $('gCard').classList.remove('in'); $('gLead').textContent = 'いちばん高く積もったのは…'; $('gLeft').innerHTML = `<span>残り</span>${N}`;
   const fall = startFall(G.R.H, (left, ks) => { $('gLeft').innerHTML = `<span>残り</span>${left}`; if (left > 1 && left <= 5) camToSet(ks); });
-  show('guess'); await fall;
+  show('guess'); await fall; if (gone()) return;
   setVisual('reveal', { guess: G.guess, truth: -1 }); camToPillar(G.guess);
   $('gLead').textContent = 'あなたの出身地は…'; $('gLeft').innerHTML = '';
-  await sleep(CONFIG.PIN.WAIT_SEC * 1000);
+  await sleep(CONFIG.PIN.WAIT_SEC * 1000); if (gone()) return;
   await new Promise(res => dropPin(G.guess, () => { $('gName').textContent = fullName(G.guess) + '！'; $('gName').classList.add('pop'); res(); }));
-  await sleep(550);
+  await sleep(550); if (gone()) return;
   $('gYes').textContent = `${fullName(G.guess)}で合ってる！`; $('gCard').classList.add('in');
   setTimeout(() => { if (SCREEN === 'guess') { measureFocus(); applyView(); camToPillar(G.guess); } }, 380);
   G.lock = false;
@@ -1479,7 +1488,7 @@ function showResult() {
   const g = G.guess, H = G.R.H, n = G.ans.length;
   setVisual('reveal', { guess: g, truth: G.truth });
   $('rKind').textContent = kindText(); $('rSmall').textContent = smallText(); $('rSmall').classList.toggle('hide', !smallText()); $('rBig').textContent = bigText();
-  $('rExtra').textContent = G.hit || G.truth < 0 ? `${n}この答えが、${purity()}重なりました` : `${G.seki ? `いちばん近いのは${fullName(g)}／` : ''}本当の${PREFS[G.truth][1]}は ${rankOf(H, G.truth)}位でした`;
+  $('rExtra').classList.toggle('opt', G.hit || G.truth < 0); $('rExtra').textContent = G.hit || G.truth < 0 ? `${n}この答えが、${purity()}重なりました` : `${G.seki ? `いちばん近いのは${fullName(g)}／` : ''}本当の${PREFS[G.truth][1]}は ${rankOf(H, G.truth)}位でした`;
   const top = orderOf(H).slice(0, 3); if (G.truth >= 0 && !top.includes(G.truth)) top.push(G.truth);
   $('rBars').innerHTML = top.map(k => barHTML(k, rankOf(H, k))).join('');
   $('rKey').innerHTML = '<i>決め手</i>' + keyAnswers().map(x => `<span style="background:${CATS[x.q.c][1]}">${esc(x.q.t)}</span>`).join('');
@@ -1866,6 +1875,7 @@ function update(raw, dt, t) {
 }
 function onResize() { if (!renderer) return; const [W, H] = viewSize(); renderer.setSize(W, H, false); measureFocus(); applyView(); refitCam(); }
 new ResizeObserver(onResize).observe($('game'));
+const cardRO = new ResizeObserver(() => { if (renderer && (SCREEN === 'result' || SCREEN === 'revRes')) { measureFocus(); applyView(); refitCam(); } }); cardRO.observe($('resCard')); cardRO.observe($('rrCard'));   // 結果のカードの高さが変わったら（フォローのボタンが入った時など）、塔を見せる場所をはかり直す
 
 // ===== [SEC:TEST] =====
 // 自動テスト用（遊ぶのには使わない）
