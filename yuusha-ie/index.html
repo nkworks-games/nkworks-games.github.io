@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>勇者が、家に入ってきました。｜N.K. Works</title>
 <meta name="description" content="家に勝手に入ってきた勇者から、おばあちゃんの壺を守るドット絵のブラウザゲーム。指でなぞって攻撃をよけ、90秒逃げきります。ギリギリでよけると壺が直る。結果は、役所に出す被害届で。スマホですぐ遊べます。">
 <meta name="theme-color" content="#1d1626">
@@ -46,7 +46,7 @@ select.nkw-btn option{color:#000}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#1d1626;color:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none}
 [hidden]{display:none!important}
-#cv{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none}
+#view{position:fixed;inset:0;overflow:hidden}#cv{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none}
 #safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 #hud{position:fixed;left:var(--fl);top:var(--ht);width:var(--fw);height:var(--hh);pointer-events:none;z-index:5}
 #pct{position:absolute;left:calc(var(--u)*108);top:calc(var(--u)*8);font-size:calc(var(--u)*60);line-height:1;font-weight:900;white-space:nowrap;text-shadow:calc(var(--u)*3) calc(var(--u)*3) 0 #000}
@@ -134,7 +134,7 @@ button.snd{position:absolute;right:8px;bottom:19px;font:inherit;font-size:14px;c
 <div id="nkw-right" class="nkw-bar"><select id="nkw-lang" class="nkw-btn" aria-label="Language"><option value="ja">🌐 日本語</option><option value="en">🌐 English</option><option value="ko">🌐 한국어</option><option value="zh">🌐 简体中文</option></select></div>
 <div id="nkw-confirm" hidden><div class="nkw-box"><p id="nkw-msg"></p><button id="nkw-yes" type="button" data-i18n="yes">はい</button><button id="nkw-no" type="button" data-i18n="no">いいえ</button></div></div>
 <!-- ===== [SEC:HTML] ===== -->
-<canvas id="cv"></canvas><div id="safe" aria-hidden="true"></div>
+<div id="view"><canvas id="cv"></canvas></div><div id="safe" aria-hidden="true"></div>
 <div id="hud" hidden><div id="pct"><span id="pn">100</span><small>%</small></div><div class="lab l1" data-i18n="h_pot">壺の無事さ</div><div class="lab l2" data-i18n="h_left">のこり</div><div id="time"><span id="tm">90</span><small data-i18n="h_sec">秒</small></div><div id="lv"><span data-i18n="h_lv">勇者 レベル</span><span id="lvn">5</span></div></div>
 <div id="win" hidden><div id="who"></div><p id="txt"></p></div>
 <div id="news" hidden><small data-i18n="news">ニュース速報</small><span id="nw"></span></div>
@@ -968,8 +968,12 @@ function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch 
 
 // ===== [SEC:VIEW] ===== 画面の大きさに合わせる（1ドット＝S CSSピクセル）
 const canvas = $('#cv'), ctx = canvas.getContext('2d'), VIEW = { S: 2, w: 196, h: 332, OX: 0, OY: 76 }, HUDH = 50, WINH = 46, TOPH = 26;
+// 開いた直後は、画面の大きさや上下の余白がまだ仮の値のことがある（iPhone・アプリの中のブラウザ）。知らせ（resize）が来ないこともあるので、0.2秒ごとに本当の大きさと見くらべて、ちがえば合わせ直す
+let SIZE = [0, 0, 0, 0];
+function sizeNow() { const r = $('#view').getBoundingClientRect(), cs = getComputedStyle($('#safe')); return [r.width, r.height, parseFloat(cs.paddingTop) || 0, parseFloat(cs.paddingBottom) || 0]; }   // 画面いっぱいに広げた箱を、じかに測る
+function refit() { const a = sizeNow(); if (a.some((v, i) => Math.abs(v - SIZE[i]) > 0.5)) fit(); }
 function fit() {
-  const W = window.innerWidth, H = window.innerHeight, cs = getComputedStyle($('#safe')), st = parseFloat(cs.paddingTop) || 0, sb = parseFloat(cs.paddingBottom) || 0, need = TOPH + HUDH + FH + 3 + WINH + 4, S = Math.min(W / FW, (H - st - sb) / need);
+  const a = sizeNow(), [W, H, st, sb] = a; if (!(W > 0 && H > 0)) return; SIZE = a; const need = TOPH + HUDH + FH + 3 + WINH + 4, S = Math.min(W / FW, (H - st - sb) / need);
   Object.assign(VIEW, { W, H, S, w: Math.ceil(W / S), h: Math.ceil(H / S) }); canvas.width = VIEW.w; canvas.height = VIEW.h; canvas.style.width = VIEW.w * S + 'px'; canvas.style.height = VIEW.h * S + 'px'; ctx.imageSmoothingEnabled = false;
   const extra = Math.max(0, (H - st - sb) / S - need); VIEW.OX = Math.round((W / S - FW) / 2); VIEW.OY = Math.round(st / S + TOPH + HUDH + extra * 0.45); const r = document.documentElement.style, q = (v) => (v * S).toFixed(2) + 'px'; r.setProperty('--u', S / 2 + 'px'); r.setProperty('--fl', q(VIEW.OX)); r.setProperty('--fw', q(FW)); r.setProperty('--ht', q(VIEW.OY - HUDH)); r.setProperty('--hh', q(HUDH)); r.setProperty('--ft', q(VIEW.OY)); r.setProperty('--wt', q(VIEW.OY + FH + 3)); r.setProperty('--wh', q(WINH));
 }
@@ -1293,7 +1297,7 @@ function initInput() {
   const go = { '#share': openSheet, '#shImgBtn': sendImage, '#shClose': () => { $('#sheet').hidden = true; }, '#rank': rankOpen, '#rkT': rankOpen, '#start': () => restartGame(), '#retry': () => restartGame(), '#prac': () => restartGame(undefined, G.phase * ACTLEN, true), '#resume': () => { PAUSED = false; $('#pause').hidden = true; GM.inv = Math.max(GM.inv, 1.2); } }, sound = () => { soundLabel(); if (OUT) OUT.gain.value = SAVE.mute ? 0 : 1; };
   sound(); for (const b of document.querySelectorAll('.snd')) b.addEventListener('click', () => { audioInit(); SAVE.mute = !SAVE.mute; saveNow(); sound(); SE.blip(); });
   for (const id in go) $(id).addEventListener('click', (e) => { if (e.detail && on !== e.currentTarget) return; audioInit(); go[id](); });   // 遊んでいた指をはなしただけでは、押したことにしない（ボタンの上で押し始めた時だけ）
-  window.addEventListener('resize', fit);
+  for (const k of ['resize', 'orientationchange', 'pageshow', 'load']) window.addEventListener(k, refit);
 }
 
 
@@ -1458,7 +1462,8 @@ function sendImage() {
 
 
 // ===== [SEC:LOOP] =====
-function frame(now) { const d = (now - last) / 1000; last = now; if (!manual) { update(d); render(); } requestAnimationFrame(frame); }
+let seenAt = 0;   // 画面の大きさを、最後に見くらべた時
+function frame(now) { const d = (now - last) / 1000; last = now; if (now - seenAt > 200) { seenAt = now; refit(); } if (!manual) { update(d); render(); } requestAnimationFrame(frame); }
 
 // ===== [SEC:BOOT] =====
 buildSheet(); buildIcons(); buildExtra(); buildCart(); room = drawRoom(); mud = cv(FW, FH); mg = mud.getContext('2d'); potCv = cv(48, 48);
