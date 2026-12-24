@@ -280,6 +280,20 @@ body[data-page=quiz] #weather{opacity:.38}
  #quote,#ask{font-size:15px}
 }
 
+/* 診断中の広告：場所をあけるかどうかは [SEC:GAME] の adRoom() が決める（質問が変わる時だけ。読んでいる間にボタンが動かないように） */
+#quiz.nk-ad-host{padding-bottom:calc(var(--sab) + 4px)!important}
+#quiz.adroom{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
+#quiz.adroom .navRow{margin-bottom:14px} /* 押しまちがいを減らすすき間。答えのボタンと広告の間は60px以上あく */
+#quiz:not(.adroom)>.nk-ad{display:none!important}
+@media(max-height:760px) and (max-aspect-ratio:13/10){ /* 絵を小さくしすぎないように、まわりを少しずつつめる */
+ .adroom .tracker{margin-bottom:2px}
+ .adroom .dialogue{min-height:94px;padding:17px 9px 7px}
+ .adroom .choices{gap:5px;margin-top:8px}
+ .adroom .choice{min-height:44px;padding-block:3px 7px}
+ .adroom .navRow{margin-top:0}
+ .adroom .navRow .textButton{min-height:40px;padding-block:.35em}
+}
+
 /* ===== [SEC:ENDING-CSS] 窓ふき・結果 ===== */
 body[data-page=ending] #scenery,body[data-page=gift] #scenery{opacity:.36;filter:saturate(.85)}
 body[data-page=ending] .veil,body[data-page=gift] .veil{background:linear-gradient(180deg,#10104b88,#0b0b42b0 55%,#0d0d44)}
@@ -554,6 +568,7 @@ noscript p{position:fixed;z-index:15;left:4%;right:4%;bottom:12px;padding:14px;b
       <div class="choices" id="choices"></div>
       <div class="navRow"><button id="back" class="textButton" type="button"></button><button id="pass" class="textButton" type="button" data-i18n="pass">パスする</button></div>
     </div>
+    <div class="nk-ad" data-nk-ad data-nk-place="play" id="adPlay"></div><!-- 診断中の広告（サイトで開いた時だけ、/assets/nk-ads.js が画面の下に出す） -->
   </section>
 
   <section id="ending" class="screen" hidden aria-labelledby="dateLine">
@@ -665,6 +680,7 @@ const CONFIG = {
   URL: 'https://nkworks-games.com/kuribocchi/',   // 公開する場所（シェアの文に入る）
   LIST_URL: { ja: 'https://nkworks-games.com/games/', en: 'https://nkworks-games.com/en/games/', ko: 'https://nkworks-games.com/ko/games/', zh: 'https://nkworks-games.com/zh/games/' },
   FOLLOW_URL: 'https://x.com/intent/follow?screen_name=vyaPudzd1E54661', OFUSE_URL: 'https://ofuse.me/nkworks_games',
+  AD_MIN_H: 628,          // 画面の高さがこれ以下なら、診断中の広告は出さない（答えのボタンが入りきらないため）
   MAX_FRAME: 0.1,         // 1フレームで進める時間の上限（秒）
   // --- デート中 ---
   PICK_TIME: 0.13,        // 答えを押してから、相手の返事が出るまで（秒）
@@ -3148,11 +3164,15 @@ $('profileBack').onclick = () => { if (busy) return; inputs++; Snd.back(); if (s
 
 // --- 12シーン ---
 const fresh = e => !e.detail || pressed === answers.length;   // キーボードで押した時（detail＝0）は、そのまま受ける
+function adRoom(first) {   // 診断中の広告の場所を、画面の下にあけるか。サイトの広告が動いていて、画面の高さが足りる時だけ
+  const ad = $('adPlay'), quiz = $('quiz'), on = quiz.classList.contains('nk-ad-host') || quiz.hasAttribute('data-nk-nohost'), none = !first && (ad.classList.contains('nk-ad-empty') || ad.classList.contains('nk-ad-skip'));   // 広告が来なかった時は、次の質問から場所を返す
+  quiz.classList.toggle('adroom', on && !none && innerHeight > CONFIG.AD_MIN_H);
+}
 function renderQuestion() {
   const n = answers.length; scene = Story.next(answers, partnerName());
   if (!scene) return toWindow();
   busy = false; replying = null;
-  if (page !== 'quiz') show('quiz'); else Snd.music(n >= 11 ? 'home' : n >= 7 ? 'night' : 'day');
+  adRoom(page !== 'quiz'); if (page !== 'quiz') { show('quiz'); try { window.dispatchEvent(new Event('nk-ad-played')); } catch (e) {} } else Snd.music(n >= 11 ? 'home' : n >= 7 ? 'night' : 'day');
   if (n >= 4 && n <= 6) later(.5, () => Stage.prepare(n, answers[3]), 'prepare');
   const lights = n === 7 && !reduce.matches;
   Stage.start($('story'), n, cast, answers, lights ? 0 : 1);
@@ -3161,7 +3181,7 @@ function renderQuestion() {
   clear($('choices'), ...scene.a.map((_, i) => { const el = make('button', 'choice'), b = make('b', 'letter', 'ABCD'[i]); b.setAttribute('aria-hidden', 'true'); el.append(b, make('span', 'ph')); el.onclick = e => { if (fresh(e)) choose(i, el); }; return el; }));
   $('dialogue').classList.remove('reply'); textQuestion();
   if (lights) return lightUp();
-  pulse($('ask')); window.scrollTo(0, 0); focusOn('ask'); requestAnimationFrame(fit);
+  pulse($('ask')); window.scrollTo(0, 0); focusOn('ask'); fit();   // 1コマでもボタンが広告に重なると、見張り（nk-ad-guard.js）が広告を取りのぞくので、その場で大きさを決める
 }
 function textQuestion() {   // 文だけを書きかえる（言語を切り替えた時も、ここを通る）
   scene = Story.next(answers, partnerName()) || scene; const n = scene.n, name = partnerName();
@@ -3179,7 +3199,7 @@ function lightUp() {   // 17:00：並木の電飾が灯る瞬間を、まるご�
   busy = true; replying = null; $('dialogue').classList.add('reply'); $('choices').classList.add('done'); nameOnly(); phrase($('quote'), quoted(t('count3')));
   [0, .3, .6].forEach(d => later(d, () => Snd.count(), 'lights'));
   later(CONFIG.LIGHTS_WAIT, () => { lit.t = 0; Snd.lights(); phrase($('quote'), quoted(t('wow'))); }, 'lights');
-  requestAnimationFrame(fit);
+  fit();
 }
 const lit = { t: -1 };
 function lightsDone() { if (lit.t < 0 && !tasks.some(k => k.tag === 'lights')) return; cancel('lights'); lit.t = -1; Stage.light(1); Stage.react('star'); busy = false; $('dialogue').classList.remove('reply'); $('choices').classList.remove('done'); textQuestion(); pulse($('ask')); focusOn('ask'); fit(); }
@@ -3416,7 +3436,7 @@ function onLangChange() {   // 言語を切り替えた時：出ている画面�
   $('startText').textContent = t(booted ? 'start' : 'loading'); $('logo').src = LOGOS[LANG]; $('logo').alt = t('logo'); $('aboutLink').href = CONFIG.LIST_URL[LANG]; paintShelfButtons(); hush();
   if (page === 'home') greet(.6); if (page === 'profile') textProfile(); if (page === 'quiz' && scene) textQuestion();
   if (result) { textResult(); if (page === 'gift' && !$('giftGoods').hidden) textAward(); } if ($('shelfBox').open) paintShelf();
-  requestAnimationFrame(fit);
+  fit(); requestAnimationFrame(fit);
 }
 
 // ===== [SEC:WEATHER] ===== 画面全体に降る雪と、またたく星
@@ -3486,6 +3506,7 @@ window.__TEST__ = {
     if (PAGES.filter(p => !$(p).hidden).length !== 1) v.push('two screens shown at once'); if (GAME_STATE === 'title' && page !== 'home') v.push('title state on another screen'); if (GAME_STATE === 'play' && !['profile', 'quiz', 'ending'].includes(page)) v.push('play state on another screen');
     if (page === 'ending' && GAME_STATE === 'result' && !result.few && clock - shownAt > .3 && Frost.left()) v.push('frost left on the window');
     if (page === 'quiz' && [...document.querySelectorAll('.choice .letter')].some(b => Math.abs(b.offsetWidth - b.offsetHeight) > 2)) v.push('answer badge out of shape');
+    if (page === 'quiz' && $('adPlay').firstChild && $('adPlay').offsetHeight) { const a = $('adPlay').getBoundingClientRect().top, last = $('choices').lastChild.getBoundingClientRect().bottom, nav = $('pass').getBoundingClientRect().bottom; if (!matchMedia('(min-aspect-ratio:13/10)').matches && a - last < 55) v.push('play ad too close to the answers: ' + Math.round(a - last)); if (a - nav < 14) v.push('play ad too close to skip/back: ' + Math.round(a - nav)); }
     if (page === 'ending' && !$('pairOpen').hidden && (!Invite.from || !pairing || result.few)) v.push('match shown without an invitation'); if (pairing && !(pairing.pct >= 30 && pairing.pct <= 100)) v.push('match out of range');
     return v;
   },
