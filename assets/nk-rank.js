@@ -1,6 +1,7 @@
 /* N.K. Works 共通：ランキング（文書「お金がかからないランキングの付け方」のゲーム側の部品）
  * ・見る時は、置き場のファイル（/rank/ゲームID.json）だけを読む。受付係は呼ばない
- * ・送るのは、ファイルに書いてある「送っていい線」をこえた時だけ。名前は言葉を2つ選ぶだけ（文字は打たせない）
+ * ・送るのは、ファイルに書いてある「送っていい線」をこえた時だけ。名前は、言葉を2つ選ぶか、日本語の画面では文字で打つ（ひらがな・カタカナ6文字まで。使えない言葉は受付係が断る）
+ * ・名前を決めると、もうのっている記録の名前も変わる。打った名前は、記録の s に入る（n＝えらんだ言葉の番号は、いつも入っている）
  * ・nkworks-games.com の上で、埋め込み（iframe）でない時だけ動く。ファイルも受付係も8秒返事がなければ、ランキングだけかくす
  * 使い方：
  *   NKRank.init({ game: 'kono-kori', order: 'high', fmt: (v) => (v / 100).toFixed(2) + '%', portal: false })
@@ -36,10 +37,10 @@
   };
   // ===== [SEC:TEXT] =====
   var TX = {
-    ja: { title: 'ランキング', today: '今日', all: '歴代', you: 'あなた', name: '名前', change: '変える', ok: '決める', dice: 'おまかせ', close: '閉じる', empty: 'まだだれもいません。最初の1人になろう', fail: 'ランキングを読みこめませんでした', wait: '確認中', note: 'ほかの人の画面には、数分でのります', next: '次にランキングにのった時から、この名前になります', rank: '{r}位' },
-    en: { title: 'Ranking', today: 'Today', all: 'All-time', you: 'You', name: 'Name', change: 'Change', ok: 'Done', dice: 'Random', close: 'Close', empty: 'No one yet. Be the first!', fail: "Couldn't load the ranking", wait: 'checking', note: 'Shows up for everyone within a few minutes', next: 'Your next ranked score will use this name', rank: '#{r}' },
-    ko: { title: '랭킹', today: '오늘', all: '역대', you: '나', name: '이름', change: '바꾸기', ok: '결정', dice: '랜덤', close: '닫기', empty: '아직 아무도 없어요. 첫 번째가 되어 보세요', fail: '랭킹을 불러오지 못했어요', wait: '확인 중', note: '다른 사람 화면에는 몇 분 안에 올라가요', next: '다음에 랭킹에 오를 때부터 이 이름이 돼요', rank: '{r}위' },
-    zh: { title: '排行榜', today: '今天', all: '历代', you: '你', name: '名字', change: '更改', ok: '确定', dice: '随机', close: '关闭', empty: '还没有人上榜。来当第一个吧', fail: '排行榜读取失败', wait: '确认中', note: '几分钟内其他人也能看到', next: '下次上榜时起使用这个名字', rank: '第{r}名' },
+    ja: { title: 'ランキング', today: '今日', all: '歴代', you: 'あなた', name: '名前', change: '変える', ok: '決める', dice: 'おまかせ', close: '閉じる', empty: 'まだだれもいません。最初の1人になろう', fail: 'ランキングを読みこめませんでした', wait: '確認中', note: 'ほかの人の画面には、数分でのります', next: 'のっている記録の名前も、数分で変わります', type: '文字で打つ', pick: '言葉から選ぶ', ph: 'ひらがな・カタカナ6文字まで', real: '本名は書かないでください', chk: '確かめています…', form: 'ひらがなかカタカナで、6文字までにしてください', ng: 'その言葉は、名前に使えません', many: '今日はもう変えられません。また明日どうぞ', stop: 'この端末では、名前を打てなくなっています', busy: 'いまは変えられません。少しあとで、もう一度どうぞ', rank: '{r}位' },
+    en: { title: 'Ranking', today: 'Today', all: 'All-time', you: 'You', name: 'Name', change: 'Change', ok: 'Done', dice: 'Random', close: 'Close', empty: 'No one yet. Be the first!', fail: "Couldn't load the ranking", wait: 'checking', note: 'Shows up for everyone within a few minutes', next: 'Your ranked scores get this name within a few minutes', chk: 'Checking...', many: 'No more changes today. Try again tomorrow', busy: "Can't change it right now. Try again later", rank: '#{r}' },
+    ko: { title: '랭킹', today: '오늘', all: '역대', you: '나', name: '이름', change: '바꾸기', ok: '결정', dice: '랜덤', close: '닫기', empty: '아직 아무도 없어요. 첫 번째가 되어 보세요', fail: '랭킹을 불러오지 못했어요', wait: '확인 중', note: '다른 사람 화면에는 몇 분 안에 올라가요', next: '이미 오른 기록의 이름도 몇 분 안에 바뀌어요', chk: '확인하는 중…', many: '오늘은 더 바꿀 수 없어요. 내일 다시 해 주세요', busy: '지금은 바꿀 수 없어요. 잠시 후 다시 해 주세요', rank: '{r}위' },
+    zh: { title: '排行榜', today: '今天', all: '历代', you: '你', name: '名字', change: '更改', ok: '确定', dice: '随机', close: '关闭', empty: '还没有人上榜。来当第一个吧', fail: '排行榜读取失败', wait: '确认中', note: '几分钟内其他人也能看到', next: '已上榜的记录，名字也会在几分钟内更新', chk: '确认中……', many: '今天不能再改了，明天再来吧', busy: '现在改不了，请稍后再试', rank: '第{r}名' },
   };
   var NA = A.ja.length, NB = B.ja.length;
   var cfg = null, cache = {}, cacheAt = {}, tab = 'today', root = null, tsP = null, wid = null;
@@ -47,8 +48,14 @@
   var t = function (k, v) { var s = TX[lang()][k]; return v ? s.replace('{r}', v.r) : s; };
   var ls = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var lsSet = function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 保存できなくても遊べる */ } };
-  function nameOf(n) { var l = lang(), a = A[l][n[0]] || A.ja[0], b = B[l][n[1]] || B.ja[0]; return l === 'ja' || l === 'zh' ? a + b : a + ' ' + b; }
+  function nameOf(n) { if (n && n.s) return n.s; var l = lang(), a = A[l][n[0]] || A.ja[0], b = B[l][n[1]] || B.ja[0]; return l === 'ja' || l === 'zh' ? a + b : a + ' ' + b; }
   function myName() { var n = null; try { n = JSON.parse(ls('nkw_rank_name')); } catch (e) { n = null; } if (!n || n.length !== 2 || !(n[0] >= 0 && n[0] < NA && n[1] >= 0 && n[1] < NB)) { n = [Math.floor(Math.random() * NA), Math.floor(Math.random() * NB)]; lsSet('nkw_rank_name', JSON.stringify(n)); } return n; }
+  // 打った名前（s が空なら、えらんだ言葉の名前）。at＝決めた時刻。置き場のファイルに反映されるまでの間、自分の行だけ先に新しい名前で見せる
+  function nick() { try { var o = JSON.parse(ls('nkw_rank_nick')); if (o && typeof o.s === 'string') return { s: o.s.slice(0, 6), at: +o.at || 0 }; } catch (e) { /* まだない */ } return { s: '', at: 0 }; }
+  function nickSet(s, at) { lsSet('nkw_rank_nick', JSON.stringify({ s: s, at: at })); }
+  function shown() { return nick().s || nameOf(myName()); }
+  function tag(list) { (list || []).forEach(function (e) { if (e && e.s && e.n) e.n.s = e.s; }); return list; } // 打った名前を n につけておく（nameOf(n) だけで、どのゲームでも正しい名前が出る）
+  function ranked() { try { for (var i = 0; i < localStorage.length; i++) if (localStorage.key(i).indexOf('nkw_rank_own:') === 0) return true; } catch (e) { /* 読めない時は、のっていない事にする */ } return false; }
   function device() { var d = ls('nkw_rank_dev'); if (!/^[a-z0-9]{20}$/.test(d || '')) { var a = new Uint8Array(20), s = 'abcdefghijklmnopqrstuvwxyz0123456789'; crypto.getRandomValues(a); d = ''; for (var i = 0; i < 20; i++) d += s[a[i] % 36]; lsSet('nkw_rank_dev', d); } return d; }
   var myHashP = null;
   function myHash() { if (!myHashP) myHashP = crypto.subtle.digest('SHA-256', new TextEncoder().encode('nkw-rank:' + device())).then(function (h) { return Array.prototype.slice.call(new Uint8Array(h), 0, 5).map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }); return myHashP; }
@@ -74,7 +81,7 @@
       var b = { day: f.day, line: f.line, updated: f.updated, today: f.today || [], all: f.all || [], yday: f.yday || null, mineT: null, mineA: null };
       if (f.day < jstDay()) { b.day = jstDay(); b.today = []; var fl = cfg.tabs.filter(function (x) { return x.game === g; })[0].first; b.line = fl !== undefined ? fl : cfg.order === 'low' ? Infinity : -Infinity; b.yday = null; } // 0時をすぎて、ファイルがまだ昨日の分の時：今日は空から。線は、始まりの線（tabs の first）。なければ受付係が決める
       if (o && o.at > f.updated) { if (o.day === b.day) b.today = o.today.list; b.all = o.all.list; b.mineT = o.day === b.day ? o.today.mine : null; b.mineA = o.all.mine; }
-      cache[g] = b; cacheAt[g] = Date.now(); return b;
+      tag(b.today); tag(b.all); if (b.yday) tag([b.yday]); cache[g] = b; cacheAt[g] = Date.now(); return b;
     }).catch(function () { return null; });
   }
   function better(a, b) { return cfg.order === 'low' ? a < b : a > b; }
@@ -84,7 +91,10 @@
     if (!tsP) tsP = new Promise(function (res, rej) { window.__nkrTsLoad = function () { res(window.turnstile); }; var s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__nkrTsLoad'; s.async = true; s.onerror = function () { tsP = null; rej(new Error('ts load')); }; document.head.appendChild(s); });
     return tsP;
   }
-  function token(ms) {
+  function turns() { var q = null; return function (fn) { var p = q ? q.then(fn, fn) : fn(), end = function () { if (q === p) q = null; }; q = p; p.then(end, end); return p; }; } // 1つずつ順番に行う列
+  var oneTk = turns(), oneJob = turns(); // 券は1つずつ取る（途中で次を始めると、前の分がこわれる）。記録の送信と名前の変更も1つずつ（同時に届くと、新しい名前が記録に付かないことがある）
+  function token(ms) { return oneTk(function () { return token1(ms); }); }
+  function token1(ms) {
     return withTimeout(loadTs().then(function (ts) {
       return new Promise(function (res, rej) {
         var box = document.getElementById('nkr-ts');
@@ -98,8 +108,13 @@
     if (!api.enabled) return Promise.resolve(null);
     return token(15000).then(function (tk) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode('nkw-seed:' + tk)).then(function (h) { return { t: tk, seed: new DataView(h).getUint32(0), at: Date.now() }; }); }).catch(function () { return null; });
   }
+  function rename(n, s) { // 名前を受付係に伝える。{ ok, why }
+    return oneJob(function () { return token(15000).then(function (tk) { return withTimeout(fetch('/api/rank/name', { method: 'POST', headers: { 'content-type': 'application/json', 'x-nk-rank': '1' }, body: JSON.stringify({ d: device(), n: n, s: s, t: tk }) }), TIMEOUT); }).then(function (r) { return r.json(); }); }).catch(function () { return { ok: false, why: 'busy' }; });
+  }
   function submit(rec) {
-    if (!api.enabled) return Promise.resolve({ st: 'off' });
+    return api.enabled ? oneJob(function () { return submit1(rec); }) : Promise.resolve({ st: 'off' });
+  }
+  function submit1(rec) {
     var g = rec.game || cfg.game, L = listOf(g);
     return board(g, true).then(function (b) {
       if (!b) return { st: 'nofile' }; // 置き場が返事をしない時は、ランキングだけかくす
@@ -112,7 +127,7 @@
         if (r.status === 503) return { st: 'busy' };
         return r.json().then(function (j) {
           lineSet(g, j.line);
-          if (j.ok) { lsSet(ownKey(g), JSON.stringify({ at: Date.now(), day: j.day, today: j.today, all: j.all })); cache[g] = null; if (api.onChange) api.onChange(); return { st: 'sent', mine: (L === 'all' ? j.all : j.today).mine, mineAll: j.all.mine }; }
+          if (j.ok) { var me = j.today.list.concat(j.all.list).filter(function (e) { return e.me; })[0]; if (me && (me.s || '') !== nick().s) nickSet(me.s || '', 0); lsSet(ownKey(g), JSON.stringify({ at: Date.now(), day: j.day, today: j.today, all: j.all })); cache[g] = null; if (api.onChange) api.onChange(); return { st: 'sent', mine: (L === 'all' ? j.all : j.today).mine, mineAll: j.all.mine }; }
           return { st: j.why === 'line' ? 'below' : j.why === 'day' ? 'day' : 'fail' };
         }, function () { return { st: 'fail' }; }); // 門番の確認ページ（JSONでない）が返った時
       }).catch(function () { return { st: 'fail' }; });
@@ -127,7 +142,8 @@
     '#nkr .l{flex:1;overflow:auto;padding:0 10px;-webkit-overflow-scrolling:touch;min-height:120px}#nkr .r{display:flex;align-items:center;gap:8px;padding:7px 6px;border-bottom:1px solid rgba(223,243,251,.1)}#nkr .r i{font-style:normal;width:46px;text-align:right;opacity:.8;font-variant-numeric:tabular-nums}#nkr .r span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#nkr .r em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}' +
     '#nkr .r.me{background:rgba(240,189,116,.18);border-radius:8px}#nkr .r.top1 i{color:#f0bd74;font-weight:700}#nkr .e{padding:28px 8px;text-align:center;opacity:.8}#nkr .r .yo{flex:none;font-size:11px;padding:1px 7px;border-radius:9px;background:#f0bd74;color:#2a1a05}' +
     '#nkr .f{padding:8px 14px 12px;border-top:1px solid rgba(223,243,251,.15);font-size:13px}#nkr .f .nm{display:flex;align-items:center;gap:8px}#nkr .f .nm span{flex:1}#nkr .f .ch{padding:5px 12px;border-radius:14px;border:1px solid rgba(223,243,251,.35)}#nkr .f .nt{opacity:.65;font-size:11px;margin-top:4px}' +
-    '#nkr .ed{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#nkr .ed select{flex:1 1 40%;min-width:0;font:inherit;padding:6px;border-radius:8px;background:#0a161d;color:#eaf6fb;border:1px solid rgba(223,243,251,.3)}#nkr .ed button{padding:6px 12px;border-radius:14px;border:1px solid rgba(223,243,251,.35)}#nkr .ed .go{background:#f0bd74;color:#2a1a05;border-color:#f0bd74;font-weight:700}#nkr .ed .nt{flex:1 1 100%}';
+    '#nkr .ed{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#nkr .ed select{flex:1 1 40%;min-width:0;font:inherit;padding:6px;border-radius:8px;background:#0a161d;color:#eaf6fb;border:1px solid rgba(223,243,251,.3)}#nkr .ed button{padding:6px 12px;border-radius:14px;border:1px solid rgba(223,243,251,.35)}#nkr .ed .go{background:#f0bd74;color:#2a1a05;border-color:#f0bd74;font-weight:700}#nkr .ed .nt{flex:1 1 100%}' +
+    '#nkr .ed input{flex:1 1 55%;min-width:0;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.3;padding:6px 8px;border-radius:8px;background:#0a161d;color:#eaf6fb;border:1px solid rgba(223,243,251,.3);-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text;outline-offset:1px}#nkr .ed input::placeholder{color:inherit;opacity:.5;font-size:13px}#nkr .ed .er{color:#ffb3a0;opacity:1;font-size:12px}#nkr .ed .er:empty{display:none}#nkr .p.w .l{min-height:0}#nkr .ed [disabled]{opacity:.5}';
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
   function ensure() {
     if (root) return root;
@@ -145,25 +161,41 @@
     var l = el('div', 'l'); p.appendChild(l);
     if (!b) l.appendChild(el('div', 'e', t('fail')));
     else {
-      var T = tabOf(tab).list === 'today', list = T ? b.today : b.all, mine = T ? b.mineT : b.mineA, seen = false;
+      var at = nick().at, early = at && (b.updated || 0) < at + 120000, T = tabOf(tab).list === 'today', list = T ? b.today : b.all, mine = T ? b.mineT : b.mineA, seen = false;
       if (!list.length) l.appendChild(el('div', 'e', b.wait ? '…' : t('empty')));
       list.forEach(function (e) {
-        var me = e.me || e.h === h; if (me) seen = true;
-        var row = el('div', 'r' + (me ? ' me' : '') + (e.r === 1 ? ' top1' : '')); row.appendChild(el('i', '', t('rank', e))); row.appendChild(el('span', '', nameOf(e.n))); if (me) row.appendChild(el('b', 'yo', t('you'))); row.appendChild(el('em', '', cfg.fmt(e.v))); l.appendChild(row);
+        var me = e.me || e.h === h; if (me) { seen = true; if (!early && b.updated && (e.s || '') !== nick().s) nickSet(e.s || '', 0); } // 受付係の方で名前が消されていたら、こちらも合わせる
+        var row = el('div', 'r' + (me ? ' me' : '') + (e.r === 1 ? ' top1' : '')); row.appendChild(el('i', '', t('rank', e))); row.appendChild(el('span', '', me && early ? shown() : nameOf(e.n))); if (me) row.appendChild(el('b', 'yo', t('you'))); row.appendChild(el('em', '', cfg.fmt(e.v))); l.appendChild(row);
       });
-      if (!seen && mine) { var row = el('div', 'r me'); row.appendChild(el('i', '', t('rank', mine))); row.appendChild(el('span', '', nameOf(myName()))); row.appendChild(el('b', 'yo', t('you') + (mine.k ? '' : '・' + t('wait')))); row.appendChild(el('em', '', cfg.fmt(mine.v))); l.appendChild(row); }
+      if (!seen && mine) { var row = el('div', 'r me'); row.appendChild(el('i', '', t('rank', mine))); row.appendChild(el('span', '', shown())); row.appendChild(el('b', 'yo', t('you') + (mine.k ? '' : '・' + t('wait')))); row.appendChild(el('em', '', cfg.fmt(mine.v))); l.appendChild(row); }
     }
-    var f = el('div', 'f'), nmr = el('div', 'nm'); nmr.appendChild(el('span', '', t('name') + '：' + nameOf(myName()))); var ch = el('button', 'ch', t('change')); nmr.appendChild(ch); f.appendChild(nmr);
-    ch.onclick = function () {
-      if (f.querySelector('.ed')) return; var ed = el('div', 'ed'), n = myName(), s1 = el('select'), s2 = el('select'), l2 = lang();
-      A[l2].forEach(function (w, i) { s1.add(new Option(w, i)); }); B[l2].forEach(function (w, i) { s2.add(new Option(w, i)); }); s1.value = n[0]; s2.value = n[1];
-      var dice = el('button', '', '🎲 ' + t('dice')); dice.onclick = function () { s1.value = Math.floor(Math.random() * NA); s2.value = Math.floor(Math.random() * NB); };
-      var go = el('button', 'go', t('ok')); go.onclick = function () { lsSet('nkw_rank_name', JSON.stringify([+s1.value, +s2.value])); render(b, h); };
-      ed.appendChild(s1); ed.appendChild(s2); ed.appendChild(dice); ed.appendChild(go); ed.appendChild(el('div', 'nt', t('next'))); f.appendChild(ed);
-    };
+    var f = el('div', 'f'), nmr = el('div', 'nm'); nmr.appendChild(el('span', '', t('name') + '：' + shown())); var ch = el('button', 'ch', t('change')); nmr.appendChild(ch); f.appendChild(nmr);
+    ch.onclick = function () { if (!f.querySelector('.ed')) edit(f, b, h, lang() === 'ja' && !!TX.ja.type); };
     var nt = tabOf(tab).note; if (nt) f.appendChild(el('div', 'nt', nt[lang()] || nt.en));
     f.appendChild(el('div', 'nt', t('note'))); p.appendChild(f);
     var mr = cfg.seek && l.querySelector('.me'); if (mr) l.scrollTop = mr.getBoundingClientRect().top - l.getBoundingClientRect().top - l.clientHeight / 2 + 20; // seek: true のゲームは、自分の行が見える所から始める
+  }
+  // 名前を変える所。type＝文字で打つ形（日本語の画面だけ）、ほかは言葉を2つ選ぶ形
+  function edit(f, b, h, type) {
+    var old = f.querySelector('.ed'); if (old) old.remove(); var ed = el('div', 'ed'), er = el('div', 'nt er'), go = el('button', 'go', t('ok')), l2 = lang(), inp, s1, s2; f.insertBefore(ed, f.children[1] || null); f.parentNode.classList.add('w');
+    var send = function (n, s) { // 受付係に伝えて、よければ変える
+      go.disabled = true; er.textContent = t('chk'); rename(n, s).then(function (r) { if (r.ok) { lsSet('nkw_rank_name', JSON.stringify(n)); nickSet(s ? r.s : '', Date.now()); if (!root.hidden) render(b, h); if (api.onChange) api.onChange(); return; } go.disabled = false; er.textContent = t(r.why) || t('busy'); });
+    };
+    if (type) {
+      inp = el('input'); inp.type = 'text'; inp.name = 'nkr-nick'; inp.value = nick().s; inp.placeholder = t('ph'); inp.lang = 'ja'; ['autocomplete', 'autocorrect', 'autocapitalize'].forEach(function (k) { inp.setAttribute(k, 'off'); }); inp.setAttribute('spellcheck', 'false'); inp.setAttribute('enterkeyhint', 'done'); inp.setAttribute('aria-label', t('name'));
+      var q = el('select'); ed.appendChild(q); var c = getComputedStyle(q); inp.style.borderRadius = c.borderTopLeftRadius; inp.style.border = c.borderTopWidth + ' ' + c.borderTopStyle + ' ' + c.borderTopColor; inp.style.background = c.backgroundColor; inp.style.color = c.color; q.remove(); // 見た目は、そのゲームの「選ぶ所」に合わせる
+      go.onclick = function () { var v = inp.value.normalize('NFKC').replace(/\s+/g, ''); inp.value = v; if (v.length > 6 || !/^[ぁ-ゔァ-ヴー]+$/.test(v) || !/[ぁ-ゔァ-ヴ]/.test(v)) { er.textContent = t('form'); return; } inp.blur(); send(myName(), v); };
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && !go.disabled) { e.preventDefault(); go.click(); } });
+      var sy = window.scrollY; inp.addEventListener('blur', function () { setTimeout(function () { if (!/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) window.scrollTo(0, sy); }, 60); }); // キーボードが閉じた後、画面がずれたままになるのを直す
+      ed.appendChild(er); ed.appendChild(inp); ed.appendChild(go); ed.appendChild(el('div', 'nt', t('real')));
+    } else {
+      s1 = el('select'); s2 = el('select'); var n0 = myName(); A[l2].forEach(function (w, i) { s1.add(new Option(w, i)); }); B[l2].forEach(function (w, i) { s2.add(new Option(w, i)); }); s1.value = n0[0]; s2.value = n0[1];
+      var dice = el('button', '', '🎲 ' + t('dice')); dice.onclick = function () { s1.value = Math.floor(Math.random() * NA); s2.value = Math.floor(Math.random() * NB); };
+      go.onclick = function () { var n = [+s1.value, +s2.value]; if (nick().s || ranked()) { send(n, ''); return; } lsSet('nkw_rank_name', JSON.stringify(n)); render(b, h); }; // まだ1つものっていない人は、覚えておくだけ（受付係は呼ばない）
+      ed.appendChild(s1); ed.appendChild(s2); ed.appendChild(dice); ed.appendChild(go); ed.appendChild(er); ed.appendChild(el('div', 'nt', t('next')));
+    }
+    if (l2 === 'ja') { var sw = el('button', 'sw', t(type ? 'pick' : 'type')); sw.onclick = function () { edit(f, b, h, !type); }; ed.appendChild(sw); }
+    if (inp) inp.focus();
   }
   function load() { // いまのタブの表を読んで出す（読んでいる間は、控えがあればそれを出す）
     var k = tab, g = tabOf(k).game, c = cache[g]; render(c || { today: [], all: [], wait: 1 }, null);
@@ -180,7 +212,7 @@
       api.enabled = location.hostname === SITE && top && !c.portal && !!window.fetch && !!(window.crypto && crypto.subtle);
       return api.enabled;
     },
-    board: board, submit: submit, ticket: ticket, open: open, close: close, name: function () { return nameOf(myName()); }, nameOf: nameOf,
+    board: board, submit: submit, ticket: ticket, open: open, close: close, name: shown, nameOf: nameOf,
   };
   window.NKRank = api;
 })();
