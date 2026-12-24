@@ -4,6 +4,7 @@
  * ・nkworks-games.com の上で、埋め込み（iframe）でない時だけ動く。ファイルも受付係も8秒返事がなければ、ランキングだけかくす
  * 使い方：
  *   NKRank.init({ game: 'kono-kori', order: 'high', fmt: (v) => (v / 100).toFixed(2) + '%', portal: false })
+ *                                    （seek: true をつけると、表を開いた時に自分の行まで送る）
  *   NKRank.enabled                 … 使える時だけ true
  *   await NKRank.submit({ v, c })  … { st: 'sent' | 'below' | 'same' | 'off' | 'nofile' | 'fail' | 'busy' | 'day', mine }（nofile＝置き場が読めない→かくす／fail・busy＝受付がお休み／day＝0時をすぎてお題が変わった）
  *   NKRank.open('today' | 'all')   … ランキングの画面
@@ -11,6 +12,8 @@
  *     tabs: [{ k: 'day', game: 'kono-kori-day', list: 'today', name: { ja: '今日の氷', … }, note: { ja: '…', … }, first: 7000（毎日の始まりの線） }, { k: 'std', game: 'kono-kori', list: 'all', name: { … } }]
  *     送る時は submit({ v, c, game: 'kono-kori-day', day: 20261222 })、開く時は open('day')。day は、毎日変わるお題の日（受付係が今日かどうか確かめる）
  *   await NKRank.board(ゲームID)   … ファイルの中身（today・all・yday＝昨日の1位と切り方）
+ *   await NKRank.ticket()          … 遊び始める前にもらう整理券 { t, seed, at }（もらえない時は null）。seed を乱数の種にして遊び、終わったら submit({ v, c, tk: t }) で送る。
+ *                                    種は受付係も券から同じように作るので、楽な出方をえらべない。券は1回きり・5分で切れる
  *   NKRank.onChange = () => {}     … 自分の順位が変わった時（結果画面の文を書き直す）
  * 本人の端末には、受付係の返事を控えておく（ファイルより新しい間は控えを見せる。開き直しても自分の記録が消えて見えない）
  */
@@ -81,7 +84,7 @@
     if (!tsP) tsP = new Promise(function (res, rej) { window.__nkrTsLoad = function () { res(window.turnstile); }; var s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__nkrTsLoad'; s.async = true; s.onerror = function () { tsP = null; rej(new Error('ts load')); }; document.head.appendChild(s); });
     return tsP;
   }
-  function token() {
+  function token(ms) {
     return withTimeout(loadTs().then(function (ts) {
       return new Promise(function (res, rej) {
         var box = document.getElementById('nkr-ts');
@@ -89,7 +92,11 @@
         if (wid !== null) { try { ts.remove(wid); } catch (e) { /* 前の分がなくてもよい */ } }
         wid = ts.render(box, { sitekey: SITEKEY, action: 'rank', callback: res, 'error-callback': function () { rej(new Error('ts')); }, 'timeout-callback': function () { rej(new Error('ts')); } });
       });
-    }), TIMEOUT);
+    }), ms || TIMEOUT);
+  }
+  function ticket() { // 整理券：人間確認の券を先に取り、その券から乱数の種を作る
+    if (!api.enabled) return Promise.resolve(null);
+    return token(15000).then(function (tk) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode('nkw-seed:' + tk)).then(function (h) { return { t: tk, seed: new DataView(h).getUint32(0), at: Date.now() }; }); }).catch(function () { return null; });
   }
   function submit(rec) {
     if (!api.enabled) return Promise.resolve({ st: 'off' });
@@ -99,7 +106,7 @@
       if (rec.day && rec.day !== b.day) return { st: 'day' }; // お題の日が変わっている
       var o = own(g), om = o && (L === 'all' ? o.all.mine : o.day === b.day ? o.today.mine : null); if (om && !better(rec.v, om.v)) return { st: 'same', mine: om }; // 自分の記録より低い：送らずに、自分の順位を見せる（線より先に見る。午前は線が高めなので）
       var sl = lineSaw(g); if (better(b.line, rec.v) || (sl !== null && better(sl, rec.v))) return { st: 'below' };
-      return token().then(function (tk) {
+      return (rec.tk ? Promise.resolve(rec.tk) : token()).then(function (tk) {
         return withTimeout(fetch('/api/rank/submit', { method: 'POST', headers: { 'content-type': 'application/json', 'x-nk-rank': '1' }, body: JSON.stringify({ g: g, v: rec.v, c: rec.c, n: myName(), d: device(), t: tk, day: rec.day || undefined }) }), TIMEOUT);
       }).then(function (r) {
         if (r.status === 503) return { st: 'busy' };
@@ -156,6 +163,7 @@
     };
     var nt = tabOf(tab).note; if (nt) f.appendChild(el('div', 'nt', nt[lang()] || nt.en));
     f.appendChild(el('div', 'nt', t('note'))); p.appendChild(f);
+    var mr = cfg.seek && l.querySelector('.me'); if (mr) l.scrollTop = mr.getBoundingClientRect().top - l.getBoundingClientRect().top - l.clientHeight / 2 + 20; // seek: true のゲームは、自分の行が見える所から始める
   }
   function load() { // いまのタブの表を読んで出す（読んでいる間は、控えがあればそれを出す）
     var k = tab, g = tabOf(k).game, c = cache[g]; render(c || { today: [], all: [], wait: 1 }, null);
@@ -166,13 +174,13 @@
   var api = {
     enabled: false, onChange: null,
     init: function (c) {
-      cfg = { game: c.game, order: c.order || 'high', fmt: c.fmt || function (v) { return String(v); } };
+      cfg = { seek: !!c.seek, game: c.game, order: c.order || 'high', fmt: c.fmt || function (v) { return String(v); } };
       cfg.tabs = c.tabs || [{ k: 'today', game: c.game, list: 'today' }, { k: 'all', game: c.game, list: 'all' }];
       var top = true; try { top = window.top === window.self; } catch (e) { top = false; }
       api.enabled = location.hostname === SITE && top && !c.portal && !!window.fetch && !!(window.crypto && crypto.subtle);
       return api.enabled;
     },
-    board: board, submit: submit, open: open, close: close, name: function () { return nameOf(myName()); }, nameOf: nameOf,
+    board: board, submit: submit, ticket: ticket, open: open, close: close, name: function () { return nameOf(myName()); }, nameOf: nameOf,
   };
   window.NKRank = api;
 })();
