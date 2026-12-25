@@ -59,6 +59,7 @@ html,body { height:100%; overflow:hidden; background:#b7c4ae; color:var(--ink); 
 #chal { font-size:15px; font-weight:800; line-height:1.4; color:#fff; background:var(--red); border-radius:9px; padding:9px 12px; margin:0 0 14px; }
 #title .card { max-height:calc(100% - 56px); overflow-y:auto; margin-top:40px; }
 .go { width:100%; height:56px; border:0; border-radius:12px; background:var(--teal); color:#fff; font-family:inherit; font-weight:800; font-size:19px; touch-action:manipulation; }
+.go:disabled { opacity:.55; }
 .go:active { transform:translateY(2px); }
 #result { position:fixed; left:0; right:0; bottom:0; max-width:520px; margin:0 auto; z-index:5; background:var(--paper); border-radius:18px 18px 0 0; padding:12px 20px max(12px,env(safe-area-inset-bottom)); transform:translateY(105%); visibility:hidden; transition:transform .38s cubic-bezier(.2,.9,.3,1), visibility 0s .38s; }
 #result.on { transform:none; visibility:visible; transition:transform .38s cubic-bezier(.2,.9,.3,1); }
@@ -117,14 +118,15 @@ select.nkw-btn option{color:#000}
 #nkw-yes{background:#d8412f;color:#fff}
 #nkw-no{background:#ddd;color:#222}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
 <!-- ===== [SEC:HTML] ===== -->
 <!-- ===== [SEC:NKW-UI-HTML] ===== -->
 <div id="nkw-left" class="nkw-bar">
   <button id="nkw-home" class="nkw-btn" type="button">🏠 <span data-i18n="home">ホーム</span></button>
-  <button id="nkw-restart" class="nkw-btn" type="button">↻ <span data-i18n="restart">やり直す</span></button>
+  <button id="nkw-restart" class="nkw-btn" type="button" hidden>↻ <span data-i18n="restart">やり直す</span></button>
 </div>
 <div id="nkw-right" class="nkw-bar">
   <select id="nkw-lang" class="nkw-btn" aria-label="Language">
@@ -161,7 +163,7 @@ select.nkw-btn option{color:#000}
   <div id="chal" hidden></div>
   <h1><span data-i18n="titleA">新品のソファ、</span><br><mark data-i18n="titleB">何％届く？</mark></h1>
   <p><span data-i18n="how1">指でつかんで、奥の部屋まで運ぶ。</span><span data-i18n="how2">2本指なら、向きも思いどおり。</span><span data-i18n="how3">壁に強く押しつけると、削れる。</span></p>
-  <button id="start" class="go" data-i18n="start">運びはじめる</button>
+  <button id="start" class="go" data-i18n="loading" disabled>読み込み中…</button>
   <button id="bookBtn0" class="sub" hidden></button>
 </div><div class="nk-ad" data-nk-ad></div></div>
 <div id="book" hidden><h2><b data-i18n="bookTitle">届いたもの図鑑</b><span id="bookNum"></span></h2><div id="bookGrid"></div><button id="bookClose" class="go" style="margin-top:14px" data-i18n="close">とじる</button></div>
@@ -209,7 +211,7 @@ const CONFIG = {
 // ===== [SEC:I18N] =====
 const I18N = {
   ja: { title: '新品のソファ、何％届く？', home: 'ホーム', restart: 'やり直す', yes: 'はい', no: 'いいえ',
-        confirmHome: 'ゲームをやめて、ホームに戻りますか？', confirmRestart: '最初からやり直しますか？', loading: '読み込み中…',
+        confirmHome: 'ゲームをやめて、ホームに戻りますか？', confirmRestart: '最初からやり直しますか？', loading: '読み込み中…', noGL: 'この端末では3Dを表示できません',
         titleA: '新品のソファ、', titleB: '何％届く？', how1: '指でつかんで、奥の部屋まで運ぶ。', how2: '2本指なら、向きも思いどおり。', how3: '壁に強く押しつけると、削れる。',
         start: '運びはじめる', again: 'もう1回運ぶ', pc: '％', asNew: '新品のまま', bestL: 'ベスト', friendL: '友だち', gentle1: 'そっと当てれば、', gentle2: '削れない。',
         who0: 'お父さん', who1: '子ども', who2: 'お母さん', seatGone: '{w}の席が消えた！', seatsAria: '座れる人',
@@ -227,7 +229,7 @@ const I18N = {
         nm_glasses: 'めがね', w_glasses: 'かけるには、大きすぎます。', nm_slide: 'すべり台', w_slide: '座ると、すべります。', nm_ruler: '平均台', w_ruler: '座るより、渡るもの。', nm_onigiri: 'おにぎり', w_onigiri: '具はスポンジです。',
         nm_chair: 'ひとり用のいす', w_chair: '1人なら、じゅうぶん。', nm_pillow: 'まくら', w_pillow: '寝るほうに使えます。', nm_cushion: 'クッション', w_cushion: '床に置けば、座れます。', nm_sponge: 'スポンジ', w_sponge: 'お皿が洗えます。' },
   en: { title: 'How Much Sofa Survives?', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
-        confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?', loading: 'Loading…',
+        confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?', loading: 'Loading…', noGL: '3D is not available on this device',
         titleA: 'How much sofa', titleB: 'survives?', how1: 'Drag the sofa to the back room.', how2: 'Two fingers let you turn it freely.', how3: 'Push hard into a wall and it shaves off.',
         start: 'Start moving', again: 'Move it again', pc: '%', asNew: 'still new', bestL: 'Best', friendL: 'Friend', gentle1: 'Go gently,', gentle2: 'no damage.',
         who0: 'Dad', who1: 'Kid', who2: 'Mom', seatGone: '{w} just lost a seat!', seatsAria: 'Who can still sit',
@@ -245,7 +247,7 @@ const I18N = {
         nm_glasses: 'Glasses', w_glasses: 'A bit too big to wear.', nm_slide: 'Slide', w_slide: 'Sit down and off you go.', nm_ruler: 'Balance Beam', w_ruler: 'Better for walking than sitting.', nm_onigiri: 'Rice Ball', w_onigiri: 'Filling: sponge.',
         nm_chair: 'Chair for One', w_chair: 'Plenty, if you live alone.', nm_pillow: 'Pillow', w_pillow: 'Good for a nap, at least.', nm_cushion: 'Cushion', w_cushion: 'Put it on the floor and sit.', nm_sponge: 'Sponge', w_sponge: 'Great for the dishes.' },
   ko: { title: '새 소파, 몇 % 도착할까?', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
-        confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?', loading: '불러오는 중…',
+        confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?', loading: '불러오는 중…', noGL: '이 기기에서는 3D를 표시할 수 없어요',
         titleA: '새 소파,', titleB: '몇 % 도착할까?', how1: '손가락으로 잡아 안쪽 방까지 옮겨요.', how2: '두 손가락이면 방향도 마음대로.', how3: '벽에 세게 밀면 깎여 나가요.',
         start: '옮기기 시작', again: '다시 옮기기', pc: '%', asNew: '새것 그대로', bestL: '최고', friendL: '친구', gentle1: '살살 대면', gentle2: '깎이지 않아요.',
         who0: '아빠', who1: '아이', who2: '엄마', seatGone: '{w} 자리가 사라졌어요!', seatsAria: '앉을 수 있는 사람',
@@ -263,7 +265,7 @@ const I18N = {
         nm_glasses: '안경', w_glasses: '쓰기엔 너무 커요.', nm_slide: '미끄럼틀', w_slide: '앉으면 미끄러져요.', nm_ruler: '평균대', w_ruler: '앉기보다 건너는 용도.', nm_onigiri: '주먹밥', w_onigiri: '속은 스펀지예요.',
         nm_chair: '1인용 의자', w_chair: '혼자라면 충분해요.', nm_pillow: '베개', w_pillow: '잘 때 쓰면 돼요.', nm_cushion: '쿠션', w_cushion: '바닥에 두면 앉을 수 있어요.', nm_sponge: '스펀지', w_sponge: '설거지할 수 있어요.' },
   zh: { title: '新沙发，能送到百分之几？', home: '主页', restart: '重新开始', yes: '是', no: '否',
-        confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？', loading: '加载中…',
+        confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？', loading: '加载中…', noGL: '此设备无法显示3D画面',
         titleA: '新沙发，', titleB: '能送到百分之几？', how1: '用手指抓住沙发，搬到里面的房间。', how2: '用两根手指，方向也能随意控制。', how3: '用力压墙，沙发就会被削掉。',
         start: '开始搬运', again: '再搬一次', pc: '%', asNew: '完好无损', bestL: '最佳', friendL: '朋友', gentle1: '轻轻碰墙', gentle2: '就不会削掉。',
         who0: '爸爸', who1: '孩子', who2: '妈妈', seatGone: '{w}的座位没了！', seatsAria: '还能坐的人',
@@ -648,7 +650,8 @@ const TEX_FABN = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwg
 
 // ===== [SEC:RENDERER] 画面・光 =====
 const $ = (id) => document.getElementById(id);
-const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
+let renderer; LANG = nkwDetectLang(); $('start').textContent = t('loading');
+try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('start').textContent = t('noGL'); throw e; }   // 3Dが使えない端末では、ボタンでそう伝える
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
@@ -1234,7 +1237,7 @@ window.__TEST__ = {
 let lastPct = 100, lastT = 0;
 
 // ===== [SEC:BOOT] =====
-resetSofa(); setView('map'); $('follow').href = CONFIG.FOLLOW_URL; $('ofuse').href = CONFIG.OFUSE_URL; if (nkwIsPortal()) $('sups').hidden = $('share').hidden = true; nkwInitUI(); refit(); buildSofa(); requestAnimationFrame(frame); window.__TEST__.ready = true;
+resetSofa(); setView('map'); $('follow').href = CONFIG.FOLLOW_URL; $('ofuse').href = CONFIG.OFUSE_URL; if (nkwIsPortal()) $('sups').hidden = $('share').hidden = true; $('start').dataset.i18n = 'start'; $('start').disabled = false; nkwInitUI(); refit(); buildSofa(); requestAnimationFrame(frame); window.__TEST__.ready = true;
 </script>
 <script src="/assets/nk-ads.js" data-published="2026-12-25" defer></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "747b6a03970a41c9aae7804501eb411a"}'></script><!-- End Cloudflare Web Analytics -->
