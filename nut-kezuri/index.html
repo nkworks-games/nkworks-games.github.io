@@ -49,7 +49,7 @@ select.nkw-btn option{color:#000}
 [hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#0c0f12;color:#eef1f3;touch-action:none}
-body{position:fixed;inset:0;font-family:var(--serif);--ad:0px}
+body{position:fixed;inset:0;font-family:var(--serif);--ad:0px;--gap:0px}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;border:0;margin:0;touch-action:manipulation;cursor:pointer}
 /* 出し入れ：.on の時だけ見えて押せる */
@@ -58,6 +58,8 @@ button{font:inherit;color:inherit;border:0;margin:0;touch-action:manipulation;cu
 
 #hand{position:absolute;left:0;top:0;width:84px;height:94px;margin:-8px 0 0 -30px;pointer-events:none;opacity:0;transition:opacity .25s}
 #hand.on{opacity:1}
+#hand.hop svg{animation:hop .5s} /* 削れない所を押した時：押すのはここ */
+@keyframes hop{0%,100%{translate:0 0}35%{translate:0 -16px}70%{translate:0 0}85%{translate:0 -5px}}
 #hand svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform-origin:36% 10%}
 #hand i{position:absolute;left:30px;top:8px;width:0;height:0}
 #hand i::before{content:"";position:absolute;left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;border:3px solid #fff;transform:scale(var(--r,0));opacity:var(--o,0)}
@@ -79,7 +81,7 @@ button{font:inherit;color:inherit;border:0;margin:0;touch-action:manipulation;cu
 #res em.on{opacity:1}
 #res em.best{color:#f3d58a}
 
-#acts{position:absolute;left:12px;right:12px;bottom:calc(74px + var(--ad) + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px;transform:translateY(8px)}
+#acts{position:absolute;left:12px;right:12px;bottom:calc(74px + var(--ad) + var(--gap)*.6 + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px;transform:translateY(8px)}
 #acts.on{transform:none}
 #acts button{height:54px;touch-action:manipulation}
 #retry,.go{border-radius:27px;background:#f3f1ec;color:#1b1416;font-size:20px;letter-spacing:.08em}
@@ -96,7 +98,7 @@ button{font:inherit;color:inherit;border:0;margin:0;touch-action:manipulation;cu
 html:lang(en) #top h1{letter-spacing:.04em;text-indent:0}
 #rank0{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);height:42px;padding:0 20px;border-radius:21px;background:rgba(12,15,18,.55);box-shadow:inset 0 0 0 1.2px rgba(238,241,243,.5);font-family:var(--sans);font-size:14px;visibility:hidden;opacity:0;transition:opacity .22s,visibility .22s}
 #rank0.on{visibility:visible;opacity:1}
-#bar{position:absolute;left:0;right:0;bottom:var(--ad);height:calc(64px + env(safe-area-inset-bottom));padding:0 14px env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
+#bar{position:absolute;left:0;right:0;bottom:calc(var(--ad) + var(--gap));height:calc(64px + env(safe-area-inset-bottom));padding:0 14px env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
 #row{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:3px;align-content:center;height:58px;overflow:hidden}
 #row canvas{width:42px;height:42px;animation:drop .34s cubic-bezier(.2,1.5,.5,1) backwards}
 #row.many canvas{width:27px;height:27px}
@@ -104,7 +106,10 @@ html:lang(en) #top h1{letter-spacing:.04em;text-indent:0}
 #done{flex:none;pointer-events:auto;min-width:104px;padding:0 14px;height:48px;border-radius:24px;background:rgba(12,15,18,.55);box-shadow:inset 0 0 0 1.5px rgba(238,241,243,.72);font-size:18px;letter-spacing:.08em;white-space:nowrap}
 #done:active{background:rgba(238,241,243,.22)}
 #ringBox{position:absolute;pointer-events:none}
-#resAd{position:fixed;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom));pointer-events:none}
+#gameAd{position:fixed;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom));pointer-events:none}
+#gameAd.nk-ad-host{padding-bottom:0!important}
+#gameAd i{position:absolute;inset:0;background:rgba(8,10,12,.9);box-shadow:0 -1px 0 rgba(238,241,243,.16);opacity:0;transition:opacity .2s}
+#gameAd .nk-ad-filled+i{opacity:1} /* 広告が本当に入っている時だけ、後ろに帯をしいて、遊ぶ所と分ける */
 @media (max-width:350px){.nkw-bar{gap:4px}.nkw-btn{padding:8px 8px;font-size:13px}}
 /* 贈られた指輪 */
 #gift{position:absolute;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom));height:190px;text-align:center;pointer-events:none}
@@ -200,7 +205,7 @@ html body #nkr .ed select,html body #nkr .ed input{background:#12080b;color:#f3e
   <button id="rank" class="act2" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.500H4.500V7A3.500 3.500 0 0 0 8 10.500M16 5.500h3.500V7a3.500 3.500 0 0 1-3.500 3.500M12 13v4M8.500 20h7M10 17h4"/></svg><span data-i18n="rank">ランキング</span><em id="rankM" hidden></em><em id="rankH" hidden></em></button>
 </div>
 <img id="ringBox" alt="" aria-hidden="true" hidden src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
-<div id="resAd" hidden><div class="nk-ad" data-nk-ad="result"></div></div>
+<div id="gameAd" hidden><div class="nk-ad" data-nk-ad data-nk-place="result"></div><i aria-hidden="true"></i></div><!-- i＝広告の後ろの帯。箱の中を広告1つだけにすると、シェアの画面で一度かくれたあと、箱ごと見えないままになる（/assets/nk-ad-guard.js）ので、消さない -->
 <div id="bar"><div id="row"></div><button id="done" class="pop" type="button" data-i18n="done">できた</button></div>
 <div id="gift" class="pop"><p id="gfT"></p><p id="gfS"></p><div id="gfB"><button id="gfA" class="go" type="button"></button><button id="gfC" type="button"></button></div></div>
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden><div class="in">
@@ -274,6 +279,9 @@ const CONFIG = {
   HAND_SHORT: 0.6,    // 「短く押せた」と数える長さ（これより長い押しっぱなしは数えない）
   // ランキング（丸さ・細さの2つの表）。VER: 削れ方の版。HOSO_ROUND: 細さの表にのせる、いちばん低い丸さ（％）
   RANK: { VER: 1, MARU: 'nut-kezuri', HOSO: 'nut-kezuri-hoso', HOSO_ROUND: 90, MAXC: 3600 },
+  // 下の小さい広告（nkworks-games.com の上だけ）。いちばん下の帯（指輪の列・「できた」・広告）は、押しても削れない所にする＝まちがって広告を押さないように
+  // AD_ROOM: 広告のために下にあける高さ（px）　AD_GAP: 広告と「できた」の間を、さらにあける高さ（px）　AD_WAIT: 新しい広告に入れかえるまで（ミリ秒。/assets/nk-ads.js の30秒ルールと同じ）　AD_MIN_H: 画面の高さがこれより低い時（横向き・とても小さいスマホ）は、削っている間の広告を出さない
+  AD_ROOM: 58, AD_GAP: 10, AD_WAIT: 30000, AD_MIN_H: 500,
   GAME_URL: 'https://nkworks-games.com/nut-kezuri/',
   HOME_URL: 'https://nkworks-games.com/',
   PORTAL: false,          // 配信サイト版(Playgama等)は true → ホームボタンを消す
@@ -994,7 +1002,7 @@ function layoutUI() { // 下から ボタン → 名前と数字 → ケース�
   const up = 48; L.cs = Math.min(W / 50, (room - up - 10) / 51.8); L.ccy = up + 27.8 * L.cs + Math.max(0, (room - up - 10 - 51.8 * L.cs) * .4); // up: 上のボタンの段
   L.top = Math.min(room, L.ccy + 24 * L.cs + 10); L.ms = Math.min(base * 1.08, (L.top - 36) / 26.2); L.mcy = Math.min(H * .335, L.top - 12 - 13.1 * L.ms);
   $('res').style.top = Math.round(L.top) + 'px';
-  const y = Math.round(H * .335 + 13.4 * base + 6); $('top').style.top = y + 'px'; L.hand = Math.max(H * .70, y + $('top').offsetHeight + 14); // 題名は、ナットのすぐ下
+  const y = Math.round(H * .335 + 13.4 * base + 6); $('top').style.top = y + 'px'; L.hand = Math.min(Math.max(H * .70, y + $('top').offsetHeight + 14), $('bar').offsetTop - (Ads.off() ? 0 : 26)); // 題名は、ナットのすぐ下。指のマークは、削れない所（いちばん下の帯）にかからないように
   Object.assign($('ringBox').style, { left: W / 2 - 11 * L.cs + 'px', top: L.ccy - (CONFIG.RING_UP * .96 + 11.5) * L.cs + 'px', width: 22 * L.cs + 'px', height: 19 * L.cs + 'px' }); // ケースの指輪の場所。サイト共通の「ほかのゲーム」ボタンは画像をよけるので、見えない画像を置いて知らせる
 }
 function applyCamera(sx = 0, sy = 0) {
@@ -1006,18 +1014,37 @@ function applyCamera(sx = 0, sy = 0) {
 }
 const toScreen = (x, y, z) => { v3.set(x, y, z).project(camera); return [(v3.x * .5 + .5) * W, (.5 - v3.y * .5) * H]; };
 
+// ===== [SEC:ADS] =====  下の小さい広告（入れるのは /assets/nk-ads.js）。1個目ができた時から出して、次のナットを削っている間もそのまま出しておく（開いた直後の1個目では出さない）
+// 新しい広告に入れかえるのは、1個できた時・「もう1個」・やり直し・シェアを閉じた時だけ。前の広告から AD_WAIT たっていない時は、今の広告のまま
+// 広告の場所は、1個目から同じ高さだけあけておく（「できた」のあった所に、あとから広告が来ると、まちがって押してしまうので）
+const ADS = !nkwIsPortal() && (/(^|\.)nkworks-games\.com$/.test(location.hostname) || /[?&]nkadtest\b/.test(location.search));
+const Ads = {
+  done: false, grind: true, timer: 0, // done: 1個でもできたか　grind: 削っている間か（できたら false）
+  off() { return !ADS || GF.on || (this.grind && innerHeight < CONFIG.AD_MIN_H); }, // この場面では、広告の場所をあけないか
+  room() { // 広告の場所をあける・とじる（画面の向きが変わった時も）
+    const off = this.off(), s = document.body.style; s.setProperty('--ad', off ? '0px' : CONFIG.AD_ROOM + 'px'); s.setProperty('--gap', off ? '0px' : CONFIG.AD_GAP + 'px');
+    if (off) { clearTimeout(this.timer); $('gameAd').hidden = true; }
+  },
+  renew(place) { // 今の広告を取りのぞき、少しあけてから、新しい広告の場所を開く。place: 広告ユニットの分け方（result / play）
+    if (!this.done || this.off() || Date.now() - (window.__nkAdLast || 0) < CONFIG.AD_WAIT) return;
+    const h = $('gameAd'), e = h.firstElementChild; let n = 0; h.hidden = true; e.setAttribute('data-nk-place', place); window.dispatchEvent(new Event('nk-ad-played'));
+    const open = () => { if (e.hasAttribute('data-nk-done') && n++ < 30) this.timer = setTimeout(open, 100); else h.hidden = false; }; // 前の広告の片づけ（data-nk-done が消える）を待ってから開く。重い機種でも、前の印が残ったまま開かないように
+    clearTimeout(this.timer); this.timer = setTimeout(open, 350);
+  },
+  low: (y) => !Ads.off() && y > $('bar').offsetTop, // いちばん下の帯か（押しても削れない所）
+};
+
 // ===== [SEC:FLOW] ===== 遊び → 磨く → 丸さを測る → ケース → もう1個
 const spin = { a0: 0, v0: 0, a1: 0 }, bend = { x: 0, v: 0 };
 let ringY = 0, ringV = 0, caseY = -70, lid = LID_OPEN, nextStar = 0, slump = 0, heavy = 1; // slump: 切れた指輪が、ケースの中でコテッと傾く角度
 function setPhase(p) { phase = p; pt = 0; ff = false; }
 let opened = false; // 題名は、ページを開いた最初の1回だけ
+let handOn = false, handK = 0, nudge = 0; // 指のマーク。nudge: 削れない所を押した時に、押す所を教える残りの秒
 function setState(x) { GAME_STATE = x; $('top').classList.toggle('on', x === 'title' && !GF.on); $('rank0').classList.toggle('on', x === 'title' && !GF.on); nkwUpdateUI(); }
-const ADS = !nkwIsPortal() && (/(^|\.)nkworks-games\.com$/.test(location.hostname) || /[?&]nkadtest\b/.test(location.search)); // 結果の画面の下に、広告の場所をあける
-function adRoom(on) { document.body.style.setProperty('--ad', on && ADS ? '58px' : '0px'); if (!on) $('resAd').hidden = $('ringBox').hidden = true; layoutUI(); }
 function restartGame(seed) {
   rs = seed === undefined ? (Math.random() * 1e9) | 0 : (seed * 7919 + 17) | 0;
   newNut();
-  setState(opened ? 'play' : 'title'); opened = true; adRoom(false); setPhase('grind'); elapsed = 0; pressing = false; downs.clear(); grinds = 0; idle = 0;
+  setState(opened ? 'play' : 'title'); opened = true; $('ringBox').hidden = true; Ads.grind = true; Ads.room(); layoutUI(); Ads.renew('play'); nudge = 0; setPhase('grind'); elapsed = 0; pressing = false; downs.clear(); grinds = 0; idle = 0;
   spk.n = 0; spk.acc = 0; bend.x = bend.v = 0; slopeSoft = null; ringY = 34; ringV = slump = 0; caseY = -70; lid = LID_OPEN;
   hitAmp = shakeX = shakeY = glowLv = flick = kick.x = kick.v = flex.x = flex.v = 0; stoneX = nut.mx + CONFIG.STONE_GAP + 14; stoneV = 0;
   chips.m.visible = false; chips.d.length = 0; caseG.visible = lineMesh.visible = mark.visible = ghost.visible = false; for (const t1 of stars) t1.age = -1;
@@ -1041,7 +1068,7 @@ function snapRing() { // パキン
   chips.d.length = 0; for (let i = 0; i < 14; i++) { const b = a + (rand() - .5) * 1.8, s = 40 + rand() * 90; chips.d.push([x, y, (rand() * 2 - 1) * HALF, Math.cos(b) * s, Math.sin(b) * s + 40, 20 + rand() * 60, rand() * 9, rand() * 9, .4 + rand() * .9]); } chips.m.visible = true;
 }
 function startPolish() {
-  pressing = false; nut.touching = false; softenSlope(); setPhase('polish'); adRoom(true);
+  pressing = false; nut.touching = false; softenSlope(); setPhase('polish'); Ads.grind = false; Ads.done = true; Ads.room(); layoutUI(); Ads.renew('result');
   const at = nut.cut ? nut.cutAt : nut.minAt, up = nameRing()[2], want = (nut.cut ? 58 : 38) * RAD; // 切れ目・いちばん細い所が、右上に来て止まる。おにぎりなどは、その形がまっすぐ立つ向きで止まる
   spin.a0 = nut.angle; spin.v0 = nut.cut ? 0 : TAU / CONFIG.SPIN_SEC; let a1 = up === undefined ? at * STEP - want : up; while (a1 < nut.angle + TAU * 2.6) a1 += TAU; spin.a1 = a1;
 }
@@ -1073,11 +1100,11 @@ function drawNumbers(k) {
 }
 function reveal() { // ケースに入ったら、名前とボタンを出す
   let mx = 0; for (let i = 0; i < N; i++) mx += (R[i] * R[i] - CONFIG.HOLE_R ** 2) * Math.cos(i * STEP - nut.angle); heavy = mx > 0 ? -1 : 1; // 右と左のどちらが重いか
-  setPhase('wait'); $('vName').classList.add('on'); $('acts').classList.add('on'); $('resAd').hidden = $('ringBox').hidden = !ADS; nextStar = .15; rankSend(RUN);
+  setPhase('wait'); $('vName').classList.add('on'); $('acts').classList.add('on'); $('ringBox').hidden = !ADS; nextStar = .15; rankSend(RUN);
   const g = rings[rings.length - 1].grade; if (g >= 1) SFX.good(g); if (g >= 3) goldShower();
 }
 function goldShower() { for (let i = 0; i < 90; i++) { const b = Math.PI * (.18 + rand() * .64), v = 60 + rand() * 190; addSpark((rand() - .5) * 16, 6 + rand() * 6, -4, Math.cos(b) * v, Math.sin(b) * v, (rand() - .5) * 60, .5 + rand() * .7, .8 + rand() * .9, rand() < .5 ? .5 : 9); } }
-function nextNut() { if (GAME_STATE === 'result' && phase === 'wait') { setPhase('close'); SFX.lid(); rankReset(); $('resAd').hidden = $('ringBox').hidden = true; for (const i of ['acts', 'res', 'vName']) $(i).classList.remove('on'); } }
+function nextNut() { if (GAME_STATE === 'result' && phase === 'wait') { setPhase('close'); SFX.lid(); rankReset(); $('ringBox').hidden = true; for (const i of ['acts', 'res', 'vName']) $(i).classList.remove('on'); } }
 
 function stepFlow(dt) {
   const was = pt; pt += dt; const T = CONFIG;
@@ -1147,9 +1174,8 @@ function tick(dt) {
 }
 
 // ===== [SEC:HAND] ===== 最初だけ出る指のマーク（出っぱりが来たら押す、を見せる）
-let handOn = false, handK = 0;
 function stepHand(dt) {
-  handOn = phase === 'grind' && taught < CONFIG.HAND_PRESS && !pressing && (grinds < 1 ? pt > .7 : idle > 1.6); // 題名の画面でも出す
+  nudge = pressing ? 0 : Math.max(0, nudge - dt); handOn = phase === 'grind' && !pressing && (nudge > 0 || (taught < CONFIG.HAND_PRESS && (grinds < 1 ? pt > .7 : idle > 1.6))); // 題名の画面でも出す
   const want = handOn && bumpOf(support(contactIndex(.03))) > .93 ? 1 : 0; handK += (want - handK) * (1 - Math.exp(-dt / (want ? .028 : .07)));
 }
 
@@ -1207,7 +1233,7 @@ function press(on) {
 }
 addEventListener('pointerdown', e => {
   if (onButton(e) || (e.pointerType === 'mouse' && e.button)) return; downs.add(e.pointerId);
-  soundOn(); if (PAUSED) return; if (phase === 'grind') return press(true); if (GF.on && phase === 'gift') return openCase();
+  soundOn(); if (PAUSED) return; if (phase === 'grind' && Ads.low(e.clientY)) { downs.delete(e.pointerId); nudge = 1.4; const h = $('hand'); h.classList.remove('hop'); void h.offsetWidth; h.classList.add('hop'); return; } if (phase === 'grind') return press(true); if (GF.on && phase === 'gift') return openCase();
   if (!GF.on && phase !== 'wait' && phase !== 'close' && pt > (phase === 'snap' ? .85 : .1)) ff = true;       // 終わりの場面は、触ると早送り（びよんと開く所までは必ず見せる）
   if (GF.on || phase === 'case' || phase === 'wait') Object.assign(look, { id: e.pointerId, x0: look.x, y0: look.y, px: e.clientX, py: e.clientY });
 });
@@ -1421,7 +1447,7 @@ function openShare() {
   setTimeout(() => { if (SH.id !== id) return; try { makeCard(); } catch (e) { SH.paper = null; } bake(true); }, 60); // 「鑑定しています」を先に出してから作る
 }
 function refreshCard() { if ($('sheet').hidden || !SH.paper) return; SH.paper = certPaper(lastRing()); stampEnd(); bake(); } // 順位が後から届いた時
-function closeShare() { SH.id++; clearTimeout(SH.wait); if (!$('sheet').hidden) PAUSED = false; $('sheet').hidden = true; SH.photo = SH.paper = SH.seal = null; SH.card.width = 1; stampEnd(); }
+function closeShare() { SH.id++; clearTimeout(SH.wait); if (!$('sheet').hidden) PAUSED = false; $('sheet').hidden = true; SH.photo = SH.paper = SH.seal = null; SH.card.width = 1; stampEnd(); Ads.renew('result'); }
 $('shWord').addEventListener('input', () => { clearTimeout(SH.wait); const id = SH.id; $('shGo').disabled = true; SH.wait = setTimeout(() => { if (SH.id !== id) return; lastRing().word = $('shWord').value.trim(); stampEnd(); bake(); }, 140); }); // 空にすると、決まった結果にもどる
 $('shWord').addEventListener('change', () => { if (SH.file && !$('shGo').disabled) stampShow(); }); // 書き終わったら、もう一度ダンッと押す
 $('shWord').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) $('shWord').blur(); }); $('shWord').addEventListener('blur', () => { scrollTo(0, 0); }); // キーボードを閉じた後に、画面がずれたままにならないように
@@ -1475,7 +1501,7 @@ function tuneQuality() {
   else if (!qLock && mid > .027 && quality > .5) { qBefore = mid; qOld = quality; q = Math.max(.5, quality * (mid > .06 ? .6 : .8)); }
   if (q !== quality) { quality = q; const keep = { ...view }; resize(); Object.assign(view, keep); }
 }
-addEventListener('resize', () => { resize(); if (manual) render(); });
+addEventListener('resize', () => { Ads.room(); resize(); if (manual) render(); });
 
 // ===== [SEC:BOOT] =====
 if (GF.on) startGift(); else restartGame(); resize();
@@ -1489,13 +1515,13 @@ nkwInitUI(); resize(); render(); $('load').hidden = true; rankInit(); requestAni
 let prevR = null;
 window.__TEST__ = {
   keys: [], ui: { start: null, retry: '#retry', touch: true }, stages: 1,
-  CONFIG, GF, SH, RANK, packRing, openRing, makeCard, CT, t, ringPhoto, drawPhoto, drawFront, paperBack, sealPic, fit, spaced, verdict, shareText, layoutSheet, nameRing, bumpNow: () => bumpOf(support(contactIndex())), openCase, answer, startGift, setLang, R, hot, hotAt, nut, rings, view, look, L, stars, kick, flex, scene, get hitStop() { return st.stop; }, SIM, LOG, st, ev, get ff() { return ff; }, nameRing, danger, get phase() { return phase; }, get pt() { return pt; }, press, finishRing, nextNut, update, render, roundness, thinnest, support, contactIndex, bumpOf, spk,
+  CONFIG, GF, SH, RANK, Ads, L, packRing, openRing, makeCard, CT, t, ringPhoto, drawPhoto, drawFront, paperBack, sealPic, fit, spaced, verdict, shareText, layoutSheet, nameRing, bumpNow: () => bumpOf(support(contactIndex())), openCase, answer, startGift, setLang, R, hot, hotAt, nut, rings, view, look, L, stars, kick, flex, scene, get hitStop() { return st.stop; }, SIM, LOG, st, ev, get ff() { return ff; }, nameRing, danger, get phase() { return phase; }, get pt() { return pt; }, press, finishRing, nextNut, update, render, roundness, thinnest, support, contactIndex, bumpOf, spk,
   autoplay() { const w = nut.mx - nut.mn; press(w > .03 && bumpOf(support(contactIndex(.05))) > .72); if (w <= .03) press(false); },
   randomInput(r) { press(r < .4); },
   reset(seed) { manual = true; prevR = null; acc = 0; restartGame(seed); ringY = 0; stepView(0, true); },
   finish() { if (GAME_STATE === 'title') { press(true); press(false); } finishRing(); },
   step(sec, dt) { for (let s = 0; s < sec - 1e-9; s += dt) update(dt); render(); },
-  state() { return { screen: GAME_STATE, time: elapsed, score: grinds ? Math.max(0, +(roundness() - 49.9).toFixed(2)) : 0, inputs, over: GAME_STATE === 'result', phase, round: roundness(), thin: thinnest(), cut: nut.cut, angle: nut.angle, rings: rings.length }; },
+  state() { return { screen: GAME_STATE, time: elapsed, score: grinds ? Math.max(0, +(roundness() - 49.9).toFixed(2)) : 0, inputs, over: GAME_STATE === 'result', phase, pressing, round: roundness(), thin: thinnest(), cut: nut.cut, angle: nut.angle, rings: rings.length }; },
   check() { // 決まり違反（ランキングの確かめと同じで、英語で書く）
     const v = []; let rise = 0;
     for (let i = 0; i < N; i++) { const r = R[i]; if (!Number.isFinite(r)) { v.push('shape is not a number'); break; } if (r < CONFIG.HOLE_R + .15) { v.push('cut into the hole'); break; } if (r > CONFIG.CORNER_R + .02) { v.push('bigger than the nut'); break; } if (prevR && prevR.id === nut.id && !GF.on && r > prevR[i] + 1e-9) rise = Math.max(rise, r - prevR[i]); } // 同じナットどうしで比べる
@@ -1508,6 +1534,7 @@ window.__TEST__ = {
     if (bend.x > .4 || bend.x < -.05) v.push('opened too far ' + bend.x.toFixed(3)); if (spk.n > SP || spk.n < 0) v.push('spark count is wrong');
     for (let j = 0; j < spk.n * 3; j++) if (!Number.isFinite(spk.p[j])) { v.push('spark position is not a number'); break; }
     if (Math.abs(kick.x) > 1.2) v.push('recoil too big ' + kick.x.toFixed(2)); if (Math.abs(flex.x) > .08) v.push('flex too big ' + flex.x.toFixed(3)); if (st.stop > CONFIG.HIT_STOP + .001) v.push('hit stop too long'); if (st.debt > .5 || st.debt < -1e-6) v.push('stopped time not paid back ' + st.debt.toFixed(3));
+    if (!Ads.off() && $('done').classList.contains('on') && $('done').getBoundingClientRect().bottom > innerHeight - CONFIG.AD_ROOM - 14) v.push('done button is too close to the ad'); if ((!Ads.done || Ads.off()) && !$('gameAd').hidden) v.push('ad box is open when it should not be'); if (phase === 'grind' && Ads.low(L.hand)) v.push('hand mark points at a place that does not grind');
     if (phase === 'wait' && !(rings[rings.length - 1] || {}).name) v.push('ring has no name'); if (roundness() >= 100) v.push('roundness 100%');
     if (phase === 'grind' && $('res').classList.contains('on')) v.push('numbers shown while playing'); if (GAME_STATE === 'title' !== ($('top').classList.contains('on') || GF.on)) v.push('title does not match the state');
     if (phase === 'grind') { let sum = 0; for (const x of st.runs) sum += x; if (sum !== st.n) v.push('log does not match the ticks'); }
@@ -1516,6 +1543,7 @@ window.__TEST__ = {
   ready: true,
 };
 </script>
+<script src="/assets/nk-next.js" data-result="#acts.on" defer></script><!-- 広告の枠が結果画面だけの物ではなくなったので、「ほかのゲーム」ボタンには、結果画面の目印を直接教える -->
 <script src="/assets/nk-ads.js" data-published="2026-12-26" defer></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "747b6a03970a41c9aae7804501eb411a"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
