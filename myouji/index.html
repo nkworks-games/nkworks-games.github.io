@@ -496,6 +496,7 @@ body:is([data-fit="2"],[data-fit="3"]) #scroll .qopts{margin-top:4px;gap:4px} bo
 body:is([data-fit="2"],[data-fit="3"]) #scroll .quest h2{font-size:1.08rem} body:is([data-fit="2"],[data-fit="3"]) #scroll .opts{gap:4px} body:is([data-fit="2"],[data-fit="3"]) #scroll .opts button{min-height:40px;padding-block:3px}
 body[data-fit="3"] #scroll .lineup .pupil{min-height:21px;line-height:1.2} body[data-fit="3"] #scroll .lineup .choice{min-height:38px;padding-block:2px} body[data-fit="3"] #scroll .lineup .qopts{gap:2px} body[data-fit="3"] #scroll .between button{min-height:36px;padding-block:2px}
 body[data-fit="3"] #scroll :is(.rt-alt,.rt-here,.fork){display:none} /* 分かれ道の説明の文だけはぶく（上の線と「第◯問の答えで分岐」は残す） */
+@media(max-height:628px){body[data-fit="3"] #page{padding-bottom:calc(4px + env(safe-area-inset-bottom))}} /* iPhone SE くらいの低い画面：「わからない・パス」が下にはみ出さないように、下の余白もつめる（広告を出さない高さだけ） */
 .nk-ad{display:none} /* 広告の枠。サイト（nkworks-games.com）で開いた時だけ、/assets/nk-ads.js が画面の下に出す */
 .nk-next button{min-height:0;box-shadow:none}
 details:not([open])>:not(summary){display:none} /* 閉じている間は、中のボタンを場所ごと消す */
@@ -522,6 +523,9 @@ details:not([open])>:not(summary){display:none} /* 閉じている間は、中�
 /* 結果の画面：左上に出る「ほかのゲーム」（/assets/nk-next.js）が見出しにかからない分をあける */
 body[data-screen="result"] #page{padding-top:40px}
 body:not(.jp)[data-screen="result"] .results{margin-top:44px}
+/* 予想の記録・ほかの候補 */
+#scroll .jpList li:first-child{background:#fffefa;border-color:#bdcec4} #scroll .jpList li:first-child .jpRank{color:#48635d}
+#scroll .jpList li:has(.jpFirst:not(.off)){background:#e9f4ed;border-color:#91b8a4} #scroll .jpFirst.off{color:#7d5a4c} #scroll .jpRank{width:auto;min-width:2.6em;white-space:nowrap}
 /* 予想の2段階（読み → 漢字） */
 #scroll .opened .big.yomi{font-size:min(12.7vw,3.6rem,calc(min(100vw,490px)*.74/var(--chars)));letter-spacing:.04em;margin-top:6px}
 #scroll .opened .end-links{justify-content:center}
@@ -613,7 +617,7 @@ select.nkw-btn option{color:#000}
 const CONFIG = {
   ANSWER_WAIT: 145,     // 答えを押してから次の質問が出るまで（ミリ秒）。押した答えの色が変わるのを見せる
   SHARE_URL: 'https://nkworks-games.com/myouji/', // シェアにのせるリンク（この後ろに、結果ごとの r/hit/・r/miss-ko/ などが付く）
-  JP_DATA: 'names-jp.js', // 日本の名字データ（大きいので別のファイル。日本語の時だけ読み込む）
+  JP_DATA: 'names-jp.js?v=20261227a', // 日本の名字データ（大きいので別のファイル。日本語の時だけ読み込む）。中身を変えたら ?v= も変える（古いデータが残っている人のため）
   HOME_URL: 'https://nkworks-games.com/',
   PORTAL: false,        // 配信サイト版(Playgama等)は true → ホームボタンを消す
   LANGS: ['ja', 'ko', 'zh', 'tw'], // 言語＝名字の地域（日本・韓国・中国大陸・台湾）。質問も名字も入れ替わる。英語はなし
@@ -942,342 +946,205 @@ function bindShare(info) { // sharePanel() を画面に入れたあとに呼ぶ
 }
 
 // ===== [SEC:JP-ENGINE] =====
-// 日本の名字の当て方（元のファイルのまま）。答えごとの「はずれ点」を47,454通りに足していき、次に聞く質問を選ぶ
-// Identical code in the browser, the replay tool and all simulations.
-function Engine(db,mode='final',variant='std'){
- const {Q,D,M,A,Z}=db,N=D.length,blocks=Math.ceil(N/4),size=4*blocks,
-  rule=mode==='count',dual=['final','mix','blend','flat','prior','protect','stronger'].includes(mode),
-  flags=({'std':'more+verify+free+target+prefer+balance+four+risk+strictmix+trust','extra':'more+verify+free+target+prefer+balance+wide+risk+strictmix+trust','gentle':'more+verify+free+target+prefer+balance+soft+risk+strictmix+trust'}[variant]||variant).split('+'),allow=x=>flags.includes(x),maxSharp=allow('soft')?0:allow('two')?2:allow('four')?4:allow('wide')?5:3,
-  maxLook=allow('seven')?7:allow('light')?5:allow('more')?8:allow('all')?10:6,
-  threshold=allow('short')?14:allow('long')?16:15
- const base=new Uint16Array(size),rows=new Uint16Array(N),X=new Uint8Array(Q.length*N)
- for(let i=0;i<N;i++){
-   let d=D[i];base[i]=rule||mode==='flat'?0:([0,2,4,4][d[2]]+(!d[3]?2:0))*(mode==='prior'?4:1)
-   rows[i]=d[4]
- }
- // Three concurrent explanations. Nominal likelihood, low confidence in personal memories,
- // and one mistaken answer. Scores use integer log-loss units and a bounded mixture.
- const multi=!allow('plain'), alter=!allow('unchanged'), depth=allow('deeper')
- const robust=allow('risk'), fixed=allow('strictmix')
- const cost=[],scale=[],w=Float64Array.from({length:2048},(_,z)=>Math.exp(-z/15))
- const shield=Uint16Array.from({length:24},(_,x)=>Math.round((mode==='stronger'?1.6:mode==='final'?.8:mode==='blend'?.47:1)*(mode==='final'?[0,16,25,27,28,28,28,28]:[0,11,21,30,36,39,41,42])[Math.min(7,x)]))
- for(let k=0;k<Q.length;k++){
-   if(k===45)continue
-   let q=Q[k],z=M[k],off=k*N
-   for(let i=0;i<N;i++)X[off+i]=z.t[Z[off+i]][0]
-   if(!q.active)continue
-   scale[k]=q.feel*Math.sqrt(z.coverage)*(.32+Math.min(1.8,z.gain)**.48)
-   cost[k]=[]
-   for(let a=0;a<q.opts.length;a++){
-     let ps=z.t.map(t=>{let x=t[0];return rule?1:mode==='simple'?z.cm[x][a]:mode==='tree'?t[1+a]:mode==='final'?.975*t[1+a]+.025*z.cm[x][a]:mode==='safe'?.968*t[1+a]+.032*z.cm[x][a]:.852*t[1+a]+.125*z.cm[x][a]+.023*(x===a)})
-     let b=Math.max(...ps)
-     let loss=ps.map((p,j)=>rule?12*(z.t[j][0]!==a):Math.min(mode==='protect'?31:mode==='safe'?48:(k>=46&&!allow('cap')?63:52),Math.max(0,Math.round(12*Math.log(b/Math.max(.0005,p))))))
-     if(allow('trust')){
-      let factor=k===12||k===46||k===47||k===35||k===36?1.44:k===48||k===49||k===50?1.21:k===40?.85:1
-      loss=loss.map(x=>Math.min(82,Math.round(x*factor)))
-     }
-     // Scores depend only on the response class. Look up the cost for each class when needed.
-     // For one exceptional answer keep the maximum recoverable loss, wherever it occurred.
-     // The low-memory hypothesis only rebates uncertain, self-reported clues.
-     const fuzzy=Q[k].tier===0||[3,5,13,22,16,39,40,41,42].includes(k)
-     const rho=fuzzy?(k===6||k===5||k===13?.28:.5):0
-     cost[k][a]=[1,.58].map(fac=>{
-       return Uint32Array.from(loss,(v,z)=>{
-         const c=Math.round(fac*v)
-         return c+(Math.round(c*rho)<<11)+((M[k].t[z][0]!==a?1:0)<<22)
-       })
-     })
-   }
- }
- function expected(i,q){
-   if(q.k!==45)return X[q.k*N+i]
-   let t=rows[i],r=q.cuts
-   return (t>r[0])+(t>r[1])+(t>r[2])+(t>r[3])
- }
- function start(){
-   const hist=[],seen=new Int16Array(Q.length).fill(-2),fam=new Uint8Array(32),panel=[],bins=new Int32Array(2048),
-    u=Uint32Array.from(base),peak=new Uint8Array(size),s=base.slice()
-   let memory=0,good=0,skips=0,look=0,sharp=0,view=null,hyp=null,dirty=false,lastSync=-1
-   function apply(q,a){
-      let k=q.k,f=Q[k].group,repeat=!!fam[f]&&!rule&&k!==45
-      hist.push({q,a,repeat});seen[k]=a
-      if(Q[k].tier===1)look++
-      if(Q[k].tier===2)sharp++
-      if(a<0){skips++;return}
-      good++;fam[f]++;dirty=true
-      if(k===45){
-        for(let i=0;i<N;i++){
-           let e=Math.abs(expected(i,q)-a)
-           if(e){let v=e===1?38:53;u[i]+=v+(1<<22);if(v>peak[i])peak[i]=v}
+// 日本の名字の当て方（2026-12-26 版）。
+// 1. はじめの点数＝その名字の人の多さ（db.W）。2. 答えるたびに「その名字の人ならそう答える確率」を掛ける（ベイズ推定）。
+// 3. 次の質問は「いちばん候補がしぼれる見こみ（情報量）」で選ぶ。4. 1〜2問まちがえても消えないように、どの答えにもまちがいの確率を残す。
+// 5. 予想が外れたら、外れた名字（と、合っていた読み・漢字）を使って候補をしぼり直し、質問を少し足して、もう一度予想する。
+const JP_ENGINE = {
+  MISS: .12,        // まちがい・勘ちがいの見こみ（どの質問も、この割合で見こみとちがう答えが返ると考える）
+  TEMPER: .8,       // 人の多さをどれくらい効かせるか（1＝人口どおり、0＝全部同じ）
+  FLOOR: 60,        // どの名字にも、この人数を足してから始める。とてもめずらしい名字が、はじめから切り捨てられないように（0だと、全国で数百人より少ない名字が当たりにくくなる）
+  MAXQ: 23,         // 質問の上限（予想のやり直しで足す分も入れて）
+  FIRST: 23,        // 最初の予想までの質問の上限
+  MINQ: 10,         // これより前には予想を言わない
+  SURE: .88,        // 1位の確率がこれをこえたら予想する
+  SOFT: 4,          // 最初のこの問数は、日常の質問だけ
+  SHARP_FROM: 8,    // この問数から、音や字形を確かめる質問も使う
+  SHARP_MAX: 8,     // 確かめる質問の上限
+  RUN: 2,           // 音・字形の質問が続いてよい数
+  GUESSES: 3,       // 予想できる回数
+  MORE: 3,          // 予想が外れるたびに足せる質問の数
+  FORGOT: .3,       // 前後の人の名字を覚えていない人の割合の見こみ（パスになりやすい分、質問を選ぶ時に割り引く）
+  FOCUS: 3000,      // 質問選びで見くらべる候補の数（多いほど正確、少ないほど速い）
+};
+function Engine(db, noCheck = false) { // noCheck＝音や字形の確認をはぶく設定
+  const { Q, D, M, A, Z, W } = db, N = D.length, K = Q.length, C = JP_ENGINE;
+  const DIRECT = new Set([4,12,13,16,23,35,36,39,40,41,42,43,44,45,46,47,48,49,50,51,52,54]);
+  const SOUND = new Set([13,35,36,38,39,45,46,47,48,51,52,54]), SHAPE = new Set([3,5,20,40,41,42,43,44,50]);
+  const EXCL = [[7,25],[25,28],[29,33],[31,34],[41,42],[23,49],[48,54],[51,52],[2,10],[1,8]]; // ほとんど同じことを聞く組。片方だけ使う
+  const rows = new Uint16Array(N), base = new Float32Array(N);
+  for (let i = 0; i < N; i++) { rows[i] = D[i][4]; base[i] = C.TEMPER * Math.log(W[i] + C.FLOOR); }
+  // 名字の多い順の順位（ハンコ・表札・字幕・有名人の質問で使う）
+  const people = new Map(); for (let i = 0; i < N; i++) { const k = D[i][0].normalize('NFC'); people.set(k, (people.get(k) || 0) + W[i]); }
+  const ranked = [...people.entries()].sort((a, b) => b[1] - a[1]), rankOf = new Map(ranked.map((e, r) => [e[0], r + 1]));
+  const T = [], Zk = [];
+  for (let k = 0; k < K; k++) {
+    if (k === 45 || !M[k] || !M[k].t) { T.push(null); Zk.push(null); continue; }
+    T.push(M[k].t.map(t => { const v = t.slice(1, 1 + Q[k].opts.length), s = v.reduce((a, b) => a + b, 0); return v.map(x => x / s); }));
+    Zk.push(Z.subarray(k * N, k * N + N));
+  }
+  // 人の多さで決まる質問は、順位ごとの見こみを使う（50・300・750・1500・3000・7000・20000位の値を、順位の対数でつなぐ）
+  const at = [50, 300, 750, 1500, 3000, 7000, 20000].map(Math.log), BIN = 48, edge = i => Math.log(40000) * i / (BIN - 1), bin = new Uint8Array(N);
+  for (let i = 0; i < N; i++) bin[i] = Math.min(BIN - 1, Math.ceil(Math.log(rankOf.get(D[i][0].normalize('NFC'))) / Math.log(40000) * (BIN - 1)));
+  const byRank = (k, tab) => {
+    T[k] = Array.from({ length: BIN }, (_, b) => { const x = edge(b); let j = 0; while (j < at.length - 1 && x > at[j + 1]) j++; const t = Math.max(0, Math.min(1, (x - at[j]) / ((at[j + 1] ?? at[j] + 1) - at[j])));
+      return tab[0].map((_, a) => tab[j][a] * (1 - t) + (tab[j + 1] ?? tab[j])[a] * t); });
+    Zk[k] = bin;
+  };
+  byRank(7, [[.90,.08,.01,.01],[.72,.22,.04,.02],[.50,.34,.11,.05],[.28,.36,.22,.14],[.10,.24,.34,.32],[.03,.10,.32,.55],[.01,.04,.20,.75]]);
+  byRank(25, [[.62,.32,.06],[.40,.46,.14],[.28,.46,.26],[.22,.40,.38],[.17,.33,.50],[.14,.26,.60],[.12,.20,.68]]);
+  byRank(28, [[.66,.31,.02,.01],[.34,.55,.09,.02],[.18,.56,.21,.05],[.10,.46,.33,.11],[.05,.32,.42,.21],[.03,.20,.42,.35],[.02,.12,.36,.50]]);
+  byRank(27, [[.33,.52,.04,.07,.04],[.30,.48,.05,.07,.10],[.27,.41,.05,.06,.21],[.22,.32,.05,.05,.36],[.15,.22,.04,.04,.55],[.08,.12,.03,.03,.74],[.04,.06,.02,.02,.86]]);
+  // 「出席番号が１つ前・後ろの人の名字は何行？」：日本中から34人がランダムに集まったクラスで、すぐ前（後ろ）に来る人の行の確率
+  // （名簿が男女別だった人を4人に1人とみて、17人の列もまぜる）。答えは あ・か・さ・た・な・は・ま・や/ら/わ・いない の9つ
+  const KANA = ['あいうえおぁぃぅぇぉ', 'かきくけこがぎぐげご', 'さしすせそざじずぜぞ', 'たちつてとだぢづでどっ', 'なにぬねの', 'はひふへほばびぶべぼぱぴぷぺぽ', 'まみむめも'], line9 = c => { const r = KANA.findIndex(s => s.includes(c)); return r < 0 ? 7 : r; };
+  const mass = new Float64Array(A.length + 1), edges = new Float64Array(9); let all = 0;
+  for (let i = 0; i < N; i++) { mass[rows[i]] += W[i]; edges[line9(D[i][1][0]) + 1] += W[i]; all += W[i]; }
+  for (let r = 0; r < 8; r++) edges[r + 1] = edges[r] + edges[r + 1] / all;
+  const FB = 200, spot = new Uint8Array(N), at35 = new Uint8Array(A.length + 1); { let t = 0; for (let r = 0; r <= A.length; r++) { at35[r] = Math.min(FB - 1, Math.floor((t + mass[r] / 2) / all * FB)); t += mass[r]; } }
+  for (let i = 0; i < N; i++) spot[i] = at35[rows[i]]; // 五十音順で、前から何番目あたりか（200きざみ）
+  const beside = (f, after, n) => { const o = new Array(9).fill(0); let t = 0; for (let r = 0; r < 8; r++) { const a = after ? Math.max(edges[r], f) : Math.min(edges[r], f), b = after ? Math.max(edges[r + 1], f) : Math.min(edges[r + 1], f); t += o[r] = after ? (1 - (a - f)) ** n - (1 - (b - f)) ** n : (1 - (f - b)) ** n - (1 - (f - a)) ** n; } o[8] = Math.max(0, 1 - t); return o; };
+  const NEXT = []; for (let k = 0; k < K; k++) if (Q[k].id === 'before' || Q[k].id === 'after') {
+    NEXT.push(k); Zk[k] = spot;
+    T[k] = Array.from({ length: FB }, (_, x) => { const f = (x + .5) / FB, a = beside(f, Q[k].id === 'after', 34), b = beside(f, Q[k].id === 'after', 17); return a.map((y, r) => .94 * (.75 * y + .25 * b[r]) + .06 / 9); });
+  }
+  // どの答えにも、まちがいの確率を残す
+  const L = T.map((t, k) => t && t.map(r => r.map(x => (1 - C.MISS) * x + C.MISS / r.length)));
+  const HL = L.map(t => t && Float64Array.from(t, r => r.reduce((h, x) => h - x * Math.log2(x), 0)));
+  const LINE = [.94, .06]; // 五十音順の列：正しい場所・となりの場所
+  const line = (y, a, n) => { const near = (y > 0) + (y < n - 1); return (1 - C.MISS) * (y === a ? LINE[0] : Math.abs(y - a) === 1 ? LINE[1] / near : 0) + C.MISS / n; };
+  const place = (i, q) => { const r = rows[i], c = q.cuts; let n = 0; for (const x of c) n += r > x; return n; };
+  function expected(i, q) { // その名字の人なら、どう答えそうか（いちばん多い答え）
+    if (q.k === 45) return place(i, q);
+    const r = T[q.k][Zk[q.k][i]], v = q.visible || r.map((_, a) => a); let b = v[0]; for (const a of v) if (r[a] > r[b]) b = a; return b;
+  }
+  const plain = D.map(d => d[0].normalize('NFC')); // 塚（旧い字の形）と塚のように、見た目がほぼ同じ字は1つと数える
+  function start(from, light) { // from＝途中の状態の写し（分かれ道の表示で使う）、light＝戻る用の控えを取らない（計算だけの時）
+    const hist = from ? from.hist.slice() : [], seen = from ? from.seen.slice() : new Int16Array(K).fill(-2), s = from ? from.s.slice() : Float32Array.from(base, x => -x), panel = [], p = new Float64Array(N), tries = from ? from.tries.slice() : [], snaps = [];
+    let { sharp, good, hyp, limit, floor } = from || { sharp: 0, good: 0, hyp: null, limit: C.FIRST, floor: C.MINQ }, view = null;
+    const copy = () => ({ hist: hist.slice(), seen: seen.slice(), s: s.slice(), tries: tries.slice(), sharp, good, hyp, limit, floor });
+    function apply(q, a) {
+      if (!light) snaps.push(copy());
+      const k = q.k; hist.push({ q, a }); seen[k] = a; view = null;
+      if (Q[k].tier === 2) sharp++;
+      if (a < 0) return;
+      good++;
+      if (k === 45) { const n = q.cuts.length + 1, c = Array.from({ length: n }, (_, y) => -Math.log(line(y, a, n))); for (let i = 0; i < N; i++) s[i] += c[place(i, q)]; return; }
+      const v = q.visible, c = Float32Array.from(L[k], r => -Math.log(r[a] / (v ? v.reduce((t, x) => t + r[x], 0) : 1))), z = Zk[k];
+      for (let i = 0; i < N; i++) s[i] += c[z[i]];
+    }
+    const OUT = 200; // 外れとわかった名字に足す点（もう1位にはならない）
+    function drop({ id, yomi, kanji }) { // 予想の答え合わせで、ちがうとわかった名字を外す
+      const kn = plain[id], y = D[id][1];
+      for (let i = 0; i < N; i++) if (s[i] < OUT) { const a = D[i][1] === y, b = plain[i] === kn; if (yomi ? !a || b : kanji ? !b || a : a || b) s[i] += OUT; }
+      view = null;
+    }
+    function miss(id, yomi, kanji) { // 予想が外れた。yomi・kanji＝合っていたか（両方 true では呼ばない）
+      const t = { id, yomi, kanji, at: hist.length }; tries.push(t); drop(t);
+      limit = Math.min(C.MAXQ, hist.length + C.MORE); floor = 0;
+    }
+    function undo() { // ひとつ戻る：最後の答えを取り消して、その質問を返す。外れた予想は忘れない
+      const f = snaps.pop(); if (!f) return null;
+      const q = hist.pop().q; seen.set(f.seen); s.set(f.s); ({ sharp, good, hyp } = f);
+      tries.slice(f.tries.length).forEach(drop); view = null; return q;
+    }
+    function takeBack() { // 判定を選び直す：最後の「外れ」を取り消す（答えは変えない）
+      const t = tries.pop(); if (!t) return null;
+      const r = start(null, true); hist.forEach(h => r.apply(h.q, h.a)); s.set(r.s); tries.forEach(drop);
+      for (const f of snaps) if (f.tries.length > tries.length) f.tries.length = tries.length; // その予想のあとに答えた分の写しも直す
+      if (tries.length) limit = Math.min(C.MAXQ, tries[tries.length - 1].at + C.MORE); else { limit = C.FIRST; floor = C.MINQ; }
+      view = null; return t;
+    }
+    function another(id, same) { // 同じ読み（same＝1）・同じ漢字（same＝0）で、つぎに有力な名字
+      let k = -1; for (let z = 0; z < N; z++) if (s[z] < OUT && (same ? D[z][1] === D[id][1] && plain[z] !== plain[id] : plain[z] === plain[id] && D[z][1] !== D[id][1]) && (k < 0 || s[z] < s[k])) k = z; return k;
+    }
+    const sync = () => {};
+    function overview() { // いまの1位・確率・上位の候補
+      if (view) return view;
+      let lo = Infinity; for (let i = 0; i < N; i++) if (s[i] < lo) lo = s[i];
+      let sum = 0; const hot = []; for (let i = 0; i < N; i++) { const d = s[i] - lo; p[i] = d < 14 ? Math.exp(-d) : 0; sum += p[i]; if (d < 9) hot.push(i); }
+      for (let far = 14; hot.length < 10; far *= 2) { hot.length = 0; for (let i = 0; i < N; i++) if (s[i] - lo < far) hot.push(i); }
+      hot.sort((a, b) => s[a] - s[b] || a - b); panel.length = 0; for (let j = 0; j < Math.min(65, hot.length); j++) panel.push(hot[j]);
+      const id = panel[0], top = p[id] / sum; let tie = 0; for (const i of panel) tie += s[i] === s[id];
+      return view = { id, top, sum, lo, b: s[id], tie, gap: panel.length > 1 ? s[panel[1]] - s[id] : 99, flag: good < 9 || top < .3 ? 'hold' : top >= .8 ? 'lead' : 'close', hot };
+    }
+    function rank(i) { const t = s[i]; let r = 1; for (let j = 0; j < N; j++) if (s[j] < t || s[j] === t && j < i) r++; return r; }
+    function lineUp(ids, w) { // 候補の重みを5等分するところに、境目の名字を4つ置く
+      const mass = new Float64Array(A.length + 1); for (let j = 0; j < ids.length; j++) mass[rows[ids[j]]] += w[j];
+      const near = new Set(panel.slice(0, 28).map(i => rows[i] - 1)), cuts = []; let t = 0, n = 1;
+      for (let r = 0; r < A.length && n < 5; r++) { t += mass[r]; while (n < 5 && t >= n / 5) { n++; for (let d = 0; d < 40; d++) { const a = r + (d & 1 ? -1 : 1) * Math.ceil(d / 2); if (a >= 0 && a < A.length && !near.has(a) && !cuts.some(c => Math.abs(c - a) < 4 || A[c].slice(0, 2) === A[a].slice(0, 2))) { cuts.push(a); break; } } } }
+      if (cuts.length < 4) return null;
+      cuts.sort((a, b) => a - b); const [a, b, c, d] = cuts.map(j => A[j]);
+      return { k: 45, cuts, opts: [a + 'さんより前', a + 'さんと ' + b + 'さんの間', b + 'さんと ' + c + 'さんの間', c + 'さんと ' + d + 'さんの間', d + 'さんより後ろ'] };
+    }
+    function pick() {
+      const j = hist.length, v = overview();
+      if (j >= limit || hist.filter(h => h.a < 0).length >= 9) return null;
+      if (good >= floor && v.top > C.SURE) return null;
+      if (!j) return { k: 0 }; // 1問目は、だれでも答えられて、よくしぼれる出席番号
+      // 質問選びに使う候補：確率の高い方から FOCUS 個（最初の数問は、人口の多い名字から）
+      let ids = v.hot; if (ids.length > C.FOCUS) ids = ids.slice(0, C.FOCUS);
+      const w = new Float64Array(ids.length); let sum = 0; for (let x = 0; x < ids.length; x++) sum += w[x] = p[ids[x]]; for (let x = 0; x < w.length; x++) w[x] /= sum;
+      const prev = j ? hist[j - 1].q.k : -1; let run = 0; for (let u = j - 1; u >= 0 && DIRECT.has(hist[u].q.k); u--) run++;
+      const single = seen[12] === 0 || seen[5] === 3; let best = null, val = 0;
+      for (let loose = 0; loose < 2 && !best; loose++) for (let k = 0; k < K; k++) {
+        const q0 = Q[k]; if (!q0.active || seen[k] !== -2) continue;
+        if (k !== 45 && !L[k]) continue;
+        if (q0.tier === 2 && (noCheck || sharp >= C.SHARP_MAX + tries.length || j < C.SHARP_FROM)) continue;
+        if (j < C.SOFT && DIRECT.has(k)) continue;
+        if (!loose && run >= C.RUN && DIRECT.has(k)) continue;
+        if (!loose && j && (SOUND.has(k) && SOUND.has(prev) || SHAPE.has(k) && SHAPE.has(prev))) continue;
+        if (EXCL.some(([a, b]) => k === a && seen[b] >= 0 || k === b && seen[a] >= 0)) continue;
+        if (single && [5,13,16,22,42].includes(k) || seen[46] === 0 && [13,17,35,36,39,48].includes(k)) continue;
+        if (k === 13 && seen[12] >= 0 && seen[46] >= 0 && (seen[12] === seen[46] || seen[12] === 1 && seen[46] === 1)) continue;
+        if (seen[12] === -1 && (k === 13 || k === 16 || k === 53) && Array.from(D[panel[0]][0]).length === 1) continue;
+        if ((k === 53 && single) || (k === 17 || k === 48 || k === 54) && seen[46] === 0) continue;
+        if (k === 45 && (prev === 0 || NEXT.includes(prev) || j < 8)) continue;
+        if (NEXT.includes(k) && (seen[0] < 0 || NEXT.includes(prev) || prev === 45)) continue; // 出席番号に答えられた人にだけ、続けては聞かない
+        let q = { k }, H = 0, h = 0;
+        if (k === 45) {
+          q = lineUp(ids, w); if (!q) continue;
+          const pm = new Float64Array(5); for (let x = 0; x < ids.length; x++) pm[place(ids[x], q)] += w[x];
+          const pa = new Float64Array(5); for (let y = 0; y < 5; y++) for (let a = 0; a < 5; a++) { const l = line(y, a, 5); pa[a] += pm[y] * l; h -= pm[y] * l * Math.log2(l); }
+          for (const x of pa) if (x > 0) H -= x * Math.log2(x);
+        } else {
+          const z = Zk[k], cm = new Float64Array(L[k].length); for (let x = 0; x < ids.length; x++) cm[z[ids[x]]] += w[x];
+          const pa = new Float64Array(q0.opts.length); for (let c = 0; c < cm.length; c++) if (cm[c] > 0) { h += cm[c] * HL[k][c]; const r = L[k][c]; for (let a = 0; a < pa.length; a++) pa[a] += cm[c] * r[a]; }
+          for (const x of pa) if (x > 0) H -= x * Math.log2(x);
         }
-        return
+        let e = (H - h) * (DIRECT.has(k) ? .85 : 1); // 同じくらい効くなら、日常の質問を先に
+        if (NEXT.includes(k)) e *= 1 - C.FORGOT; else if (hist.some(x => Q[x.q.k].group === q0.group)) e *= .75;
+        if (e > val) { val = e; best = q; }
       }
-      let c=cost[k][a][+repeat],off=k*N
-      if(Q[k].tier===0||[3,5,13,22,16,39,40,41,42].includes(k))memory++
-      for(let i=0;i<N;i++){
-        let delta=c[Z[off+i]]
-        u[i]+=delta
-        let d=delta&2047
-        if(d>peak[i])peak[i]=d
+      if (!best || val < .03 && good >= C.MINQ) return null;
+      if (Q[best.k].tier === 2 && hyp === null) hyp = v.id;
+      return best;
+    }
+    function next() { // 名字の文字数などで、当てはまらない選択肢をかくす（番号は変えない）
+      const q = pick(); if (!q) return null;
+      const k = q.k, n = seen[12];
+      if (n === 0) {
+        if (k === 6) { q.visible = [0, 3]; q.single = true; }
+        if (k === 3) { q.visible = [0, 1]; q.opts = ['つぶれなさそう', 'つぶれそう', '—', '—']; q.single = true; }
+        if (k === 40) { q.visible = [0, 3]; q.opts = ['ある', '—', '—', 'ない']; q.single = true; }
       }
-   }
-   function sync(){
-      if(!dirty)return
-      const charge=memory*(robust?3:5),offset=robust?29:41
-      for(let i=0;i<N;i++){
-        const v=u[i],raw=(v&2047)+shield[v>>>22]
-        // Independent support for weakening memory vs. forgiving one large contradiction.
-        // Only the stronger rebate counts. A rare name does not incur the prior twice.
-        const d=((v>>>11)&2047)-charge+base[i],p=peak[i]-offset
-        const reduction=multi?((Math.min(46,Math.max(0,d,p))*(robust&&!fixed?3:2)+2)>>2):0
-        s[i]=raw-reduction
-      }
-      dirty=false
-   }
-   function overview(){
-      if(lastSync===hist.length&&view)return view
-      lastSync=hist.length;sync();bins.fill(0)
-      for(let i=0;i<N;i++)bins[s[i]]++
-      let b=0;while(!bins[b])b++
-      let c=b,ns=b,count=bins[b],mass=0,five=0
-      if(count===1){ns++;while(!bins[ns])ns++}
-      while(count<65)count+=bins[++c]
-      for(let i=b;i<=b+185;i++){if(bins[i])mass+=bins[i]*w[i-b];if(i-b<17)five+=bins[i]}
-      let left=65-count+bins[c],alt=0,mn=9999,mem=0,mis=0,lm=9999,lp=9999
-      panel.length=0
-      for(let i=0;i<N;i++){
-         if(s[i]<c||s[i]===c&&left-->0)panel.push(i)
-         const v=u[i],normal=(v&2047)+shield[v>>>22]
-         if(normal<mn){alt=i;mn=normal}
-         if(multi){
-           const a=normal-((v>>>11)&2047)-base[i],p=normal-peak[i]
-           if(a<lm){lm=a;mem=i}
-           if(p<lp){lp=p;mis=i}
-         }
-      }
-      if(multi)for(let i of [mem,mis,alt])if(!panel.includes(i))panel.push(i)
-      panel.sort((i,j)=>s[i]-s[j]||i-j)
-      let id=panel[0],gap=ns-b,flag=good<9||mass>22?'hold':(allow('earlyStop')?gap>=16&&mass<6:allow('easy')?gap>=11&&mass<10:gap>=22&&mass<3.2)?'lead':'close'
-      const dissent=multi&&(mem!==id||mis!==id||alt!==id)
-      return view={id,gap,tie:bins[b],b,mass,five,flag,alt,mem,mis,dissent}
-   }
-   function rank(i){sync();let r=1,t=s[i];for(let j=0;j<N;j++)if(s[j]<t||s[j]===t&&j<i)r++;return r}
-   function line(W,tot){
-     let pts=panel.map((i,j)=>[rows[i],W[j]]).sort((a,b)=>a[0]-b[0]),t=0,sum=pts[0][1],cuts=[]
-     let blocked=new Set(panel.slice(0,28).map(i=>rows[i]-1))
-     for(let j=1;j<=4;j++){
-       while(t+1<pts.length&&sum<tot*j/5){t++;sum+=pts[t][1]}
-       let b=pts[t][0],c=pts[t+1]?.[0]??b
-       if(c-b>3)b=Math.floor((b+c)/2)
-       b=Math.max(0,Math.min(A.length-1,b))
-       for(let n=0;n<32;n++){
-          let a=b+((n&1)?-1:1)*Math.ceil(n/2)
-          if(a>=0&&a<A.length&&!blocked.has(a)&&!cuts.some(h=>Math.abs(h-a)<4||A[h].slice(0,2)===A[a].slice(0,2))){cuts.push(a);break}
-       }
-     }
-     if(cuts.length<4)return null
-     cuts.sort((a,b)=>a-b)
-     let [a,b,c,d]=cuts.map(j=>A[j])
-     return {k:45,cuts,opts:[a+'さんより前',a+'さんと '+b+'さんの間',b+'さんと '+c+'さんの間',c+'さんと '+d+'さんの間',d+'さんより後ろ']}
-   }
-   function pick(){
-      const j=hist.length
-      const prev=j?hist[j-1].q.k:-1
-      if(j>=23||j>=12&&skips>=8){overview();return null}
-      // Early answers determine which ordinary experience is relevant. No identity is discarded.
-      if(!j)return {k:1}
-      if(j===1)return {k:[2,8,10,28][seen[1]]??0}
-      if(j===2){
-        if(prev===0)return {k:9}
-        if(prev===8&&seen[8]===2||prev===10&&seen[10]===3||prev===2&&seen[2]===1)return {k:11}
-        if(prev===28&&seen[28]<=1&&seen[28]>=0||prev===2&&seen[2]===0)return {k:9}
-        return {k:0}
-      }
-      if(j===3)return {k:seen[0]===-2?0:seen[0]===-1||seen[9]!==-2?20:9}
-      if(j===4)return {k:12}
-      if(j===5)return {k:seen[12]===0||seen[20]!==-2?6:seen[12]>=2?20:seen[9]===-2?9:6}
-      if(j===6){
-        if(allow('varied')&&seen[6]===-2&&seen[12]>=2)return {k:6}
-        return {k:46}
-      }
-      if(j===7){
-        if(seen[46]===-2)return {k:46}
-        if(seen[6]===-2)return {k:6}
-        if(seen[46]===0||seen[12]===0)return {k:seen[9]===-2?9:seen[20]===-2?20:3}
-        return {k:seen[46]>=3&&seen[20]===-2?20:seen[9]===-2?9:5}
-      }
-      let end=!!sharp||j>=21||good>=(allow('fast')?14:threshold)
-
-      const direct=k=>[4,12,13,16,23,35,36,39,40,41,42,43,44,45,46,47,48,49,50,51,52,54].includes(k)
-      let run=0
-      for(let u=j-1;u>=0 && direct(hist[u].q.k);u--)run++
-      const bridged=hist.some(h=>h.q.bridge)
-      const first=hist.findIndex(h=>Q[h.q.k].tier===2)
-      const reserved=first>=0 && hist.slice(0,first).filter(h=>h.a>=0).length<threshold
-      const advance=maxSharp>0 && !sharp && good===threshold-1 && j<21 && run<2
-      overview()
-      if((j>=13&&good>=12||end)&&view.flag==='lead'&&(!multi||!view.dissent||view.gap>=34||sharp>=(allow('capTime')?2:3))&&(!allow('strict')||view.gap>38)&&(!allow('verify')||view.gap>54||sharp>=2))return null
-      if(end&&(sharp>=maxSharp||good<9||sharp&&hist[j-1].a<0&&!hist[j-1].q.bridge))return null
-      const W=new Float64Array(panel.length),cnt=new Float64Array(6)
-      let lo=s[panel[0]],tot=0
-      for(let z=0;z<panel.length;z++)tot+=W[z]=w[s[panel[z]]-lo]+.004+(multi&&view.dissent&&panel[z]!==view.id&&(panel[z]===view.mem||panel[z]===view.mis||panel[z]===view.alt)?(s[panel[z]]-lo<37?.14:.025):0)
-      let win=null,best=-1,daily=null,dailyVal=-1,leadSharp=null,leadVal=-1
-      const single=seen[12]===0||seen[5]===3
-      const onlyKana=seen[46]===0
-      const recent=hist[j-2].q.k
-      const sound=k=>[13,35,36,38,39,46,47,48].includes(k)
-      const stamp=k=>[3,5,40,41,42,44,50].includes(k)
-      const high=k=>[12,40,46,47,48,49,50,51,52,54].includes(k)
-      for(let k=0;k<Q.length;k++){
-         let qq=Q[k],f=qq.group
-         if(!qq.active||seen[k]!==-2)continue
-         const sharpQ=qq.tier===2
-         const natural=!sharpQ&&!direct(k)
-         if(sharpQ&&!end&&!advance)continue
-         if(!sharpQ&&end&&(!natural||bridged))continue
-         if(!end&&run>=2&&direct(k))continue
-         if(qq.tier===1&&look>=maxLook)continue
-         if(k>=51&&(allow('noNew')||allow('no'+k)))continue
-         if(k===51&&seen[52]!==-2||k===52&&seen[51]!==-2)continue
-         if(k===51&&(j<8||prev===47||prev===46))continue
-         if(k===53&&(single||seen[12]===-1&&Array.from(D[panel[0]][0]).length===1))continue
-         if(k===54&&(onlyKana||seen[46]===1||seen[48]===0||j<9||prev===48||seen[51]>=0&&!depth))continue
-         if(k===48&&seen[54]>=0||k===52&&seen[54]>=0)continue
-         if(single&&[5,13,16,22,42].includes(k))continue
-         if(onlyKana&&[13,17,35,36,39,48].includes(k))continue
-         if(seen[46]===1&&seen[12]===1&&k===13)continue
-         if(k===13&&seen[12]>0&&seen[46]>0&&seen[12]===seen[46])continue
-         if(allow('balance')&&sharp>=2&&Q[prev].group===16&&Q[recent].group===16&&f===16)continue
-         if(allow('balance')&&sharp>=2&&sound(prev)&&sound(recent)&&sound(k))continue
-         if(seen[12]===-1&&k===16&&Array.from(D[panel[0]][0]).length===1)continue
-         if(k===25&&seen[7]>=0||k===7&&seen[25]>=0||k===33&&seen[29]>=0||k===29&&seen[33]>=0||k===34&&seen[31]>=0||k===31&&seen[34]>=0)continue
-         if(k===45&&allow('noLine')||k===41&&seen[42]!==-2||k===42&&seen[41]!==-2)continue
-         if(k===23&&seen[49]!==-2||k===49&&seen[23]!==-2)continue
-         if(k===48&&seen[46]===1&&seen[47]===5)continue
-         if(k===17&&seen[46]===1)continue
-         if(seen[12]===0&&k===3&&seen[20]>=0&&allow('skipInk'))continue
-         if(k===45&&(prev===0||recent===0))continue
-         if(!sharpQ&&(high(prev)&&high(k)||sound(prev)&&sound(k)||stamp(prev)&&stamp(k)))continue
-         if(end&&sharp&&!allow('free')&&(f===Q[prev].group||sound(k)&&sound(prev)))continue
-         let q=k===45?line(W,tot):{k};if(!q)continue
-         cnt.fill(0)
-         for(let p=0;p<panel.length;p++)cnt[k===45?expected(panel[p],q):X[k*N+panel[p]]]+=W[p]
-         let entropy=0
-         for(let z of cnt)if(z>0){let a=z/tot;entropy-=a*Math.log2(a)}
-         let val=entropy*(k===45?1.12:scale[k])
-         let a=expected(panel[0],q),split=a!==expected(panel[1],q)
-         if(multi&&alter&&j>=10){
-            // Prefer new evidence that distinguishes the best three over another correlated cue.
-            let b=expected(panel[1],q),c=expected(panel[2],q)
-            if(a!==c&&b!==c&&a!==b)val*=end?1.27:1.12
-            if(a===c&&!split)val*=end?.77:.93
-            if(view.dissent&&(a!==expected(view.mem,q)||a!==expected(view.mis,q)))val*=1.12
-         }
-         if(k===51&&allow('fewer'))val*=.53; if(k===51)val*=allow('lightnew')?.92:2.35
-         if(k===53&&allow('moreRecall'))val*=1.74; if(k===53)val*=allow('lightnew')?1.12:1.75
-         if(k===54)val*=1.23
-         if(k===52)val*=1.02
-         if(sharpQ){
-           val*=(split?1.19:.70)*(fam[f]&&k!==45?.69:1)
-           if(!split&&cnt[a]/tot>.94)continue
-           if(k===16)val*=.47
-           if(allow('prefer')&&[35,45,44,43].includes(k))val*=1.37
-           if(allow('prefer')&&[35,36,43].includes(k))val*=1.22
-           if(allow('prefer')&&[41,42].includes(k))val*=.78
-           if(alter&&[35,45].includes(k))val*=1.25
-           if(k===45&&allow('gentle'))val*=.60
-           if(sound(k)&&sound(prev)||stamp(k)&&stamp(prev))val*=.55
-         }else{
-           val*=(Q[prev].group===f?.16:1)*(fam[f]?.68:1)
-           if(k===15&&seen[9]>=0)val*=.58
-           if(k===13)val*=1.18
-           if(k===5||k===3)val*=1.3
-           if(k===47)val*=1.36
-           if(allow('balance')&&[13,40,48,50].includes(k)&&high(prev))val*=.57
-           if(k===40)val*=allow('target')?.83:1.18
-           if([48,49,50].includes(k))val*=allow('target')?(split?3.35:2.30):1.36
-           if(k===6||k===9)val*=1.42
-           if(k===10&&(seen[2]===1||seen[11]===0))val*=1.36
-           if(k===31&&seen[34]===3)continue
-           if([31,34].includes(k))val*=.16
-           if(k===27&&seen[28]<2)val*=2.5
-           if([29,30,33,32].includes(k))val*=1.36
-           if(k===27&&seen[28]===3)val*=.34
-           if(k===8&&seen[1]===0&&seen[2]===0)val*=.35
-           if(k===25&&seen[28]===3)val*=.25
-           if(k===18&&seen[2]===0)val*=.36
-           if(j>=12&&split)val*=1.19
-           if(k===40&&seen[51]!==-2&&seen[48]!==-2&&look>=5&&j<13)val*=.74
-           if(j>=11&&qq.tier===1&&cnt[a]/tot>.98)continue
-         }
-         if(natural && Q[prev].group!==f && qq.tier===0){
-           let eligible=cnt[a]/tot<.91 && val>.115 && ![31,34,17,32].includes(k)
-           if(sharp>=2)eligible=eligible&&(split||(s[panel[2]]-lo<=(sharp<3?18:14)&&expected(panel[2],q)!==a))
-           if(eligible&&val>dailyVal){dailyVal=val;daily=q}
-         }
-         if(sharpQ && val>leadVal){leadSharp=q;leadVal=val}
-         if(sharpQ===end && val>best){win=q;best=val}
-      }
-      if(!win||end&&best<(allow('verify')?.145:sharp?.36:.24))return null
-      // Only the current scores and predicted responses to win are used.
-if(end && sharp>=2){
-  const [first,second,third]=panel
-  const limit=sharp===2?14:10
-  const answer=expected(first,win)
-  const separates=expected(second,win)!==answer ||
-      (s[third]-s[first]<=limit+4 && expected(third,win)!==answer)
-  if(view.gap>limit || !separates)return null
-}
-
-      // Advance one check only if a useful non-direct question is available to move.
-      if(advance && leadSharp && leadVal>=.145 && !direct(win.k) && daily){
-         win=leadSharp;end=true
-      }else if(end){
-         // Ask at most one informative everyday question here, then rank again.
-         if((run>=2 || (reserved && sharp>=2)) && !bridged && daily && j<22){
-            win={...daily,bridge:true}
-         }else if(run>=3)return null
-      }
-      if(end && Q[win.k].tier===2 && hyp===null)hyp=view.id
-      return win
-   }
-   function next(){
-     const q=pick()
-     if(!q)return null
-     const k=q.k,n=seen[12]
-     // Answer indices are never renumbered, even when some choices don't apply.
-     if(n===0){
-       if(k===6)q.visible=[0,3]
-       if(k===3){q.visible=[0,1];q.opts=['つぶれなさそう','つぶれそう','—','—'];q.single=true}
-       if(k===40){q.visible=[0,3];q.opts=['ある','—','—','ない'];q.single=true}
-     }
-     if(k===5&&n>=1)q.visible=[0,1,2]
-     if(k===13&&n===1)q.visible=[0,1,2,4]
-     if(k===40&&n===1)q.opts=['１文字目だけ','２文字目だけ','両方','どちらにもない']
-     if(k===40&&n>=2)q.many=true
-     if(k===6&&n===0)q.single=true
-     if(k===13&&n===1)q.two=true
-     if(k===5&&n>=1)q.multiple=true
-     if(k===35&&seen[46]===1)q.visible=[0,2,3,4]
-     return q
-   }
-   return {apply,next,rank,overview,s,sync,hist,panel,get result(){return view},get sealed(){return hyp}}
- }
- function otherPath(hist,dest){
-   if(!hist.length||!dest)return null
-   const last=hist[hist.length-1],q=last.q
-   const opts=q.visible||Q[q.k].opts.map((_,i)=>i)
-   for(let a of opts){
-     if(a===last.a)continue
-     let test=start()
-     for(let j=0;j<hist.length-1;j++)test.apply(hist[j].q,hist[j].a)
-     test.apply(q,a)
-     const next=test.next()
-     if(next&&next.k!==dest.k)return {a,k:next.k}
-   }
-   return null
- }
- return {start,expected,base,otherPath}
+      if (k === 5 && n >= 1) { q.visible = [0, 1, 2]; q.multiple = true; }
+      if (k === 13 && n === 1) { q.visible = [0, 1, 2, 4]; q.two = true; }
+      if (k === 40 && n === 1) q.opts = ['１文字目だけ', '２文字目だけ', '両方', 'どちらにもない'];
+      if (k === 40 && n >= 2) q.many = true;
+      if (k === 35 && seen[46] === 1) q.visible = [0, 2, 3, 4];
+      return q;
+    }
+    return { apply, next, miss, undo, takeBack, another, rank, overview, s, sync, hist, tries, panel, OUT, get result() { return view; }, get left() { return limit - hist.length; }, get sealed() { return hyp; }, get before() { return snaps[snaps.length - 1]; } };
+  }
+  function otherPath(hist, dest, round) { // 前の問題で別の答えを選んでいたら、次の質問が変わっていたか（分かれ道の表示用）
+    if (!hist.length || !dest) return null;
+    const last = hist[hist.length - 1], q = last.q, opts = q.visible || Q[q.k].opts.map((_, i) => i);
+    let from = round && round.before; if (!from) { const r = start(); for (let j = 0; j < hist.length - 1; j++) r.apply(hist[j].q, hist[j].a); r.apply(q, last.a); from = r.before; }
+    for (const a of opts) { if (a === last.a) continue; const r = start(from, true); r.apply(q, a); const n = r.next(); if (n && n.k !== dest.k) return { a, k: n.k }; }
+    return null;
+  }
+  return { start, expected, base, otherPath };
 }
 
 // Single gzip member with a plain ten-byte header, as emitted by gzip.compress.
@@ -1428,10 +1295,10 @@ const JP_HOME=`<div class="center start">
 <p class="intro">名字は、心の中にしまったまま。<br>漢字も読みも、当ててみせます。</p>
 {vow}
 <p class="privacy"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="8" width="12" height="10" rx="2"/><path d="M6.5 8V6a3.5 3.5 0 1 1 7 0v2M10 12v2"/></svg>名字の入力は不要です。回答はこの端末内だけ。</p>
-<div class="fineprint"><span>最大23問</span><i></i><span>何度でもパスできます</span><i></i><button type="button" class="previewLink" id="howto">遊び方</button></div>
+<div class="fineprint"><span>最大23問</span><i></i><span>予想は３回まで</span><i></i><button type="button" class="previewLink" id="howto">遊び方</button></div>
 <details class="opt"><summary>遊び方の設定・回答の見本</summary>
-<label class="check"><input type="checkbox" id="quiet">最後の確認を省いて遊ぶ</label>
-<p class="note">音や字形を確かめる終盤の質問を省きます。予想が外れやすくなります。</p>
+<label class="check"><input type="checkbox" id="quiet">音や字の形の確認を省いて遊ぶ</label>
+<p class="note">音や字の形を確かめる質問を省きます。予想が外れやすくなります。</p>
 <button class="previewLink" id="demo">ふりがなの見本を見る</button></details>
 </div>`
 let page=null // 日本の画面の入れ物。open() のたびに入れ直す
@@ -1442,7 +1309,7 @@ function view(content){ // 中身を入れ替える
 const btn=(id,label,style='')=>'<button id="'+id+'" class="btn '+style+'">'+label+'</button>'
 const action=(id,handler)=>{let target=$(id);if(target)target.onclick=handler}
 const note=s=>'<p class="note">'+s+'</p>'
-const scenes=["出席番号","新学期の名簿","電話のメモ","ハンコ","運動会","書く時間","国語の授業","文具店","名札","絵はがき","スマホの変換","書類","名字の文字数","ふりがな","敬称","色の印象","逆さの名字","あだ名","電話での説明","地名","寄せ書き","鏡文字","絵で伝える","暦","班分け","近所","音の反復","同姓の有名人","字幕での一致","日常の空耳","見本を渡した後","聞き返されたとき","下の名前との混同","教科書の中の名字","聞き間違いの長さ","濁点の場所","小さい仮名","カタカナの最後の字","しりとり","名乗るときの長音","四角い囲み","最初の漢字の組み立て","最後の漢字の組み立て","方角と位置","部首の記憶","五十音順","ひらがなの文字数","最後の音","同じひらがな","数字","つちへん","イニシャルの看板","ユニフォーム","一字の名字","かな入力"]
+const scenes=["出席番号","新学期の名簿","電話のメモ","ハンコ","運動会","書く時間","国語の授業","文具店","名札","絵はがき","スマホの変換","書類","名字の文字数","ふりがな","敬称","色の印象","逆さの名字","あだ名","電話での説明","地名","寄せ書き","鏡文字","絵で伝える","暦","班分け","近所","音の反復","同姓の有名人","字幕での一致","日常の空耳","見本を渡した後","聞き返されたとき","下の名前との混同","教科書の中の名字","聞き間違いの長さ","濁点の場所","小さい仮名","カタカナの最後の字","しりとり","名乗るときの長音","四角い囲み","最初の漢字の組み立て","最後の漢字の組み立て","方角と位置","部首の記憶","五十音順","ひらがなの文字数","最後の音","同じひらがな","数字","つちへん","イニシャルの看板","ユニフォーム","一字の名字","かな入力","１つ前の人","１つ後ろの人"]
 const qBody=q=>mainPrompt(q)
 const choices=q=>q.opts||Q[q.k].opts
 const label=(q,a)=>a<0?'パス':choices(q)[a]
@@ -1458,6 +1325,10 @@ function repeatedTap(e){
  previousTap={x:e.clientX,y:e.clientY,t:now}
  return false
 }
+// 人口から答えの確率を計算する質問（番号55・56）。名字データの55問に、読み込んだあとで足す
+const NEXT_OPTS=['あ行','か行','さ行','た行','な行','は行','ま行','や〜わ行','いない']
+const NEXT_EX=['伊藤・大野','加藤・小林','佐藤・鈴木','高橋・田中','中村・西田','林・藤田','松本・森','山本・渡辺']
+const NEXT_Q=[['before','前','自分が１番'],['after','後ろ','自分が最後']].map(([id,w,edge])=>({id,label:'１つ'+w+'の人',prompt:'出席番号が１つ'+w+'だった人。<br>名字は、何行から始まる？',tip:'いちばんよく覚えている年のクラスで大丈夫。思い出せなければパスしてください。',opts:NEXT_OPTS,ex:NEXT_EX.concat(edge),tier:0,active:true,group:1,feel:1}))
 let modeCache=null,db,D,Q,engine,round,current,quiet=true,lock=false,report=null,initial=true,failed=false
 function home(){
  setScreen('title')
@@ -1471,18 +1342,17 @@ function home(){
 }
 function help(){
  quiet=!$('quiet').checked
- view('<h2>名字は内緒のままで。</h2><p>普段使っている名字の漢字と読みを、心の中で決めてください。一番近い答えを選んでください。</p><div class="box">迷ったらパスできます。あとで１問ずつ戻れます。<br><br>線が分かれたら、前の答えで次の質問が変わった合図です。点線は、別の答えを選んだときの行き先です。<br><br>終盤の確認は、ふだんは２問まで。候補が競っていて、次の答えで見分けられそうなときだけ、１問ずつ最大４問まで確かめます。途中で日常の話に戻ることもあります。</div><p>日常の質問を含め、全部で最大23問です。</p>'+note('「遊び方の設定・回答の見本」で最後の確認を省けます。終盤の「パスして予想へ」を選ぶとその場で予想に進みます。')+'<details><summary>推理のしくみ</summary><p class="note">記憶があいまいだった場合や、１問だけ答えがずれた場合も考えながら、候補を比べます。直前にどんな質問が続いたかも、次の質問を選ぶ手がかりにしています。</p><p class="note">最初の予想が外れたら、１位から３位までの候補を表示します。名字の漢字と読みの両方が合えば正解です。</p></details><details><summary>収録内容とプライバシー</summary>'+note('39,310表記・別読みを含め47,454通り。旧作の名字辞書と ytyaru の Shell.LastNameTsv.20200911141000 をもとにしています。全ての名字や読みを網羅するものではありません。')+note('推理、答え合わせ、検証はこのページ内で処理します。回答や入力した名字の送信・保存はしません。共有する文章と画像に、個々の回答は入りません。名字は、当たった時に自分で「名字ものせる」を入れた場合だけ入ります。')+'</details>'+btn('return','タイトルに戻る','primary'))
+ view('<h2>名字は内緒のままで。</h2><p>普段使っている名字の漢字と読みを、心の中で決めてください。一番近い答えを選んでください。</p><div class="box">迷ったらパスできます。あとで１問ずつ戻れます。<br><br>線が分かれたら、前の答えで次の質問が変わった合図です。点線は、別の答えを選んだときの行き先です。<br><br>はじめは日常の質問だけ。途中から、音や字の形を確かめる質問もまざります。名字がしぼれたら、23問より早く予想します。<br><br>予想は３回まで。外れたら、質問を３問まで足して選び直します。</div><p>日常の質問を含め、全部で最大23問です。</p>'+note('音や字の形の確認は、「遊び方の設定・回答の見本」で省けます。パスした質問には点数をつけず、次の質問に進みます。')+'<details><summary>推理のしくみ</summary><p class="note">その名字の人の多さから始めて、答えるたびに「その名字の人なら、そう答えそうか」で候補を比べ直します。記憶ちがいや押しまちがいが１〜２問あっても、すぐには候補から外しません。次の質問は、候補がいちばんしぼれそうなものを選んでいます。</p><p class="note">予想が外れたら、合っていた読みや漢字を手がかりに選び直します。名字の漢字と読みの両方が合えば正解です。</p></details><details><summary>収録内容とプライバシー</summary>'+note('39,310表記・別読みを含め47,454通り。旧作の名字辞書と ytyaru の Shell.LastNameTsv.20200911141000 をもとにしています。全ての名字や読みを網羅するものではありません。')+note('人の多さの目安は、mecab-ipadic-NEologd（Apache License 2.0）と、日本語入力 Mozc の辞書（IPAdic をふくむ）から計算したものです。公的な統計ではありません。')+note('推理、答え合わせ、検証はこのページ内で処理します。回答や入力した名字の送信・保存はしません。共有する文章と画像に、個々の回答は入りません。名字は、当たった時に自分で「名字ものせる」を入れた場合だけ入ります。')+'</details>'+btn('return','タイトルに戻る','primary'))
  action('return',home)
 }
 function start(){
- if(modeCache!==quiet){engine=Engine(db,'final',quiet?'std':'gentle');modeCache=quiet}
+ if(modeCache!==quiet){engine=Engine(db,!quiet);modeCache=quiet}
  previousTap=null;report=null;round=engine.start();current=round.next();ask()
 }
-function back(){
- let h=round.hist.slice(0,-1)
- round=engine.start();current=round.next()
- for(let r of h){round.apply(current,r.a);round.hist.at(-1).fork=r.fork;current=round.next()}
- ask()
+function back(){ // ひとつ戻る。予想が外れたあとの1問目なら、さっきの答え合わせへ
+ const t=round.tries.at(-1)
+ if(t&&t.at===round.hist.length){round.takeBack();report=t.report;setScreen('result');if(keepHide){keepHide=false;setHide(true)}t.redo();return}
+ current=round.undo();ask()
 }
 // These examples never depend on guesses, answers, or the player's identity.
 const rubySamples=[
@@ -1525,6 +1395,8 @@ const shortHelp={
  44:'「林」の左側がきへん、「池」の左側がさんずい、「花」の上側がくさかんむりです。'
 }
 Object.assign(shortHelp,{
+ 55:'自分が12番なら、11番だった人の名字です。「小林さん」なら「か行」。名簿が男女別なら、その中で１つ前の人です。',
+ 56:'自分が12番なら、13番だった人の名字です。「高橋さん」なら「た行」。名簿が男女別なら、その中で１つ後ろの人です。',
  51:'田中さんなら TANAKA の T。縦と横の直線で書けるので、一番上です。縦線１本の I もここに入ります。',
  52:'田中さんなら T・A・N・A・K・A で６文字。ふだんのつづりが決まっていなければパスしてください。',
  53:'宮本さんなら「宮さん」と「本さん」。どちらも聞いたことがあれば「両方ある」です。読み方は気にしなくて大丈夫です。',
@@ -1628,6 +1500,7 @@ function optionList(q){
  if(k===46||k===12){
    return '<div class="qopts numberOpts '+(k===46?'ylen':'nlen')+'">'+options.map((label,i)=>button(i,'<b>'+label[0]+'</b><span>'+label.slice(1)+'</span>','numPick')).join('')+'</div>'
  }
+ if(Q[k].ex)return '<div class="qopts vowelOpts">'+options.map((label,i)=>button(i,'<b>'+label+'</b><span>'+Q[k].ex[i]+'</span>','vowelPick')).join('')+'</div>'
  if(k===47){
    const ex=['たなか','すずき','こまつ','いのうえ','さとう','こくぶん']
    return '<div class="qopts vowelOpts">'+options.map((label,i)=>button(i,'<b>'+label+'</b><span>'+ex[i]+'ー</span>','vowelPick')).join('')+'</div>'
@@ -1649,10 +1522,11 @@ function ask(){
  const q=current,j=round.hist.length+1
  lock=false
  const tip=mainTip(q),focus=Q[q.k].tier===2,x=round.hist.filter(r=>Q[r.q.k].tier===2).length
- const max=quiet?23:21
- let lead=focus&&x===0?'もう少しだけ、確かめます。':''
+ const max=JP_ENGINE.MAXQ
+ const miss=round.tries.at(-1),extra=miss?j-miss.at:0 // extra＝予想が外れたあとの何問目か
+ let lead=extra===1?(lastGuess()?'これもちがう…。最後に、あと'+round.left+'問だけ。':'ちがいましたか…。あと'+round.left+'問だけ、聞かせてください。'):extra?'予想まで、あと'+round.left+'問。':focus&&x===0?'ここからは、音や字の形も確かめます。':''
  let stage=q.k===45?' lineup':q.k===13||shapeSamples[q.k]?' sampleQ':''
- view(routeBar(round.hist,q,max)+'<section class="qhead '+(focus?'final':'')+stage+'"><div class="line"><span class="tag">'+scenes[q.k]+'</span><small>第 '+j+' 問　／　最大 '+max+' 問</small></div>'+(lead?'<p class="smallLetter">'+lead+'</p>':'')+'<div class="ask" aria-live="polite"><h2>'+qBody(q)+'</h2>'+note(tip)+(q.single&&q.k===6?'':exampleHelp(q.k))+'</div>'+optionList(q)+'<div class="between"><button class="link" id="back">'+(j===1?'タイトルへ':'ひとつ戻る')+'</button><button class="link" id="pass">'+(focus?'パスして予想へ':'わからない・パス')+'</button></div></section>')
+ view(routeBar(round.hist,q,max)+'<section class="qhead '+(focus?'final':'')+stage+'"><div class="line"><span class="tag">'+scenes[q.k]+'</span><small>第 '+j+' 問　／　最大 '+max+' 問</small></div>'+(lead?'<p class="smallLetter">'+lead+'</p>':'')+'<div class="ask" aria-live="polite"><h2>'+qBody(q)+'</h2>'+note(tip)+(q.single&&q.k===6?'':exampleHelp(q.k))+'</div>'+optionList(q)+'<div class="between"><button class="link" id="back">'+(j===1?'タイトルへ':'ひとつ戻る')+'</button><button class="link" id="pass">'+'わからない・パス'+'</button></div></section>')
  const answer=(a,event)=>{
    if(lock||repeatedTap(event))return
    const target=event.currentTarget
@@ -1664,56 +1538,68 @@ function ask(){
  action('pass',e=>answer(-1,e));action('back',()=>{if(!lock)j===1?home():back()})
 }
 function reply(a){ // 答えを1つ入れて、次の質問か予想へ
- round.apply(current,a);current=round.next();round.hist.at(-1).fork=engine.otherPath(round.hist,current);lock=false
+ round.apply(current,a);current=round.next();round.hist.at(-1).fork=engine.otherPath(round.hist,current,round);lock=false
  if(current)ask();else finish()
 }
+// ===== [SEC:JP-GUESS] =====
+// 予想と答え合わせ（最大3回）。外れたら、合っていた所（読み・漢字）を手がかりに候補をしぼり直し、質問を少し足してもう一度予想する
+// 流れ：finish → reveal（読み → 漢字）→ verdict →（外れ）ask か retry →（当たり・3回外れ）after
+const lastGuess=()=>round.tries.length>=JP_ENGINE.GUESSES-1 // いま見せている予想が、最後の1回か
+let keepHide=false // 名字をかくしたまま、足した質問へ進んだ時の目印（次の予想でも、かくしたままにする）
 function finish(){
+ const v=round.overview(),n=round.hist.filter(r=>r.a>=0).length,j=round.hist.length,k=round.tries.length,hold=n<9
+ const ties=[];if(v.tie>1)for(let i=0;i<D.length;i++)if(round.s[i]===v.b)ties.push(i)
+ report={v,t:tier(v,n),n,j,id:v.id,hit:0,ties,first:initial};initial=false
+ if(k&&round.tries.at(-1).at===j){reveal();return} // 質問を足さずに予想し直す時は、この画面をはさまない
  setScreen('play')
- let v=round.overview(),n=round.hist.filter(r=>r.a>=0).length,j=round.hist.length,picks=round.panel.slice(0,3)
- report={v,t:tier(v,n),n,j,picks,first:initial,judge:-1};initial=false
- let hold=n<9
- let text=hold?'手がかりが足りません。':report.t==='単独'?'名字が浮かびました。':report.t==='混戦'?'まだ、迷っています。':'予想が決まりました。'
- let hint=hold?'パスのままにした質問には<br>点数をつけていません。':report.t==='混戦'?'候補がたくさん残っています。<br>予想にはまだ自信がありません。':report.t==='接戦'?'最後まで競っていた名字があります。':'漢字も読みも、予想しました。'
- if(!hold&&v.tie>1)hint='同点の候補が '+v.tie+' 組あります。<br>収録順で先頭の名字を予想します。'
- view('<div class="center finish"><div class="seal"><span class="tag">'+j+' 問のあとで</span><h2>'+text+'</h2><p>'+hint+'</p></div>'+(hold?btn('abs','収録されているか調べる','primary'):btn('hear','予想を見る','primary'))+(hold?'':note('名字の入力は必要ありません。'))+'<div class="between">'+btn('edit','最後の回答を見直す','link')+btn('end','ここで終わる','link')+'</div></div>')
+ let text=hold?'手がかりが足りません。':k?(lastGuess()?'これが、最後の予想です。':'今度こそ、浮かびました。'):report.t==='単独'?'名字が浮かびました。':report.t==='混戦'?'まだ、迷っています。':'予想が決まりました。'
+ let hint=hold?'パスのままにした質問には<br>点数をつけていません。':k?'さっきの名字は外して、<br>もう一度選び直しました。':report.t==='混戦'?'候補がたくさん残っています。<br>予想にはまだ自信がありません。':report.t==='接戦'?'最後まで競っていた名字があります。':'漢字も読みも、予想しました。'
+ if(!hold&&!k&&v.tie>1)hint='同点の候補が '+v.tie+' 組あります。<br>収録順で先頭の名字を予想します。'
+ view('<div class="center finish"><div class="seal"><span class="tag">'+j+' 問のあとで</span><h2>'+text+'</h2><p>'+hint+'</p></div>'+(hold?btn('abs','収録されているか調べる','primary'):btn('hear',k?(k+1)+'回目の予想を見る':'予想を見る','primary'))+(hold?'':note(k?'予想は、全部で３回までです。':'名字の入力は必要ありません。'))+'<div class="between">'+btn('edit','最後の回答を見直す','link')+btn('end','ここで終わる','link')+'</div></div>')
  if(!hold)action('hear',reveal);else action('abs',lookup)
  action('edit',()=>{initial=report.first;report=null;back()});action('end',home)
 }
 const looks=s=>s.normalize('NFC') // 塚（旧い字の形）と塚のように、見た目がほぼ同じ字は1つと数える
 const sameReading=y=>new Set(D.filter(d=>d[1]===y).map(d=>looks(d[0]))).size // その読みの漢字が何通りあるか
+const opened=(chars,body)=>'<div class="center opened" style="--chars:'+Math.max(2,Array.from(chars).length)+'"><div class="seal" aria-live="polite">'+body+'</div>'+hideButton()
+const guessTag=(first,shaky,part)=>{const k=round.tries.length;return !k?(report.t!=='単独'?shaky:first):(lastGuess()?'最後の予想です。':(k+1)+'回目の予想です。')+part} // 札の一言
 function reveal(){
  setScreen('result')
- const i=report.v.id,same=sameReading(D[i][1])
- if(same>1){revealYomi(i,same);return} // 1通りしかない名字（五十嵐など）は、これまでどおり1回で出す
- view('<div class="center opened" style="--chars:'+Math.max(2,Array.from(D[i][0]).length)+'"><div class="seal" aria-live="polite"><p class="tag">'+(report.t!=='単独'?'第一候補':'あなたの名字は…')+'</p><div class="ruby marg">'+masked(D[i][1],'●●●●')+'</div><div class="big">'+masked(D[i][0],'●●')+'</div><h2>さん、ですか？</h2></div>'+hideButton()+'<p class="marg">漢字と読み、合っていましたか？</p><div class="results">'+['両方合ってる','読みだけ合ってる','漢字だけ合ってる','両方ちがう'].map((a,i)=>btn('j'+i,a,i===0?'primary':'')).join('')+'</div>'+note('いつもの漢字と読みで判定してください。')+'</div>')
- for(let a=0;a<4;a++)action('j'+a,()=>judge(a))
+ if(keepHide){keepHide=false;setHide(true)}
+ const i=report.id=report.v.id,same=sameReading(D[i][1])
+ if(same>1){revealYomi(i,same);return} // 1通りしかない名字（五十嵐など）は、読みと漢字を1回で出す
+ view(opened(D[i][0],'<p class="tag">'+guessTag('あなたの名字は…','第一候補','')+'</p><div class="ruby marg">'+masked(D[i][1],'●●●●')+'</div><div class="big">'+masked(D[i][0],'●●')+'</div><h2>さん、ですか？</h2>')+'<p class="marg">漢字と読み、合っていましたか？</p><div class="results">'+['両方合ってる','読みだけ合ってる','漢字だけ合ってる','両方ちがう'].map((a,i)=>btn('j'+i,a,i===0?'primary':'')).join('')+'</div>'+note('いつもの漢字と読みで判定してください。')+'</div>')
+ for(let a=0;a<4;a++)action('j'+a,e=>{if(!repeatedTap(e))verdict(i,a<2,a===0||a===2,reveal)})
 }
-function judge(a){inputs++;report.judge=a;after()} // 0＝両方、1＝読みだけ、2＝漢字だけ、3＝両方ちがう、4＝読みは当たり・漢字は2回目で当たり
 function revealYomi(i,same){
- const y=D[i][1]
- view('<div class="center opened" style="--chars:'+Math.max(2,Array.from(y).length)+'"><div class="seal" aria-live="polite"><p class="tag">'+(report.t!=='単独'?'読みの第一候補は…':'あなたの名字、読みは…')+'</p><div class="big yomi">'+masked(y,'●●●●')+'</div><h2>さん、ですよね？</h2></div>'+hideButton()+'<p class="marg">読みは、合っていますか？</p><div class="results">'+btn('r1','合ってる','primary')+btn('r0','ちがう')+'</div>'+note('漢字は、このあと当てます。')+'</div>')
+ const y=D[i][1];report.id=i
+ view(opened(y,'<p class="tag">'+guessTag('あなたの名字、読みは…','読みの第一候補は…','読みは…')+'</p><div class="big yomi">'+masked(y,'●●●●')+'</div><h2>さん、ですよね？</h2>')+'<p class="marg">読みは、合っていますか？</p><div class="results">'+btn('r1','合ってる','primary')+btn('r0','ちがう')+'</div>'+note('漢字は、このあと当てます。')+'</div>')
  const go=ok=>e=>{if(repeatedTap(e))return;inputs++;revealKanji(i,same,ok)} // すばやい2度押しで、漢字の答えまで進まないように
  action('r1',go(true));action('r0',go(false))
 }
 function revealKanji(i,same,ok){ // ok＝読みは合っていた
- const [n,y]=D[i]
- view('<div class="center opened" style="--chars:'+Math.max(2,Array.from(n).length)+'"><div class="seal" aria-live="polite"><p class="tag">'+(ok?'そして、漢字は…':'それなら、漢字は…')+'</p>'+(ok?'<div class="ruby marg">'+masked(y,'●●●●')+'</div>':'')+'<div class="big">'+masked(n,'●●')+'</div><h2>'+(ok?'さん、ですよね？':'では、ありませんか？')+'</h2></div>'+hideButton()+(ok?note('「'+masked(y,'●●●●')+'」の漢字は、入っているだけで '+same+' 通り。<br>その中から選びました。'):note('読みちがいで、漢字は合っているかもしれません。'))+'<div class="results">'+(ok?btn('j0','合ってる','primary')+btn('k0','漢字がちがう'):btn('j2','漢字は合ってる','primary')+btn('j3','漢字もちがう'))+'</div><div class="end-links"><button type="button" id="backYomi">読みの答えを選び直す</button></div></div>')
- for(const a of ok?[0]:[2,3])action('j'+a,e=>{if(!repeatedTap(e))judge(a)})
- if(ok)action('k0',e=>{if(!repeatedTap(e)){inputs++;revealSecond(i,same)}})
+ const [n,y]=D[i],again=()=>revealKanji(i,same,ok);report.id=i
+ view(opened(n,'<p class="tag">'+(ok?'そして、漢字は…':'それなら、漢字は…')+'</p>'+(ok?'<div class="ruby marg">'+masked(y,'●●●●')+'</div>':'')+'<div class="big">'+masked(n,'●●')+'</div><h2>'+(ok?'さん、ですよね？':'では、ありませんか？')+'</h2>')+(ok?note('「'+masked(y,'●●●●')+'」の漢字は、入っているだけで '+same+' 通り。<br>その中から選びました。'):note('読みちがいで、漢字は合っているかもしれません。'))+'<div class="results">'+(ok?btn('j0','合ってる','primary')+btn('k0','漢字がちがう'):btn('j2','漢字は合ってる','primary')+btn('j3','漢字もちがう'))+'</div><div class="end-links"><button type="button" id="backYomi">読みの答えを選び直す</button></div></div>')
+ for(const [b,yomi,kanji] of ok?[['j0',true,true],['k0',true,false]]:[['j2',false,true],['j3',false,false]])action(b,e=>{if(!repeatedTap(e))verdict(i,yomi,kanji,again)})
  action('backYomi',()=>revealYomi(i,same))
 }
-function secondKanji(i){ // 同じ読みで、つぎに有力な漢字。答えの点数に、その名字の少なさ（多い名字ほど0に近い）を足して、いちばん小さいもの
- const rare=d=>d[2]<2?d[2]*12:d[2]===2&&d[3]?31:48 // 答えまちがい入りで52,000回ためして決めた重さ（多い名字でも、少なめの名字でもよく当たる）
- let k=-1,best=0
- for(let z=0;z<D.length;z++)if(D[z][1]===D[i][1]&&looks(D[z][0])!==looks(D[i][0])){const p=round.s[z]+rare(D[z]);if(k<0||p<best){k=z;best=p}}
- return k
+function verdict(i,yomi,kanji,redo){ // 答え合わせ。yomi・kanji＝合っていたか、redo＝この判定の画面をもう一度出す（選び直す時）
+ inputs++
+ if(yomi&&kanji){report.id=i;report.hit=round.tries.length+1;report.redo=redo;after();return}
+ report.hit=0;round.miss(i,yomi,kanji);Object.assign(round.tries.at(-1),{redo,report}) // 「ひとつ戻る」「判定を選び直す」のための控え
+ if(round.tries.length>=JP_ENGINE.GUESSES){after();return}
+ if(yomi||kanji){const k=round.another(i,yomi?1:0);if(k<0)after();else retry(k,i,yomi);return} // 片方は合っていた：同じ読み（漢字）の中から、すぐに当て直す
+ keepHide=hideName;current=round.next();if(current)ask();else finish() // 両方ちがう：質問を足してから、もう一度
 }
-function revealSecond(i,same){ // 読みは合っていて漢字がちがった時に、1回だけ当て直す
- const k=report.second=secondKanji(i),[n,y]=D[k],a=Array.from(D[i][0]),b=Array.from(n),d=a.length===b.length?b.map((c,z)=>z).filter(z=>a[z]!==b[z]):[]
+function retry(k,i,yomi){ // 読みは合っていて漢字がちがった（yomi＝true）か、その逆の時の当て直し
+ const [n,y]=D[k],a=Array.from(D[i][0]),b=Array.from(n),last=lastGuess(),again=()=>retry(k,i,yomi);report.id=k
+ const d=yomi&&a.length===b.length?b.map((c,z)=>z).filter(z=>a[z]!==b[z]):[]
  const differ=d.length===1?'「'+masked(a[d[0]],'●')+'」ではなく「'+masked(b[d[0]],'●')+'」のほうです。<br>':'' // 斎と齋のような、見分けにくい字のため
- view('<div class="center opened" style="--chars:'+Math.max(2,b.length)+'"><div class="seal" aria-live="polite"><p class="tag">では、もう1回だけ…</p><div class="ruby marg">'+masked(y,'●●●●')+'</div><div class="big">'+masked(n,'●●')+'</div><h2>さん？</h2></div>'+hideButton()+note(differ+(same===2?'残っている漢字は、これだけです。':'残りの '+(same-1)+' 通りから、選び直しました。'))+'<div class="results">'+btn('j4','合ってる','primary')+btn('j1','これもちがう')+'</div><div class="end-links"><button type="button" id="backKanji">ひとつ戻る</button></div></div>')
- for(const a of [4,1])action('j'+a,e=>{if(!repeatedTap(e))judge(a)})
- action('backKanji',()=>revealKanji(i,same,true))
+ const left=new Set(D.filter(yomi?e=>e[1]===y:e=>looks(e[0])===looks(n)).map(yomi?e=>looks(e[0]):e=>e[1])).size-round.tries.filter(t=>t.yomi===yomi&&t.kanji===!yomi).length // まだ予想していない漢字（読み）の数
+ setScreen('result')
+ view(opened(yomi?n:y,'<p class="tag">'+(last?'これが最後の予想です。':'では、もう1回だけ…')+'</p><div class="ruby marg">'+(yomi?masked(y,'●●●●'):masked(n,'●●'))+'</div><div class="big'+(yomi?'':' yomi')+'">'+(yomi?masked(n,'●●'):masked(y,'●●●●'))+'</div><h2>さん？</h2>')+note(differ+(left===1?'残っている'+(yomi?'漢字':'読み')+'は、これだけです。':'残りの '+left+' 通りから、選び直しました。'))+'<div class="results">'+btn('j0','合ってる','primary')+btn('j1','これもちがう')+'</div><div class="end-links"><button type="button" id="backKanji">ひとつ戻る</button></div></div>')
+ action('j0',e=>{if(!repeatedTap(e))verdict(k,true,true,again)});action('j1',e=>{if(!repeatedTap(e))verdict(k,yomi,!yomi,again)})
+ action('backKanji',()=>round.takeBack().redo())
 }
 function bonus(i){
  const [n,y]=D[i]
@@ -1729,46 +1615,47 @@ function bonus(i){
  if(sp!=null)return '電話で伝えた名字が「'+D[sp][0]+'」になっていたことはありませんか。'
  return ''
 }
-function rankedResults(r){
- const hit=isHit(r)
- const list='<ol class="jpList" aria-label="予想した上位３候補">'+r.picks.map((id,k)=>{
-  const mark=!k?'<span class="jpFirst">最初の予想</span>':r.judge===4&&id===r.second?'<span class="jpFirst">2回目の予想</span>':hit?'':'<button type="button" id="jpPick'+k+'" aria-label="'+(k+1)+'位の'+esc(name(id))+'の順位の推移を見る">推移を見る</button>'
-  return '<li><span class="jpRank">'+(k+1)+'位</span><span class="jpName"><small>'+masked(D[id][1],'●●●●')+'</small><b>'+masked(D[id][0],'●●')+'</b></span>'+mark+'</li>'
- }).join('')+'</ol>'
- const tie=r.v.tie>1?'同点の候補は収録順に並べています。':''
- if(hit)return '<details><summary>上位３候補を見る</summary>'+list+(tie?note(tie):'')+'</details>'
- return '<section class="jpRanking"><h2 class="center">'+r.j+'問での上位３候補</h2>'+list+note('１位が最初の予想です。２位・３位に正解があっても初回の判定は変わりません。'+tie)+'</section>'
+const nameRow=(id,head,mark)=>'<li><span class="jpRank">'+head+'</span><span class="jpName"><small>'+masked(D[id][1],'●●●●')+'</small><b>'+masked(D[id][0],'●●')+'</b></span>'+mark+'</li>'
+const moveButton=id=>'<button type="button" data-move="'+id+'" aria-label="'+esc(name(id))+'の順位の推移を見る">推移を見る</button>'
+function rankedResults(r){ // 予想の記録と、ほかの候補
+ const T=round.tries,others=round.overview()&&round.panel.filter(id=>round.s[id]<round.OUT&&!(r.hit&&id===r.id)).slice(0,r.hit===1?2:3)
+ const rest=others.length?'<ol class="jpList" aria-label="ほかの候補">'+others.map((id,k)=>nameRow(id,(r.hit===1?k+2:T.length+k+1)+'位',moveButton(id))).join('')+'</ol>':''
+ if(r.hit===1)return rest?'<details><summary>ほかに迷った候補を見る</summary>'+rest+'</details>':''
+ const log='<ol class="jpList" aria-label="予想の記録">'+T.map((t,k)=>nameRow(t.id,(k+1)+'回目','<span class="jpFirst off">'+(t.yomi?'読みだけ':t.kanji?'漢字だけ':'はずれ')+'</span>')).concat(r.hit?[nameRow(r.id,r.hit+'回目','<span class="jpFirst">当たり</span>')]:[]).join('')+'</ol>'
+ const more=rest?'<details><summary>次に有力だった名字を見る</summary>'+rest+'</details>':''
+ return r.hit?'<details><summary>予想の記録を見る</summary>'+log+'</details>':'<section class="jpRanking"><h2 class="center">'+r.j+'問と、'+T.length+'回の予想</h2>'+log+'</section>'+more
 }
-const isHit=r=>r.judge===0||r.judge===4
+// 結果の言い方。how＝当たるまでに何が合っていたか（漢字だけ当て直した・読みだけ当て直した・はじめから選び直した）
+const JP_KIND=()=>report.hit?'hit':round.tries.some(t=>t.yomi)?'yomi':round.tries.some(t=>t.kanji)?'kanji':'miss'
+const JP_CARD={hit:'',yomi:'読みだけ、バレた。',kanji:'漢字だけ、バレた。',miss:''}
+const JP_SHARE={hit:'',yomi:'{n}問で名字の読みだけバレた。漢字は無事。',kanji:'{n}問で名字の漢字だけバレた。読みは無事。',miss:''}
+function resultWords(){
+ const h=report.hit,T=round.tries,kind=JP_KIND(),no=vow==='no',t=T.at(-1),part=h>1&&t.yomi?'漢字は':h>1&&t.kanji?'読みは':''
+ const say=kind==='yomi'||kind==='kanji'?(no?'「当たるわけない」と言ったのに…':'「当たりそう…」の予感、半分当たり。'):h>1?(no?'「当たるわけない」と言ったのに、'+(part?part[0]==='漢'?'漢字も':'読みも':'')+h+'回目で…':'「当たりそう…」の予感どおり。'+part+h+'回目で。'):null
+ return {kind,say,title:kind==='yomi'?'読みだけ的中':kind==='kanji'?'漢字だけ的中':kind==='miss'?'お手上げです。':h===1?'漢字も読みも的中！':part+h+'回目で的中！',
+  more:h>1?(part?part+'、':'')+h+'回目'+(part?'':'の予想')+'で的中。':kind==='miss'&&T.length>1?'予想は'+T.length+'回とも、はずれ。':'',
+  road:h>1?'問と、'+h+'回目の予想でたどり着きました。':'問でたどり着きました。'}
+}
 function after(){
- const r=report,j=r.judge,seal=round.sealed,hit=isHit(r),id=j===4?r.second:r.v.id
- if(j<0){finish();return}
+ const r=report,T=round.tries,seal=round.sealed,hit=!!r.hit,W=resultWords(),kind=W.kind
+ const id=hit?r.id:(T.find(t=>kind==='yomi'?t.yomi:kind==='kanji'?t.kanji:true)||T[0]).id
+ if(!hit&&!T.length){finish();return}
  setScreen('result')
- let other=''
- let guess=hit?bonus(id):''
- if(r.v.tie>1){
-   let top=[]
-   for(let i=0;i<D.length;i++)if(round.s[i]===r.v.b)top.push(name(i))
-   other+='<details class="leak"><summary>首位で並んだ '+top.length+' 組を見る</summary><p>'+top.slice(0,50).join('<br>')+'</p>'+note((top.length>50?'収録順に50組を表示。':'')+'同点のときは収録順で呼びました。')+'</details>'
- }
+ let other='',guess=hit?bonus(id):''
+ if(r.ties.length>1)other+='<details class="leak"><summary>首位で並んだ '+r.ties.length+' 組を見る</summary><p>'+r.ties.slice(0,50).map(name).join('<br>')+'</p>'+note((r.ties.length>50?'収録順に50組を表示。':'')+'同点のときは収録順で呼びました。')+'</details>'
  let part=guess?'<details class="leak"><summary>こんな経験も、ありませんか？</summary><p>'+guess+'</p>'+note('辞書から考えた別の予想です。過去の出来事を知っているわけではありません。')+'</details>':''
- let vintage=seal!=null&&round.hist.some(r=>Q[r.q.k].tier===2)?'<details><summary>最後の確認に入る前の予想</summary><p>'+maskName(seal)+'</p>'+note(seal===r.v.id?'確認の前と後で、同じ一人を予想していました。':'終盤で予想が変わりました。')+'</details>':''
- const head='<div class="center trophy"><span class="circle">'+['漢字も読みも的中！','読みだけ的中','漢字だけ的中','お手上げです。','漢字は2回目で的中！'][j]+'</span>'+(hit?'<h2>'+maskName(id)+'</h2><p>'+r.j+(j===4?'問と、当て直し1回で':'問で')+'たどり着きました。</p>':'')+'<p class="say">'+sayLine({kind:JP_KIND[j],say:JP_SAY[j]&&JP_SAY[j][+(vow==='yes')]})+'</p>'+hideButton()+'</div>'
- const inspect=btn('check',j===0?'何問目で１位になった？':'正解の名字が何位だったか見る')
- const ranks=rankedResults(r) // 当たった時はシェアをすぐ下に、外れた時は2位・3位を先に見せる
- const kind=JP_KIND[j],key=j===3?null:keyOf(id)
+ let vintage=seal!=null&&round.hist.some(r=>Q[r.q.k].tier===2)?'<details><summary>音や字の形を確かめる前の予想</summary><p>'+maskName(seal)+'</p>'+note(seal===r.v.id?'確認の前と後で、同じ一人を予想していました。':'そのあとで、予想が変わりました。')+'</details>':''
+ const head='<div class="center trophy"><span class="circle">'+W.title+'</span>'+(hit?'<h2>'+maskName(id)+'</h2><p>'+r.j+W.road+'</p>':'')+'<p class="say">'+sayLine({kind,say:W.say}).replace(/(言ったのに、|どおり。)(?=.*回目)/,'$1<br>')+'</p>'+hideButton()+'</div>'
+ const inspect=btn('check',!hit?'正解の名字が何位だったか見る':r.hit===1?'何問目で１位になった？':'順位の移り変わりを見る')
+ const ranks=rankedResults(r) // 当たった時はシェアをすぐ下に、外れた時は予想の記録を先に見せる
+ const key=kind==='miss'?null:keyOf(id)
  view(head+(hit?keyHtml(key)+sharePanel(kind)+ranks:ranks+keyHtml(key)+sharePanel(kind))+'<div class="afterActions">'+btn('again','もう一度遊ぶ','primary')+'</div>'+inspect+note('最後の順位や、予想が変わった質問をこの端末で確認できます。')+vintage+part+other+'<div class="end-links"><button type="button" id="judgeAgain">判定を選び直す</button><button type="button" id="toTitle">タイトルへ</button></div>')
- action('judgeAgain',reveal);action('toTitle',home)
- if(!hit)for(let k=1;k<r.picks.length;k++)action('jpPick'+k,()=>diagnose(r.picks[k]))
+ action('judgeAgain',()=>{const redo=hit?r.redo:round.takeBack().redo;r.hit=0;setScreen('result');redo()});action('toTitle',home)
+ page.querySelectorAll('[data-move]').forEach(b=>{b.onclick=()=>diagnose(+b.dataset.move)})
  action('again',restartGame);action('check',()=>hit?diagnose(id):lookup())
- bindShare({n:r.j,kind,key,name:D[id][0],ruby:D[id][1],more:j===4?'漢字は、2回目で的中。':'',main:JP_CARD[j],say:JP_SAY[j]&&JP_SAY[j][+(vow==='yes')],text:JP_SHARE[j]&&(vow==='no'?'「当たるわけない」と言ったのに、':'')+JP_SHARE[j]})
+ bindShare({n:r.j,kind,key,name:D[id][0],ruby:D[id][1],more:W.more,main:JP_CARD[kind],say:W.say,text:JP_SHARE[kind]&&(vow==='no'?'「当たるわけない」と言ったのに、':'')+JP_SHARE[kind]})
 }
 function keyOf(id){return pickKey(trace(engine,round.hist,id).map(o=>({j:o.j,k:scenes[o.q.k],a:o.was,b:o.rank,without:o.without,skip:o.a<0})))}
-// 日本だけの「読みだけ」「漢字だけ」当たった時の文（当たり・はずれは I18N の文を使う）
-const JP_KIND=['hit','yomi','kanji','miss','hit']
-const JP_CARD=['','読みだけ、バレた。','漢字だけ、バレた。','']
-const JP_SAY=[null,['「当たるわけない」と言ったのに…','「当たりそう…」の予感、半分当たり。'],['「当たるわけない」と言ったのに…','「当たりそう…」の予感、半分当たり。'],null,['「当たるわけない」と言ったのに、漢字も2回目で…','「当たりそう…」の予感どおり。漢字は2回目で。']]
-const JP_SHARE=['','{n}問で名字の読みだけバレた。漢字は無事。','{n}問で名字の漢字だけバレた。読みは無事。','']
 function textPanel(title,text,back,how){
  view('<h2>'+title+'</h2>'+note(how)+'<textarea id="txt" spellcheck="false" readonly rows="6">'+esc(text)+'</textarea>'+btn('copy','文をコピー','primary')+note('<span id="msg" role="status"></span>')+btn('return','結果に戻る'))
  action('return',back)
@@ -1793,13 +1680,13 @@ function lookup(){
  }
 }
 function trace(engine,hist,target){
- const replay=engine.start(),out=[]
+ const replay=engine.start(null,true),out=[]
  let rank=replay.rank(target)
  for(let j=0;j<hist.length;j++){
     const {q,a}=hist[j],was=rank
     replay.apply(q,a);rank=replay.rank(target)
     let expected=engine.expected(target,q)
-    const test=engine.start()
+    const test=engine.start(null,true)
     hist.forEach((x,t)=>{if(t!==j)test.apply(x.q,x.a)})
     let without=test.rank(target)
     out.push({q,a,j:j+1,was,rank,expected,without})
@@ -1807,9 +1694,9 @@ function trace(engine,hist,target){
  return out
 }
 function diagnose(id){
- const out=trace(engine,round.hist,id),result=out.at(-1).rank
+ const out=trace(engine,round.hist,id),result=out.at(-1).rank,all=engine.start(null,true)
  let better=0,equal=0
- for(let z=0;z<D.length;z++){if(round.s[z]<round.s[id])better++;if(round.s[z]===round.s[id])equal++}
+ round.hist.forEach(x=>all.apply(x.q,x.a));for(let z=0;z<D.length;z++){if(all.s[z]<all.s[id])better++;if(all.s[z]===all.s[id])equal++}
  const ties=equal>1?note('点数では '+(better+1).toLocaleString()+' 位タイ。同じ点数が '+equal.toLocaleString()+' 組あり、収録順で並べています。'):note('この名字と同じ点数の候補はありません。')
  const drop=out.reduce((a,b)=>a.rank-a.was>b.rank-b.was?a:b)
  let help=out.reduce((a,b)=>a.without>b.without?a:b),hurt=out.reduce((a,b)=>a.without<b.without?a:b)
@@ -1817,7 +1704,7 @@ function diagnose(id){
  const firstPlace=out.find(r=>r.rank===1)
  const history=firstPlace?line('回答後に初めて１位だったとき','第'+firstPlace.j+'問のあと（'+scenes[firstPlace.q.k]+'）'+(out.some(r=>r.j>firstPlace.j&&r.rank!==1)?'。その後、別の候補が上に来たこともあります。':'。最後までその順位でした。')):''
  let edge=out.find(r=>Q[r.q.k].tier===2)
- const compare=edge?line('終盤に入ってからの順位','確認前 '+edge.was.toLocaleString()+'位 → 最終 '+result.toLocaleString()+'位'):''
+ const compare=edge?line('音や字の形を確かめてからの順位','確認前 '+edge.was.toLocaleString()+'位 → 最終 '+result.toLocaleString()+'位'):''
  let wrong=out.filter(r=>r.a>=0&&r.expected!==r.a),tag=drop.rank>drop.was?'第'+drop.j+'問（'+scenes[drop.q.k]+'）':'低下なし'
  let band=result===1?'1位':result<=3?'2〜3位':result<=10?'4〜10位':result<=100?'11〜100位':'101位以下'
  let chart=out.map(r=>'<div class="step"><div class="line"><span>第'+r.j+'問　'+scenes[r.q.k]+'</span><span class="'+(r.rank>r.was?'red':'')+'">'+r.was.toLocaleString()+'位 → '+r.rank.toLocaleString()+'位</span></div><div class="bar"><i style="width:'+Math.max(1,100-100*Math.log(r.rank)/Math.log(D.length))+'%"></i></div><p>'+qBody(r.q)+'</p><p>回答　'+label(r.q,r.a)+'</p><p class="'+(r.a>=0&&r.expected!==r.a?'red':'muted')+'">想定　'+label(r.q,r.expected)+'</p><small>この回答を外すと最終 '+r.without.toLocaleString()+'位</small></div>').join('')
@@ -1831,8 +1718,9 @@ function diagnose(id){
 function decode(s){const t=atob(s),b=new Uint8Array(t.length);for(let i=0;i<b.length;i++)b[i]=t.charCodeAt(i);return b}
 function unpack(bytes){return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}
 function loaded(){
- const P=window.__MYOUJI_JP__,raw=k=>inflateGzip(decode(P[k][0]),P[k][1]),d={D:unpack(raw('D')),M:unpack(raw('M')),Q:unpack(raw('Q')),A:unpack(raw('A')),Z:raw('Z')}
- if(d.D.length!==47454||d.Z.length!==d.D.length*d.Q.length||d.M.length!==d.Q.length||d.Q.length!==55)throw Error('辞書の長さが一致しません')
+ const P=window.__MYOUJI_JP__,raw=k=>inflateGzip(decode(P[k][0]),P[k][1]),d={D:unpack(raw('D')),M:unpack(raw('M')),Q:unpack(raw('Q')),A:unpack(raw('A')),Z:raw('Z'),W:Float32Array.from(raw('W'),x=>Math.exp(x/13)-1)}
+ if(d.D.length!==47454||d.W.length!==d.D.length||d.Z.length!==d.D.length*d.Q.length||d.M.length!==d.Q.length||d.Q.length!==55)throw Error('辞書の長さが一致しません')
+ for(const q of NEXT_Q){d.Q.push(q);d.M.push(null)}
  window.__MYOUJI_JP__=null;db=d;D=d.D;Q=d.Q
 }
 let loading=false
@@ -1854,8 +1742,8 @@ return {
   if(current){const s=slots(current);reply(r<.06?-1:s[Math.floor((r*97)%1*s.length)]);return}
   if(report&&report.n<9)back();else reveal()
  },
- state(){return {score:round?round.hist.length:0,q:current?current.k:-1,guess:report?name(report.v.id):''}},
- secret(){return report?[D[report.v.id][0],D[report.v.id][1]].concat(report.second>=0?[D[report.second][0]]:[]):[]},
+ state(){return {score:round?round.hist.length:0,q:current?current.k:-1,guess:report?name(report.id):'',tries:round?round.tries.length:0,hit:report?report.hit:0}},
+ secret(){return report?round.tries.map(t=>t.id).concat(report.id).flatMap(i=>[D[i][0],D[i][1]]):[]},
  check(){
   const v=[]
   if(GAME_STATE==='play'&&current){
@@ -1864,7 +1752,9 @@ return {
    if(!$('pass')||!$('back')||slots(current).some(i=>!$('a'+i)))v.push('答えのボタンが足りない')
   }
   if(GAME_STATE==='result'&&!report)v.push('結果画面なのに予想がない')
-  if($('j4')){const a=D[report.v.id],c=D[report.second];if(!c||c[0]===a[0]||c[1]!==a[1])v.push('当て直しの漢字がおかしい')}
+  if(round&&round.tries.length>JP_ENGINE.GUESSES)v.push('予想の回数が多すぎる')
+  if(round&&report&&GAME_STATE==='result'&&!$('judgeAgain')&&!$('find')&&round.tries.some(t=>t.id===report.id))v.push('外れた名字を、もう一度予想している')
+  if($('backKanji')){const t=round.tries.at(-1),a=D[t.id],c=D[report.id];if(t.yomi?c[1]!==a[1]||looks(c[0])===looks(a[0]):looks(c[0])!==looks(a[0])||c[1]===a[1])v.push('当て直しの名字がおかしい')}
   if(GAME_STATE==='title'&&!$('begin')&&!$('return')&&!$('toCover'))v.push('タイトル画面にスタートがない')
   return v
  },
@@ -3398,12 +3288,12 @@ rows: [
 // ===== [SEC:TEST] =====
 window.__TEST__ = { // 自動チェック用（画面には何も出さない）
   keys: [], stages: 1,
-  ui: { start: '#begin,#start', retry: '#nkw-restart', touch: true, controls: ['#a0,#a1,#hear,#no,#r1,#k0,#j1,#j3,#judgeAgain,#ret'] }, // controls＝その時の画面で次へ進むボタン
+  ui: { start: '#begin,#start', retry: '#nkw-restart', touch: true, controls: ['#a0,#a1,#hear,#no,#r1,#r0,#k0,#j1,#j3,#judgeAgain,#ret'] }, // controls＝その時の画面で次へ進むボタン
   // お手本（autoplay）はなし：腕前のいらない診断のため。時間で動く物もないので、state に time は入れない
   randomInput(r) { if (GAME_STATE === 'play') game.random(r); },
   reset() { restartGame(); },
   playAs(n, y) { restartGame(); let k = 0; while (GAME_STATE === 'play' && k++ < 80) game.as(n, y); return game.state(); }, // その名字の人として最後まで答える
-  judge(j) { if (j === 4 || j < 2) { $('r1')?.click(); if (j) $('k0')?.click(); } else $('r0')?.click(); const b = $('j' + j) || $(j === 0 ? 'yes' : 'no'); b.click(); }, // 答え合わせを本物のボタンで選ぶ（0＝両方当たり・1＝読みだけ・2＝漢字だけ・3＝はずれ・4＝漢字は2回目で当たり）
+  judge(j) { (j < 2 ? $('r1') : $('r0'))?.click(); ((j === 1 && $('k0')) || $('j' + j) || (j && $('j1')) || $(j === 0 ? 'yes' : 'no')).click(); }, // 答え合わせを本物のボタンで1回選ぶ（0＝両方当たり・1＝読みだけ・2＝漢字だけ・3＝両方ちがう）
   finish() { if (GAME_STATE === 'title') restartGame(); let k = 0; while (GAME_STATE === 'play' && k++ < 80) game.random((k * 0.37) % 1); },
   step() {},
   state() { return Object.assign({ screen: GAME_STATE, inputs, over: GAME_STATE === 'result', lang: LANG, vow }, game.state()); },
