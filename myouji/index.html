@@ -1342,7 +1342,7 @@ function home(){
 }
 function help(){
  quiet=!$('quiet').checked
- view('<h2>名字は内緒のままで。</h2><p>普段使っている名字の漢字と読みを、心の中で決めてください。一番近い答えを選んでください。</p><div class="box">迷ったらパスできます。あとで１問ずつ戻れます。<br><br>線が分かれたら、前の答えで次の質問が変わった合図です。点線は、別の答えを選んだときの行き先です。<br><br>はじめは日常の質問だけ。途中から、音や字の形を確かめる質問もまざります。名字がしぼれたら、23問より早く予想します。<br><br>予想は３回まで。外れたら、質問を３問まで足して選び直します。</div><p>日常の質問を含め、全部で最大23問です。</p>'+note('音や字の形の確認は、「遊び方の設定・回答の見本」で省けます。パスした質問には点数をつけず、次の質問に進みます。')+'<details><summary>推理のしくみ</summary><p class="note">その名字の人の多さから始めて、答えるたびに「その名字の人なら、そう答えそうか」で候補を比べ直します。記憶ちがいや押しまちがいが１〜２問あっても、すぐには候補から外しません。次の質問は、候補がいちばんしぼれそうなものを選んでいます。</p><p class="note">予想が外れたら、合っていた読みや漢字を手がかりに選び直します。名字の漢字と読みの両方が合えば正解です。</p></details><details><summary>収録内容とプライバシー</summary>'+note('39,310表記・別読みを含め47,454通り。旧作の名字辞書と ytyaru の Shell.LastNameTsv.20200911141000 をもとにしています。全ての名字や読みを網羅するものではありません。')+note('人の多さの目安は、mecab-ipadic-NEologd（Apache License 2.0）と、日本語入力 Mozc の辞書（IPAdic をふくむ）から計算したものです。公的な統計ではありません。')+note('推理、答え合わせ、検証はこのページ内で処理します。回答や入力した名字の送信・保存はしません。共有する文章と画像に、個々の回答は入りません。名字は、当たった時に自分で「名字ものせる」を入れた場合だけ入ります。')+'</details>'+btn('return','タイトルに戻る','primary'))
+ view('<h2>名字は内緒のままで。</h2><p>普段使っている名字の漢字と読みを、心の中で決めてください。一番近い答えを選んでください。</p><div class="box">迷ったらパスできます。あとで１問ずつ戻れます。<br><br>線が分かれたら、前の答えで次の質問が変わった合図です。点線は、別の答えを選んだときの行き先です。<br><br>はじめは日常の質問だけ。途中から、音や字の形を確かめる質問もまざります。名字がしぼれたら、23問より早く予想します。<br><br>予想は３回まで。外れたら、質問を３問まで足して選び直します。</div><p>日常の質問を含め、全部で最大23問です。</p>'+note('音や字の形の確認は、「遊び方の設定・回答の見本」で省けます。パスした質問には点数をつけず、次の質問に進みます。')+'<details><summary>推理のしくみ</summary><p class="note">その名字の人の多さから始めて、答えるたびに「その名字の人なら、そう答えそうか」で候補を比べ直します。記憶ちがいや押しまちがいが１〜２問あっても、すぐには候補から外しません。次の質問は、候補がいちばんしぼれそうなものを選んでいます。</p><p class="note">予想が外れたら、合っていた読みや漢字を手がかりに選び直します。名字の漢字と読みの両方が合えば正解です。</p></details><details><summary>収録内容とプライバシー</summary>'+note('39,310表記・別読みを含め47,454通り。旧作の名字辞書と ytyaru の Shell.LastNameTsv.20200911141000 をもとにしています。全ての名字や読みを網羅するものではありません。')+note('人の多さの目安は、mecab-ipadic-NEologd（Apache License 2.0）と、日本語入力 Mozc の辞書（IPAdic をふくむ）から計算したものです。公的な統計ではありません。')+note('推理、答え合わせ、検証はこのページ内で処理します。回答や入力した名字の送信・保存はしません。当て方をよくするため、何回目の予想で当たったか（外れたか）の人数だけを、1台につき1回数えます。共有する文章と画像に、個々の回答は入りません。名字は、当たった時に自分で「名字ものせる」を入れた場合だけ入ります。')+'</details>'+btn('return','タイトルに戻る','primary'))
  action('return',home)
 }
 function start(){
@@ -1351,7 +1351,7 @@ function start(){
 }
 function back(){ // ひとつ戻る。予想が外れたあとの1問目なら、さっきの答え合わせへ
  const t=round.tries.at(-1)
- if(t&&t.at===round.hist.length){round.takeBack();report=t.report;setScreen('result');if(keepHide){keepHide=false;setHide(true)}t.redo();return}
+ if(t&&t.at===round.hist.length){round.takeBack();countBack();report=t.report;setScreen('result');if(keepHide){keepHide=false;setHide(true)}t.redo();return}
  current=round.undo();ask()
 }
 // These examples never depend on guesses, answers, or the player's identity.
@@ -1541,6 +1541,29 @@ function reply(a){ // 答えを1つ入れて、次の質問か予想へ
  round.apply(current,a);current=round.next();round.hist.at(-1).fork=engine.otherPath(round.hist,current,round);lock=false
  if(current)ask();else finish()
 }
+// ===== [SEC:JP-COUNT] =====
+// 当て方をよくするために、「何回目の予想で当たったか・外れたか」の人数だけを数える。名字・答え・質問の中身は、どこにも送らない
+// 数え方：サイト共通の nkCount（/assets/nk-visit.js）で、空のページ /count/myouji-〇〇/ を見えない枠で開く。その表示回数を Cloudflare で見る（見方は README）
+//   1-hit＝1回目で当たり　1-miss＝1回目は外れ　2-hit・3-hit＝2・3回目で当たり　end-yomi・end-kanji・end-miss＝最後まで読みだけ・漢字だけ・両方外れ
+//   1回目が外れた人は、最後にもう1つ（2-hit 〜 end-miss のどれか）も数える。1-miss より少ない分は、途中でやめた人
+// 1台の端末につき、最初の1回だけ（2回目からは、ほかの名字で遊ぶ人が多いため）。端末に残すのは「もう数えた」の印だけ
+const COUNT_KEY='nkw_myouji_counted',COUNT_WAIT=1500 // COUNT_WAIT＝判定してから数えるまで待つ長さ（ミリ秒）。押しまちがえて選び直した分を数えないため
+let countQueue=[],countTimer=0,counted=null // counted＝1回目が外れて、最後の結果を待っている回。数え終わったら true
+function countLater(n,k){countQueue.push({n,k,r:round});clearTimeout(countTimer);countTimer=setTimeout(countSend,COUNT_WAIT)} // k＝何回目の予想の判定か
+function countBack(){countQueue=countQueue.filter(c=>c.r!==round||c.k<=round.tries.length)} // 判定を選び直す時：選び直す分は数えない
+function countSend(){
+ const list=countQueue;countQueue=[]
+ if(!window.nkCount||window.__TEST__&&window.__TEST__.auto)return // 自動チェックで遊んだ分は数えない
+ for(const {n,r} of list){
+  if(n[0]==='1'){
+   if(counted)continue
+   try{if(localStorage.getItem(COUNT_KEY)){counted=true;continue}localStorage.setItem(COUNT_KEY,'1')}catch(e){} // 印を残せない設定の端末では、ページを開いている間に1回だけ
+   counted=n==='1-miss'?r:true
+  }else if(counted===r)counted=true
+  else continue
+  window.nkCount('myouji-'+n)
+ }
+}
 // ===== [SEC:JP-GUESS] =====
 // 予想と答え合わせ（最大3回）。外れたら、合っていた所（読み・漢字）を手がかりに候補をしぼり直し、質問を少し足してもう一度予想する
 // 流れ：finish → reveal（読み → 漢字）→ verdict →（外れ）ask か retry →（当たり・3回外れ）after
@@ -1585,8 +1608,10 @@ function revealKanji(i,same,ok){ // ok＝読みは合っていた
 }
 function verdict(i,yomi,kanji,redo){ // 答え合わせ。yomi・kanji＝合っていたか、redo＝この判定の画面をもう一度出す（選び直す時）
  inputs++
- if(yomi&&kanji){report.id=i;report.hit=round.tries.length+1;report.redo=redo;after();return}
+ const nth=round.tries.length+1 // 何回目の予想か
+ if(yomi&&kanji){report.id=i;report.hit=nth;report.redo=redo;countLater(nth+'-hit',nth);after();return}
  report.hit=0;round.miss(i,yomi,kanji);Object.assign(round.tries.at(-1),{redo,report}) // 「ひとつ戻る」「判定を選び直す」のための控え
+ if(nth===1)countLater('1-miss',1)
  if(round.tries.length>=JP_ENGINE.GUESSES){after();return}
  if(yomi||kanji){const k=round.another(i,yomi?1:0);if(k<0)after();else retry(k,i,yomi);return} // 片方は合っていた：同じ読み（漢字）の中から、すぐに当て直す
  keepHide=hideName;current=round.next();if(current)ask();else finish() // 両方ちがう：質問を足してから、もう一度
@@ -1599,7 +1624,7 @@ function retry(k,i,yomi){ // 読みは合っていて漢字がちがった（yom
  setScreen('result')
  view(opened(yomi?n:y,'<p class="tag">'+(last?'これが最後の予想です。':'では、もう1回だけ…')+'</p><div class="ruby marg">'+(yomi?masked(y,'●●●●'):masked(n,'●●'))+'</div><div class="big'+(yomi?'':' yomi')+'">'+(yomi?masked(n,'●●'):masked(y,'●●●●'))+'</div><h2>さん？</h2>')+note(differ+(left===1?'残っている'+(yomi?'漢字':'読み')+'は、これだけです。':'残りの '+left+' 通りから、選び直しました。'))+'<div class="results">'+btn('j0','合ってる','primary')+btn('j1','これもちがう')+'</div><div class="end-links"><button type="button" id="backKanji">ひとつ戻る</button></div></div>')
  action('j0',e=>{if(!repeatedTap(e))verdict(k,true,true,again)});action('j1',e=>{if(!repeatedTap(e))verdict(k,yomi,!yomi,again)})
- action('backKanji',()=>round.takeBack().redo())
+ action('backKanji',()=>{const t=round.takeBack();countBack();t.redo()})
 }
 function bonus(i){
  const [n,y]=D[i]
@@ -1640,6 +1665,7 @@ function after(){
  const r=report,T=round.tries,seal=round.sealed,hit=!!r.hit,W=resultWords(),kind=W.kind
  const id=hit?r.id:(T.find(t=>kind==='yomi'?t.yomi:kind==='kanji'?t.kanji:true)||T[0]).id
  if(!hit&&!T.length){finish();return}
+ if(!hit)countLater('end-'+kind,T.length)
  setScreen('result')
  let other='',guess=hit?bonus(id):''
  if(r.ties.length>1)other+='<details class="leak"><summary>首位で並んだ '+r.ties.length+' 組を見る</summary><p>'+r.ties.slice(0,50).map(name).join('<br>')+'</p>'+note((r.ties.length>50?'収録順に50組を表示。':'')+'同点のときは収録順で呼びました。')+'</details>'
@@ -1650,7 +1676,7 @@ function after(){
  const ranks=rankedResults(r) // 当たった時はシェアをすぐ下に、外れた時は予想の記録を先に見せる
  const key=kind==='miss'?null:keyOf(id)
  view(head+(hit?keyHtml(key)+sharePanel(kind)+ranks:ranks+keyHtml(key)+sharePanel(kind))+'<div class="afterActions">'+btn('again','もう一度遊ぶ','primary')+'</div>'+inspect+note('最後の順位や、予想が変わった質問をこの端末で確認できます。')+vintage+part+other+'<div class="end-links"><button type="button" id="judgeAgain">判定を選び直す</button><button type="button" id="toTitle">タイトルへ</button></div>')
- action('judgeAgain',()=>{const redo=hit?r.redo:round.takeBack().redo;r.hit=0;setScreen('result');redo()});action('toTitle',home)
+ action('judgeAgain',()=>{const redo=hit?r.redo:round.takeBack().redo;countBack();r.hit=0;setScreen('result');redo()});action('toTitle',home)
  page.querySelectorAll('[data-move]').forEach(b=>{b.onclick=()=>diagnose(+b.dataset.move)})
  action('again',restartGame);action('check',()=>hit?diagnose(id):lookup())
  bindShare({n:r.j,kind,key,name:D[id][0],ruby:D[id][1],more:W.more,main:JP_CARD[kind],say:W.say,text:JP_SHARE[kind]&&(vow==='no'?'「当たるわけない」と言ったのに、':'')+JP_SHARE[kind]})
@@ -3291,10 +3317,10 @@ window.__TEST__ = { // 自動チェック用（画面には何も出さない）
   ui: { start: '#begin,#start', retry: '#nkw-restart', touch: true, controls: ['#a0,#a1,#hear,#no,#r1,#r0,#k0,#j1,#j3,#judgeAgain,#ret'] }, // controls＝その時の画面で次へ進むボタン
   // お手本（autoplay）はなし：腕前のいらない診断のため。時間で動く物もないので、state に time は入れない
   randomInput(r) { if (GAME_STATE === 'play') game.random(r); },
-  reset() { restartGame(); },
-  playAs(n, y) { restartGame(); let k = 0; while (GAME_STATE === 'play' && k++ < 80) game.as(n, y); return game.state(); }, // その名字の人として最後まで答える
+  reset() { window.__TEST__.auto = true; restartGame(); }, // auto＝自動チェックで遊んだ印（当たり具合の人数に入れない）
+  playAs(n, y) { window.__TEST__.auto = true; restartGame(); let k = 0; while (GAME_STATE === 'play' && k++ < 80) game.as(n, y); return game.state(); }, // その名字の人として最後まで答える
   judge(j) { (j < 2 ? $('r1') : $('r0'))?.click(); ((j === 1 && $('k0')) || $('j' + j) || (j && $('j1')) || $(j === 0 ? 'yes' : 'no')).click(); }, // 答え合わせを本物のボタンで1回選ぶ（0＝両方当たり・1＝読みだけ・2＝漢字だけ・3＝両方ちがう）
-  finish() { if (GAME_STATE === 'title') restartGame(); let k = 0; while (GAME_STATE === 'play' && k++ < 80) game.random((k * 0.37) % 1); },
+  finish() { window.__TEST__.auto = true; if (GAME_STATE === 'title') restartGame(); let k = 0; while (GAME_STATE === 'play' && k++ < 80) game.random((k * 0.37) % 1); },
   step() {},
   state() { return Object.assign({ screen: GAME_STATE, inputs, over: GAME_STATE === 'result', lang: LANG, vow }, game.state()); },
   check() {
