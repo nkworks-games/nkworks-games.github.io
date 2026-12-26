@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ナット削り｜N.K. Works</title>
+<meta name="description" content="回るナットに砥石を当てて、指輪に削るブラウザゲーム。画面を押している間だけ削れます。丸くするほど、細くするほどきれいな指輪に。欲ばりすぎるとパキンと切れます。スマホで指1本、すぐ遊べます。">
+<meta property="og:title" content="ナット削り">
+<meta property="og:description" content="押している間だけ、火花が散る。ただのナットを、どこまで丸くて細い指輪にできる？">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nkworks-games.com/nut-kezuri/">
+<meta property="og:site_name" content="N.K. Works">
+<meta property="og:image" content="https://nkworks-games.com/nut-kezuri/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://nkworks-games.com/nut-kezuri/card.png">
+<meta name="google-adsense-account" content="ca-pub-2073267239630350">
+<link rel="canonical" href="https://nkworks-games.com/nut-kezuri/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0c0f12">
+<style>
+/* ===== [SEC:BASE-FONT] ===== */
+html{--sans:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",Meiryo,sans-serif;--serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif;--heavy:"Hiragino Kaku Gothic StdN","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif}
+html:lang(en){--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--serif:"Hoefler Text",Baskerville,Georgia,"Times New Roman",serif;--heavy:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html:lang(ko){--sans:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif;--serif:"AppleMyungjo","Nanum Myeongjo","Noto Serif KR","Noto Serif CJK KR",serif;--heavy:"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif}
+html:lang(zh-CN){--sans:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;--serif:"Songti SC","Noto Serif SC","Noto Serif CJK SC",serif;--heavy:"PingFang SC","Noto Sans SC","Noto Sans CJK SC",sans-serif}
+/* ===== [SEC:NKW-UI-CSS] ===== */
+.nkw-bar{position:fixed;z-index:9000;display:flex;gap:6px;top:max(8px,env(safe-area-inset-top));font-family:var(--sans)}
+#nkw-left{left:max(8px,env(safe-area-inset-left))}
+#nkw-right{right:max(8px,env(safe-area-inset-right))}
+.nkw-btn{font:inherit;font-size:14px;line-height:1;color:#eef1f3;background:rgba(12,15,18,.55);border:1px solid rgba(238,241,243,.34)!important;border-radius:999px;padding:8px 12px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.nkw-btn:hover{background:rgba(12,15,18,.8)}
+.nkw-btn[hidden]{display:none}
+select.nkw-btn{appearance:none;-webkit-appearance:none;padding-right:12px}
+select.nkw-btn option{color:#000}
+#snd{padding:0;width:34px;height:32px;display:grid;place-items:center}
+#snd svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#snd[aria-pressed="false"] .a,#snd[aria-pressed="true"] .b{display:none}
+#nkw-confirm{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-family:var(--sans)}
+#nkw-confirm[hidden]{display:none}
+.nkw-box{background:#f3f1ec;color:#1b1416;border-radius:14px;padding:20px;width:min(86vw,340px);text-align:center}
+.nkw-box p{margin:0 0 16px;font-size:16px;line-height:1.5}
+.nkw-box button{font:inherit;font-size:15px;border:0;border-radius:999px;padding:10px 22px;margin:0 6px;cursor:pointer}
+#nkw-yes{background:#8f1526;color:#fff}
+#nkw-no{background:#d9d5cd;color:#1b1416}
+/* ===== [SEC:CSS] ===== */
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#0c0f12;color:#eef1f3;touch-action:none}
+body{position:fixed;inset:0;font-family:var(--serif);--ad:0px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;margin:0;touch-action:manipulation;cursor:pointer}
+/* 出し入れ：.on の時だけ見えて押せる */
+.pop{visibility:hidden;opacity:0;transition:opacity .22s,visibility .22s,transform .22s}
+.pop.on{visibility:visible;opacity:1}
+
+#hand{position:absolute;left:0;top:0;width:84px;height:94px;margin:-8px 0 0 -30px;pointer-events:none;opacity:0;transition:opacity .25s}
+#hand.on{opacity:1}
+#hand svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform-origin:36% 10%}
+#hand i{position:absolute;left:30px;top:8px;width:0;height:0}
+#hand i::before{content:"";position:absolute;left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;border:3px solid #fff;transform:scale(var(--r,0));opacity:var(--o,0)}
+
+#pakin{position:absolute;left:0;top:0;font-family:var(--heavy);font-weight:900;font-size:min(17vw,96px);line-height:1;white-space:nowrap;letter-spacing:-.04em;color:#fff;pointer-events:none;opacity:0;isolation:isolate}
+#pakin::before{content:attr(data-t);position:absolute;left:0;top:0;z-index:-1;-webkit-text-stroke:.17em #b3121d}
+
+#res{position:absolute;left:0;right:0;top:62%;pointer-events:none;text-align:center}
+#vName{height:38px;margin:0;font-size:22px;line-height:30px;letter-spacing:.1em;white-space:nowrap;opacity:0;transform:translateY(5px);transition:opacity .3s,transform .3s}
+#vName.on{opacity:1;transform:none}
+#nums{display:flex;justify-content:center}
+#nums>div{padding:0 clamp(12px,4.6vw,30px);min-width:min(43vw,180px)}
+#nums>div+div{border-left:1px solid rgba(238,241,243,.28)}
+#res span{display:block;font-size:13px;line-height:18px;letter-spacing:.06em;color:#c3cbd1;white-space:nowrap}
+#res b{display:flex;align-items:baseline;justify-content:center;height:43px;font-weight:400;font-size:clamp(34px,10vw,42px);line-height:43px;white-space:nowrap;font-family:"Didot","Bodoni 72",var(--serif);font-variant-numeric:lining-nums tabular-nums}
+#res small{font-size:.46em;margin-left:.12em}
+#res b.ja{font-family:var(--serif);font-size:clamp(28px,8.4vw,36px)}
+#res em{display:block;height:18px;font-style:normal;font-size:13px;line-height:18px;letter-spacing:.03em;color:#c3cbd1;white-space:nowrap;opacity:0;transition:opacity .25s}
+#res em.on{opacity:1}
+#res em.best{color:#f3d58a}
+
+#acts{position:absolute;left:12px;right:12px;bottom:calc(74px + var(--ad) + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px;transform:translateY(8px)}
+#acts.on{transform:none}
+#acts button{height:54px;touch-action:manipulation}
+#retry,.go{border-radius:27px;background:#f3f1ec;color:#1b1416;font-size:20px;letter-spacing:.08em}
+#retry{flex:1 1 150px;max-width:176px;min-width:0;padding:0 8px;white-space:nowrap}
+#retry:active,.go:active{background:#d9d5cd}
+.act2{flex:0 1 92px;min-width:78px;padding:0 4px;border-radius:16px;background:rgba(12,6,8,.42);box-shadow:inset 0 0 0 1.2px rgba(238,241,243,.5);font-family:var(--sans);font-size:12px;line-height:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap}
+.act2 svg{width:23px;height:23px;margin-bottom:1px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.act2:active{background:rgba(238,241,243,.18)}
+.act2 em{font-style:normal;font-size:11.5px;line-height:15px;color:#f3d58a}
+.act2.say svg{display:none}
+.act2.hot{box-shadow:inset 0 0 0 1.6px #f3d58a}
+#top{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+#top h1{margin:0;font-weight:400;font-size:clamp(36px,11.6vw,50px);line-height:1.25;letter-spacing:.14em;text-indent:.14em;text-shadow:0 2px 20px rgba(0,0,0,.7)}
+html:lang(en) #top h1{letter-spacing:.04em;text-indent:0}
+#rank0{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);height:42px;padding:0 20px;border-radius:21px;background:rgba(12,15,18,.55);box-shadow:inset 0 0 0 1.2px rgba(238,241,243,.5);font-family:var(--sans);font-size:14px;visibility:hidden;opacity:0;transition:opacity .22s,visibility .22s}
+#rank0.on{visibility:visible;opacity:1}
+#bar{position:absolute;left:0;right:0;bottom:var(--ad);height:calc(64px + env(safe-area-inset-bottom));padding:0 14px env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
+#row{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:3px;align-content:center;height:58px;overflow:hidden}
+#row canvas{width:42px;height:42px;animation:drop .34s cubic-bezier(.2,1.5,.5,1) backwards}
+#row.many canvas{width:27px;height:27px}
+@keyframes drop{from{transform:translateY(-26px) scale(1.7);opacity:0}}
+#done{flex:none;pointer-events:auto;min-width:104px;padding:0 14px;height:48px;border-radius:24px;background:rgba(12,15,18,.55);box-shadow:inset 0 0 0 1.5px rgba(238,241,243,.72);font-size:18px;letter-spacing:.08em;white-space:nowrap}
+#done:active{background:rgba(238,241,243,.22)}
+#ringBox{position:absolute;pointer-events:none}
+#resAd{position:fixed;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom));pointer-events:none}
+@media (max-width:350px){.nkw-bar{gap:4px}.nkw-btn{padding:8px 8px;font-size:13px}}
+/* 贈られた指輪 */
+#gift{position:absolute;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom));height:190px;text-align:center;pointer-events:none}
+#gift p{margin:0;padding:0 16px}
+#gfT{font-size:clamp(22px,6.6vw,28px);line-height:40px;letter-spacing:.06em}
+#gfS{min-height:26px;font-size:14px;line-height:22px;color:#c3cbd1}
+#gfB{display:flex;justify-content:center;gap:12px;margin-top:16px;padding:0 14px}
+#gfB button{flex:1 1 0;max-width:172px;height:54px;padding:0 6px;font-size:17px;letter-spacing:.04em;pointer-events:auto;touch-action:manipulation}
+#gfC{border-radius:27px;background:rgba(12,6,8,.42);box-shadow:inset 0 0 0 1.4px rgba(238,241,243,.6)}
+#gfC:active{background:rgba(238,241,243,.18)}
+/* シェア */
+#sheet{position:fixed;inset:0;z-index:9200;display:flex;align-items:center;justify-content:center;background:rgba(6,3,4,.72);font-family:var(--sans)}
+#sheet[hidden]{display:none}
+#sheet .in{width:min(94vw,400px);max-height:calc(100% - 20px);display:flex;flex-direction:column;gap:9px;padding:12px 14px 14px;border-radius:20px;background:#1d1013;box-shadow:inset 0 0 0 1px rgba(238,241,243,.2),0 10px 40px rgba(0,0,0,.5);overflow:auto;touch-action:pan-y}
+#sheet .hd{display:flex;align-items:center;justify-content:space-between;font-size:16px}
+#shClose{width:36px;height:36px;border-radius:18px;background:rgba(238,241,243,.1);font-size:16px}
+#shPic{flex:0 1 auto;min-height:150px;display:grid;place-items:center;border-radius:12px;background:#12080b;overflow:hidden}
+#shImg{display:block;max-width:100%;max-height:min(46vh,420px);-webkit-touch-callout:default!important;-webkit-user-select:auto;user-select:auto}
+#shImg[hidden]{display:none}
+#shWait{margin:0;font-size:14px;color:#c3cbd1}
+#shWait[hidden]{display:none}
+#shGo{flex:none;height:52px;font-family:var(--sans);font-size:17px;font-weight:700;letter-spacing:.03em}
+#shGo:disabled,#sheet .tools button:disabled{opacity:.45}
+#shTip{margin:0;min-height:0;font-size:12.5px;line-height:1.5;color:#f3d58a;text-align:center}
+#shTip:empty{display:none}
+#sheet .tools{display:flex;gap:7px}
+#sheet .tools button{flex:1 1 0;min-height:40px;padding:4px 4px;border-radius:12px;background:rgba(238,241,243,.1);font-size:12.5px;line-height:1.3}
+#shGift{flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:#5b0f1c;box-shadow:inset 0 0 0 1px rgba(243,213,138,.55);text-align:left}
+#shGift svg{flex:none;width:32px;height:32px;fill:none;stroke:#f3d58a;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#shGift b{display:block;font-size:15px;line-height:1.4}
+#shGift small{display:block;font-size:12px;line-height:1.45;color:#e9cfc9}
+html body #nkr{background:rgba(6,3,4,.72);font-family:var(--sans)}
+html body #nkr .p{background:#1d1013;color:#f3efe9;border-color:rgba(238,241,243,.2);border-radius:20px}
+html body #nkr .tb button.on,html body #nkr .ed .go,html body #nkr .r .yo{background:#f3d58a;border-color:#f3d58a;color:#2a1a05}
+html body #nkr .r.me{background:rgba(243,213,138,.14)}
+html body #nkr .r.top1 i{color:#f3d58a}
+html body #nkr .r{gap:6px}
+html body #nkr .r i{width:40px}
+html body #nkr .r em{font-size:14px}
+html body #nkr .r .yo{font-size:10px;padding:1px 6px}
+html body #nkr .ed select,html body #nkr .ed input{background:#12080b;color:#f3efe9}
+#load{position:absolute;left:0;right:0;top:33.5%;display:grid;place-items:center;height:0}
+#load svg{width:120px;height:120px;fill:none;stroke:#7d8991;stroke-width:.7;animation:turn 3.3s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+#err{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:16px;line-height:1.9}
+</style>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
+</head>
+<body>
+<!-- ===== [SEC:NKW-UI-HTML] ===== -->
+<div id="nkw-left" class="nkw-bar">
+  <button id="nkw-home" class="nkw-btn" type="button">🏠 <span data-i18n="home">ホーム</span></button>
+  <button id="nkw-restart" class="nkw-btn" type="button" hidden>↻ <span data-i18n="restart">やり直す</span></button>
+</div>
+<div id="nkw-right" class="nkw-bar">
+  <button id="snd" class="nkw-btn" type="button" aria-pressed="true" data-i18n-aria="sound" aria-label="音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="a" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="b" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+  <select id="nkw-lang" class="nkw-btn" aria-label="Language">
+    <option value="ja">🌐 日本語</option>
+    <option value="en">🌐 English</option>
+    <option value="ko">🌐 한국어</option>
+    <option value="zh">🌐 简体中文</option>
+  </select>
+</div>
+<div id="nkw-confirm" hidden>
+  <div class="nkw-box">
+    <p id="nkw-msg"></p>
+    <button id="nkw-yes" type="button" data-i18n="yes">はい</button>
+    <button id="nkw-no" type="button" data-i18n="no">いいえ</button>
+  </div>
+</div>
+<!-- ===== [SEC:HTML] ===== -->
+<canvas id="cv"></canvas>
+<div id="top" class="pop"><h1 data-i18n="title">ナット削り</h1></div>
+<button id="rank0" type="button" data-i18n="rank" hidden>ランキング</button>
+
+<div id="hand" aria-hidden="true"><i></i><svg viewBox="0 0 64 72"><path d="M23 4c3.7 0 6.2 2.7 6.2 6.2v18.6c1.500-2.700 8.300-2.700 9.400 1.300 2.300-2.200 7.900-1.500 8.900 2.100 2.900-1.200 7.300.300 7.300 4.900v11.400C54.800 60.600 47.400 69 36 69h-4.600c-6.300 0-10.600-2.600-14-7.300L6.700 46.200c-2.100-3-.2-7.100 3.600-7.100 2.100 0 3.700 1 5.100 2.700l1.400 1.700V10.200C16.800 6.700 19.300 4 23 4z" fill="#fff" stroke="#11171b" stroke-width="2.600" stroke-linejoin="round"/><path d="M29.200 28v10M38.700 31v8M47.400 33.400v6.600" fill="none" stroke="#11171b" stroke-width="2.200" stroke-linecap="round"/></svg></div>
+<div id="pakin" aria-hidden="true" data-i18n="snap" data-t="パキン">パキン</div>
+
+<div id="res" class="pop"><p id="vName"></p><div id="nums"><div><span data-i18n="round">丸さ</span><b id="vRound">0.0<small>%</small></b><em id="sRound"></em></div><div><span data-i18n="thin">いちばん細い所</span><b id="vThin">0.00<small>mm</small></b><em id="sThin"></em></div></div></div>
+<div id="acts" class="pop">
+  <button id="share" class="act2" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.500L12 3.500l4 4M5 12v7.500h14V12"/></svg><span data-i18n="share">シェア</span></button>
+  <button id="retry" type="button" data-i18n="again">もう1個</button>
+  <button id="rank" class="act2" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.500H4.500V7A3.500 3.500 0 0 0 8 10.500M16 5.500h3.500V7a3.500 3.500 0 0 1-3.500 3.500M12 13v4M8.500 20h7M10 17h4"/></svg><span data-i18n="rank">ランキング</span><em id="rankM" hidden></em><em id="rankH" hidden></em></button>
+</div>
+<img id="ringBox" alt="" aria-hidden="true" hidden src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+<div id="resAd" hidden><div class="nk-ad" data-nk-ad="result"></div></div>
+<div id="bar"><div id="row"></div><button id="done" class="pop" type="button" data-i18n="done">できた</button></div>
+<div id="gift" class="pop"><p id="gfT"></p><p id="gfS"></p><div id="gfB"><button id="gfA" class="go" type="button"></button><button id="gfC" type="button"></button></div></div>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden><div class="in">
+  <div class="hd"><b id="shTitle" data-i18n="shTitle">シェア</b><button id="shClose" type="button" aria-label="閉じる" data-i18n-aria="close">✕</button></div>
+  <div id="shPic"><img id="shImg" alt="" hidden><p id="shWait" data-i18n="shWait">指輪を撮っています…</p></div>
+  <button id="shGo" class="go" type="button" disabled></button>
+  <p id="shTip"></p>
+  <div class="tools"><button id="shSave" type="button" data-i18n="shSave">画像を保存</button><button id="shCopy" type="button" data-i18n="shCopy">リンクをコピー</button><button id="shX" type="button" data-i18n="shX">Xでリンクだけ</button></div>
+  <button id="shGift" type="button"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 17h24v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM5 14 7.500 5.500A2 2 0 0 1 9.400 4h13.200a2 2 0 0 1 1.900 1.500L27 14zM4 14h24v3H4z"/><circle cx="16" cy="13" r="4.200"/></svg><span><b data-i18n="shGift">指輪ケースに入れて贈る</b><small data-i18n="shGiftSub">「はい」か「ごめんなさい」で答えてもらう</small></span></button>
+</div></div>
+<div id="load" aria-hidden="true"><svg viewBox="-14 -14 28 28"><path d="M12.700 0 6.350 11H-6.350L-12.700 0-6.350-11H6.350Z"/><circle r="8.500"/></svg></div>
+<div id="err" hidden data-i18n="err">読みこめませんでした。電波のいい所で、もう一度開いてください。</div>
+
+<script type="module" onerror="document.getElementById('load').hidden=true;document.getElementById('err').hidden=false">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+
+// ===== [SEC:CONFIG] ===== ここの数字だけで、削れ方と見せ方を直せる（長さはmm、時間は秒）
+const CONFIG = {
+  FIXED: 1 / 120, MAX_FRAME: 0.1,
+
+  // ナットの形
+  DIRS: 720,          // 外側の形を、何方向ぶん持つか
+  HOLE_R: 8.5,        // 穴の半径
+  FLAT_R: 11,         // 中心から平らな所まで
+  CORNER_R: 12.7,     // 中心から角まで
+  WIDTH: 6,           // 指輪の幅（奥行き）
+  SPIN_SEC: 3.3,      // 1周の秒数（右回り）
+
+  // 砥石
+  FEED: 3,            // 押している間、1秒に何mm中心へ近づくか
+  REACH_DEG: 69,      // 砥石の平らな面が届く向き（±度）
+
+  // 見えない手助け（1 = 普通の速さ）
+  SLOW_FLAT: 0.55,    // いちばん短い所に当たっている時の速さ
+  THIN_FROM: 0.9,     // 当たっている所がこの厚みより薄いと、さらに遅くする
+  SLOW_MIN: 0.55,     // どんなに遅くしても、ここまで
+  // 上の「平らな所では遅い」手助けは、出っぱりから押し始めた時だけ効く（何も考えない連打が、ねらって押すより強くならないように）
+  AIM_HELP: true,     // false にすると、いつでも手助けが効く（最初の試作と同じ）
+  AIM_BUMP: [0.05, 0.30],  // 押し始めた所の出っぱり具合（0=いちばん短い所、1=いちばん長い所）。左の数字より下は手助けなし、右より上は全部あり
+  AIM_BACK: [0.10, 0.22],  // 平らな所から押し始めても、この秒数で手助けが戻る（押しっぱなしの時間を変えないため）
+  AIM_SIZE: [0.45, 1.00],  // でこぼこ（いちばん長い所 − 短い所）がこの厚みまで小さくなったら、いつでも手助けする
+
+  // 切れる・数字
+  SNAP: 0.3,          // いちばん細い所がこの厚みになったら切れる
+  ROUND_K: 340,       // 丸さ% = 100 − これ ×（いちばん長い所 − いちばん短い所）÷ 平均
+  ROUND_MAX: 99.9,    // 100%は出さない
+
+  // 見せ方
+  GLOW_FROM: 0.9,     // この厚みから赤くなり始める
+  // 赤く光るのは、いちばん切れそうな所だけ（全体が細くなっても、残った角と「次に切れそうな所」が見えるように）
+  HOT_SPOTS: 3,       // 同時に光る所は、多くてもこの数
+  HOT_BAND: 0.16,     // いちばん細い所より、これ以上厚い所は光らない（mm）
+  HOT_WIDE: 15,       // 1か所の光の広さ（±度）
+  HOT_TINT: 0.80,     // 光っていない細い所の、うすい赤み（0 = 銀色のまま）
+  HOT_BEAT: [0.8, 2.2], // 赤い光が1秒に何回ふくらむか（細くなり始め／切れる直前）。3回より多くしない（目がつかれる）
+  ZOOM: 1.18,         // 細くなるほど、カメラが近づく（1 = 近づかない）
+  STONE_GAP: 2.6,     // 離している時の、砥石とのすき間
+  SPARK_MIN: 60, SPARK_MAX: 900,  // 1秒に出る火花の数（平らな所／出っぱり）
+  CAM_YAW: 6, CAM_PITCH: 17,      // ななめに見る角度（度）。横は、砥石の面がまっすぐな線に見える角度
+  OPEN: 0.125,        // 切れた時の開き具合
+  // 手ごたえ（見た目だけ。削れ方は変えない）
+  HIT_STOP: 0.055,    // 角に当たった瞬間に止める長さ（秒）。出っぱりが小さいほど短い
+  HIT_SMALL: 0.25,    // 丸くなってからの小さな出っぱりでも、手ごたえを残す割合
+  FLEX: 0.034,        // 細くなった指輪が、押した時にしなる大きさ
+  FACET: 1.9,         // 丸くなってきた時に、面の光り方の差を強める倍率（残った角が見えるように）
+  // 終わりの流れ（途中で画面を触ると、その場面を SKIP 倍で早送り）
+  T_SNAP: 1.15, T_POLISH: 1.3, T_LINE: 0.55, T_READ: 1.2, T_CASE: 0.8, T_CLOSE: 0.42, SKIP: 5,
+  RING_UP: 4.2,         // ケースの中で、指輪を何mm浮かせて見せるか（0だと下の半分がかくれて、形が分からない）
+  HAND_PRESS: 3,      // 短く押すのが何回できたら、指のマークを出さなくするか
+  HAND_SHORT: 0.6,    // 「短く押せた」と数える長さ（これより長い押しっぱなしは数えない）
+  // ランキング（丸さ・細さの2つの表）。VER: 削れ方の版。HOSO_ROUND: 細さの表にのせる、いちばん低い丸さ（％）
+  RANK: { VER: 1, MARU: 'nut-kezuri', HOSO: 'nut-kezuri-hoso', HOSO_ROUND: 90, MAXC: 3600 },
+  GAME_URL: 'https://nkworks-games.com/nut-kezuri/',
+  HOME_URL: 'https://nkworks-games.com/',
+  PORTAL: false,          // 配信サイト版(Playgama等)は true → ホームボタンを消す
+  PREVIEW: false,         // 確認用のページだけ true（iframe の中でも、シェアの画面を見られるようにする）
+  LANGS: ['ja', 'en', 'ko', 'zh'],
+  FALLBACK_LANG: 'en',    // 4言語以外の人には英語
+};
+
+// ===== [SEC:I18N] =====
+// 画面の言葉。この目印は、ランキングの確かめが「CONFIG の終わり」として使うので消さない
+const I18N = {
+  ja: { title: 'ナット削り', home: 'ホーム', restart: 'やり直す', yes: 'はい', no: 'いいえ',
+    confirmHome: 'ゲームをやめて、ホームに戻りますか？', confirmRestart: '最初からやり直しますか？', sound: '音', err: '読みこめませんでした。電波のいい所で、もう一度開いてください。',
+    done: 'できた', again: 'もう1個', share: 'シェア', rank: 'ランキング', close: '閉じる', snap: 'パキン', round: '丸さ', thin: 'いちばん細い所', broke: '切れた', best: 'これまでで1番', left: '切れるまで あと{n}mm', was: 'さっきまで {n}mm',
+    // できた指輪の名前（形で決まる。作った後にだけ出す）
+    nm_cut: '三日月の指輪', nm_cutClose: '惜しすぎる指輪', nm_1: '片思いの指輪', nm_2: '小判の指輪', nm_3: 'おにぎりの指輪', nm_4: '座布団の指輪', nm_5: '五角形の指輪', nm_6: 'えんぴつの指輪', nm_nut: 'ほぼナットの指輪',
+    nm_real: '本物の指輪', nm_nice: 'おしゃれな指輪', nm_heavy: 'どっしりした指輪', nm_slim: 'きゃしゃな指輪', nm_hand: '手づくりの指輪', nm_rough: 'ごつごつの指輪',
+    // ランキング
+    rkMaru: '丸さ', rkHoso: '細さ', rkM: '丸さ {r}位', rkH: '細さ {r}位', rkFrom: '丸さ{n}%から', rkNoteM: 'まん丸に近い順です', rkNoteH: '丸さ90%以上で、切れていない指輪だけ。細い順です',
+    // シェア
+    shTitle: 'シェア', shWait: '指輪を撮っています…', shPost: '画像つきでシェア', shPostX: 'Xでシェア', shX: 'Xでリンクだけ', shSave: '画像を保存', shCopy: 'リンクをコピー', shCopied: 'コピーしました', shHold: '画像を長押しすると保存できます', shRetry: 'もう一度押すと、画像だけを渡します', shPaste: '画像をコピーしました。Xの画面で貼りつけてください',
+    shGift: '指輪ケースに入れて贈る', shGiftSub: '「はい」か「ごめんなさい」で答えてもらう', cardFrom: '元はナット', hashtag: 'ナット削り',
+    shareText: 'ナットを削って「{x}」ができました。\n丸さ{p}%、いちばん細い所{m}mm', shareCut: 'ナットを指輪に削っていたら、丸さ{p}%でパキンと切れました。', shareRank: '（丸さの歴代{r}位）',
+    giftText: 'これ、受け取ってください。', 
+    // 贈られた指輪
+    gfIn: '指輪が届いています', gfTap: 'タップして開ける', gfAsk: '受け取ってくれますか？', gfYes: 'はい', gfNo: 'ごめんなさい', gfOk: 'ありがとう。', gfNg: '……ですよね。', gfOkSub: 'ちなみにその指輪、元はナットです。', gfNgSub: 'その指輪、元はナットなので。', gfPlay: '自分も削ってみる', gfReply: '返事を送る', gfReplyYes: 'はい、受け取りました。元はナットでした。', gfReplyNo: 'ごめんなさい。元はナットでした。' },
+  en: { title: 'Nut to Ring', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
+    confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?', sound: 'Sound', err: "Couldn't load the game. Please try again on a better connection.",
+    done: 'Done', again: 'One more', share: 'Share', rank: 'Ranking', close: 'Close', snap: 'SNAP!', round: 'Roundness', thin: 'Thinnest point', broke: 'Snapped', best: 'Personal best', left: '{n}mm left to snap', was: 'It was {n}mm',
+    nm_cut: 'Crescent Ring', nm_cutClose: 'So-Close Ring', nm_1: 'One-Sided Love Ring', nm_2: 'Egg Ring', nm_3: 'Rice Ball Ring', nm_4: 'Cushion Ring', nm_5: 'Pentagon Ring', nm_6: 'Pencil Ring', nm_nut: 'Basically Still a Nut',
+    nm_real: 'The Real Thing', nm_nice: 'Stylish Ring', nm_heavy: 'Chunky Ring', nm_slim: 'Dainty Ring', nm_hand: 'Handmade Ring', nm_rough: 'Lumpy Ring',
+    rkMaru: 'Roundest', rkHoso: 'Thinnest', rkM: 'Round #{r}', rkH: 'Thin #{r}', rkFrom: 'From {n}%', rkNoteM: 'Closest to a perfect circle', rkNoteH: 'Unbroken rings with 90%+ roundness, thinnest first',
+    shTitle: 'Share', shWait: 'Taking a photo of your ring...', shPost: 'Share with image', shPostX: 'Share on X', shX: 'Link only on X', shSave: 'Save image', shCopy: 'Copy link', shCopied: 'Copied', shHold: 'Press and hold the image to save it', shRetry: 'Tap again to share just the image', shPaste: 'Image copied. Paste it into your post on X',
+    shGift: 'Send it in a ring box', shGiftSub: 'They open it and answer "Yes" or "Sorry"', cardFrom: 'Used to be a nut', hashtag: 'NutToRing',
+    shareText: 'I ground a hex nut into a ring: "{x}"\nRoundness {p}%, thinnest point {m}mm', shareCut: 'I was grinding a hex nut into a ring and it snapped at {p}% roundness.', shareRank: ' (all-time #{r} in roundness)',
+    giftText: 'Please accept this.',
+    gfIn: 'A ring has arrived for you', gfTap: 'Tap to open', gfAsk: 'Will you accept it?', gfYes: 'Yes', gfNo: 'Sorry', gfOk: 'Thank you.', gfNg: '...Fair enough.', gfOkSub: 'By the way, that ring used to be a nut.', gfNgSub: 'That ring used to be a nut, after all.', gfPlay: 'Grind your own', gfReply: 'Send your answer', gfReplyYes: 'Yes, I accept. It used to be a nut.', gfReplyNo: 'Sorry. It used to be a nut.' },
+  ko: { title: '너트 깎기', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
+    confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?', sound: '소리', err: '게임을 불러오지 못했어요. 연결이 좋은 곳에서 다시 열어 주세요.',
+    done: '완성', again: '하나 더', share: '공유', rank: '랭킹', close: '닫기', snap: '뚝!', round: '둥근 정도', thin: '가장 얇은 곳', broke: '끊어짐', best: '내 최고 기록', left: '끊어지기까지 {n}mm', was: '직전까지 {n}mm',
+    nm_cut: '초승달 반지', nm_cutClose: '너무 아까운 반지', nm_1: '짝사랑 반지', nm_2: '달걀 반지', nm_3: '삼각김밥 반지', nm_4: '방석 반지', nm_5: '오각형 반지', nm_6: '연필 반지', nm_nut: '거의 너트인 반지',
+    nm_real: '진짜 반지', nm_nice: '멋스러운 반지', nm_heavy: '묵직한 반지', nm_slim: '가녀린 반지', nm_hand: '수제 반지', nm_rough: '울퉁불퉁한 반지',
+    rkMaru: '둥근 순', rkHoso: '얇은 순', rkM: '둥근 순 {r}위', rkH: '얇은 순 {r}위', rkFrom: '{n}%부터', rkNoteM: '완전한 원에 가까운 순서예요', rkNoteH: '둥근 정도 90% 이상이고 끊어지지 않은 반지만, 얇은 순서예요',
+    shTitle: '공유', shWait: '반지를 찍고 있어요…', shPost: '이미지와 함께 공유', shPostX: 'X에 공유', shX: 'X에 링크만', shSave: '이미지 저장', shCopy: '링크 복사', shCopied: '복사했어요', shHold: '이미지를 길게 누르면 저장할 수 있어요', shRetry: '한 번 더 누르면 이미지만 보내요', shPaste: '이미지를 복사했어요. X 화면에 붙여넣어 주세요',
+    shGift: '반지 케이스에 담아 선물하기', shGiftSub: '받은 사람이 "네" 또는 "미안해요"를 골라요', cardFrom: '원래는 너트', hashtag: '너트깎기',
+    shareText: '너트를 깎아서 "{x}"를 만들었어요.\n둥근 정도 {p}%, 가장 얇은 곳 {m}mm', shareCut: '너트를 반지로 깎다가 둥근 정도 {p}%에서 뚝 끊어졌어요.', shareRank: ' (둥근 순 역대 {r}위)',
+    giftText: '이거, 받아 주세요.',
+    gfIn: '반지가 도착했어요', gfTap: '눌러서 열기', gfAsk: '받아 줄래요?', gfYes: '네', gfNo: '미안해요', gfOk: '고마워요.', gfNg: '……그렇겠죠.', gfOkSub: '참고로 그 반지, 원래는 너트예요.', gfNgSub: '그 반지, 원래 너트였거든요.', gfPlay: '나도 깎아 보기', gfReply: '답장 보내기', gfReplyYes: '네, 받았어요. 원래는 너트였어요.', gfReplyNo: '미안해요. 원래는 너트였어요.' },
+  zh: { title: '螺母变戒指', home: '主页', restart: '重新开始', yes: '是', no: '否',
+    confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？', sound: '声音', err: '游戏加载失败，请在网络较好的地方重新打开。',
+    done: '完成', again: '再来一个', share: '分享', rank: '排行榜', close: '关闭', snap: '啪！', round: '圆度', thin: '最细处', broke: '断了', best: '个人最佳', left: '再磨{n}mm就断', was: '断之前 {n}mm',
+    nm_cut: '月牙戒指', nm_cutClose: '太可惜的戒指', nm_1: '单相思戒指', nm_2: '鸡蛋戒指', nm_3: '三角饭团戒指', nm_4: '坐垫戒指', nm_5: '五角形戒指', nm_6: '铅笔戒指', nm_nut: '基本还是螺母的戒指',
+    nm_real: '真正的戒指', nm_nice: '时髦的戒指', nm_heavy: '厚重的戒指', nm_slim: '纤细的戒指', nm_hand: '手工戒指', nm_rough: '疙疙瘩瘩的戒指',
+    rkMaru: '最圆', rkHoso: '最细', rkM: '圆度第{r}名', rkH: '细度第{r}名', rkFrom: '{n}%起上榜', rkNoteM: '越接近正圆，排名越高', rkNoteH: '只收圆度90%以上、没有断的戒指，越细排名越高',
+    shTitle: '分享', shWait: '正在给戒指拍照……', shPost: '带图分享', shPostX: '分享到X', shX: '只发链接到X', shSave: '保存图片', shCopy: '复制链接', shCopied: '已复制', shHold: '长按图片即可保存', shRetry: '再点一次，只分享图片', shPaste: '图片已复制，请在X里粘贴',
+    shGift: '装进戒指盒送人', shGiftSub: '打开的人可以选“我愿意”或“对不起”', cardFrom: '原本是螺母', hashtag: '螺母变戒指',
+    shareText: '我把螺母磨成了“{x}”。\n圆度{p}%，最细处{m}mm', shareCut: '我想把螺母磨成戒指，结果在圆度{p}%时啪地断了。', shareRank: '（圆度历代第{r}名）',
+    giftText: '这个，请你收下。',
+    gfIn: '有一枚戒指送到了', gfTap: '点一下打开', gfAsk: '你愿意收下吗？', gfYes: '我愿意', gfNo: '对不起', gfOk: '谢谢你。', gfNg: '……我就知道。', gfOkSub: '顺便说一句，这枚戒指原本是螺母。', gfNgSub: '毕竟这枚戒指原本是螺母。', gfPlay: '我也来磨一个', gfReply: '发送回复', gfReplyYes: '我愿意收下。它原本是螺母。', gfReplyNo: '对不起。它原本是螺母。' },
+};
+
+// ===== [SEC:NKW-UI-JS] =====
+let LANG = 'ja';
+let GAME_STATE = 'title';   // 'title'（開いてから、最初に押すまで）| 'play' | 'result'
+let PAUSED = false;         // 確認ダイアログ・シェアの画面の間は true
+const HTML_LANG = { ja: 'ja', en: 'en', ko: 'ko', zh: 'zh-CN' };
+function t(key, vars) {
+  let s = I18N[LANG]?.[key] ?? I18N[CONFIG.FALLBACK_LANG]?.[key] ?? I18N.ja[key] ?? key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+  return s;
+}
+function nkwNormLang(s) { s = String(s || '').toLowerCase(); return s.startsWith('zh') ? 'zh' : s.slice(0, 2); }
+function nkwDetectLang() {
+  const ok = (l) => (CONFIG.LANGS.includes(l) ? l : null);
+  try { const q = ok(nkwNormLang(new URLSearchParams(location.search).get('lang'))); if (q) return q; } catch (e) {}
+  try { const s = ok(localStorage.getItem('nkw_lang')); if (s) return s; } catch (e) {}
+  try { const b = ok(nkwNormLang(window.bridge?.platform?.language)); if (b) return b; } catch (e) {}
+  for (const l of (navigator.languages || [navigator.language])) { const n = ok(nkwNormLang(l)); if (n) return n; }
+  return CONFIG.FALLBACK_LANG;
+}
+function setLang(l, save) {
+  if (!CONFIG.LANGS.includes(l)) l = CONFIG.FALLBACK_LANG;
+  LANG = l;
+  if (save) { try { localStorage.setItem('nkw_lang', l); } catch (e) {} }
+  document.documentElement.lang = HTML_LANG[l];
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  document.getElementById('nkw-home').setAttribute('aria-label', t('home'));
+  document.getElementById('nkw-restart').setAttribute('aria-label', t('restart'));
+  document.getElementById('nkw-lang').value = l;
+  if (typeof onLangChange === 'function') onLangChange();
+}
+function nkwIsPortal() {
+  if (CONFIG.PORTAL) return true;
+  try { return window.top !== window.self; } catch (e) { return true; }   // iframe内(配信サイト・itch.io)
+}
+function nkwConfirm(msg, onYes) {
+  const box = document.getElementById('nkw-confirm'), wasPaused = PAUSED;
+  PAUSED = true;
+  document.getElementById('nkw-msg').textContent = msg;
+  box.hidden = false;
+  const close = (yes) => {
+    box.hidden = true;
+    document.getElementById('nkw-yes').onclick = null;
+    document.getElementById('nkw-no').onclick = null;
+    PAUSED = wasPaused;
+    if (yes) onYes();
+  };
+  document.getElementById('nkw-yes').onclick = () => close(true);
+  document.getElementById('nkw-no').onclick = () => close(false);
+}
+function nkwGoHome() {
+  const go = () => { location.href = CONFIG.HOME_URL; };
+  GAME_STATE === 'play' ? nkwConfirm(t('confirmHome'), go) : go();
+}
+function nkwRestart() {
+  GAME_STATE === 'play' ? nkwConfirm(t('confirmRestart'), restartGame) : restartGame();
+}
+function nkwUpdateUI() {   // GAME_STATE を変えたら必ず呼ぶ
+  document.getElementById('nkw-home').hidden = nkwIsPortal();
+  document.getElementById('nkw-restart').hidden = (GAME_STATE === 'title');
+}
+function nkwInitUI() {
+  // ボタンを押した時にゲーム側のタップ・クリックが反応しないようにする
+  ['nkw-left', 'nkw-right', 'nkw-confirm', 'sheet'].forEach((id) => {
+    const el = document.getElementById(id);
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'wheel'].forEach((ev) =>
+      el.addEventListener(ev, (e) => e.stopPropagation()));
+    el.addEventListener('keydown', (e) => e.stopPropagation());
+  });
+  document.getElementById('nkw-home').addEventListener('click', nkwGoHome);
+  document.getElementById('nkw-restart').addEventListener('click', nkwRestart);
+  const sel = document.getElementById('nkw-lang');
+  sel.addEventListener('change', () => { setLang(sel.value, true); sel.blur(); });
+  setLang(nkwDetectLang(), false);
+  nkwUpdateUI();
+}
+
+// ===== [SEC:STATE] =====
+let phase = 'grind';       // grind → (snap) → polish → measure → case → wait → close
+let pt = 0;                // いまの場面に入ってからの秒
+let elapsed = 0, clock = 0, inputs = 0, manual = false;
+let pressing = false, grinds = 0, idle = 0, taught = 0, ff = false; // ff: 早送り中
+const rings = [];          // できた指輪 {round, thin, cut, name, grade, best, before}
+
+const TAU = Math.PI * 2, RAD = Math.PI / 180, N = CONFIG.DIRS, STEP = TAU / N, HALF = CONFIG.WIDTH / 2;
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const lerp = (a, b, k) => a + (b - a) * k;
+const $ = id => document.getElementById(id);
+let rs = 1; const rand = () => { rs = (rs + 0x6D2B79F5) | 0; let t1 = Math.imul(rs ^ rs >>> 15, 1 | rs); t1 = t1 + Math.imul(t1 ^ t1 >>> 7, 61 | t1) ^ t1; return ((t1 ^ t1 >>> 14) >>> 0) / 4294967296; };
+
+// ===== [SEC:DETMATH] =====
+// どの端末でも最後の桁まで同じ答えになる cos（足し算とかけ算だけで作る）。Math.cos はブラウザごとに最後の桁がちがい、ランキングの確かめ（同じ1回をもう一度削る）が合わなくなるため
+const DM = (() => {
+  const I2P = 6.36619772367581382433e-01, P1 = 1.57079632673412561417e+00, P2 = 6.07710050630396597660e-11, P3 = 2.02226624871116645580e-21;
+  const S1 = -1.66666666666666324348e-01, S2 = 8.33333333332248946124e-03, S3 = -1.98412698298579493134e-04, S4 = 2.75573137070700676789e-06, S5 = -2.50507602534068634195e-08, S6 = 1.58969099521155010221e-10;
+  const C1 = 4.16666666666666019037e-02, C2 = -1.38888888888741095749e-03, C3 = 2.48015872894767294178e-05, C4 = -2.75573143513906633035e-07, C5 = 2.08757232129817482790e-09, C6 = -1.13596475577881948265e-11;
+  const ks = x => { const z = x * x; return x + x * z * (S1 + z * (S2 + z * (S3 + z * (S4 + z * (S5 + z * S6))))); };
+  const kc = x => { const z = x * x; return 1 - 0.5 * z + z * z * (C1 + z * (C2 + z * (C3 + z * (C4 + z * (C5 + z * C6))))); };
+  return { cos(x) { const k = Math.round(x * I2P), r = ((x - k * P1) - k * P2) - k * P3, q = ((k % 4) + 4) % 4; return q === 0 ? kc(r) : q === 1 ? -ks(r) : q === 2 ? -kc(r) : ks(r); } };
+})();
+
+// ===== [SEC:SIM] =====
+// 削る計算の全部。1刻み＝1/120秒で、受け取るのは「押しているか」だけ。ランキングの確かめ役（nkworks-games/rank）も、CONFIG・DETMATH〜LOG の区切りをこのページから読んで使う。
+// 区切りの名前と順番は変えない。中身や上の数字を変えたら、前の記録とくらべられないので CONFIG.RANK.VER を1つ増やす
+const SIM = (() => {
+  const C = CONFIG, N = C.DIRS, TAU = Math.PI * 2, RAD = Math.PI / 180, STEP = TAU / N, DT = C.FIXED, KMAX = Math.floor(C.REACH_DEG * RAD / STEP), COS = new Float64Array(KMAX * 2 + 1);
+  for (let k = -KMAX; k <= KMAX; k++) COS[k + KMAX] = DM.cos(k * STEP);
+  const clamp = x => x < 0 ? 0 : x > 1 ? 1 : x, smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); }, lerp = (a, b, k) => a + (b - a) * k;
+  const R = new Float64Array(N), ground = new Float32Array(N), heat = new Float32Array(N); // 外側の形（中心からの長さ）・削ったか・熱（見た目だけ）
+  const nut = { id: 0, angle: 0, face: 0, touching: false, cut: false, cutAt: 0, mn: 0, mx: 0, av: 0, minAt: 0, bump: 0, power: 0, before: 0, aim: 1 }; // before: いま押し始める前の、いちばん細い所
+  const hit = { lo: 0, hi: 0, any: false }, st = { a0: 0, n: 0, held: 0, stop: 0, debt: 0, was: false, runs: [0] }, ev = { hit: 0, release: false, snap: false }; // st.runs: 離す・押すを交互に、続いた刻みの数　ev: この刻みで起きた事
+  function measure() {
+    let a = 1e9, b = -1e9, s = 0, at = 0;
+    for (let i = 0; i < N; i++) { const v = R[i]; if (v < a) { a = v; at = i; } if (v > b) b = v; s += v; }
+    nut.mn = a; nut.mx = b; nut.av = s / N; nut.minAt = at;
+  }
+  function reset(a0) { // 新しいナット。a0: 始まりの向き（0〜DIRS-1）
+    for (let i = 0; i < N; i++) { let a = (i * STEP) % (TAU / 6); if (a > TAU / 12) a -= TAU / 6; R[i] = Math.min(C.FLAT_R / DM.cos(a), C.CORNER_R); }
+    ground.fill(0); heat.fill(0); nut.id++; Object.assign(nut, { angle: a0 * STEP, face: 0, touching: false, cut: false, cutAt: 0, bump: 0, power: 0, before: 0, aim: 1 }); Object.assign(st, { a0, n: 0, held: 0, stop: 0, debt: 0, was: false, runs: [0] }); hit.any = false; measure();
+  }
+  const roundness = () => Math.min(C.ROUND_MAX, Math.max(0, 100 - C.ROUND_K * (nut.mx - nut.mn) / nut.av)), thinnest = () => nut.mn - C.HOLE_R;
+  const contactIndex = (ahead = 0) => { const a = nut.angle + ahead * TAU / C.SPIN_SEC; return Math.round((a % TAU + TAU) % TAU / STEP) % N; };
+  function support(q) { let best = -1; for (let k = -KMAX; k <= KMAX; k++) { const v = R[(q + k + N) % N] * COS[k + KMAX]; if (v > best) best = v; } return best; } // 砥石の平らな面が、いちばん先に当たる所の遠さ
+  const bumpOf = s => nut.mx - nut.mn > 1e-5 ? smooth((s - nut.mn) / (nut.mx - nut.mn)) : 0;
+  function grind(on, dt) {
+    hit.any = false;
+    if (!on) { if (nut.touching) ev.release = true; nut.touching = false; nut.power = 0; return; }
+    const q = contactIndex(), s = support(q), first = !nut.touching, rise = s - nut.mn;
+    if (first) {
+      nut.touching = true; nut.face = s; nut.before = thinnest(); const [b0, b1] = C.AIM_BUMP, [w0, w1] = C.AIM_SIZE;
+      nut.aim = C.AIM_HELP ? lerp(1, smooth((bumpOf(s) - b0) / (b1 - b0)), smooth((nut.mx - nut.mn - w0) / (w1 - w0))) : 1; // 1:出っぱりから押し始めた　0:平らな所から
+    }
+    nut.face = Math.min(nut.face, s);                 // すき間ができたらすぐ詰める。押している間は戻らない
+    nut.bump = bumpOf(s);
+    const help = Math.max(nut.aim, smooth((st.held - C.AIM_BACK[0]) / (C.AIM_BACK[1] - C.AIM_BACK[0])));
+    let f = lerp(lerp(1, C.SLOW_FLAT, help), 1, nut.bump); // 出っぱりでは普通、平らな所ではゆっくり（手助けが効いている時）
+    const th = s - C.HOLE_R;
+    if (th < C.THIN_FROM) f *= lerp(C.SLOW_MIN, 1, clamp((th - C.SNAP) / (C.THIN_FROM - C.SNAP)));
+    nut.face -= C.FEED * Math.max(C.SLOW_MIN, f) * dt;
+    let lo = 99, hi = -99;
+    for (let k = -KMAX; k <= KMAX; k++) {
+      const i = (q + k + N) % N, lim = nut.face / COS[k + KMAX];
+      if (R[i] > lim) { R[i] = lim; ground[i] = 1; heat[i] = Math.min(1, heat[i] + .35 + nut.bump * .4); if (k < lo) lo = k; if (k > hi) hi = k; }
+    }
+    hit.any = hi >= lo; hit.lo = lo; hit.hi = hi;
+    nut.power = lerp(.14, 1, nut.bump) * lerp(.72, 1, clamp((nut.mx - nut.mn) / 1.2));
+    measure();
+    if (thinnest() <= C.SNAP) { nut.cut = true; nut.cutAt = nut.minAt; nut.touching = false; ev.snap = true; return; } // パキン
+    if (first) { const a = Math.max(smooth(rise / 1.6), C.HIT_SMALL * nut.bump); if (a >= .05) { st.stop = C.HIT_STOP * a; ev.hit = a; } } // 角に当たった瞬間の止め。rise: いちばん短い所とくらべて、何mm出ているか
+  }
+  function step(on) { // 1刻み進める。戻り値：進んだ秒（止めている間は0）
+    ev.hit = 0; ev.release = ev.snap = false; st.n++; if ((st.runs.length % 2 === 0) !== on) st.runs.push(0); st.runs[st.runs.length - 1]++;
+    if (st.stop > 0) { st.stop -= DT; st.debt += DT; return 0; }
+    const back = Math.min(st.debt, DT * .35), dt = DT + back; st.debt -= back; // 止めた分は、すぐ後で少し早回しして返す（回る調子がずれないように）
+    if (on && !st.was) st.held = 0; if (on) st.held += dt; st.was = on;
+    nut.angle += TAU / C.SPIN_SEC * dt; grind(on, dt); return dt;
+  }
+  return { N, TAU, RAD, STEP, KMAX, COS, R, ground, heat, nut, hit, st, ev, reset, step, measure, roundness, thinnest, contactIndex, support, bumpOf };
+})();
+
+// ===== [SEC:LOG] =====  1回ぶんの押し方を短い文字にする・その文字からもう一度削る
+// 形：決まりの版.始まりの向き.刻みの数.続きの数.中身　中身は、離す・押すが続いた刻みの数を交互に。1文字＝0〜31、大きい数は下から5ビットずつ（続く間は+32）
+const LOG = (() => {
+  const AB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', MAX = 216000; // 30分まで
+  function pack(st) { let o = ''; for (let v of st.runs) { while (v > 31) { o += AB[32 + v % 32]; v = Math.floor(v / 32); } o += AB[v]; } return [CONFIG.RANK.VER, st.a0, st.n, st.runs.length].map(x => x.toString(36)).join('.') + '.' + o; }
+  function open(c) {
+    const m = typeof c === 'string' && /^([0-9a-z]{1,3})\.([0-9a-z]{1,2})\.([0-9a-z]{1,4})\.([0-9a-z]{1,4})\.([A-Za-z0-9_-]+)$/.exec(c); if (!m || parseInt(m[1], 36) !== CONFIG.RANK.VER) return null;
+    const a0 = parseInt(m[2], 36), n = parseInt(m[3], 36), k = parseInt(m[4], 36), runs = []; let v = 0, w = 1, sum = 0;
+    for (const ch of m[5]) { const x = AB.indexOf(ch); v += (x % 32) * w; if (x > 31) { w *= 32; if (w > 1e8) return null; continue; } runs.push(v); sum += v; v = 0; w = 1; }
+    return w === 1 && runs.length === k && sum === n && a0 < CONFIG.DIRS && n > 0 && n <= MAX && runs.every((x, i) => x > 0 || !i) ? { a0, n, runs } : null;
+  }
+  function replay(c) { // 戻り値：{ maru, hoso } か、合わない時は null
+    const r = open(c); if (!r) return null; SIM.reset(r.a0);
+    for (let i = 0; i < r.runs.length; i++) for (let k = r.runs[i]; k > 0; k--) { if (SIM.nut.cut) return null; SIM.step(i % 2 === 1); }
+    return values();
+  }
+  // ランキングの数。どちらも大きいほど上　maru: 丸さ×100（9738＝97.38％）　hoso: 1100000−いちばん細い所（1/10000mm。1096582＝0.3418mm）。細さは、丸さ90％以上で切れていない指輪だけ
+  function values() { const ro = SIM.roundness(), cut = SIM.nut.cut; return { maru: cut ? 0 : Math.floor(ro * 100 + 1e-6), hoso: cut || ro < CONFIG.RANK.HOSO_ROUND ? 0 : 1100000 - Math.round(SIM.thinnest() * 10000) }; }
+  return { pack, open, replay, values };
+})();
+
+// ===== [SEC:SHAPE] ===== 上の計算を、残りの部分から短い名前で使う
+const { R, ground, heat, nut, hit, st, ev, contactIndex, support, bumpOf, roundness, thinnest, KMAX, COS } = SIM, hot = new Float32Array(N); // hot: 赤く光る強さ
+function newNut() { SIM.reset(Math.floor(rand() * N) % N); hot.fill(0); starTh = 9; }
+
+// ===== [SEC:HOT] ===== 赤く光る所：1つ目は必ず、いちばん細い所。あとは細い順に、HOT_SPOTS か所まで
+const hotTo = new Float32Array(N), calmR = new Float64Array(N), hotAt = []; let hotN = 0, beat = 0, starTh = 9; // beat: 光のふくらみの進み　starTh: 前にキラッと光った時の細さ
+const apart = (a, b) => { const d = Math.abs(a - b) % N; return Math.min(d, N - d); };
+function stepHot(dt) {
+  if (++hotN % 4) return; dt *= 4;                      // 1秒に30回で足りる
+  hotTo.fill(0); hotAt.length = 0;
+  if (thinnest() < CONFIG.GLOW_FROM) {
+    const w = Math.round(3 * RAD / STEP), half = CONFIG.HOT_WIDE * RAD / STEP, t0 = thinnest(); let s = 0; // 小さな面1つずつに反応しないよう、±3度でならす
+    for (let k = -w; k <= w; k++) s += R[(k + N) % N];
+    for (let i = 0; i < N; i++) { calmR[i] = s / (2 * w + 1) - CONFIG.HOLE_R; s += R[(i + w + 1) % N] - R[(i - w + N) % N]; }
+    for (let n = 0; n < CONFIG.HOT_SPOTS; n++) {
+      let at = n ? -1 : nut.minAt, v = n ? 1e9 : t0; if (n) for (let i = 0; i < N; i++) { const c = calmR[i] - .012 * hot[i]; if (c < v && hotAt.every(u => apart(u, i) > half * 1.8)) { v = c; at = i; } } // 今光っている所を少しひいきする（行ったり来たりしない）
+      if (at < 0) break; const p = smooth(1 - (v - t0) / CONFIG.HOT_BAND) * clamp((CONFIG.GLOW_FROM - v) / .10); if (p < .05) break; hotAt.push(at);
+      for (let k = -Math.ceil(half); k <= half; k++) { const i = (at + k + N) % N, a = p * smooth((1 - Math.abs(k) / half) * 1.5) * smooth(1.6 - (calmR[i] - v) / .22); if (a > hotTo[i]) hotTo[i] = a; }
+    }
+  }
+  const up = 1 - Math.exp(-dt / .035), down = 1 - Math.exp(-dt / .14); for (let i = 0; i < N; i++) { const d = hotTo[i] - hot[i]; hot[i] += d * (d > 0 ? up : down); } // 光るのは素早く、消えるのはゆっくり
+}
+
+// ===== [SEC:RENDERER] =====
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: true, alpha: true, powerPreference: 'high-performance' }); }
+catch (e) { $('err').hidden = false; throw e; }
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.setClearColor(0x000000, 0);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 10, 400);
+let W = 390, H = 664, DPR = 1, quality = 1;
+
+// ===== [SEC:METAL] ===== 金属の見え方（ナット・指輪）。まわりの明かりは式で作るので、画像はいらない
+const LIGHTS = [ // まわりの明かり：向き, 横の軸, 大きさ(横・縦), 明るさ
+  [[-.55, .95, .62], [.95, .55, 0], [.62, .30], [5.2, 5.1, 4.9]],     // 左上の大きな明かり
+  [[-.42, .36, -1], [1, 0, -.42], [.40, .13], [2.7, 2.8, 3.0]],       // 奥の左。面の向きで、光ったり消えたりする
+  [[.80, .32, -.80], [.80, 0, .80], [.14, .30], [2.2, 2.4, 2.7]],     // 奥の右
+  [[1, .10, .35], [-.35, 0, 1], [.13, .85], [2.2, 2.5, 2.9]],         // 右の細い明かり
+  [[-1, -.25, .30], [.30, 0, 1], [.22, .60], [1.5, 1.45, 1.4]],       // 左下の返し
+  [[-.25, .66, .95], [.95, 0, .25], [.80, .24], [3.3, 3.25, 3.1]],    // 手前の上の帯
+  [[-.72, .02, .95], [.95, 0, .72], [.13, .42], [2.6, 2.7, 2.9]],     // 手前の左の縦帯
+  [[.78, -.05, .90], [.90, 0, -.78], [.09, .40], [2.0, 2.1, 2.3]],    // 手前の右の縦帯
+  [[.35, -.62, .90], [.90, 0, -.35], [.60, .14], [1.5, 1.4, 1.25]],   // 手前の下の帯
+];
+const glNum = a => a.map(x => x.toFixed(5)).join(',');
+const lightLines = LIGHTS.map(([n, u, h, c]) => { // 計算を軽くするため、向きは先に出しておく
+  const N3 = new THREE.Vector3(...n).normalize(), U = new THREE.Vector3(...u).normalize(), V = new THREE.Vector3().crossVectors(N3, U).normalize();
+  return `c += vec3(${glNum(c)}) * box(d, vec3(${glNum(N3.toArray())}), vec3(${glNum(U.toArray())}), vec3(${glNum(V.toArray())}), vec2(${glNum(h)}), .03 + w);`;
+}).join('\n  ');
+const GLSL_ENV = /* glsl */`
+uniform vec3 uFloorC; uniform float uSweep, uBackL;
+float box(vec3 d, vec3 n, vec3 u, vec3 v, vec2 h, float w){
+  float c = dot(d, n); if (c < .04) return 0.;
+  float x = abs(dot(d, u)); if (x > (h.x + w) * c) return 0.;
+  float y = abs(dot(d, v)); if (y > (h.y + w) * c) return 0.;
+  vec2 m = 1. - smoothstep(h - w, h + w, vec2(x, y) / c); return m.x * m.y;
+}
+vec3 env(vec3 d, float w){
+  float hz = smoothstep(-.03 - w, .03 + w, d.y + .10);
+  vec3 wall = mix(vec3(.21,.225,.25), vec3(.025,.03,.038), smoothstep(-.1, .85 + w, d.y));
+  vec3 c = mix(uFloorC, wall, hz);
+  ${lightLines}
+  c += vec3(.52,.55,.59) * (1. - .85 * uPolish) * box(d, vec3(0.,.05,.99875), vec3(1.,0.,0.), vec3(0.,.99875,-.05), vec2(.95,.70), .25 + w); // カメラの後ろの壁（鏡になったら、ほとんど映さない）
+  if (uBackL > .01) c += vec3(.72,.75,.80) * uBackL * box(d, vec3(0.,0.,-1.), vec3(1.,0.,0.), vec3(0.,1.,0.), vec2(.17,.17), .10 + w); // 磨いた時だけ：奥のうすい明かり（内側が暗くならないように）
+  if (uSweep > -1.5) { vec3 n = normalize(vec3(uSweep * 1.5, .55, .8)), u = normalize(vec3(.8,0.,-uSweep*1.5)); c += vec3(7.) * box(d, n, u, cross(n, u), vec2(.10, 2.), .05 + w); }
+  return c;
+}`;
+const GLSL_NOISE = /* glsl */`
+float h31(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+float vn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+  return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
+
+const profData = new Float32Array(N * 8); // 1段目：長さ・傾き・削れ具合・熱　2段目：赤く光る強さ
+const profTex = new THREE.DataTexture(profData, N, 2, THREE.RGBAFormat, THREE.FloatType);
+profTex.minFilter = profTex.magFilter = THREE.NearestFilter; profTex.generateMipmaps = false;
+
+const metalU = {
+  uProf: { value: profTex }, uStart: { value: 0 }, uPolish: { value: 0 }, uBend: { value: 0 }, uTwist: { value: 0 },
+  uCam: { value: new THREE.Vector3() }, uRot: { value: new THREE.Matrix3() }, uCen: { value: new THREE.Vector3() },
+  uSparkP: { value: new THREE.Vector3() }, uSparkI: { value: 0 }, uPulse: { value: 0 }, uHotCut: { value: 0 },
+  uFloorC: { value: new THREE.Color(.03, .032, .036) }, uSweep: { value: -9 }, uBackL: { value: 0 }, uFlash: { value: 0 },
+};
+const RING_VERT = /* glsl */`
+uniform sampler2D uProf; uniform float uStart, uPolish, uBend, uTwist;
+attribute float aCol, aSec, aCap;
+varying vec3 vP, vM; centroid varying vec3 vN, vT; centroid varying vec4 vA; varying float vCap; centroid varying float vHot;
+const float TAU = 6.283185307, HOLE = ${CONFIG.HOLE_R.toFixed(3)}, HF = ${HALF.toFixed(3)};
+void main(){
+  float n = ${N.toFixed(1)}, idx = mod(uStart + aCol, n);
+  vec4 pr = texelFetch(uProf, ivec2(int(idx + .5) % ${N}, 0), 0);
+  float r = pr.x, slope = pr.y, g = pr.z, th = r - HOLE;
+  float gp = max(g, uPolish);
+  // 断面：角の面取りは、ナットの角ほど大きく、削ると小さくなる
+  float b = min(mix(mix(.10, .40, g), .62, uPolish), th * .42);
+  float cone = max(r - 10.62, 0.), inset = max(b, cone), dep = max(b, cone / 1.732);
+  float rd = max(g * .7, uPolish) * smoothstep(1.2, .5, inset);
+  float bi = min(mix(.55, .26, uPolish), th * .38);
+  float rho = r, z = 0., nr = 0., nz = 1., kind = 0.;   // kind 0=正面 1=外側 2=内側 3=ふち
+  float s = aSec, sg = 1.;
+  if (s > 8.5 && s < 15.5) { sg = -1.; s = s < 14. ? 15. - s : (s < 14.5 ? 1. : 0.); }
+  float dome = .42 * uPolish;
+  if (s < .5) { rho = HOLE + bi; z = HF; nr = -dome; nz = 1.; }
+  else if (s < 1.5) { rho = r - inset; z = HF; nr = dome; nz = 1.; }
+  else if (s < 6.5) {
+    float t = (s - 2.) / 4.; vec2 fl = vec2(t, 1. - t), ro = vec2(sin(t * 1.5708), cos(t * 1.5708));
+    vec2 q = mix(fl, ro, rd); rho = r - inset + inset * q.x; z = HF - dep + dep * q.y;
+    vec2 nn = mix(normalize(vec2(dep, inset)), normalize(vec2(ro.x * dep, ro.y * inset) + vec2(0., .001)), rd);
+    nr = nn.x; nz = nn.y; kind = 3.;
+  }
+  else if (s < 7.5) { rho = r; z = HF - dep; nr = 1.; nz = .20 * uPolish; kind = 1.; }
+  else if (s < 8.5) { rho = r; z = -(HF - dep); nr = 1.; nz = -.20 * uPolish; kind = 1.; }
+  else {
+    kind = 2.; float k = s - 16.;                        // 16,17:奥の口 18,19:内側の壁 20,21:手前の口
+    float back = k < 2.5 ? -1. : 1.;
+    if (k < .5 || k > 4.5) { rho = HOLE + bi; z = back * HF; nr = mix(-.7, 0., uPolish); nz = back * mix(.7, 1., uPolish); }
+    else if (k < 1.5 || (k > 3.5 && k < 4.5)) { rho = HOLE; z = back * (HF - bi); nr = mix(-.7, -1., uPolish); nz = back * mix(.7, 0., uPolish); }
+    else { rho = HOLE; z = back * (HF - bi); nr = -1.; nz = 0.; }
+  }
+  z *= sg; nz *= sg;
+  // 開いたCの形へ曲げる（切れ目の反対側を動かさない）
+  float u = (aCol / n - .5) * TAU, mid = (uStart / n + .5) * TAU, k1 = 1. - uBend, Rn = HOLE + .5;
+  float ub = u * k1, Rb = Rn / k1;
+  vec2 er = vec2(cos(ub), sin(ub)), pl = vec2(Rn - Rb, 0.) + er * (Rb + rho - Rn);
+  z += uTwist * pow(u / 3.14159, 3.);
+  mat2 m = mat2(cos(mid), sin(mid), -sin(mid), cos(mid)); er = m * er; pl = m * pl;
+  vec2 ep = vec2(-er.y, er.x);
+  vec2 side = er; if (kind == 1. || (kind == 3. && nr > 0.)) side = normalize(er - ep * slope / r);
+  vec3 nrm = normalize(vec3(side * nr, nz)), spr = normalize(vec3(side * -nz, nr) + vec3(0., 0., 1e-4));
+  if (abs(aCap) > .5) { nrm = vec3(ep * aCap, 0.); spr = vec3(er, 0.); }
+  vec4 wp = modelMatrix * vec4(pl, z, 1.);
+  vP = wp.xyz; vN = mat3(modelMatrix) * nrm; vT = mat3(modelMatrix) * spr;
+  float ph = (uStart + aCol) / n * TAU; vM = vec3(vec2(cos(ph), sin(ph)) * rho, z);
+  vA = vec4(kind == 1. || kind == 3. ? g : 0., pr.w, clamp((${CONFIG.GLOW_FROM.toFixed(2)} - th) / ${(CONFIG.GLOW_FROM - CONFIG.SNAP).toFixed(2)}, 0., 1.), kind);
+  vCap = abs(aCap); vHot = texelFetch(uProf, ivec2(int(idx + .5) % ${N}, 1), 0).x;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}`;
+const RING_FRAG = /* glsl */`
+uniform vec3 uCam, uCen, uSparkP; uniform mat3 uRot; uniform float uPolish, uSparkI, uPulse, uHotCut, uFlash;
+varying vec3 vP, vM; centroid varying vec3 vN, vT; centroid varying vec4 vA; varying float vCap; centroid varying float vHot;
+const float HOLE = ${CONFIG.HOLE_R.toFixed(3)}, HF = ${HALF.toFixed(3)};
+${GLSL_NOISE}
+${GLSL_ENV}
+void main(){
+  vec3 V = normalize(uCam - vP), N = normalize(vN), T = normalize(vT - N * dot(vT, N));
+  float kind = vA.w, pol = uPolish, g = vA.x;
+  bool inner = kind > 1.5 && kind < 2.5, face = kind < .5;
+  float rad = length(vM.xy), along = kind > .9 && !(kind > 2.5) ? vM.z : rad;
+  float fw = fwidth(along), line = 0., fine = 0., blot = .5;
+  if (pol < .99) {
+    blot = vn(vM * 1.3) * .45 + vn(vM * 3.7) * .55;
+    line = (vn(vec3(vM.xy * .22, along * 5.)) - .5) * smoothstep(.5, .15, fw * 5.); fine = (vn(vec3(vM.xy * .5, along * 13.)) - .5) * smoothstep(.5, .15, fw * 13.);
+  }
+  float bright = max(g, pol);
+  // 荒れた鉄 → 削った面 → 鏡
+  float an = mix(mix(.34, .24, g), .012, pol), w = mix(mix(.42, .10, g), .004, pol);
+  vec3 f0 = mix(mix(vec3(.180,.187,.200) * (.76 + .44 * blot), vec3(.86,.86,.85), g), vec3(.955,.945,.925), pol);
+  if (face) f0 = mix(vec3(.228,.236,.250) * (.78 + .42 * blot), vec3(.955,.945,.925), pol);
+  w = clamp(max(w, length(fwidth(N)) * .9), 0., .6);      // 細い指輪でも、映りこみがざらつかないように（1点の中の向きの差だけぼかす）
+  float bias = (line * mix(.30, .22, g) + fine * mix(.20, .26, g)) * (1. - pol);
+  float ao = 1.;
+  if (inner) {                                            // 内側のねじ山（磨くと消える）
+    float ph = (vM.z / 1.75 + atan(vM.y, vM.x) / 6.2831853) * 6.2831853, keep = (1. - pol) * smoothstep(HF, HF - .5, abs(vM.z));
+    float see = smoothstep(.55, .20, fwidth(vM.z) / 1.75);  // ねじ山が画面の点より細かくなる角度では、ならして見せる（ギザギザを出さない）
+    bias += sin(ph) * .85 * keep * see; ao = mix(1., mix(.66, .34 + .66 * smoothstep(-1., .7, sin(ph + 1.2)), see), keep);
+    f0 = mix(vec3(.23,.236,.248), vec3(.955,.945,.925), pol);
+  }
+  if (vCap > .5) { float q = vn(vM * 9.); f0 = vec3(.55 + .35 * q); an = .5; w = .4; bias = (q - .5) * 1.2; }
+  vec3 col = vec3(0.); float ws = 0., sl = 0.; vec3 Ls = uSparkP - vP; float d2 = dot(Ls, Ls); Ls /= sqrt(d2);
+  float shin = mix(10., 90., max(pol, g * .4));
+  mat3 inv = transpose(uRot); vec3 Pl = inv * (vP - uCen);
+  int m = pol > .97 ? 0 : 2;                              // 鏡になったら、すじの向きの散らばりはいらない
+  for (int i = -m; i <= m; i++) {
+    float f = float(i) * .46, wt = exp(-f * f * 2.);
+    vec3 n = normalize(N + T * (f * an * 1.7 + bias)), rr = reflect(-V, n), tint = vec3(1.);
+    if (inner) {                                          // 指輪の内側どうしの映りこみ
+      vec3 Rl = inv * rr; float a = dot(Rl.xy, Rl.xy) + 1e-5, b = dot(Pl.xy, Rl.xy), c = dot(Pl.xy, Pl.xy) - HOLE * HOLE;
+      float t = (-b + sqrt(max(b * b - a * c, 0.))) / a, zh = Pl.z + t * Rl.z;
+      if (abs(zh) < HF && t > .05) { vec2 h = (Pl.xy + Rl.xy * t) / HOLE; Rl.xy -= 2. * dot(Rl.xy, h) * h; rr = uRot * Rl; tint = f0 * .9; }
+    }
+    col += env(rr, w) * tint * wt; ws += wt; if (uSparkI > .01) sl += pow(max(dot(rr, Ls), 0.), shin) * wt;
+  }
+  col /= ws; sl /= ws;
+  float fr = pow(1. - max(dot(N, V), 0.), 5.);
+  col *= (f0 + (1. - f0) * fr * .8) * ao;
+  col += vec3(1., .50, .17) * uSparkI * (sl * 2.2 + .30 * max(dot(N, Ls), 0.)) * f0 / (1. + d2 * .035);
+  float ht = vA.y; if (face) ht *= smoothstep(1.6, 0., (HOLE + 4.2) - rad) * .5;
+  col += (vec3(1.5,.42,.06) * ht * ht + vec3(1.4,1.0,.5) * pow(ht, 5.)) * (inner ? 0. : 1.);
+  // 細い所は、映りこみを残したままうっすら赤く。いちばん切れそうな所だけが、中から赤く光る（手前のふちほど強く、角のふちは銀色を残す）
+  float tn = vA.z, hs = vHot * (1. - pol) * mix(.40, 1., smoothstep(-.9, 1., vM.z / HF)) * (kind > 2.5 ? .72 : 1.), e = smoothstep(.04, .80, hs);
+  col *= mix(vec3(1.), vec3(1.04,.46,.30), smoothstep(.40, 1., tn) * ${CONFIG.HOT_TINT.toFixed(2)} * (1. - pol));
+  col = col * (1. - .82 * e) + (vec3(1.35,.024,.012) * e + vec3(1.5,.56,.05) * smoothstep(.55, 1., hs) * smoothstep(.45, 1., tn)) * (.78 + .34 * uPulse);
+  col += vec3(1.6,.35,.05) * uHotCut * vCap;
+  col += uFlash * vec3(.9);
+  gl_FragColor = vec4(col, 1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+function ringGeometry() {
+  const SEC = 22, col = [], sec = [], cap = [], idx = [], CO = N / 2; // 絵の細かさは、形のデータの半分（1度ごと）で足りる
+  for (let c = 0; c <= CO; c++) for (let s = 0; s < SEC; s++) { col.push(c * 2); sec.push(s); cap.push(0); }
+  const strips = [[0, 1], [2, 3], [3, 4], [4, 5], [5, 6], [7, 8], [9, 10], [10, 11], [11, 12], [12, 13], [14, 15], [16, 17], [18, 19], [20, 21]];
+  for (let c = 0; c < CO; c++) for (const [a, b] of strips) {
+    const p = c * SEC + a, q = c * SEC + b, p2 = p + SEC, q2 = q + SEC; idx.push(p, q, p2, q, q2, p2);
+  }
+  const body = idx.length, loop = [0, 1, 3, 4, 5, 6, 8, 10, 11, 12, 13, 15, 17, 19]; // 切れ口のふた
+  for (const [c, sgn] of [[0, -1], [N, 1]]) {
+    const base = col.length; for (const s of loop) { col.push(c); sec.push(s); cap.push(sgn); }
+    for (let i = 1; i < loop.length - 1; i++) sgn > 0 ? idx.push(base, base + i, base + i + 1) : idx.push(base, base + i + 1, base + i);
+  }
+  const g = new THREE.BufferGeometry(), at = (n, a) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), 1));
+  at('aCol', col); at('aSec', sec); at('aCap', cap); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(col.length * 3), 3));
+  g.setIndex(idx); g.userData = { body, all: idx.length }; return g;
+}
+const ringGeo = ringGeometry();
+const ringMesh = new THREE.Mesh(ringGeo, new THREE.ShaderMaterial({ uniforms: metalU, vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.DoubleSide }));
+ringMesh.frustumCulled = false;
+const rig = new THREE.Group(); rig.add(ringMesh); scene.add(rig); // しなり・ふるえは、この入れ物ごと動かす
+
+// 細い所の赤いにじみ（正面から見て分かるように、外側へ広がる光）
+const haloMesh = (() => {
+  const col = [], e = [], idx = [];
+  for (let c = 0; c <= N; c += 6) for (let k = 0; k < 4; k++) { col.push(c); e.push(k); }
+  for (let c = 0; c < N / 6; c++) for (let k = 0; k < 3; k++) { const p = c * 4 + k; idx.push(p, p + 1, p + 4, p + 1, p + 5, p + 4); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('aCol', new THREE.BufferAttribute(new Float32Array(col), 1)); g.setAttribute('aE', new THREE.BufferAttribute(new Float32Array(e), 1));
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(col.length * 3), 3)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: metalU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+    vertexShader: `uniform sampler2D uProf; attribute float aCol, aE; varying float vK, vI;
+      void main(){ int i = int(aCol + .5) % ${N}; float r = texelFetch(uProf, ivec2(i, 0), 0).x, th = r - ${CONFIG.HOLE_R.toFixed(3)};
+        vI = texelFetch(uProf, ivec2(i, 1), 0).x * (.45 + .55 * clamp((${CONFIG.GLOW_FROM.toFixed(2)} - th) / ${(CONFIG.GLOW_FROM - CONFIG.SNAP).toFixed(2)}, 0., 1.));
+        float rho = aE < .5 ? ${(CONFIG.HOLE_R - 1.6).toFixed(2)} : aE < 1.5 ? ${(CONFIG.HOLE_R).toFixed(2)} : aE < 2.5 ? r : r + 2.2; vK = (aE < .5 || aE > 2.5) ? 0. : 1.;
+        float a = aCol / ${N.toFixed(1)} * 6.283185307; gl_Position = projectionMatrix * modelViewMatrix * vec4(cos(a) * rho, sin(a) * rho, ${(HALF + .05).toFixed(2)}, 1.); }`,
+    fragmentShader: `uniform float uPulse, uPolish; varying float vK, vI; void main(){ gl_FragColor = vec4(vec3(1., .10, .05) * vI * vK * vK * (.34 + .36 * uPulse) * (1. - uPolish), 1.); }` }));
+  m.frustumCulled = false; m.renderOrder = 5; rig.add(m); return m;
+})();
+
+let slopeSoft = null; // 磨いた時の、なめらかな面の向き
+function writeProfile() {
+  const pol = metalU.uPolish.value, facet = lerp(lerp(1, CONFIG.FACET, smooth((.95 - (nut.mx - nut.mn)) / .75)), 1, pol);
+  for (let i = 0; i < N; i++) {
+    const at = k => R[(i + k + N) % N], sl = (at(1) - at(-1) + .8 * (at(2) - at(-2)) + .5 * (at(3) - at(-3))) / (STEP * 8.2) * facet, o = i * 4;
+    profData[o] = R[i]; profData[o + 1] = slopeSoft ? lerp(sl, slopeSoft[i], pol) : sl; let gs = 0; for (let k = -4; k <= 4; k++) gs += ground[(i + k + N) % N]; profData[o + 2] = gs / 9; profData[o + 3] = heat[i]; profData[o + N * 4] = hot[i];
+  }
+  profTex.needsUpdate = true;
+}
+function softenSlope() {
+  const src = new Float64Array(N); for (let i = 0; i < N; i++) src[i] = (R[(i + 1) % N] - R[(i - 1 + N) % N]) / (2 * STEP);
+  slopeSoft = new Float64Array(N); const w = 16;
+  for (let i = 0; i < N; i++) { let s = 0, ws = 0; for (let k = -w; k <= w; k++) { const g = Math.exp(-(k * k) / (w * w * .32)); s += src[(i + k + N) % N] * g; ws += g; } slopeSoft[i] = s / ws; }
+}
+
+// ===== [SEC:STONE] ===== 右から来る、回る砥石（平らな横の面で削る）
+const lights = { hemi: new THREE.HemisphereLight(0xc8d4e0, 0x2a2420, 1.1), key: new THREE.DirectionalLight(0xfff4e6, 2.3), spark: new THREE.PointLight(0xff8a35, 0, 60, 1.2) };
+lights.key.position.set(-30, 55, 60); scene.add(lights.hemi, lights.key, lights.spark);
+const STONE = { rad: 13.8, thick: 7.5, z: -9.8 };
+const stone = new THREE.Group(), stoneTime = { value: 0 }, stoneHot = { value: 0 }; scene.add(stone);
+{
+  const b = .9, t = STONE.thick / 2, pts = [[0, -t], [STONE.rad - b, -t], [STONE.rad - b * .3, -t + b * .3], [STONE.rad, -t + b], [STONE.rad, t - b], [STONE.rad - b * .3, t - b * .3], [STONE.rad - b, t], [0, t]].map(p => new THREE.Vector2(...p));
+  const geo = new THREE.LatheGeometry(pts, 96); geo.rotateZ(-Math.PI / 2); // 軸を横（x）に
+  const mat = new THREE.MeshStandardMaterial({ color: 0x67806f, roughness: .95 });
+  mat.onBeforeCompile = s => {
+    s.uniforms.uTime = stoneTime; s.uniforms.uHot = stoneHot;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO; uniform float uTime, uHot;' + GLSL_NOISE)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float rr = length(vO.yz); // 速く回っているので、つぶは輪の向きに流れて見える
+        float st = vn(vec3(vO.x * 5.5, rr * 5.5, 3.)) * .6 + vn(vec3(vO.x * 13., rr * 13., 7.)) * .4;
+        float ang = atan(vO.z, vO.y), run = vn(vec3(ang * 5. + uTime * 23., vO.x * 1.8, rr * 1.2));
+        diffuseColor.rgb *= .62 + .50 * st + .20 * run;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += vec3(1., .34, .07) * uHot * smoothstep(-2.2, -3.5, vO.x) * smoothstep(9., 0., abs(vO.y));`);
+  };
+  stone.add(new THREE.Mesh(geo, mat));
+  const steel = new THREE.MeshStandardMaterial({ color: 0x59626a, roughness: .5, metalness: .2 });
+  const fl = new THREE.Mesh(new THREE.CylinderGeometry(8, 8, 2.4, 48), steel); fl.rotation.z = Math.PI / 2; fl.position.x = t + 1.2;
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 40, 32), steel); sh.rotation.z = Math.PI / 2; sh.position.x = t + 22; stone.add(fl, sh);
+}
+let stoneX = 16, stoneV = 0;
+
+// ===== [SEC:BACK] ===== 後ろの壁（暗い作業場の明かりだまりと、ナットの影）
+const backU = { uC: { value: new THREE.Vector2() }, uS: { value: 10 }, uMood: { value: 0 }, uSpark: { value: new THREE.Vector3() }, uSh: { value: new THREE.Vector2(10.5, 1) }, uT: { value: 0 }, uFl: { value: 0 }, uGold: { value: 0 }, uDim: { value: 0 } };
+const backMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  uniforms: backU, depthTest: false, depthWrite: false, toneMapped: false,
+  vertexShader: 'void main(){ gl_Position = vec4(position.xy, .999, 1.); }',
+  fragmentShader: `uniform vec2 uC, uSh; uniform float uS, uMood, uT, uFl, uGold, uDim; uniform vec3 uSpark;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main(){
+      vec2 p = (gl_FragCoord.xy - uC) / uS; float d = length(p * vec2(1., .86) - vec2(-3., 2.));
+      vec3 a = mix(vec3(.205,.235,.258), vec3(.034,.043,.052), smoothstep(2., 40., d));
+      vec3 b = mix(vec3(.235,.165,.170), vec3(.045,.030,.034), smoothstep(4., 46., d));
+      b += vec3(.30,.19,.06) * uGold * smoothstep(34., 2., d);
+      vec3 c = mix(a, b, uMood) * (1. - .55 * uDim);
+      vec2 q = p - vec2(-2.6, -4.2); float ring = exp(-pow((length(q) - uSh.x) / 2.5, 2.)); c *= 1. - .42 * ring * uSh.y;
+      vec2 e = p - uSpark.xy; c += vec3(.62,.27,.09) * uSpark.z * exp(-length(e) * .115);
+      c = c * (1. + min(uFl, 0.)) + max(uFl, 0.) * vec3(.95,.92,.86);
+      c += (h(gl_FragCoord.xy + uT) - .5) / 200.; gl_FragColor = vec4(c, 1.); }` }));
+backMesh.frustumCulled = false; backMesh.renderOrder = -100; scene.add(backMesh);
+
+// ===== [SEC:SPARK] ===== 火花
+const SP = 1100, spk = { n: 0, p: new Float32Array(SP * 3), v: new Float32Array(SP * 3), i: new Float32Array(SP * 4), acc: 0 }; // i: 年齢, 寿命, 太さ, 枝分かれする時刻
+const sparkGeo = new THREE.InstancedBufferGeometry();
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); sparkGeo.setIndex([0, 1, 2, 0, 2, 3]);
+for (const [n, a, k] of [['iP', spk.p, 3], ['iV', spk.v, 3], ['iI', spk.i, 4]]) sparkGeo.setAttribute(n, new THREE.InstancedBufferAttribute(a, k).setUsage(THREE.DynamicDrawUsage));
+const sparkU = { uRes: { value: new THREE.Vector2(390, 664) }, uPx: { value: 1 }, uGold: { value: 0 } };
+const sparkMesh = new THREE.Mesh(sparkGeo, new THREE.ShaderMaterial({
+  uniforms: sparkU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide,
+  vertexShader: `uniform vec2 uRes; uniform float uPx; attribute vec3 iP, iV; attribute vec4 iI; varying vec2 vUv; varying float vT;
+    void main(){ vT = clamp(iI.x / iI.y, 0., 1.);
+      vec4 a = projectionMatrix * viewMatrix * vec4(iP, 1.), b = projectionMatrix * viewMatrix * vec4(iP - iV * min(iI.x, .020), 1.);
+      vec2 A = a.xy / a.w * uRes * .5, B = b.xy / b.w * uRes * .5, d = A - B; float L = length(d); d = L > .01 ? d / L : vec2(0., 1.);
+      float w = iI.z * uPx * (1. - .55 * vT); vec2 q = mix(B - d * w, A + d * w, position.y) + vec2(-d.y, d.x) * position.x * w;
+      vUv = position.xy; gl_Position = vec4(q / (uRes * .5), a.z / a.w, 1.); }`,
+  fragmentShader: `uniform float uGold; varying vec2 vUv; varying float vT; void main(){
+      float I = exp(-vUv.x * vUv.x * 3.2) * smoothstep(0., .75, vUv.y) * smoothstep(1., .80, vT);
+      vec3 c = mix(mix(vec3(1.,.96,.84), vec3(1.,.74,.30), smoothstep(0., .30, vT)), mix(vec3(1.,.33,.07), vec3(1.,.70,.34), uGold), smoothstep(.30, .95, vT));
+      gl_FragColor = vec4(c * I * (1.15 + .35 * uGold), 1.); }` }));
+sparkMesh.frustumCulled = false; sparkMesh.renderOrder = 10; scene.add(sparkMesh);
+function addSpark(x, y, z, vx, vy, vz, life, w, fork) {
+  if (spk.n >= SP) return; const j = spk.n++;
+  spk.p.set([x, y, z], j * 3); spk.v.set([vx, vy, vz], j * 3); spk.i.set([0, life, w, fork], j * 4);
+}
+function emitSparks(dt) {
+  const dg = danger(); // 切れそうな所を削っている時ほど、数も枝分かれもふえる（危ない事への見返り）
+  spk.acc += lerp(CONFIG.SPARK_MIN, CONFIG.SPARK_MAX, nut.power * nut.power * .75 + nut.power * .25) * (1 + .9 * dg) * dt;
+  while (spk.acc >= 1) {
+    spk.acc--; const pw = nut.power, k = lerp(hit.lo, hit.hi, rand()) * STEP, y = nut.face * Math.tan(k), z = (rand() * 2 - 1) * HALF * .9;
+    const a = -Math.PI / 2 - .10 - Math.pow(rand(), 1.7) * .95 + (rand() < .08 ? rand() * 1.6 - 1.9 : 0), sp = lerp(60, 330, pw) * (.45 + rand() * .75) * (1 + .25 * dg);
+    addSpark(nut.face - .05, y, z, Math.cos(a) * sp, Math.sin(a) * sp, (rand() - .25) * sp * .55, lerp(.14, .42, pw) * (.5 + rand() * .8), lerp(.65, 1.45, pw) * (.6 + rand() * .7), rand() < (.30 + .45 * dg) * pw ? .35 + rand() * .45 : 9);
+  }
+}
+function stepSparks(dt) {
+  for (let j = 0; j < spk.n; j++) {
+    const o = j * 3, q = j * 4; spk.i[q] += dt;
+    if (spk.i[q] >= spk.i[q + 1]) { // 消えた分は、最後の1つで埋める
+      const e = --spk.n; spk.p.copyWithin(o, e * 3, e * 3 + 3); spk.v.copyWithin(o, e * 3, e * 3 + 3); spk.i.copyWithin(q, e * 4, e * 4 + 4); j--; continue;
+    }
+    const dr = Math.exp(-2.6 * dt); spk.v[o] *= dr; spk.v[o + 1] = spk.v[o + 1] * dr - 330 * dt; spk.v[o + 2] *= dr;
+    for (let k = 0; k < 3; k++) spk.p[o + k] += spk.v[o + k] * dt;
+    if (spk.i[q] / spk.i[q + 1] > spk.i[q + 3]) { // 鉄の火花らしく、途中ではじけて枝分かれ
+      spk.i[q + 3] = 9; const c = 3 + (rand() * 3 | 0);
+      for (let m = 0; m < c; m++) { const a = rand() * TAU, s = 40 + rand() * 70; addSpark(spk.p[o], spk.p[o + 1], spk.p[o + 2], spk.v[o] * .35 + Math.cos(a) * s, spk.v[o + 1] * .35 + Math.sin(a) * s, spk.v[o + 2] * .3, .07 + rand() * .10, .55 + rand() * .4, 9); }
+    }
+  }
+}
+// 当たっている所の光のかたまり
+function glowSprite(hex, order) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.18, 'rgba(255,255,255,.55)'); gr.addColorStop(.5, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: hex, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false, transparent: true }));
+  s.renderOrder = order; scene.add(s); return s;
+}
+const glowBig = glowSprite(0xff7a22, 8), glowHot = glowSprite(0xfff0c8, 11);
+let flick = 0, glowLv = 0;
+
+// 切れた時に飛ぶ、小さな金属のかけら
+const chips = { m: new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.42), new THREE.MeshStandardMaterial({ color: 0xd5dade, roughness: .35, metalness: .1 }), 14), d: [] };
+chips.m.frustumCulled = false; chips.m.visible = false; scene.add(chips.m); const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), v3 = new THREE.Vector3(), v3b = new THREE.Vector3(1, 1, 1);
+
+// ===== [SEC:FX] ===== 手ごたえ：当たった瞬間の止め・はね返り・しなり・ゆれ。見た目だけで、削れ方は変えない
+let hitAmp = 0, shakeX = 0, shakeY = 0;
+const kick = { x: 0, v: 0 }, flex = { x: 0, v: 0 };
+const danger = () => clamp((CONFIG.GLOW_FROM - thinnest()) / (CONFIG.GLOW_FROM - CONFIG.SNAP)); // 0:安全 1:切れる直前
+function onHit(a) { // a: 当たりの強さ（0〜1）
+  hitAmp = a; SFX.hit(a); kick.v -= 30 * a; shakeX = Math.max(shakeX, 3.2 * a);
+  const y = nut.face * Math.tan((hit.lo + hit.hi) / 2 * STEP), n = Math.round(4 + 30 * a);
+  for (let i = 0; i < n; i++) { const b = -Math.PI * (.52 + rand() * .75), v = (120 + rand() * 300) * (.4 + .6 * a); addSpark(nut.face - .05, y, (rand() * 2 - 1) * HALF, Math.cos(b) * v, Math.sin(b) * v, (rand() - .2) * 130, .08 + rand() * .2, .6 + rand() * .9 * a, 9); }
+}
+function onRelease() { // 切れそうな所を削って、切らずに離せたら、そこがキラッと光る
+  const d = danger(), th = thinnest(); if (d > .08 && st.held > .04 && th < starTh - .05) { starTh = th; SFX.glint(d); twinkle(nut.minAt * STEP - nut.angle, 2.8 + 2.6 * d, .30); } // 前より細くできた時だけ
+}
+function stepFx(dt) {
+  if (nut.touching && hit.any && phase === 'grind') emitSparks(dt);
+  stepSparks(dt); beat = (beat + TAU * lerp(...CONFIG.HOT_BEAT, danger()) * dt) % TAU;
+  kick.v += (-2200 * kick.x - 46 * kick.v) * dt; kick.x += kick.v * dt;
+  const want = nut.touching && phase === 'grind' ? CONFIG.FLEX * smooth((1.2 - thinnest()) / .9) : 0;
+  flex.v += (1700 * (want - flex.x) - 13 * flex.v) * dt; flex.x += flex.v * dt;
+  // 砥石：押すとすぐ寄り、離すとはね返って戻る
+  const away = nut.mx + CONFIG.STONE_GAP, demo = handOn ? handK * CONFIG.STONE_GAP * .55 : 0;
+  if (nut.touching) { stoneX = Math.max(nut.face, stoneX + (nut.face - stoneX) * (1 - Math.exp(-dt / .011))); stoneV = 0; }
+  else if (phase === 'grind') { stoneV += (700 * (away - demo - stoneX) - 32 * stoneV) * dt; stoneX += stoneV * dt; }
+  else { stoneV = 0; stoneX += (away + 26 - stoneX) * (1 - Math.exp(-dt / .16)); }
+  // 光とゆれ（削っている間は縦だけ小さく、角に当たると横、切れた時は両方大きく）
+  const lv = nut.touching && phase === 'grind' ? nut.power : 0; flick = lerp(flick, .72 + rand() * .56, .35); glowLv += (lv - glowLv) * (1 - Math.exp(-dt / (lv > glowLv ? .012 : .07)));
+  const calm = Math.exp(-dt / .085); shakeX *= calm; shakeY = Math.max(shakeY * calm, lv * .95);
+  sparkU.uGold.value += ((nut.touching ? danger() : 0) - sparkU.uGold.value) * (1 - Math.exp(-dt / .1));
+  for (const d of chips.d) { d[4] -= 330 * dt; for (let k = 0; k < 3; k++) d[k] += d[k + 3] * dt; }
+  for (const t1 of stars) if (t1.age >= 0 && (t1.age += dt) > t1.dur) t1.age = -1;
+}
+
+// ===== [SEC:LINE] ===== まん丸の線・いちばん細い所のしるし・きらめき
+const lineU = { uK: { value: 0 }, uA: { value: 0 } };
+const lineMesh = new THREE.Mesh(new THREE.RingGeometry(.988, 1.012, 180, 1), new THREE.ShaderMaterial({ uniforms: lineU, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+  vertexShader: 'varying vec2 q; void main(){ q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: 'uniform float uK, uA; varying vec2 q; void main(){ float a = fract(.25 - atan(q.y, q.x) / 6.2831853); if (a > uK) discard; gl_FragColor = vec4(1., .93, .74, uA); }' }));
+lineMesh.renderOrder = 20; lineMesh.visible = false; scene.add(lineMesh);
+const ghost = (() => { // 元のナットの輪かく：どれだけ削ったかが、ひと目で分かるように
+  const pos = [], idx = [], n = 360; for (let i = 0; i <= n; i++) { const a = i / n * TAU; let d = a % (TAU / 6); if (d > TAU / 12) d -= TAU / 6; const q = Math.min(CONFIG.FLAT_R / Math.cos(d), CONFIG.CORNER_R); for (const e of [-.05, .05]) pos.push(Math.cos(a) * (q + e), Math.sin(a) * (q + e), 0); if (i < n && i % 6 < 4) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xaebac4, transparent: true, depthTest: false, side: THREE.DoubleSide, toneMapped: false })); m.renderOrder = 19; m.visible = false; scene.add(m); return m;
+})();
+const mark = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 2.1, .85, 0, 2.1, -.85, 0]), 3)), new THREE.MeshBasicMaterial({ color: 0xffedbd, transparent: true, depthTest: false, side: THREE.DoubleSide, toneMapped: false }));
+mark.renderOrder = 21; mark.visible = false; scene.add(mark);
+const starGeo = new THREE.PlaneGeometry(2, 2), stars = Array.from({ length: 6 }, () => { // キラッと光る星（使い回す）
+  const m = new THREE.Mesh(starGeo, new THREE.ShaderMaterial({ uniforms: { uK: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+    vertexShader: 'varying vec2 q; void main(){ q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'uniform float uK; varying vec2 q; void main(){ vec2 a = abs(q); float s = pow(max(1. - pow(a.x, .5) - pow(a.y, .5) * 1.0, 0.), 1.6) * 4. + exp(-dot(q, q) * 60.) + .12 * exp(-dot(q, q) * 9.); gl_FragColor = vec4(vec3(1., .985, .94) * s * uK * smoothstep(1., .7, length(q)), 1.); }' }));
+  m.renderOrder = 22; m.visible = false; scene.add(m); return { m, age: -1, dur: 1, size: 1, ang: 0 };
+});
+function twinkle(ang, size, dur, u = null) { const t1 = stars.find(x => x.age < 0); if (t1) Object.assign(t1, { ang, size, dur, u, age: 0 }); } // ang: 画面での向き　u: 切れた指輪の上での場所（−π〜π。はしほど切れ目に近い）
+function glitter(size) { if (nut.cut) twinkle(0, size, .4 + rand() * .25, (rand() < .5 ? 1 : -1) * (1.2 + rand() * 1.7)); else twinkle((28 + rand() * 124) * RAD, size, .4 + rand() * .25); } // できた指輪が、ときどき光る
+function onRing(u) { const k = 1 - bend.x, Rn = CONFIG.HOLE_R + .5, Rb = Rn / k, r = Rb + R[Math.round(((nut.cutAt + (u / TAU + .5) * N) % N + N) % N) % N] - .5 - Rn, x = Rn - Rb + Math.cos(u * k) * r, y = Math.sin(u * k) * r, a = nut.cutAt * STEP + Math.PI + slump - nut.angle; return [Math.cos(a) * x - Math.sin(a) * y, Math.sin(a) * x + Math.cos(a) * y]; } // 開いたCの形の上の点（頂点の計算と同じ）
+
+// ===== [SEC:CASE] ===== ふた付きの指輪ケース（ふたの蝶つがいは奥）
+const CASE = { w: 41, d: 30, base: 14, lid: 19.5, sink: 3.6 }; // sink: ケースのふちから指輪の中心までの高さ
+const caseG = new THREE.Group(), lidG = new THREE.Group(); caseG.visible = false; scene.add(caseG);
+{
+  const velvet = (c, rim) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 1 }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `float vv = pow(1. - max(dot(normalize(vViewPosition), normal), 0.), 2.4); outgoingLight += vec3(${rim}) * vv;\n#include <opaque_fragment>`); }; return m; };
+  const rr = (w, h, r) => { const s = new THREE.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0); s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2); s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI); s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5); return s; };
+  const up = (shape, h, bev) => { const g = new THREE.ExtrudeGeometry(shape, { depth: h - bev * 2, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelOffset: -bev, bevelSegments: 4, curveSegments: 10 }); g.translate(0, 0, bev); g.rotateX(-Math.PI / 2); return g; };
+  const out = velvet(0x5b0f1c, '.30,.07,.09'), inn = velvet(0x3a0a13, '.34,.09,.11'), satin = new THREE.MeshStandardMaterial({ color: 0xcbbfae, roughness: .62 }), gold = new THREE.MeshStandardMaterial({ color: 0xc79b52, roughness: .35, metalness: .25 });
+  const wall = () => { const s = rr(CASE.w, CASE.d, 4); s.holes.push(rr(CASE.w - 4.4, CASE.d - 4.4, 2.4)); return s; };
+  const add = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+  add(caseG, up(wall(), CASE.base, .7), out, 0, -CASE.base, 0); add(caseG, up(rr(CASE.w, CASE.d, 4), 2.5, .7), out, 0, -CASE.base, 0);
+  // ふくらんだ2本のクッション。間に指輪がはさまる
+  const rollLen = CASE.w - 4.6, rollD = (CASE.d - 4.4 - 5.2) / 2, roll = new THREE.ExtrudeGeometry(rr(rollD, 11, 4.2), { depth: rollLen - 3, bevelEnabled: true, bevelSize: 1.5, bevelThickness: 1.5, bevelOffset: -1.5, bevelSegments: 5, curveSegments: 12 });
+  roll.translate(0, 0, -(rollLen - 3) / 2); roll.rotateY(Math.PI / 2);
+  for (const z of [1, -1]) add(caseG, roll, inn, 0, -6.4, z * (2.6 + rollD / 2));
+  add(caseG, up(rr(5.2, 1.5, .7), 3, .35), gold, 0, -4.1, CASE.d / 2 + .1); // 手前の留め金
+  lidG.position.set(0, 0, -CASE.d / 2); caseG.add(lidG);
+  const L = (geo, mat, y = 0) => add(lidG, geo, mat, 0, y, CASE.d / 2);
+  L(up(wall(), CASE.lid, .7), out); L(up(rr(CASE.w, CASE.d, 4), 2.2, .7), out, CASE.lid - 2.2);
+  L(up(rr(CASE.w - 5, CASE.d - 5, 2.2), 2.4, 1.1), satin, CASE.lid - 4.4);
+  const hg = new THREE.CylinderGeometry(.75, .75, 9, 16); hg.rotateZ(Math.PI / 2); for (const x of [-10, 10]) add(caseG, hg, gold, x, 0, -CASE.d / 2 + .2);
+  // 指輪が奥の布に落とす、やわらかい影
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); for (let i = 0; i < 26; i++) { g.strokeStyle = 'rgba(38,14,14,.0125)'; g.lineWidth = 3 + i * 1.5; g.beginPath(); g.arc(64, 64, 40, 0, TAU); g.stroke(); } // ぼかし（filterが使えない端末があるので重ね描き）
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); sh.rotation.x = Math.PI / 2; sh.position.set(1.5, CASE.lid - 4.5, 5.5 + CONFIG.RING_UP * .7); lidG.add(sh);
+}
+const LID_OPEN = -98 * RAD;
+
+// ===== [SEC:VIEW] ===== カメラと画面の割りつけ
+const view = { yaw: CONFIG.CAM_YAW * RAD, pitch: CONFIG.CAM_PITCH * RAD, s: 10, cx: 164, cy: 220, ty: 0 }; // s: 1mmが何pxか
+const L = { cs: 7, ccy: 225, ms: 10, mcy: 220, top: 410, hand: 460 }; // ケースの大きさ・高さ、丸さを測る時の大きさ・高さ、数字の上端（layoutUIで決める）
+const look = { x: 0, y: 0, x0: 0, y0: 0, px: 0, py: 0, id: null, rest: 1 }; // ケースの指輪を、指でなでて眺める
+function viewTarget() {
+  const base = Math.min(W / 37, H / 58);
+  if (phase === 'grind' || phase === 'snap') return { yaw: CONFIG.CAM_YAW * RAD, pitch: CONFIG.CAM_PITCH * RAD, s: base * lerp(1, CONFIG.ZOOM, smooth((CONFIG.CORNER_R - nut.mx) / 3.2)), cx: W / 2 - 3.7 * base, cy: H * .335, ty: 0 };
+  if (phase === 'polish' || phase === 'measure') return { yaw: 0, pitch: 0, s: L.ms, cx: W / 2, cy: L.mcy, ty: 0 };
+  return { yaw: look.x + Math.sin(clock * .55) * 9 * RAD * look.rest, pitch: 15 * RAD + look.y, s: L.cs, cx: W / 2, cy: L.ccy, ty: 0 };
+}
+function stepView(dt, snapNow) {
+  const v = viewTarget(), scene2 = GF.on || phase === 'case' || phase === 'wait', k = snapNow ? 1 : 1 - Math.exp(-dt / (look.id !== null ? .05 : scene2 ? .16 : .13));
+  look.rest += ((look.id === null ? 1 : 0) - look.rest) * (1 - Math.exp(-dt / .6));
+  const near = !snapNow && phase === 'grind' && pt > 1 ? 1 - Math.exp(-dt / .5) : k; // 細くなって近づく時は、ゆっくり
+  for (const n in v) view[n] += (v[n] - view[n]) * (n === 's' ? near : k);
+}
+function resize() {
+  W = innerWidth || 390; H = innerHeight || 664; DPR = Math.min(devicePixelRatio || 1, 2) * quality;
+  renderer.setPixelRatio(DPR); renderer.setSize(W, H, false); layoutUI(); stepView(0, true);
+}
+function layoutUI() { // 下から ボタン → 名前と数字 → ケース、の順に場所を取る（低い画面でも重ならない）
+  const base = Math.min(W / 37, H / 58), room = (GF.on ? $('gift').offsetTop : $('acts').offsetTop - $('res').offsetHeight) - 10;
+  const up = 48; L.cs = Math.min(W / 50, (room - up - 10) / 51.8); L.ccy = up + 27.8 * L.cs + Math.max(0, (room - up - 10 - 51.8 * L.cs) * .4); // up: 上のボタンの段
+  L.top = Math.min(room, L.ccy + 24 * L.cs + 10); L.ms = Math.min(base * 1.08, (L.top - 36) / 26.2); L.mcy = Math.min(H * .335, L.top - 12 - 13.1 * L.ms);
+  $('res').style.top = Math.round(L.top) + 'px';
+  const y = Math.round(H * .335 + 13.4 * base + 6); $('top').style.top = y + 'px'; L.hand = Math.max(H * .70, y + $('top').offsetHeight + 14); // 題名は、ナットのすぐ下
+  Object.assign($('ringBox').style, { left: W / 2 - 11 * L.cs + 'px', top: L.ccy - (CONFIG.RING_UP * .96 + 11.5) * L.cs + 'px', width: 22 * L.cs + 'px', height: 19 * L.cs + 'px' }); // ケースの指輪の場所。サイト共通の「ほかのゲーム」ボタンは画像をよけるので、見えない画像を置いて知らせる
+}
+function applyCamera(sx = 0, sy = 0) {
+  const D = 120, fov = 2 * Math.atan(H / (2 * view.s * D));
+  camera.fov = fov / RAD; camera.aspect = W / H; camera.near = 20; camera.far = 260;
+  const cp = Math.cos(view.pitch); camera.position.set(Math.sin(view.yaw) * cp * D, view.ty + Math.sin(view.pitch) * D, Math.cos(view.yaw) * cp * D);
+  camera.lookAt(0, view.ty, 0); camera.setViewOffset(W, H, W / 2 - view.cx + sx, H / 2 - view.cy + sy, W, H);
+  camera.updateMatrixWorld(); metalU.uCam.value.copy(camera.position);
+}
+const toScreen = (x, y, z) => { v3.set(x, y, z).project(camera); return [(v3.x * .5 + .5) * W, (.5 - v3.y * .5) * H]; };
+
+// ===== [SEC:FLOW] ===== 遊び → 磨く → 丸さを測る → ケース → もう1個
+const spin = { a0: 0, v0: 0, a1: 0 }, bend = { x: 0, v: 0 };
+let ringY = 0, ringV = 0, caseY = -70, lid = LID_OPEN, nextStar = 0, slump = 0, heavy = 1; // slump: 切れた指輪が、ケースの中でコテッと傾く角度
+function setPhase(p) { phase = p; pt = 0; ff = false; }
+let opened = false; // 題名は、ページを開いた最初の1回だけ
+function setState(x) { GAME_STATE = x; $('top').classList.toggle('on', x === 'title' && !GF.on); $('rank0').classList.toggle('on', x === 'title' && !GF.on); nkwUpdateUI(); }
+const ADS = !nkwIsPortal() && (/(^|\.)nkworks-games\.com$/.test(location.hostname) || /[?&]nkadtest\b/.test(location.search)); // 結果の画面の下に、広告の場所をあける
+function adRoom(on) { document.body.style.setProperty('--ad', on && ADS ? '58px' : '0px'); if (!on) $('resAd').hidden = $('ringBox').hidden = true; layoutUI(); }
+function restartGame(seed) {
+  rs = seed === undefined ? (Math.random() * 1e9) | 0 : (seed * 7919 + 17) | 0;
+  newNut();
+  setState(opened ? 'play' : 'title'); opened = true; adRoom(false); setPhase('grind'); elapsed = 0; pressing = false; downs.clear(); grinds = 0; idle = 0;
+  spk.n = 0; spk.acc = 0; bend.x = bend.v = 0; slopeSoft = null; ringY = 34; ringV = slump = 0; caseY = -70; lid = LID_OPEN;
+  hitAmp = shakeX = shakeY = glowLv = flick = kick.x = kick.v = flex.x = flex.v = 0; stoneX = nut.mx + CONFIG.STONE_GAP + 14; stoneV = 0;
+  chips.m.visible = false; chips.d.length = 0; caseG.visible = lineMesh.visible = mark.visible = ghost.visible = false; for (const t1 of stars) t1.age = -1;
+  Object.assign(look, { x: 0, y: 0, id: null, rest: 1 }); backU.uFl.value = 0;
+  metalU.uPolish.value = metalU.uBend.value = metalU.uTwist.value = metalU.uHotCut.value = metalU.uFlash.value = 0; metalU.uSweep.value = -9; metalU.uStart.value = 0;
+  ringGeo.setDrawRange(0, ringGeo.userData.body);
+  for (const i of ['res', 'acts', 'vName', 'sRound', 'sThin']) $(i).classList.remove('on'); $('pakin').style.opacity = 0;
+  stepView(0, manual || !rings.length);
+}
+let RUN = null; // できた時の記録 { maru, hoso, c }。切れた時は null
+function finishRing() { // 「できた」
+  if (GAME_STATE !== 'play' || phase !== 'grind' || PAUSED) return;
+  RUN = { ...LOG.values(), c: LOG.pack(st) }; startPolish();
+}
+const SNAP_HOLD = .22; // 切れた瞬間に止める長さ（秒）
+function snapRing() { // パキン
+  RUN = null; pressing = false; setPhase('snap'); SFX.snap();
+  metalU.uStart.value = nut.cutAt; ringGeo.setDrawRange(0, ringGeo.userData.all); metalU.uHotCut.value = 1; metalU.uFlash.value = .55;
+  const a = nut.cutAt * STEP - nut.angle, x = Math.cos(a) * nut.mn, y = Math.sin(a) * nut.mn; shakeX = 13; shakeY = 11; kick.v -= 46;
+  for (let i = 0; i < 90; i++) { const b = a + (rand() - .5) * 2.6, s = 60 + rand() * 260; addSpark(x, y, (rand() * 2 - 1) * HALF, Math.cos(b) * s, Math.sin(b) * s, (rand() - .2) * 120, .15 + rand() * .4, .7 + rand() * .9, rand() < .3 ? .4 : 9); }
+  chips.d.length = 0; for (let i = 0; i < 14; i++) { const b = a + (rand() - .5) * 1.8, s = 40 + rand() * 90; chips.d.push([x, y, (rand() * 2 - 1) * HALF, Math.cos(b) * s, Math.sin(b) * s + 40, 20 + rand() * 60, rand() * 9, rand() * 9, .4 + rand() * .9]); } chips.m.visible = true;
+}
+function startPolish() {
+  pressing = false; nut.touching = false; softenSlope(); setPhase('polish'); adRoom(true);
+  const at = nut.cut ? nut.cutAt : nut.minAt, up = nameRing()[2], want = (nut.cut ? 58 : 38) * RAD; // 切れ目・いちばん細い所が、右上に来て止まる。おにぎりなどは、その形がまっすぐ立つ向きで止まる
+  spin.a0 = nut.angle; spin.v0 = nut.cut ? 0 : TAU / CONFIG.SPIN_SEC; let a1 = up === undefined ? at * STEP - want : up; while (a1 < nut.angle + TAU * 2.6) a1 += TAU; spin.a1 = a1;
+}
+const UPRIGHT = [0, 180, 0, 90, 45, 90, 0]; // 〇つ角の形の、出っぱりをどの向き（度）にして止めるか：片思いは太い方を左、小判は横長、おにぎりと五角形はとがった所を上、座布団は平らに
+function nameRing() { // 形から名前を決める。戻り値：[名前（I18N の nm_〇〇）, うれしさ -1〜3, その形がまっすぐ立つ向き]
+  const ro = roundness(), th = thinnest(); if (nut.cut) return [ro >= 88 ? 'cutClose' : 'cut', -1];
+  const amp = []; for (let n = 1; n <= 8; n++) { let c = 0, z = 0; for (let i = 0; i < N; i++) { c += R[i] * Math.cos(i * STEP * n); z += R[i] * Math.sin(i * STEP * n); } amp.push([Math.hypot(c, z), n, Math.atan2(z, c) / n]); }
+  amp.sort((a, b) => b[0] - a[0]); const n = amp[0][1]; // いちばん強い「何つ角」が、2番目の1.5倍より強ければ、その形とみなす（1は片側だけ太い）
+  if (ro < 84 && n <= 6 && amp[0][0] > amp[1][0] * 1.5) return [n === 6 && ro < 66 ? 'nut' : String(n), 0, amp[0][2] - UPRIGHT[n] * RAD]; // 6つ角のまま、丸さ66%より下は「ほぼナット」
+  if (ro >= 95) return th <= .9 ? ['real', 3] : th <= 1.6 ? ['nice', 2] : ['heavy', 2];
+  if (ro >= 86) return th <= .9 ? ['slim', 1] : ['hand', 1];
+  return ['rough', 0];
+}
+const BEST = { round: 0 }; try { BEST.round = Math.min(100, parseFloat(localStorage.getItem('nutk_best')) || 0); } catch (e) { /* 読めなくても遊べる */ } // 自分の中でいちばん丸かった指輪
+function showNumbers() {
+  setState('result'); const [name, grade] = nameRing(), ro = +roundness().toFixed(1), best = !nut.cut && BEST.round > 0 && ro > BEST.round;
+  if (!nut.cut && ro > BEST.round) { BEST.round = ro; try { localStorage.setItem('nutk_best', String(ro)); } catch (e) { /* 残せなくても遊べる */ } }
+  rings.push({ round: ro, thin: +thinnest().toFixed(2), cut: nut.cut, name, grade, best, before: nut.before });
+  drawNumbers(0); $('res').classList.add('on'); layoutUI();
+}
+function drawNumbers(k) {
+  const o = rings[rings.length - 1], e = 1 - Math.pow(1 - clamp(k), 3), r1 = $('sRound'), t1 = $('sThin'); if (!o) return;
+  $('vName').textContent = t('nm_' + o.name); $('vThin').className = o.cut ? 'ja' : '';
+  $('vRound').innerHTML = (o.round * e).toFixed(1) + '<small>%</small>';
+  if (o.cut) $('vThin').textContent = t('broke'); else $('vThin').innerHTML = lerp(CONFIG.CORNER_R - CONFIG.HOLE_R, o.thin, e).toFixed(2) + '<small>mm</small>';
+  if (k < 1) return; // 小さな1行は、数字が止まってから
+  r1.textContent = o.best ? t('best') : ''; r1.classList.toggle('best', o.best); r1.classList.toggle('on', o.best);
+  t1.textContent = o.cut ? t('was', { n: o.before.toFixed(2) }) : t('left', { n: (o.thin - CONFIG.SNAP).toFixed(2) }); t1.classList.add('on');
+}
+function reveal() { // ケースに入ったら、名前とボタンを出す
+  let mx = 0; for (let i = 0; i < N; i++) mx += (R[i] * R[i] - CONFIG.HOLE_R ** 2) * Math.cos(i * STEP - nut.angle); heavy = mx > 0 ? -1 : 1; // 右と左のどちらが重いか
+  setPhase('wait'); $('vName').classList.add('on'); $('acts').classList.add('on'); $('resAd').hidden = $('ringBox').hidden = !ADS; nextStar = .15; rankSend(RUN);
+  const g = rings[rings.length - 1].grade; if (g >= 1) SFX.good(g); if (g >= 3) goldShower();
+}
+function goldShower() { for (let i = 0; i < 90; i++) { const b = Math.PI * (.18 + rand() * .64), v = 60 + rand() * 190; addSpark((rand() - .5) * 16, 6 + rand() * 6, -4, Math.cos(b) * v, Math.sin(b) * v, (rand() - .5) * 60, .5 + rand() * .7, .8 + rand() * .9, rand() < .5 ? .5 : 9); } }
+function nextNut() { if (GAME_STATE === 'result' && phase === 'wait') { setPhase('close'); SFX.lid(); rankReset(); $('resAd').hidden = $('ringBox').hidden = true; for (const i of ['acts', 'res', 'vName']) $(i).classList.remove('on'); } }
+
+function stepFlow(dt) {
+  const was = pt; pt += dt; const T = CONFIG;
+  if (phase === 'grind') { ringV += (-600 * ringY - 30 * ringV) * dt; ringY += ringV * dt; } // 上から落ちてきて、少しはずんで止まる
+  else if (phase === 'snap') {
+    backU.uFl.value = pt < .04 ? .5 : pt < .10 ? -.8 : pt < .15 ? .22 : 0;         // 明→暗→明と交互に光らせる
+    if (pt > SNAP_HOLD) { // 一瞬止まってから、びよんと開く
+      const n = Math.ceil(dt * 240); for (let i = 0; i < n; i++) { bend.v += (-(bend.x - T.OPEN) * 1500 - bend.v * 9) * dt / n; bend.x += bend.v * dt / n; }
+      metalU.uFlash.value *= Math.exp(-dt / .05); metalU.uHotCut.value *= Math.exp(-dt / .35);
+    }
+    if (pt >= T.T_SNAP) { backU.uFl.value = 0; startPolish(); }
+  }
+  else if (phase === 'polish') {
+    const D = T.T_POLISH, t = clamp(pt / D), t2 = t * t, t3 = t2 * t; // 今の速さから始めて、ぐっと回って、ぴたっと止まる
+    nut.angle = (2 * t3 - 3 * t2 + 1) * spin.a0 + (t3 - 2 * t2 + t) * spin.v0 * D + (3 * t2 - 2 * t3) * spin.a1;
+    metalU.uPolish.value = smooth((pt - .12) / .75); metalU.uFlash.value = 0; bend.x += (T.OPEN * (nut.cut ? 1 : 0) - bend.x) * (1 - Math.exp(-dt / .08));
+    metalU.uSweep.value = pt > .62 && pt < 1.22 ? lerp(-1.4, 1.5, (pt - .62) / .6) : -9; metalU.uHotCut.value *= Math.exp(-dt / .2);
+    if (!was) SFX.polish(); if (was < .88 && pt >= .88) twinkle(128 * RAD, 9.5, .42);
+    if (pt >= D) { metalU.uPolish.value = 1; nut.angle = spin.a1; metalU.uSweep.value = -9; setPhase('measure'); }
+  }
+  else if (phase === 'measure') {
+    if (GAME_STATE === 'play' && pt >= T.T_LINE) showNumbers();
+    if (GAME_STATE === 'result') { drawNumbers((pt - T.T_LINE) / .5); if (was < T.T_LINE + .5 && pt >= T.T_LINE + .5) SFX.count(); }
+    if (pt >= T.T_LINE + T.T_READ) { drawNumbers(1); addThumb(); caseG.visible = true; setPhase('case'); }
+  }
+  else if (phase === 'case' || phase === 'wait') {
+    const k = clamp(pt / (T.T_CASE * .72)), e = phase === 'wait' ? 1 : 1 - Math.pow(1 - k, 3); caseY = lerp(-70, 0, e);
+    const q0 = phase === 'wait' ? 9 : pt - T.T_CASE * .62; ringY = T.RING_UP + (q0 < 0 ? 2.2 : 2.2 * Math.exp(-q0 * 16) * Math.cos(q0 * 34)); if (phase === 'case' && was < T.T_CASE * .62 && q0 >= 0) SFX.set();
+    if (phase === 'wait' && nut.cut && pt > .8) { const q = (pt - .8) / .4; slump = heavy * 15 * RAD * (1 - Math.exp(-3.4 * q) * Math.cos(5.2 * q)); } // 重い側へ、コテッ
+    if (phase === 'case') { if (pt >= T.T_CASE) reveal(); }
+    else if (pt > nextStar) { const g = rings[rings.length - 1].grade; nextStar = pt + [2.6, 1.7, 1.0, .5, .24][g + 1] * (.6 + rand() * .8); glitter(2.6 + rand() * 1.6 + Math.max(g, 0) * .7); } // いい指輪ほど、よく光る
+  }
+  else if (phase === 'close') {
+    lid = lerp(LID_OPEN, 0, smooth(pt / (T.T_CLOSE * .55))); const k = clamp((pt - T.T_CLOSE * .55) / (T.T_CLOSE * .45)); caseY = -80 * k * k; ringY = caseY + T.RING_UP * (1 - smooth(pt / (T.T_CLOSE * .36))); // ふたが来る前に、指輪は溝の奥へ
+    if (pt >= T.T_CLOSE) return restartGame();
+  }
+  else if (GF.on) stepGift(dt, was);
+  metalU.uBend.value = bend.x; metalU.uTwist.value = bend.x * 7;
+}
+
+// ===== [SEC:THUMB] ===== 下に並ぶ小さな指輪（いまの3Dをそのまま写す）
+function addThumb() {
+  const px = 132, c = document.createElement('canvas'); c.width = c.height = px;
+  const vis = scene.children.map(o => o.visible), keep = { ...view }; scene.children.forEach(o => { o.visible = o === rig || !!o.isLight; });
+  const w0 = W, h0 = H, y0 = ringY; ringY = kick.x = flex.x = 0; haloMesh.visible = false; writeProfile(); syncRing(); ringY = y0;
+  W = H = px / DPR; Object.assign(view, { yaw: -10 * RAD, pitch: 12 * RAD, s: W / 28.6, cx: W / 2, cy: H / 2, ty: 0 });
+  renderer.setViewport(0, 0, W, H); applyCamera(); renderer.clear(); renderer.render(scene, camera);
+  try { c.getContext('2d').drawImage(renderer.domElement, 0, renderer.domElement.height - px, px, px, 0, 0, px, px); } catch (e) { }
+  W = w0; H = h0; Object.assign(view, keep); renderer.setViewport(0, 0, W, H); scene.children.forEach((o, i) => { o.visible = vis[i]; });
+  const row = $('row'); row.appendChild(c); row.classList.toggle('many', row.children.length > 6); while (row.children.length > 24) row.firstChild.remove();
+}
+
+// ===== [SEC:TICK] =====
+function tick(dt) {
+  clock += dt; stoneTime.value = clock; if (GAME_STATE === 'play') elapsed += dt;
+  const playing = phase === 'grind', fdt = playing ? SIM.step(pressing) : ff ? dt * CONFIG.SKIP : dt; // 終わりの場面は早送りできる
+  if (playing && !fdt) { stepFx(dt); return; } // 角に当たった瞬間の止め。火花とふるえだけは動かす
+  if (playing) idle = pressing ? 0 : idle + fdt;
+  stepFlow(fdt);
+  if (playing) { if (ev.release) onRelease(); if (ev.snap) snapRing(); else { if (ev.hit) onHit(ev.hit); stepHot(fdt); } }
+  stepFx(dt);
+  const cool = Math.exp(-dt / .32); for (let i = 0; i < N; i++) heat[i] *= cool;
+  backU.uDim.value += ((phase === 'grind' ? danger() * (pressing ? 1 : .6) : 0) - backU.uDim.value) * (1 - Math.exp(-dt / .12));
+  const mood = GF.on || phase === 'case' || phase === 'wait' || phase === 'close' ? 1 : phase === 'measure' ? .5 : 0; backU.uMood.value += (mood - backU.uMood.value) * (1 - Math.exp(-fdt / .18));
+  const gold = (phase === 'wait' && rings[rings.length - 1].grade >= 3) || phase === 'giftYes' ? 1 : 0; backU.uGold.value += (gold - backU.uGold.value) * (1 - Math.exp(-fdt / .25));
+  stepHand(dt); stepView(fdt);
+}
+
+// ===== [SEC:HAND] ===== 最初だけ出る指のマーク（出っぱりが来たら押す、を見せる）
+let handOn = false, handK = 0;
+function stepHand(dt) {
+  handOn = phase === 'grind' && taught < CONFIG.HAND_PRESS && !pressing && (grinds < 1 ? pt > .7 : idle > 1.6); // 題名の画面でも出す
+  const want = handOn && bumpOf(support(contactIndex(.03))) > .93 ? 1 : 0; handK += (want - handK) * (1 - Math.exp(-dt / (want ? .028 : .07)));
+}
+
+// ===== [SEC:DRAW] =====
+let hitX = 0; // 止めている間の、こまかいふるえ（見た目だけ）
+function syncRing() {
+  hitX = st.stop > 0 ? Math.sin(clock * 230) * .17 * hitAmp * clamp(st.stop / (CONFIG.HIT_STOP * hitAmp)) : 0;
+  rig.position.set(kick.x + hitX, ringY, 0); rig.scale.set(1 - flex.x, 1 + flex.x, 1); ringMesh.rotation.z = haloMesh.rotation.z = slump - nut.angle; rig.updateMatrixWorld(true);
+  metalU.uRot.value.setFromMatrix4(ringMesh.matrixWorld); metalU.uCen.value.copy(rig.position);
+}
+function render() {
+  writeProfile(); syncRing(); metalU.uBackL.value = metalU.uPolish.value;
+  const dg = danger(); haloMesh.visible = dg > 0 && phase === 'grind';
+  metalU.uPulse.value = .5 + .5 * Math.sin(beat);
+  applyCamera(shakeX * view.s / 10 * Math.sin(clock * 88), shakeY * view.s / 10 * Math.sin(clock * 97 + 1));
+  // 砥石と火花の光
+  const face = stoneX + (nut.touching ? kick.x - flex.x * nut.face : kick.x * .2) - hitX * .3; // 指輪のはね返り・しなりに、砥石もついていく
+  stone.position.set(face + STONE.thick / 2, 0, STONE.z); stone.visible = stoneX < 36;
+  const lv = glowLv * flick, cy = hit.any ? nut.face * Math.tan((hit.lo + hit.hi) / 2 * STEP) : (metalU.uSparkP.value.y || 0);
+  metalU.uSparkP.value.set(face - .2, cy, 3.4); metalU.uSparkI.value = lv * 7; lights.spark.position.set(face - 2.5, cy, 6); lights.spark.intensity = lv * 260; stoneHot.value = lv * .9;
+  for (const [s, k, a] of [[glowBig, 15, .62], [glowHot, 4.6, 1]]) { s.position.set(face - .1, cy, 3.6); const z = k * (.35 + .75 * lv + (st.stop > 0 ? .5 * hitAmp : 0)); s.scale.set(z, z, 1); s.material.opacity = Math.min(1, lv * a * 1.3); s.visible = lv > .01; }
+  // 背景
+  backU.uC.value.set(view.cx * DPR, (H - view.cy) * DPR); backU.uS.value = view.s * DPR; backU.uSpark.value.set(stoneX, cy, lv * .62); backU.uT.value = clock * 60 % 97;
+  backU.uSh.value.set(nut.av - .6, GF.on || phase === 'case' || phase === 'wait' || phase === 'close' ? 0 : clamp(1 - ringY / 14));
+  metalU.uFloorC.value.setRGB(lerp(.03, .13, backU.uMood.value), lerp(.032, .022, backU.uMood.value), lerp(.036, .030, backU.uMood.value));
+  // 火花
+  sparkGeo.instanceCount = spk.n; for (const n of ['iP', 'iV', 'iI']) sparkGeo.attributes[n].needsUpdate = true; sparkU.uRes.value.set(W * DPR, H * DPR); sparkU.uPx.value = DPR * clamp(view.s / 9.8, .8, 1.6); sparkMesh.visible = spk.n > 0;
+  if (chips.m.visible) { chips.d.forEach((d, i) => { eu.set(d[6] + clock * 9, d[7] + clock * 7, 0); m4.compose(v3.set(d[0], d[1], d[2]), qt.setFromEuler(eu), v3b.setScalar(d[8])); chips.m.setMatrixAt(i, m4); }); chips.m.instanceMatrix.needsUpdate = true; }
+  // まん丸の線
+  const ms = phase === 'measure'; lineMesh.visible = ms || (phase === 'case' && pt < .25); mark.visible = lineMesh.visible && !nut.cut && (phase === 'case' || pt > CONFIG.T_LINE);
+  if (lineMesh.visible) { lineMesh.position.set(0, ringY, HALF); lineMesh.scale.setScalar(nut.av); lineU.uK.value = ms ? smooth(pt / CONFIG.T_LINE) + .001 : 2; lineU.uA.value = ms ? .95 : .95 * (1 - pt / .25); }
+  ghost.visible = lineMesh.visible; if (ghost.visible) { ghost.position.set(0, ringY, HALF); ghost.rotation.z = -nut.angle; ghost.material.opacity = (ms ? smooth(pt / .3) : 1 - pt / .25) * .62; }
+  if (mark.visible) { const a = nut.minAt * STEP - nut.angle, d = nut.mn + .9; mark.position.set(Math.cos(a) * d, ringY + Math.sin(a) * d, HALF); mark.rotation.z = a; mark.material.opacity = lineU.uA.value; }
+  for (const t1 of stars) { t1.m.visible = t1.age >= 0; if (!t1.m.visible) continue; const k = Math.sin(clamp(t1.age / t1.dur) * Math.PI), d = nut.av - .4;
+    const xy = t1.u === null || t1.u === undefined ? [Math.cos(t1.ang) * d, Math.sin(t1.ang) * d] : onRing(t1.u); t1.m.position.set(xy[0], ringY + xy[1], HALF + .5); t1.m.scale.setScalar(t1.size * (.55 + .45 * k)); t1.m.material.uniforms.uK.value = k; }
+  caseG.position.y = caseY - CASE.sink; lidG.rotation.x = lid;
+  renderer.render(scene, camera); drawDOM();
+}
+function drawDOM() {
+  const h = $('hand'); h.classList.toggle('on', handOn);
+  if (handOn || handK > .01) { h.style.transform = `translate(${W * .5}px,${L.hand}px)`; h.children[1].style.transform = `translateY(${8 * handK}px) scale(${1.06 - .16 * handK}) rotate(-8deg)`; h.firstElementChild.style.setProperty('--r', (.45 + .65 * handK).toFixed(3)); h.firstElementChild.style.setProperty('--o', (.95 * handK).toFixed(3)); }
+  $('done').classList.toggle('on', GAME_STATE === 'play' && phase === 'grind' && (grinds > 1 || (grinds === 1 && !pressing))); // 1回削ったら出す
+  $('row').style.visibility = GF.on ? 'hidden' : '';
+  const p = $('pakin');
+  if (phase === 'snap') { const a = nut.cutAt * STEP - nut.angle, q = toScreen(Math.cos(a) * 9, Math.sin(a) * 9, HALF), k = clamp(pt / .11), pw = p.offsetWidth, x = clamp(q[0] - pw * .72, 10, W - pw - 10), y = clamp(q[1] + 3.4 * view.s, 10, H * .62);
+    p.style.transform = `translate(${x}px,${y}px) rotate(-7deg) scale(${lerp(1.9, 1, 1 - Math.pow(1 - k, 3)) + .04 * Math.sin(pt * 46) * Math.exp(-pt * 6)})`; p.style.opacity = clamp(k * 3) * clamp((CONFIG.T_SNAP - .05 - pt) / .22); }
+  else if (p.style.opacity !== '0') p.style.opacity = 0;
+}
+
+// ===== [SEC:INPUT] ===== 画面のどこでも、押している間だけ
+const downs = new Set(), onButton = e => !!(e.target && e.target.closest && e.target.closest('button,select,input,a,#sheet'));
+function press(on) {
+  if (on) { if (GAME_STATE !== 'result' && phase === 'grind' && !PAUSED && !pressing) { if (GAME_STATE === 'title') setState('play'); pressing = true; grinds++; inputs++; } }
+  else { if (pressing && st.held < CONFIG.HAND_SHORT) taught++; pressing = false; }
+}
+addEventListener('pointerdown', e => {
+  if (onButton(e) || (e.pointerType === 'mouse' && e.button)) return; downs.add(e.pointerId);
+  soundOn(); if (PAUSED) return; if (phase === 'grind') return press(true); if (GF.on && phase === 'gift') return openCase();
+  if (!GF.on && phase !== 'wait' && phase !== 'close' && pt > (phase === 'snap' ? .85 : .1)) ff = true;       // 終わりの場面は、触ると早送り（びよんと開く所までは必ず見せる）
+  if (GF.on || phase === 'case' || phase === 'wait') Object.assign(look, { id: e.pointerId, x0: look.x, y0: look.y, px: e.clientX, py: e.clientY });
+});
+addEventListener('pointermove', e => { if (look.id !== e.pointerId) return; look.x = clamp(look.x0 - (e.clientX - look.px) * .0062, -.66, .66); look.y = clamp(look.y0 + (e.clientY - look.py) * .003, -.12, .24); });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { downs.delete(e.pointerId); if (look.id === e.pointerId) look.id = null; if (!downs.size) press(false); });
+const letGo = () => { downs.clear(); look.id = null; press(false); }; addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo);
+document.addEventListener('touchstart', e => { if (!onButton(e)) e.preventDefault(); }, { passive: false }); // 長押しの虫めがね・選択を出さない
+for (const n of ['contextmenu', 'selectstart', 'dragstart', 'gesturestart', 'dblclick']) document.addEventListener(n, e => { if (!(e.target && e.target.closest && e.target.closest('input,#shImg'))) e.preventDefault(); });
+$('done').addEventListener('click', () => { soundOn(); finishRing(); }); $('retry').addEventListener('click', () => { soundOn(); nextNut(); });
+
+// ===== [SEC:SOUND] =====  音。ファイルは使わず、その場で作る。スマホは、画面に触るまで音を出せない
+const SND = { ac: null, out: null, on: true, noise: null, g: null, res: null, cry: null, band: null, hum: null }; try { SND.on = localStorage.getItem('nutk_snd') !== '0'; } catch (e) { /* 初めは音あり */ }
+function soundOn() {
+  try {
+    if (!SND.ac) {
+      const ac = SND.ac = new (window.AudioContext || window.webkitAudioContext)(), out = SND.out = ac.createGain(), lim = ac.createDynamicsCompressor(); out.gain.value = SND.on ? .8 : 0; out.connect(lim); lim.connect(ac.destination);
+      const n = Math.floor(ac.sampleRate * 2), b = SND.noise = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      // 削る音：ざらざらを3つの高さに分けて重ね、砥石の回るうなりで震わせる。細くなるほど、金属の鳴きが高くなる
+      const src = ac.createBufferSource(); src.buffer = b; src.loop = true; const g = SND.g = ac.createGain(), am = ac.createGain(), lfo = ac.createOscillator(), dep = ac.createGain(); g.gain.value = 0; am.gain.value = .72; lfo.type = 'sawtooth'; lfo.frequency.value = 97; dep.gain.value = .3; lfo.connect(dep); dep.connect(am.gain); lfo.start(); am.connect(g); g.connect(out);
+      const lane = (type, f, q, v) => { const x = ac.createBiquadFilter(), y = ac.createGain(); x.type = type; x.frequency.value = f; x.Q.value = q; y.gain.value = v; src.connect(x); x.connect(y); y.connect(am); return [x, y]; };
+      SND.band = lane('bandpass', 3300, 1, .55)[0]; lane('bandpass', 1150, .8, .30); [SND.res, SND.cry] = lane('bandpass', 2500, 24, 2.6); src.start();
+      const h = SND.hum = ac.createGain(), hf = ac.createBiquadFilter(), hs = ac.createBufferSource(); h.gain.value = 0; hf.type = 'lowpass'; hf.frequency.value = 210; hs.buffer = b; hs.loop = true; hs.playbackRate.value = .5; hs.connect(hf); hf.connect(h); h.connect(out); hs.start();
+    }
+    if (SND.ac.state !== 'running') SND.ac.resume();
+  } catch (e) { SND.ac = null; }
+}
+for (const n of ['touchend', 'click', 'keydown']) addEventListener(n, () => { if (SND.ac && SND.ac.state !== 'running' && !document.hidden) SND.ac.resume().catch(() => {}); }, { capture: true, passive: true }); // iPhone は、指を離した時・押し終わった時でないと音を始められない
+document.addEventListener('visibilitychange', () => { if (SND.ac) (document.hidden ? SND.ac.suspend() : SND.ac.resume()).catch(() => {}); }); // 画面を閉じている間は鳴らさない
+function tone(f0, f1, dur, vol, type = 'sine', at = 0) { if (!SND.ac || !SND.on) return; const ac = SND.ac, n = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, n); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), n + dur); g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(vol, n + .004); g.gain.exponentialRampToValueAtTime(.0001, n + dur); o.connect(g); g.connect(SND.out); o.start(n); o.stop(n + dur + .03); }
+function hiss(f0, f1, q, dur, vol, at = 0, type = 'bandpass') { if (!SND.ac || !SND.on) return; const ac = SND.ac, n = ac.currentTime + at, s2 = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s2.buffer = SND.noise; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, n); f.frequency.exponentialRampToValueAtTime(f1, n + dur); g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(vol, n + .003); g.gain.exponentialRampToValueAtTime(.0001, n + dur); s2.connect(f); f.connect(g); g.connect(SND.out); s2.start(n, Math.random()); s2.stop(n + dur + .03); }
+const SFX = {
+  hit(a) { const v = .25 + .75 * a; hiss(2600, 1000, .7, .045 + .05 * a, 1.5 * v); tone(1480, 1440, .10 + .05 * a, .24 * v); tone(2270, 2230, .08, .16 * v); tone(3350, 3290, .05, .08 * v); tone(210, 90, .07, .55 * v, 'triangle'); },
+  glint(d) { tone(4200, 4200, .22, .08 + .05 * d); tone(6300, 6300, .16, .04); },
+  snap() { hiss(4200, 1500, .7, .07, 1.1, 0, 'highpass'); tone(190, 55, .16, .8, 'triangle'); [[2350, .55, .20], [3130, .40, .14], [4720, .26, .09]].forEach(([f, d, v]) => tone(f, f * .985, d, v)); hiss(6000, 3000, 2, .3, .10, .24); },
+  polish() { hiss(2400, 7600, 3, 1.05, .10, .10); [1568, 2093, 3136].forEach((f, i) => tone(f, f, .55, .055, 'triangle', .86 + i * .05)); },
+  count() { tone(2637, 2637, .30, .12); tone(3951, 3951, .22, .06); },
+  set() { tone(150, 62, .13, .45); hiss(700, 300, .7, .09, .20, 0, 'lowpass'); },
+  good(g) { [1047, 1319, 1568, 2093, 2637].slice(0, g + 2).forEach((f, i) => tone(f, f, .34, .075, 'triangle', .05 + i * .075)); },
+  lid() { tone(130, 48, .15, .55, 'triangle'); hiss(1500, 500, .8, .05, .35); },
+  open() { hiss(1800, 900, 1, .04, .35); tone(520, 700, .05, .10, 'triangle', .02); [1319, 1760, 2637].forEach((f, i) => tone(f, f, .7, .05, 'triangle', .30 + i * .07)); },
+  sorry() { tone(392, 370, .20, .10, 'triangle', .22); tone(311, 280, .42, .10, 'triangle', .42); },
+};
+function grindSound() { // 毎コマ：削っている強さに、音の大きさと高さを合わせる
+  if (!SND.ac || !SND.g) return; const now = SND.ac.currentTime, on = nut.touching && hit.any && phase === 'grind' && !PAUSED && !document.hidden, d = danger(), p = nut.power;
+  SND.g.gain.setTargetAtTime(on && SND.on ? (.17 + .27 * p) * (st.stop > 0 ? 1.5 : 1) : 0, now, on ? .008 : .035); SND.res.frequency.setTargetAtTime(2300 + 2300 * d + 500 * p, now, .04); SND.cry.gain.setTargetAtTime(2.6 + 4 * d, now, .06); SND.band.frequency.setTargetAtTime(2700 + 1500 * p, now, .04);
+  SND.hum.gain.setTargetAtTime(phase === 'grind' && SND.on && !PAUSED ? .05 : 0, now, .12);
+}
+function paintSound() { $('snd').setAttribute('aria-pressed', String(SND.on)); }
+$('snd').addEventListener('click', () => { SND.on = !SND.on; try { localStorage.setItem('nutk_snd', SND.on ? '1' : '0'); } catch (e) { /* 残せなくてもよい */ } soundOn(); if (SND.out) SND.out.gain.value = SND.on ? .8 : 0; paintSound(); if (SND.on) SFX.count(); }); paintSound();
+
+// ===== [SEC:RANK] =====  オンラインランキング（サイト共通の部品 /assets/nk-rank.js）。表は2つ：丸さ・細さ。nkworks-games.com の上でだけ動き、ほかの場所ではボタンごと出さない
+const RANK = { R: null, id: 0, m: null, h: null, from: 0 }; // id: 今の回の番号（古い返事を捨てる）　m・h: 今の順位 { r, hot }　from: 丸さの表にのる、いちばん低い％
+const rankText = v => (v >= 1000000 ? ((1100000 - v) / 10000).toFixed(4) + 'mm' : (v / 100).toFixed(2) + '%'); // 細さの数は 1100000−1/10000mm なので、100万より大きい方が細さ
+function rankPaint() {
+  $('rank').hidden = $('rank0').hidden = !RANK.R; const M = $('rankM'), H2 = $('rankH');
+  M.textContent = RANK.m ? t('rkM', { r: RANK.m.r }) : !RANK.h && RANK.from ? t('rkFrom', { n: RANK.from }) : ''; H2.textContent = RANK.h ? t('rkH', { r: RANK.h.r }) : ''; M.hidden = !M.textContent; H2.hidden = !H2.textContent;
+  $('rank').classList.toggle('say', !!(RANK.m || RANK.h)); $('rank').classList.toggle('hot', !!((RANK.m && RANK.m.hot) || (RANK.h && RANK.h.hot)));
+}
+function rankReset() { RANK.id++; RANK.m = RANK.h = null; RANK.from = 0; rankPaint(); }
+function rankSend(run) { // できた指輪を送る。のる線より下・自分の記録より下の時は、部品の方で送らずに返事をする
+  rankReset(); if (!RANK.R || !run || run.c.length > CONFIG.RANK.MAXC || !LOG.open(run.c)) return; const id = RANK.id;
+  for (const [key, game, v] of [['m', CONFIG.RANK.MARU, run.maru], ['h', CONFIG.RANK.HOSO, run.hoso]]) if (v > 0) RANK.R.submit({ v, c: run.c, game }).then((r) => {
+    if (RANK.id !== id) return; if (r.mine && r.mine.r <= 100) { RANK[key] = { r: r.mine.r, hot: r.st === 'sent' }; if (r.st === 'sent') SFX.count(); rankPaint(); return; }
+    if (r.st === 'below' && key === 'm') RANK.R.board(game).then((b) => { if (RANK.id === id && b && Number.isFinite(b.line) && b.line > v) { RANK.from = (b.line / 100).toFixed(1); rankPaint(); } });
+  }).catch(() => { /* ランキングが休みでも、ゲームは続けられる */ });
+}
+function rankInit() {
+  const start = () => {
+    const K = window.NKRank, C = CONFIG.RANK, each = (key) => Object.fromEntries(CONFIG.LANGS.map((l) => [l, I18N[l][key]]));
+    if (K && K.init({ game: C.MARU, order: 'high', fmt: rankText, portal: CONFIG.PORTAL, seek: true, tabs: [{ k: 'maru', game: C.MARU, list: 'all', name: each('rkMaru'), note: each('rkNoteM') }, { k: 'hoso', game: C.HOSO, list: 'all', name: each('rkHoso'), note: each('rkNoteH') }] })) { RANK.R = K; rankPaint(); if (phase === 'wait') rankSend(RUN); }
+  };
+  if (CONFIG.PREVIEW) return start(); if (nkwIsPortal() || location.hostname !== 'nkworks-games.com') return;
+  const el = document.createElement('script'); el.src = '/assets/nk-rank.js'; el.async = true; el.onload = start; document.head.appendChild(el);
+}
+for (const id of ['rank', 'rank0']) $(id).addEventListener('click', () => { soundOn(); if (RANK.R) RANK.R.open(RANK.h && !RANK.m ? 'hoso' : 'maru'); });
+
+// ===== [SEC:GIFT] =====  指輪をケースに入れて贈る。形を短い文字にしてリンクに入れ、開いた人には、ふたの閉じたケースから見せる
+const AB64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', RKEYS = ['cut', 'cutClose', '1', '2', '3', '4', '5', '6', 'nut', 'real', 'nice', 'heavy', 'slim', 'hand', 'rough'], GPTS = 90;
+function packRing() { // 決まりの版・切れたか・名前・丸さ・細さ・いちばん短い所・長い所・切れ目（か向き）・形90か所
+  const o = rings[rings.length - 1], two = (x) => { x = Math.round(clamp(x, 0, 4095)); return AB64[x >> 6] + AB64[x & 63]; }, lo = nut.mn, hi = nut.mx; let q = '1' + (o.cut ? 1 : 0) + AB64[RKEYS.indexOf(o.name)] + two(o.round * 10) + two((o.cut ? o.before : o.thin) * 100) + two(lo * 100) + two(hi * 100) + two((o.cut ? nut.cutAt : ((Math.round((nut.angle + 38 * RAD) / STEP) % N) + N) % N) / 2); // 切れていない時は、右上38度に来ている所（開いた時に、同じ向きで見せるため）
+  for (let i = 0; i < GPTS; i++) q += AB64[Math.round(clamp((R[i * N / GPTS] - lo) / Math.max(hi - lo, 1e-6)) * 63)]; return q;
+}
+function openRing(q) {
+  if (typeof q !== 'string' || !/^1[01][A-O][A-Za-z0-9_-]{100}$/.test(q)) return null; const at = (i) => AB64.indexOf(q[i]), two = (i) => at(i) * 64 + at(i + 1);
+  const o = { cut: q[1] === '1', name: RKEYS[at(2)], round: two(3) / 10, thin: two(5) / 100, lo: two(7) / 100, hi: two(9) / 100, at: two(11) * 2, pts: [] }; for (let i = 0; i < GPTS; i++) o.pts.push(at(13 + i) / 63);
+  return o.round <= 100 && o.thin < 5 && o.lo >= 8.7 && o.hi <= 12.71 && o.lo <= o.hi && o.at < N ? o : null;
+}
+const GF = { on: false, ring: null, yes: null }; try { GF.ring = openRing(new URLSearchParams(location.search).get('g')); GF.on = !!GF.ring; } catch (e) { /* 読めない時は、ふつうに始める */ }
+function startGift() {
+  const o = GF.ring; opened = false; restartGame(1); setPhase('gift'); caseG.visible = true; caseY = 0; ringY = 0; lid = 0;
+  for (let i = 0; i < N; i++) { const x = i / N * GPTS, a = Math.floor(x), k = x - a; R[i] = lerp(o.lo, o.hi, lerp(o.pts[a % GPTS], o.pts[(a + 1) % GPTS], k)); } SIM.measure(); ground.fill(1); softenSlope();
+  nut.cut = o.cut; nut.cutAt = o.cut ? o.at : 0; metalU.uPolish.value = 1; bend.x = o.cut ? CONFIG.OPEN : 0; if (o.cut) { metalU.uStart.value = o.at; ringGeo.setDrawRange(0, ringGeo.userData.all); } nut.angle = o.at * STEP - (o.cut ? 58 : 38) * RAD; stoneX = 60;
+  metalU.uBend.value = bend.x; metalU.uTwist.value = bend.x * 7; $('gift').classList.add('on'); paintGift(); stepView(0, true);
+}
+function paintGift() { // 贈り物の画面の文とボタン
+  if (!GF.on) return; const p = phase === 'giftAsk' ? ['gfAsk', '', 'gfYes', 'gfNo'] : phase === 'giftYes' ? ['gfOk', 'gfOkSub', 'gfPlay', 'gfReply'] : phase === 'giftNo' ? ['gfNg', 'gfNgSub', 'gfPlay', 'gfReply'] : phase === 'gift' ? ['gfIn', 'gfTap', '', ''] : ['', '', '', ''];
+  ['gfT', 'gfS', 'gfA', 'gfC'].forEach((id, i) => { $(id).textContent = p[i] ? t(p[i]) : ''; if (i > 1) $(id).hidden = !p[i]; });
+}
+function openCase() { if (phase !== 'gift') return; soundOn(); setPhase('giftOpen'); SFX.open(); paintGift(); }
+function answer(yes) { if (phase !== 'giftAsk') return; GF.yes = yes; setPhase(yes ? 'giftYes' : 'giftNo'); if (yes) { SFX.good(3); goldShower(); } else { SFX.lid(); SFX.sorry(); } paintGift(); }
+function stepGift(dt, was) {
+  if (phase === 'gift') { const q = pt % 2.6; lid = q > 1.9 && q < 2.3 ? -5 * RAD * Math.abs(Math.sin((q - 1.9) / .4 * TAU)) : 0; } // ときどき、ふたがカタカタ動く
+  else if (phase === 'giftOpen') { const k = clamp(pt / .62), e = 1 - Math.pow(1 - k, 3); lid = LID_OPEN * (e + .10 * Math.sin(k * Math.PI) * k); ringY = CONFIG.RING_UP * smooth((pt - .1) / .5); if (was < .5 && pt >= .5) twinkle(62 * RAD, 7, .5); if (pt > 1.05) { lid = LID_OPEN; nextStar = .5; setPhase('giftAsk'); paintGift(); } }
+  else if (phase === 'giftNo') { const k = clamp(pt / .2); ringY = CONFIG.RING_UP * (1 - smooth(pt / .14)); lid = lerp(LID_OPEN, 0, k * k); if (pt >= .2) lid = -7 * RAD * Math.exp(-(pt - .2) * 14) * Math.abs(Math.sin((pt - .2) * 24)); }
+  else if (pt > nextStar) { nextStar = pt + .35 + rand() * .7; glitter(2.8 + rand() * 1.8); }
+}
+function leaveGift() { // 贈り物の画面を閉じて、自分で削る
+  GF.on = false; GF.ring = null; $('gift').classList.remove('on'); try { history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).get('lang') ? '?lang=' + LANG : '')); } catch (e) { /* 残っていてもよい */ } opened = false; restartGame(); stepView(0, true);
+}
+$('gfA').addEventListener('click', () => { soundOn(); if (phase === 'giftAsk') answer(true); else leaveGift(); });
+$('gfC').addEventListener('click', () => { soundOn(); if (phase === 'giftAsk') answer(false); else giveLink(t(GF.yes ? 'gfReplyYes' : 'gfReplyNo'), CONFIG.GAME_URL, $('gfC'), 'gfReply'); });
+
+// ===== [SEC:SHARE] =====  シェアの画面。できた指輪の写真を作って、文・リンクといっしょに渡す
+const SH = { id: 0, mode: '', file: null, png: null, url: '', only: false, copied: false, text: '', link: '' }; // id: 開いた回の番号（古い写真を捨てる）　only: 画像だけ渡す
+const TOUCH = !!window.matchMedia && matchMedia('(pointer: coarse)').matches, IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const outside = () => nkwIsPortal() && !CONFIG.PREVIEW, canFile = (f) => { try { return !!(f && navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } };
+const PAGE = { cut: 'crescent', cutClose: 'soclose', 1: 'onesided', 2: 'koban', 3: 'onigiri', 4: 'cushion', 5: 'pentagon', 6: 'pencil', nut: 'nut', real: 'real', nice: 'stylish', heavy: 'chunky', slim: 'dainty', hand: 'handmade', rough: 'lumpy' }; // 名前ごとの、リンクの画像を変えるためのページ（r/〇〇/）
+const suffix = () => (LANG === 'ja' ? '' : '-' + LANG), ringLink = () => CONFIG.GAME_URL + 'r/' + PAGE[rings[rings.length - 1].name] + suffix() + '/', giftLink = () => CONFIG.GAME_URL + 'g' + suffix() + '/?g=' + packRing(); // 開いた人は、すぐゲームへ移る。g/ は贈り物用（画像は、ふたの閉じたケース）
+function shareText() { const o = rings[rings.length - 1], p = o.round.toFixed(1); return (o.cut ? t('shareCut', { p }) : t('shareText', { x: t('nm_' + o.name), p, m: o.thin.toFixed(2) }) + (RANK.m ? t('shareRank', { r: RANK.m.r }) : '')) + '\n#' + t('hashtag'); }
+const face = (kind) => getComputedStyle(document.documentElement).getPropertyValue('--' + kind);
+function fit(g, s2, px, max, kind, weight = 400) { let q = px; do { g.font = `${weight} ${q}px ${face(kind)}`; q -= 1; } while (g.measureText(s2).width > max && q > 14); return q + 1; }
+function shoot(w, h, v, f) { // いまの3Dを、w×h の写真に撮る。f: 撮る前の用意（後で必ず元にもどす）
+  const keep = { W, H, DPR, view: { ...view }, clock, kids: scene.children.map((o) => o.visible), res: $('res').className }; let out = null;
+  try { W = w; H = h; DPR = 1; renderer.setPixelRatio(1); renderer.setSize(w, h, false); Object.assign(view, v); const undo = f ? f() : null; render(); out = document.createElement('canvas'); out.width = w; out.height = h; out.getContext('2d').drawImage(renderer.domElement, 0, 0, w, h); if (undo) undo(); }
+  finally { W = keep.W; H = keep.H; DPR = keep.DPR; clock = keep.clock; scene.children.forEach((o, i) => { o.visible = keep.kids[i]; }); renderer.setPixelRatio(DPR); renderer.setSize(W, H, false); Object.assign(view, keep.view); render(); }
+  return out;
+}
+function rawNut(px) { // 元のナットの写真（背景はすけたまま）
+  const R0 = Float64Array.from(R), g0 = Float32Array.from(ground), h0a = Float32Array.from(hot), h0b = Float32Array.from(heat), sv = { a: nut.angle, p: metalU.uPolish.value, b: metalU.uBend.value, w: metalU.uTwist.value, u: metalU.uStart.value, r: ringGeo.drawRange.count, y: ringY, s: slump, soft: slopeSoft, id: nut.id }, vis = scene.children.map((o) => o.visible), w0 = W, h0 = H, v0 = { ...view }, c = document.createElement('canvas'); c.width = c.height = px;
+  try {
+    for (let i = 0; i < N; i++) { let a = (i * STEP) % (TAU / 6); if (a > TAU / 12) a -= TAU / 6; R[i] = Math.min(CONFIG.FLAT_R / Math.cos(a), CONFIG.CORNER_R); } ground.fill(0); hot.fill(0); heat.fill(0); slopeSoft = null; nut.angle = .24; metalU.uPolish.value = metalU.uBend.value = metalU.uTwist.value = metalU.uStart.value = 0; ringGeo.setDrawRange(0, ringGeo.userData.body); ringY = slump = 0;
+    scene.children.forEach((o) => { o.visible = o === rig || !!o.isLight; }); haloMesh.visible = false; metalU.uBackL.value = 0; metalU.uFloorC.value.setRGB(.05, .052, .056); W = H = px / DPR; Object.assign(view, { yaw: CONFIG.CAM_YAW * RAD, pitch: CONFIG.CAM_PITCH * RAD, s: W / 28.2, cx: W / 2, cy: H / 2 + W * .015, ty: 0 });
+    writeProfile(); syncRing(); renderer.setViewport(0, 0, W, H); applyCamera(); renderer.clear(); renderer.render(scene, camera); c.getContext('2d').drawImage(renderer.domElement, 0, renderer.domElement.height - px, px, px, 0, 0, px, px);
+  } finally { R.set(R0); ground.set(g0); hot.set(h0a); heat.set(h0b); slopeSoft = sv.soft; nut.angle = sv.a; metalU.uPolish.value = sv.p; metalU.uBend.value = sv.b; metalU.uTwist.value = sv.w; metalU.uStart.value = sv.u; ringGeo.setDrawRange(0, sv.r); ringY = sv.y; slump = sv.s; W = w0; H = h0; Object.assign(view, v0); renderer.setViewport(0, 0, W, H); scene.children.forEach((o, i) => { o.visible = vis[i]; }); render(); }
+  return c;
+}
+function caseShot(w, h, scale, cy) { // ケースに入った指輪。星を3つ光らせる
+  const g = nameRing()[1], fine = quality >= 1 && Math.max(W, H) * DPR >= 1100 ? 1.5 : 1; // 力のある端末では、1.5倍の細かさで撮って縮める（ふちのギザギザを減らす）
+  return shoot(Math.round(w * fine), Math.round(h * fine), { yaw: -7 * RAD, pitch: 14 * RAD, s: scale * fine, cx: w * fine / 2, cy: cy * fine, ty: 0 }, () => { const k = stars.map((x) => ({ ...x })); stars.forEach((x) => { x.age = -1; }); (nut.cut ? [[2.75, 5.5], [-1.9, 2.8]] : g >= 2 ? [[62, 6.2], [128, 3.6], [97, 2.6]] : g === 1 ? [[60, 4.4], [127, 2.8]] : [[116, 2.8]]).forEach(([a, z], i) => Object.assign(stars[i], { ang: a * RAD, u: nut.cut ? a : null, size: z, dur: 1, age: .5 })); return () => stars.forEach((x, i) => Object.assign(x, k[i])); });
+}
+function makeCard() { // 投稿につける画像（たて長 4:5。スマホの画面で、いちばん大きく出る形）
+  const o = rings[rings.length - 1], X = 1080, Y = 1350, A = 900, c = document.createElement('canvas'); c.width = X; c.height = Y; const g = c.getContext('2d'), nutPic = rawNut(Math.min(300, Math.floor(Math.min(W, H) * DPR)));
+  g.fillStyle = '#12080b'; g.fillRect(0, 0, X, Y); g.drawImage(caseShot(X, A, 17.6, 470), 0, 0, X, A); { const k = g.createLinearGradient(0, A - 190, 0, A); k.addColorStop(0, 'rgba(18,8,11,0)'); k.addColorStop(1, 'rgba(18,8,11,1)'); g.fillStyle = k; g.fillRect(0, A - 190, X, 191); }
+  // 左上：元のナット → 指輪
+  g.save(); g.beginPath(); g.arc(152, 150, 104, 0, 7); g.fillStyle = 'rgba(12,15,18,.82)'; g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(243,241,236,.55)'; g.stroke(); g.drawImage(nutPic, 152 - 86, 150 - 86, 172, 172); g.restore();
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#f3f1ec'; fit(g, t('cardFrom'), 34, 260, 'sans', 700); g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 10; g.fillText(t('cardFrom'), 152, 300); g.shadowBlur = 0;
+  g.strokeStyle = '#f3f1ec'; g.lineWidth = 8; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(276, 168); g.quadraticCurveTo(326, 176, 356, 216); g.moveTo(322, 212); g.lineTo(358, 219); g.lineTo(364, 183); g.stroke();
+  const name = t('nm_' + o.name); g.fillStyle = '#f7f3ea'; fit(g, name, 74, X - 120, 'serif'); g.fillText(name, X / 2, 964);
+  const cols = [[t('round'), o.round.toFixed(1), '%'], [t('thin'), o.cut ? t('broke') : o.thin.toFixed(2), o.cut ? '' : 'mm']]; cols.forEach(([lab, val, unit], i) => {
+    const x = X * (i ? .74 : .26); g.fillStyle = '#c3cbd1'; fit(g, lab, 34, 420, 'sans'); g.fillText(lab, x, 1040); const f = `400 ${unit ? 118 : 88}px "Didot","Bodoni 72",${face('serif')}`; g.font = f; g.fillStyle = '#fff'; let vw = g.measureText(val).width; if (!unit) { fit(g, val, 88, 420, 'serif'); vw = g.measureText(val).width; } g.font = `400 52px ${face('serif')}`; const uw = unit ? g.measureText(unit).width + 10 : 0;
+    if (unit) { g.textAlign = 'left'; g.fillText(unit, x - (vw + uw) / 2 + vw + 10, 1150); g.font = f; } else fit(g, val, 88, 420, 'serif'); g.textAlign = 'left'; g.fillText(val, x - (vw + uw) / 2, 1150); g.textAlign = 'center'; }); g.fillStyle = 'rgba(238,241,243,.28)'; g.fillRect(X / 2 - 1, 1010, 2, 146);
+  const chips = [RANK.m && t('rkM', { r: RANK.m.r }), RANK.h && t('rkH', { r: RANK.h.r }), !RANK.m && !RANK.h && o.best && t('best')].filter(Boolean).join('　'); if (chips) { fit(g, chips, 36, X - 200, 'sans', 700); const w = g.measureText(chips).width + 56; g.fillStyle = '#f3d58a'; g.beginPath(); if (g.roundRect) g.roundRect(X / 2 - w / 2, 1182, w, 58, 29); else g.rect(X / 2 - w / 2, 1182, w, 58); g.fill(); g.fillStyle = '#2a1a05'; g.fillText(chips, X / 2, 1223); }
+  g.fillStyle = '#5b0f1c'; g.fillRect(0, Y - 88, X, 88); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'right'; g.font = `600 30px ${face('sans')}`; g.fillText('nkworks-games.com', X - 52, Y - 42); g.textAlign = 'left'; fit(g, t('title'), 46, 480, 'serif'); g.fillText(t('title'), 52, Y - 42); return c;
+}
+const shNote = (x) => { $('shTip').textContent = x; };
+function openShare() {
+  if (phase !== 'wait') return; const id = ++SH.id, im = $('shImg'); PAUSED = true; SH.file = SH.png = null; SH.only = SH.copied = false; if (SH.url) URL.revokeObjectURL(SH.url); SH.url = ''; im.hidden = true; $('shWait').hidden = false; $('sheet').hidden = false;
+  SH.text = shareText(); SH.link = ringLink(); $('shX').hidden = true; $('shGo').disabled = $('shSave').disabled = true; $('shGo').textContent = t('shPost'); shNote(''); const out = outside(); $('shGo').hidden = $('shCopy').hidden = $('shGift').hidden = out;
+  setTimeout(() => { // 「撮っています」を先に出してから撮る
+    if (SH.id !== id) return; let c = null; try { c = makeCard(); } catch (e) { /* 撮れない端末では、リンクだけで続ける */ }
+    const show = (b) => {
+      if (SH.id !== id) return; if (b) { SH.file = new File([b], 'nut-kezuri.jpg', { type: 'image/jpeg' }); im.src = SH.url = URL.createObjectURL(b); im.alt = SH.text; im.hidden = false; hiss(3000, 5000, 1, .04, .3); hiss(2000, 1200, 1, .05, .3, .07); }
+      SH.mode = out ? 'save' : !TOUCH ? 'pc' : canFile(SH.file) ? 'file' : 'link'; $('shWait').hidden = true; $('shGo').textContent = t(SH.mode === 'file' ? 'shPost' : 'shPostX'); $('shGo').disabled = false; $('shSave').disabled = !b; $('shX').hidden = SH.mode !== 'file';
+    };
+    if (c) c.toBlob(show, 'image/jpeg', .92); else show(null); if (c && !TOUCH && !out) c.toBlob((b) => { if (SH.id === id) SH.png = b; }, 'image/png');
+  }, 60);
+}
+function closeShare() { SH.id++; if (!$('sheet').hidden) PAUSED = false; $('sheet').hidden = true; }
+function openX(text = SH.text, link = SH.link) { const w = window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(link), '_blank'); if (w) w.opener = null; return !!w; }
+async function copyText(x) { try { await navigator.clipboard.writeText(x); return true; } catch (e) { const a = document.createElement('textarea'); a.value = x; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { ok = false; } a.remove(); return ok; } }
+async function giveFile(data) { try { await navigator.share(data); SH.only = false; } catch (e) { if (e && e.name !== 'AbortError') { SH.only = true; shNote(t('shRetry')); } } } // スマホの共有メニューへ渡す。やめた時は何もしない
+async function giveLink(text, link, el, key) { // 文とリンクだけを渡す（贈り物・返事）。共有メニューがない時は、写す
+  if (TOUCH && navigator.share) { try { await navigator.share({ text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const lab = el.querySelector('b') || el; lab.textContent = t(await copyText(text + '\n' + link) ? 'shCopied' : key); setTimeout(() => { lab.textContent = t(key); }, 1800);
+}
+$('share').addEventListener('click', () => { soundOn(); openShare(); }); $('shClose').addEventListener('click', closeShare); $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) closeShare(); }); addEventListener('keydown', (e) => { if (e.key === 'Escape') closeShare(); });
+$('shGo').addEventListener('click', async () => {
+  const f = SH.file, x = SH.text + '\n' + SH.link;
+  if (SH.mode === 'file') { if (navigator.clipboard) navigator.clipboard.writeText(x).catch(() => {}); giveFile(SH.only ? { files: [f] } : { files: [f], text: x }); return; } // 文を受け取らないアプリもあるので、文は先に写しておく
+  if (SH.mode === 'pc' && !SH.copied && SH.png && window.ClipboardItem) { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': SH.png })]); SH.copied = true; } catch (e) { /* 写せない時は、リンクだけで開く */ } }
+  if (openX() && SH.copied) shNote(t('shPaste'));
+});
+$('shX').addEventListener('click', () => openX()); $('shGift').addEventListener('click', () => {
+  if (CONFIG.PREVIEW) { const r = openRing(packRing()); closeShare(); GF.ring = r; GF.on = true; for (const i of ['acts', 'res', 'vName']) $(i).classList.remove('on'); startGift(); return; } // 確認用のページでは、受け取った人の画面をその場で見せる
+  giveLink(t('giftText'), giftLink(), $('shGift'), 'shGift');
+});
+$('shSave').addEventListener('click', () => { // iPhone は共有メニューの「画像を保存」で写真に入る。ほかはそのまま保存する
+  if (!SH.file) return; if (IOS) { if (canFile(SH.file)) giveFile({ files: [SH.file] }); else shNote(t('shHold')); return; }
+  const a = document.createElement('a'); a.href = SH.url; a.download = 'nut-kezuri.jpg'; a.click(); if (TOUCH) shNote(t('shHold'));
+});
+$('shCopy').addEventListener('click', async () => { $('shCopy').textContent = t(await copyText(SH.link) ? 'shCopied' : 'shCopy'); setTimeout(() => { $('shCopy').textContent = t('shCopy'); }, 1600); });
+function onLangChange() { // 言語を変えた時に、コードで書いた文字を書き直す
+  $('pakin').dataset.t = t('snap'); if (!$('sheet').hidden) closeShare(); if (GAME_STATE === 'result' && rings.length) drawNumbers(phase === 'measure' ? (pt - CONFIG.T_LINE) / .5 : 1); rankPaint(); paintGift(); layoutUI();
+}
+
+
+// ===== [SEC:LOOP] =====
+let acc = 0, last = performance.now();
+function update(frameDt) {
+  if (PAUSED || document.hidden) return;
+  acc += Math.min(frameDt, CONFIG.MAX_FRAME);
+  while (acc >= CONFIG.FIXED) { tick(CONFIG.FIXED); acc -= CONFIG.FIXED; }
+}
+function frame(now) {
+  if (!manual) {
+    const dt = (now - last) / 1000; update(dt); render(); grindSound();
+    if (dt < .5) { dts.push(dt); if (dts.length >= 30) tuneQuality(); }
+  }
+  last = now; requestAnimationFrame(frame);
+}
+// 重い端末では、細かさを自動で下げる。下げても速くならない時（スマホの省電力で30コマに抑えられている時など）は元に戻す
+const dts = []; let qLock = false, qBefore = 0, qOld = 1;
+function tuneQuality() {
+  const mid = dts.sort((a, b) => a - b)[15]; dts.length = 0; let q = quality;
+  if (qBefore) { if (mid > qBefore * .86) { q = qOld; qLock = true; } qBefore = 0; }
+  else if (!qLock && mid > .027 && quality > .5) { qBefore = mid; qOld = quality; q = Math.max(.5, quality * (mid > .06 ? .6 : .8)); }
+  if (q !== quality) { quality = q; const keep = { ...view }; resize(); Object.assign(view, keep); }
+}
+addEventListener('resize', () => { resize(); if (manual) render(); });
+
+// ===== [SEC:BOOT] =====
+if (GF.on) startGift(); else restartGame(); resize();
+{ // 最初の火花やケースでカクッと止まらないよう、使う物を先に1回だけ全部描いておく（この絵は画面には出ない）
+  const vis = scene.children.map(o => o.visible); scene.children.forEach(o => { o.visible = true; }); haloMesh.visible = true; caseG.position.y = 0; addSpark(0, 0, 0, 1, 1, 0, 1, 1, 9); sparkGeo.instanceCount = 1;
+  applyCamera(); writeProfile(); syncRing(); renderer.render(scene, camera); scene.children.forEach((o, i) => { o.visible = vis[i]; }); spk.n = 0;
+}
+nkwInitUI(); resize(); render(); $('load').hidden = true; rankInit(); requestAnimationFrame(frame);
+
+// ===== [SEC:TEST] ===== 自動チェック用（画面には何も出さない）
+let prevR = null;
+window.__TEST__ = {
+  keys: [], ui: { start: null, retry: '#retry', touch: true }, stages: 1,
+  CONFIG, GF, SH, RANK, packRing, openRing, makeCard, caseShot, rawNut, shoot, nameRing, bumpNow: () => bumpOf(support(contactIndex())), openCase, answer, startGift, setLang, R, hot, hotAt, nut, rings, view, look, L, stars, kick, flex, scene, get hitStop() { return st.stop; }, SIM, LOG, st, ev, get ff() { return ff; }, nameRing, danger, get phase() { return phase; }, get pt() { return pt; }, press, finishRing, nextNut, update, render, roundness, thinnest, support, contactIndex, bumpOf, spk,
+  autoplay() { const w = nut.mx - nut.mn; press(w > .03 && bumpOf(support(contactIndex(.05))) > .72); if (w <= .03) press(false); },
+  randomInput(r) { press(r < .4); },
+  reset(seed) { manual = true; prevR = null; acc = 0; restartGame(seed); ringY = 0; stepView(0, true); },
+  finish() { if (GAME_STATE === 'title') { press(true); press(false); } finishRing(); },
+  step(sec, dt) { for (let s = 0; s < sec - 1e-9; s += dt) update(dt); render(); },
+  state() { return { screen: GAME_STATE, time: elapsed, score: grinds ? Math.max(0, +(roundness() - 49.9).toFixed(2)) : 0, inputs, over: GAME_STATE === 'result', phase, round: roundness(), thin: thinnest(), cut: nut.cut, angle: nut.angle, rings: rings.length }; },
+  check() { // 決まり違反（ランキングの確かめと同じで、英語で書く）
+    const v = []; let rise = 0;
+    for (let i = 0; i < N; i++) { const r = R[i]; if (!Number.isFinite(r)) { v.push('shape is not a number'); break; } if (r < CONFIG.HOLE_R + .15) { v.push('cut into the hole'); break; } if (r > CONFIG.CORNER_R + .02) { v.push('bigger than the nut'); break; } if (prevR && prevR.id === nut.id && !GF.on && r > prevR[i] + 1e-9) rise = Math.max(rise, r - prevR[i]); } // 同じナットどうしで比べる
+    if (rise > 0) v.push('metal came back ' + rise.toFixed(3));
+    prevR = Float64Array.from(R); prevR.id = nut.id;
+    if (phase === 'grind' && !nut.cut && thinnest() < CONFIG.SNAP) v.push('thinner than the limit but not broken');
+    if (nut.touching) { const q = contactIndex(); let over = 0; for (let k = -KMAX; k <= KMAX; k++) over = Math.max(over, R[(q + k + N) % N] * COS[k + KMAX] - nut.face); if (over > .06) v.push('stone is inside the nut ' + over.toFixed(3)); if (stoneX < nut.face - .02) v.push('stone on screen is past the contact'); }
+    for (const [n, x] of Object.entries({ angle: nut.angle, face: nut.face, stoneX, ringY, caseY, bend: bend.x, yaw: view.yaw, s: view.s, kick: kick.x, flex: flex.x, stop: st.stop, debt: st.debt, shakeX, shakeY, lid })) if (!Number.isFinite(x)) v.push(n + ' is not a number');
+    let lit = 0; for (const h of hot) { if (!(h >= 0 && h <= 1.0001)) { v.push('glow out of range'); break; } if (h > .3) lit++; } if (lit > N * .3) v.push('glow is too wide ' + Math.round(lit / N * 100) + '%'); if (Math.max(...CONFIG.HOT_BEAT) > 3) v.push('glow blinks too fast');
+    if (bend.x > .4 || bend.x < -.05) v.push('opened too far ' + bend.x.toFixed(3)); if (spk.n > SP || spk.n < 0) v.push('spark count is wrong');
+    for (let j = 0; j < spk.n * 3; j++) if (!Number.isFinite(spk.p[j])) { v.push('spark position is not a number'); break; }
+    if (Math.abs(kick.x) > 1.2) v.push('recoil too big ' + kick.x.toFixed(2)); if (Math.abs(flex.x) > .08) v.push('flex too big ' + flex.x.toFixed(3)); if (st.stop > CONFIG.HIT_STOP + .001) v.push('hit stop too long'); if (st.debt > .5 || st.debt < -1e-6) v.push('stopped time not paid back ' + st.debt.toFixed(3));
+    if (phase === 'wait' && !(rings[rings.length - 1] || {}).name) v.push('ring has no name'); if (roundness() >= 100) v.push('roundness 100%');
+    if (phase === 'grind' && $('res').classList.contains('on')) v.push('numbers shown while playing'); if (GAME_STATE === 'title' !== ($('top').classList.contains('on') || GF.on)) v.push('title does not match the state');
+    if (phase === 'grind') { let sum = 0; for (const x of st.runs) sum += x; if (sum !== st.n) v.push('log does not match the ticks'); }
+    return v;
+  },
+  ready: true,
+};
+</script>
+<script src="/assets/nk-ads.js" data-published="2026-12-26" defer></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "747b6a03970a41c9aae7804501eb411a"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
