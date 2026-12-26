@@ -125,6 +125,18 @@ html:lang(en) #top h1{letter-spacing:.04em;text-indent:0}
 #sheet[hidden]{display:none}
 #sheet .in{width:min(96vw,430px);max-height:calc(100% - 12px);display:flex;flex-direction:column;gap:8px;padding:8px 14px 13px;border-radius:20px;background:#1d1013;box-shadow:inset 0 0 0 1px rgba(238,241,243,.2),0 10px 40px rgba(0,0,0,.5);overflow:auto;touch-action:pan-y}
 #sheet .hd{flex:none;display:flex;align-items:center;justify-content:space-between;font-size:15.5px;line-height:1.3}
+#shTabs{display:flex;gap:2px;padding:3px;border-radius:19px;background:rgba(238,241,243,.1)}
+#shTabs[hidden],#shTitle[hidden],#shMv[hidden]{display:none}
+#shTabs button{background:none;display:flex;align-items:center;gap:6px;height:32px;padding:0 clamp(8px,3.1vw,13px);border-radius:16px;font-size:clamp(12.5px,3.7vw,13.5px);line-height:1;white-space:nowrap}
+#shTabs button[aria-selected=true]{background:#f5eddb;color:#5b0f1c;font-weight:700}
+#shTabs svg{width:9px;height:11px;fill:currentColor}
+#shMov{object-fit:cover;background:#0b0d0f}
+#shMv{flex:none;position:relative;display:flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 13px;border-radius:12px;background:rgba(238,241,243,.1);font-size:14px;overflow:hidden;font-variant-numeric:tabular-nums}
+#shMv i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(243,213,138,.30);transition:width .15s linear}
+#shMv span{position:relative}
+#shMv svg{position:relative;display:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#shMv.ok svg{display:block}
+#shMv.ok:disabled{opacity:.75}
 #shClose{flex:none;width:34px;height:34px;border-radius:17px;background:rgba(238,241,243,.1);font-size:16px}
 #shBox{flex:none;position:relative;align-self:center;border-radius:5px;background:#f5eddb;color:#5b0f1c;box-shadow:0 5px 22px rgba(0,0,0,.45);overflow:hidden}
 #shBox>*{position:absolute;left:0;top:0;width:100%;height:100%}
@@ -209,9 +221,10 @@ html body #nkr .ed select,html body #nkr .ed input{background:#12080b;color:#f3e
 <div id="bar"><div id="row"></div><button id="done" class="pop" type="button" data-i18n="done">できた</button></div>
 <div id="gift" class="pop"><p id="gfT"></p><p id="gfS"></p><div id="gfB"><button id="gfA" class="go" type="button"></button><button id="gfC" type="button"></button></div></div>
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden><div class="in">
-  <div class="hd"><b id="shTitle"></b><button id="shClose" type="button" aria-label="閉じる" data-i18n-aria="close">✕</button></div>
-  <div id="shBox"><p id="shWait" data-i18n="shWait">鑑定しています…</p><img id="shImg" alt="" hidden><canvas id="shFlat" aria-hidden="true" hidden></canvas><canvas id="shSeal" aria-hidden="true" hidden></canvas></div>
+  <div class="hd"><b id="shTitle"></b><div id="shTabs" role="tablist" hidden><button id="tabPic" type="button" role="tab" aria-selected="true"></button><button id="tabMov" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0v12l10-6z"/></svg><span data-i18n="mvTab">早回し動画</span></button></div><button id="shClose" type="button" aria-label="閉じる" data-i18n-aria="close">✕</button></div>
+  <div id="shBox"><p id="shWait" data-i18n="shWait">鑑定しています…</p><img id="shImg" alt="" hidden><canvas id="shFlat" aria-hidden="true" hidden></canvas><canvas id="shSeal" aria-hidden="true" hidden></canvas><canvas id="shLive" aria-hidden="true" hidden></canvas><video id="shMov" playsinline muted loop preload="auto" hidden></video></div>
   <label id="shEd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.200-4.800L16.400 4a1.900 1.900 0 0 1 2.700 0l.900.900a1.900 1.900 0 0 1 0 2.700L8.800 18.800zM14.500 6l3.500 3.500"/></svg><input id="shWord" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20"></label>
+  <button id="shMv" type="button" hidden><i aria-hidden="true"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><span></span></button>
   <button id="shGo" class="go" type="button" disabled></button>
   <p id="shTip"></p>
   <div class="tools"><button id="shSave" type="button" data-i18n="shSave">画像を保存</button><button id="shCopy" type="button" data-i18n="shCopy">リンクをコピー</button><button id="shX" type="button" data-i18n="shX">Xでリンクだけ</button></div>
@@ -293,7 +306,8 @@ const CONFIG = {
 // ===== [SEC:I18N] =====
 // 画面の言葉。この目印は、ランキングの確かめが「CONFIG の終わり」として使うので消さない
 const I18N = {
-  ja: { title: 'ナット削り', home: 'ホーム', restart: 'やり直す', yes: 'はい', no: 'いいえ',
+  ja: { mvTop: "六角ナットを、削って指輪に。", mvTab: "早回し動画", mvWait: "動画を作っています… {n}%", mvPost: "動画つきでシェア", mvSave: "動画を保存", mvOn: "音を出して見る", mvOff: "音を消す", mvMute: "この機種では、音は入りません", mvFail: "この端末では動画を作れませんでした。画像でシェアできます", mvRetry: "もう一度押すと、動画だけを渡します", mvPaste: "動画を保存しました。Xの投稿画面で付けてください",
+    title: 'ナット削り', home: 'ホーム', restart: 'やり直す', yes: 'はい', no: 'いいえ',
     confirmHome: 'ゲームをやめて、ホームに戻りますか？', confirmRestart: '最初からやり直しますか？', sound: '音', err: '読みこめませんでした。電波のいい所で、もう一度開いてください。', noGL: 'この端末では、3Dを表示できません。',
     done: 'できた', again: 'もう1個', share: 'シェア', rank: 'ランキング', close: '閉じる', snap: 'パキン', round: '丸さ', thin: 'いちばん細い所', broke: '切れた', best: 'これまでで1番', left: '切れるまで あと{n}mm', was: 'さっきまで {n}mm',
     // できた指輪の名前（形で決まる。作った後にだけ出す）
@@ -311,7 +325,8 @@ const I18N = {
     vd_cut: '欲ばりました。', vd_cutClose: 'あと1回、のつもりでした。', vd_1: '片側だけ指輪です。', vd_2: '小判です。', vd_3: 'おにぎりです。', vd_4: '座布団です。', vd_5: '五角形です。', vd_6: 'えんぴつです。', vd_nut: 'ナットです。', vd_real: '本物の指輪です。', vd_nice: '指輪です。', vd_heavy: '指輪です。重いです。', vd_slim: '指輪です。こわれものです。', vd_hand: '指輪、ということにします。', vd_rough: '指輪かもしれません。',
     // 贈られた指輪
     gfIn: '指輪が届いています', gfTap: 'タップして開ける', gfAsk: '受け取ってくれますか？', gfYes: 'はい', gfNo: 'ごめんなさい', gfOk: 'ありがとう。', gfNg: '……ですよね。', gfOkSub: 'ちなみにその指輪、元はナットです。', gfNgSub: 'その指輪、元はナットなので。', gfPlay: '自分も削ってみる', gfReply: '返事を送る', gfReplyYes: 'はい、受け取りました。元はナットでした。', gfReplyNo: 'ごめんなさい。元はナットでした。' },
-  en: { title: 'Nut to Ring', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
+  en: { mvTop: "Grinding a hex nut into a ring", mvTab: "Time-lapse", mvWait: "Making the video... {n}%", mvPost: "Share with video", mvSave: "Save video", mvOn: "Play with sound", mvOff: "Mute", mvMute: "No sound on this device", mvFail: "Couldn't make the video on this device. You can still share the image", mvRetry: "Tap again to share just the video", mvPaste: "Video saved. Attach it to your post on X",
+    title: 'Nut to Ring', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
     confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?', sound: 'Sound', err: "Couldn't load the game. Please try again on a better connection.", noGL: 'This device can\'t show 3D graphics.',
     done: 'Done', again: 'One more', share: 'Share', rank: 'Ranking', close: 'Close', snap: 'SNAP!', round: 'Roundness', thin: 'Thinnest point', broke: 'Snapped', best: 'Personal best', left: '{n}mm left to snap', was: 'It was {n}mm',
     nm_cut: 'Crescent Ring', nm_cutClose: 'So-Close Ring', nm_1: 'One-Sided Love Ring', nm_2: 'Egg Ring', nm_3: 'Rice Ball Ring', nm_4: 'Cushion Ring', nm_5: 'Pentagon Ring', nm_6: 'Pencil Ring', nm_nut: 'Basically Still a Nut',
@@ -324,7 +339,8 @@ const I18N = {
     shTitleX: 'Your incident report is ready', shEdit: 'Write your own verdict', shEditX: 'Write your own cause', ctTitle: 'Certificate', ctTitleX: 'Incident Report', ctSub: 'OF A FORMER NUT', ctSubX: 'CONCERNING ONE (1) RING', ctName: 'Item', ctWeight: 'Weight', ctWas: '{a} g (was {b} g)', ctTime: 'Time spent grinding', ctTill: 'Time until it snapped', ctBefore: 'Thinnest point before', ctRoundX: 'Roundness at the time', ctSec: '{n} sec', ctHere: 'here', ctResult: 'Verdict', ctCause: 'Cause', seal: 'EX-NUT', sealX: 'OOPS',
     vd_cut: 'I got greedy.', vd_cutClose: 'Just one more push, I thought.', vd_1: 'It is a ring on one side.', vd_2: 'It is an egg.', vd_3: 'It is a rice ball.', vd_4: 'It is a cushion.', vd_5: 'It is a pentagon.', vd_6: 'It is a pencil.', vd_nut: 'It is a nut.', vd_real: 'It is a real ring.', vd_nice: 'It is a ring.', vd_heavy: 'It is a ring. A heavy one.', vd_slim: 'It is a ring. Do not drop.', vd_hand: 'Let us call it a ring.', vd_rough: 'It might be a ring.',
     gfIn: 'A ring has arrived for you', gfTap: 'Tap to open', gfAsk: 'Will you accept it?', gfYes: 'Yes', gfNo: 'Sorry', gfOk: 'Thank you.', gfNg: '...Fair enough.', gfOkSub: 'By the way, that ring used to be a nut.', gfNgSub: 'That ring used to be a nut, after all.', gfPlay: 'Grind your own', gfReply: 'Send your answer', gfReplyYes: 'Yes, I accept. It used to be a nut.', gfReplyNo: 'Sorry. It used to be a nut.' },
-  ko: { title: '너트 깎기', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
+  ko: { mvTop: "육각 너트를 깎아서 반지로", mvTab: "타임랩스", mvWait: "영상을 만들고 있어요… {n}%", mvPost: "영상과 함께 공유", mvSave: "영상 저장", mvOn: "소리 켜고 보기", mvOff: "소리 끄기", mvMute: "이 기기에서는 소리가 안 들어가요", mvFail: "이 기기에서는 영상을 만들 수 없었어요. 이미지로 공유할 수 있어요", mvRetry: "한 번 더 누르면 영상만 보내요", mvPaste: "영상을 저장했어요. X 게시물에 첨부해 주세요",
+    title: '너트 깎기', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
     confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?', sound: '소리', err: '게임을 불러오지 못했어요. 연결이 좋은 곳에서 다시 열어 주세요.', noGL: '이 기기에서는 3D를 표시할 수 없어요.',
     done: '완성', again: '하나 더', share: '공유', rank: '랭킹', close: '닫기', snap: '뚝!', round: '둥근 정도', thin: '가장 얇은 곳', broke: '끊어짐', best: '내 최고 기록', left: '끊어지기까지 {n}mm', was: '직전까지 {n}mm',
     nm_cut: '초승달 반지', nm_cutClose: '너무 아까운 반지', nm_1: '짝사랑 반지', nm_2: '달걀 반지', nm_3: '삼각김밥 반지', nm_4: '방석 반지', nm_5: '오각형 반지', nm_6: '연필 반지', nm_nut: '거의 너트인 반지',
@@ -337,7 +353,8 @@ const I18N = {
     shTitleX: '사고 보고서가 나왔어요', shEdit: '감정 결과 직접 쓰기', shEditX: '원인 직접 쓰기', ctTitle: '감정서', ctTitleX: '사고보고서', ctSub: 'CERTIFICATE OF A FORMER NUT', ctSubX: 'INCIDENT REPORT', ctName: '품명', ctWeight: '무게', ctWas: '{a}g (원래 {b}g)', ctTime: '깎은 시간', ctTill: '끊어지기까지', ctBefore: '끊어지기 전 두께', ctRoundX: '그때의 둥근 정도', ctSec: '{n}초', ctHere: '여기', ctResult: '감정 결과', ctCause: '원인', seal: '전직너트', sealX: '반성',
     vd_cut: '욕심을 부렸습니다.', vd_cutClose: '딱 한 번만 더 하려고 했습니다.', vd_1: '한쪽만 반지입니다.', vd_2: '달걀입니다.', vd_3: '삼각김밥입니다.', vd_4: '방석입니다.', vd_5: '오각형입니다.', vd_6: '연필입니다.', vd_nut: '너트입니다.', vd_real: '진짜 반지입니다.', vd_nice: '반지입니다.', vd_heavy: '반지입니다. 무겁습니다.', vd_slim: '반지입니다. 취급 주의.', vd_hand: '반지라고 해 두겠습니다.', vd_rough: '반지일지도 모릅니다.',
     gfIn: '반지가 도착했어요', gfTap: '눌러서 열기', gfAsk: '받아 줄래요?', gfYes: '네', gfNo: '미안해요', gfOk: '고마워요.', gfNg: '……그렇겠죠.', gfOkSub: '참고로 그 반지, 원래는 너트예요.', gfNgSub: '그 반지, 원래 너트였거든요.', gfPlay: '나도 깎아 보기', gfReply: '답장 보내기', gfReplyYes: '네, 받았어요. 원래는 너트였어요.', gfReplyNo: '미안해요. 원래는 너트였어요.' },
-  zh: { title: '螺母变戒指', home: '主页', restart: '重新开始', yes: '是', no: '否',
+  zh: { mvTop: "把六角螺母，磨成一枚戒指", mvTab: "延时视频", mvWait: "正在制作视频…… {n}%", mvPost: "带视频分享", mvSave: "保存视频", mvOn: "打开声音", mvOff: "关闭声音", mvMute: "此设备无法加入声音", mvFail: "此设备无法制作视频，可以分享图片", mvRetry: "再点一次，只分享视频", mvPaste: "视频已保存，请在X的发帖页面里添加",
+    title: '螺母变戒指', home: '主页', restart: '重新开始', yes: '是', no: '否',
     confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？', sound: '声音', err: '游戏加载失败，请在网络较好的地方重新打开。', noGL: '此设备无法显示3D画面。',
     done: '完成', again: '再来一个', share: '分享', rank: '排行榜', close: '关闭', snap: '啪！', round: '圆度', thin: '最细处', broke: '断了', best: '个人最佳', left: '再磨{n}mm就断', was: '断之前 {n}mm',
     nm_cut: '月牙戒指', nm_cutClose: '太可惜的戒指', nm_1: '单相思戒指', nm_2: '鸡蛋戒指', nm_3: '三角饭团戒指', nm_4: '坐垫戒指', nm_5: '五角形戒指', nm_6: '铅笔戒指', nm_nut: '基本还是螺母的戒指',
@@ -1104,7 +1121,7 @@ function reveal() { // ケースに入ったら、名前とボタンを出す
   const g = rings[rings.length - 1].grade; if (g >= 1) SFX.good(g); if (g >= 3) goldShower();
 }
 function goldShower() { for (let i = 0; i < 90; i++) { const b = Math.PI * (.18 + rand() * .64), v = 60 + rand() * 190; addSpark((rand() - .5) * 16, 6 + rand() * 6, -4, Math.cos(b) * v, Math.sin(b) * v, (rand() - .5) * 60, .5 + rand() * .7, .8 + rand() * .9, rand() < .5 ? .5 : 9); } }
-function nextNut() { if (GAME_STATE === 'result' && phase === 'wait') { setPhase('close'); SFX.lid(); rankReset(); $('ringBox').hidden = true; for (const i of ['acts', 'res', 'vName']) $(i).classList.remove('on'); } }
+function nextNut() { if (GAME_STATE === 'result' && phase === 'wait') { setPhase('close'); SFX.lid(); rankReset(); if (MV.file) mvDrop(); $('ringBox').hidden = true; for (const i of ['acts', 'res', 'vName']) $(i).classList.remove('on'); } }
 
 function stepFlow(dt) {
   const was = pt; pt += dt; const T = CONFIG;
@@ -1186,7 +1203,8 @@ function syncRing() {
   rig.position.set(kick.x + hitX, ringY, 0); rig.scale.set(1 - flex.x, 1 + flex.x, 1); ringMesh.rotation.z = haloMesh.rotation.z = slump - nut.angle; rig.updateMatrixWorld(true);
   metalU.uRot.value.setFromMatrix4(ringMesh.matrixWorld); metalU.uCen.value.copy(rig.position);
 }
-function render() {
+function render() { if (MV.on) return; draw3D(); drawDOM(); }
+function draw3D() { // 3Dだけをかく（早回しの動画も、これでかく）
   writeProfile(); syncRing(); metalU.uBackL.value = metalU.uPolish.value;
   const dg = danger(); haloMesh.visible = dg > 0 && phase === 'grind';
   metalU.uPulse.value = .5 + .5 * Math.sin(beat);
@@ -1212,7 +1230,7 @@ function render() {
   for (const t1 of stars) { t1.m.visible = t1.age >= 0; if (!t1.m.visible) continue; const k = Math.sin(clamp(t1.age / t1.dur) * Math.PI), d = nut.av - .4;
     const xy = t1.u === null || t1.u === undefined ? [Math.cos(t1.ang) * d, Math.sin(t1.ang) * d] : onRing(t1.u); t1.m.position.set(xy[0], ringY + xy[1], HALF + .5); t1.m.scale.setScalar(t1.size * (.55 + .45 * k)); t1.m.material.uniforms.uK.value = k; }
   caseG.position.y = caseY - CASE.sink; lidG.rotation.x = lid;
-  renderer.render(scene, camera); drawDOM();
+  renderer.render(scene, camera);
 }
 function drawDOM() {
   const h = $('hand'); h.classList.toggle('on', handOn);
@@ -1245,25 +1263,29 @@ for (const n of ['contextmenu', 'selectstart', 'dragstart', 'gesturestart', 'dbl
 $('done').addEventListener('click', () => { soundOn(); finishRing(); }); $('retry').addEventListener('click', () => { soundOn(); nextNut(); });
 
 // ===== [SEC:SOUND] =====  音。ファイルは使わず、その場で作る。スマホは、画面に触るまで音を出せない
-const SND = { ac: null, out: null, on: true, noise: null, g: null, res: null, cry: null, band: null, hum: null }; try { SND.on = localStorage.getItem('nutk_snd') !== '0'; } catch (e) { /* 初めは音あり */ }
+const SND = { at: 0, ac: null, out: null, on: true, noise: null, g: null, res: null, cry: null, band: null, hum: null }; try { SND.on = localStorage.getItem('nutk_snd') !== '0'; } catch (e) { /* 初めは音あり */ }
+function grindRig(ac, out) { // 削る音と、砥石の回る低い音。戻り値：あとで強さや高さを変える所
+  const n = Math.floor(ac.sampleRate * 2), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  // 削る音：ざらざらを3つの高さに分けて重ね、砥石の回るうなりで震わせる。細くなるほど、金属の鳴きが高くなる
+  const src = ac.createBufferSource(); src.buffer = b; src.loop = true; const g = ac.createGain(), am = ac.createGain(), lfo = ac.createOscillator(), dep = ac.createGain(); g.gain.value = 0; am.gain.value = .72; lfo.type = 'sawtooth'; lfo.frequency.value = 97; dep.gain.value = .3; lfo.connect(dep); dep.connect(am.gain); lfo.start(); am.connect(g); g.connect(out);
+  const lane = (type, f, q, v) => { const x = ac.createBiquadFilter(), y = ac.createGain(); x.type = type; x.frequency.value = f; x.Q.value = q; y.gain.value = v; src.connect(x); x.connect(y); y.connect(am); return [x, y]; };
+  const band = lane('bandpass', 3300, 1, .55)[0]; lane('bandpass', 1150, .8, .30); const [res, cry] = lane('bandpass', 2500, 24, 2.6); src.start();
+  const hum = ac.createGain(), hf = ac.createBiquadFilter(), hs = ac.createBufferSource(); hum.gain.value = 0; hf.type = 'lowpass'; hf.frequency.value = 210; hs.buffer = b; hs.loop = true; hs.playbackRate.value = .5; hs.connect(hf); hf.connect(hum); hum.connect(out); hs.start();
+  return { noise: b, g, res, cry, band, hum };
+}
 function soundOn() {
   try {
     if (!SND.ac) {
       const ac = SND.ac = new (window.AudioContext || window.webkitAudioContext)(), out = SND.out = ac.createGain(), lim = ac.createDynamicsCompressor(); out.gain.value = SND.on ? .8 : 0; out.connect(lim); lim.connect(ac.destination);
-      const n = Math.floor(ac.sampleRate * 2), b = SND.noise = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-      // 削る音：ざらざらを3つの高さに分けて重ね、砥石の回るうなりで震わせる。細くなるほど、金属の鳴きが高くなる
-      const src = ac.createBufferSource(); src.buffer = b; src.loop = true; const g = SND.g = ac.createGain(), am = ac.createGain(), lfo = ac.createOscillator(), dep = ac.createGain(); g.gain.value = 0; am.gain.value = .72; lfo.type = 'sawtooth'; lfo.frequency.value = 97; dep.gain.value = .3; lfo.connect(dep); dep.connect(am.gain); lfo.start(); am.connect(g); g.connect(out);
-      const lane = (type, f, q, v) => { const x = ac.createBiquadFilter(), y = ac.createGain(); x.type = type; x.frequency.value = f; x.Q.value = q; y.gain.value = v; src.connect(x); x.connect(y); y.connect(am); return [x, y]; };
-      SND.band = lane('bandpass', 3300, 1, .55)[0]; lane('bandpass', 1150, .8, .30); [SND.res, SND.cry] = lane('bandpass', 2500, 24, 2.6); src.start();
-      const h = SND.hum = ac.createGain(), hf = ac.createBiquadFilter(), hs = ac.createBufferSource(); h.gain.value = 0; hf.type = 'lowpass'; hf.frequency.value = 210; hs.buffer = b; hs.loop = true; hs.playbackRate.value = .5; hs.connect(hf); hf.connect(h); h.connect(out); hs.start();
+      Object.assign(SND, grindRig(ac, out));
     }
     if (SND.ac.state !== 'running') SND.ac.resume();
   } catch (e) { SND.ac = null; }
 }
 for (const n of ['touchend', 'click', 'keydown']) addEventListener(n, () => { if (SND.ac && SND.ac.state !== 'running' && !document.hidden) SND.ac.resume().catch(() => {}); }, { capture: true, passive: true }); // iPhone は、指を離した時・押し終わった時でないと音を始められない
 document.addEventListener('visibilitychange', () => { if (SND.ac) (document.hidden ? SND.ac.suspend() : SND.ac.resume()).catch(() => {}); }); // 画面を閉じている間は鳴らさない
-function tone(f0, f1, dur, vol, type = 'sine', at = 0) { if (!SND.ac || !SND.on) return; const ac = SND.ac, n = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, n); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), n + dur); g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(vol, n + .004); g.gain.exponentialRampToValueAtTime(.0001, n + dur); o.connect(g); g.connect(SND.out); o.start(n); o.stop(n + dur + .03); }
-function hiss(f0, f1, q, dur, vol, at = 0, type = 'bandpass') { if (!SND.ac || !SND.on) return; const ac = SND.ac, n = ac.currentTime + at, s2 = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s2.buffer = SND.noise; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, n); f.frequency.exponentialRampToValueAtTime(f1, n + dur); g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(vol, n + .003); g.gain.exponentialRampToValueAtTime(.0001, n + dur); s2.connect(f); f.connect(g); g.connect(SND.out); s2.start(n, Math.random()); s2.stop(n + dur + .03); }
+function tone(f0, f1, dur, vol, type = 'sine', at = 0) { if (!SND.ac || !SND.on) return; const ac = SND.ac, n = ac.currentTime + SND.at + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, n); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), n + dur); g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(vol, n + .004); g.gain.exponentialRampToValueAtTime(.0001, n + dur); o.connect(g); g.connect(SND.out); o.start(n); o.stop(n + dur + .03); }
+function hiss(f0, f1, q, dur, vol, at = 0, type = 'bandpass') { if (!SND.ac || !SND.on) return; const ac = SND.ac, n = ac.currentTime + SND.at + at, s2 = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s2.buffer = SND.noise; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, n); f.frequency.exponentialRampToValueAtTime(f1, n + dur); g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(vol, n + .003); g.gain.exponentialRampToValueAtTime(.0001, n + dur); s2.connect(f); f.connect(g); g.connect(SND.out); s2.start(n, Math.random()); s2.stop(n + dur + .03); }
 const SFX = {
   hit(a) { const v = .25 + .75 * a; hiss(2600, 1000, .7, .045 + .05 * a, 1.5 * v); tone(1480, 1440, .10 + .05 * a, .24 * v); tone(2270, 2230, .08, .16 * v); tone(3350, 3290, .05, .08 * v); tone(210, 90, .07, .55 * v, 'triangle'); },
   glint(d) { tone(4200, 4200, .22, .08 + .05 * d); tone(6300, 6300, .16, .04); },
@@ -1348,7 +1370,7 @@ $('gfA').addEventListener('click', () => { soundOn(); if (phase === 'giftAsk') a
 $('gfC').addEventListener('click', () => { soundOn(); if (phase === 'giftAsk') answer(false); else giveLink(t(GF.yes ? 'gfReplyYes' : 'gfReplyNo'), CONFIG.GAME_URL, $('gfC'), 'gfReply'); });
 
 // ===== [SEC:SHARE] =====  シェアの画面。できた指輪の鑑定書（切れた時は事故報告書）を画像にして、文・リンクといっしょに渡す
-const SH = { id: 0, ver: 0, mode: '', file: null, png: null, url: '', only: false, copied: false, text: '', link: '', photo: null, paper: null, seal: null, card: document.createElement('canvas'), wait: 0 }; // id: 開いた回の番号　ver: 画像を作り直した番号（どちらも古い画像を捨てるため）　only: 画像だけ渡す　paper: 結果のことばとハンコを入れる前の紙　wait: 書きかえ中の待ち時間
+const SH = { id: 0, ver: 0, mode: '', file: null, png: null, url: '', only: false, mov: false, ready: false, copied: false, text: '', link: '', photo: null, paper: null, seal: null, card: document.createElement('canvas'), wait: 0 }; // id: 開いた回の番号　ver: 画像を作り直した番号（どちらも古い画像を捨てるため）　only: 画像だけ渡す　mov: 動画の方を見ているか　ready: 画像の用意が終わったか　paper: 結果のことばとハンコを入れる前の紙　wait: 書きかえ中の待ち時間
 const TOUCH = !!window.matchMedia && matchMedia('(pointer: coarse)').matches, IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const outside = () => nkwIsPortal() && !CONFIG.PREVIEW, canFile = (f) => { try { return !!(f && navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } };
 const PAGE = { cut: 'crescent', cutClose: 'soclose', 1: 'onesided', 2: 'koban', 3: 'onigiri', 4: 'cushion', 5: 'pentagon', 6: 'pencil', nut: 'nut', real: 'real', nice: 'stylish', heavy: 'chunky', slim: 'dainty', hand: 'handmade', rough: 'lumpy' }; // 名前ごとの、リンクの画像を変えるためのページ（r/〇〇/）
@@ -1426,10 +1448,10 @@ function layoutSheet() { // 画像を、ほかのボタンが全部見えるま�
   if (document.activeElement === $('shWord')) $('shEd').scrollIntoView({ block: 'nearest' }); // キーボードで画面が低くなっても、書く所が見えるように
 }
 function bake(first) { // 画像にして、渡せるようにする。書きかえた時も、ここから
-  const id = SH.id, ver = ++SH.ver, out = outside(), mine = () => SH.id === id && SH.ver === ver; SH.text = shareText(); SH.png = null; SH.copied = false; $('shGo').disabled = $('shSave').disabled = true;
+  const id = SH.id, ver = ++SH.ver, out = outside(), mine = () => SH.id === id && SH.ver === ver; SH.text = shareText(); SH.png = null; SH.copied = SH.ready = false; if (!SH.mov) $('shGo').disabled = $('shSave').disabled = true;
   const show = (b) => {
     if (!mine()) return; const old = SH.url; SH.file = SH.url = null; if (b) { SH.file = new File([b], 'nut-kezuri.jpg', { type: 'image/jpeg' }); $('shImg').src = SH.url = URL.createObjectURL(b); $('shImg').alt = SH.text; $('shImg').hidden = false; } if (old) URL.revokeObjectURL(old);
-    SH.mode = out ? 'save' : !TOUCH ? 'pc' : canFile(SH.file) ? 'file' : 'link'; $('shWait').hidden = true; $('shBox').hidden = $('shEd').hidden = !b; $('shGo').textContent = t(SH.mode === 'file' ? 'shPost' : 'shPostX'); $('shGo').disabled = false; $('shSave').disabled = !b; $('shX').hidden = SH.mode !== 'file'; layoutSheet(); if (first && b) stampShow();
+    $('shWait').hidden = true; SH.ready = true; if (SH.mov) return; paintShare(); if (first && b) stampShow();
   };
   let c = null; try { c = SH.paper && compose(SH.card, true); } catch (e) { /* 作れない端末では、リンクだけで続ける */ }
   if (c) c.toBlob(show, 'image/jpeg', .92); else show(null); if (c && !TOUCH && !out) c.toBlob((b) => { if (mine()) SH.png = b; }, 'image/png');
@@ -1441,26 +1463,28 @@ function stampShow() { // ハンコのない紙を先に見せて、ダンッと
 }
 function stampEnd() { for (const i of ['shFlat', 'shSeal']) { $(i).hidden = true; $(i).width = 1; } $('shBox').classList.remove('thud'); }
 function openShare() {
-  if (phase !== 'wait') return; const id = ++SH.id, o = lastRing(), w = $('shWord'); PAUSED = true; SH.file = SH.png = SH.paper = null; SH.only = false; $('shImg').hidden = true; stampEnd(); $('shBox').hidden = $('shEd').hidden = $('shWait').hidden = false; $('sheet').hidden = false;
+  if (phase !== 'wait') return; const id = ++SH.id, o = lastRing(), w = $('shWord'); PAUSED = true; SH.file = SH.png = SH.paper = null; SH.only = SH.mov = SH.ready = false; $('shLive').hidden = $('shMov').hidden = $('shMv').hidden = true; $('tabPic').textContent = t(o.cut ? 'ctTitleX' : 'ctTitle'); $('tabPic').setAttribute('aria-selected', 'true'); $('tabMov').setAttribute('aria-selected', 'false'); $('shSave').textContent = t('shSave'); $('shImg').hidden = true; stampEnd(); $('shBox').hidden = $('shEd').hidden = $('shWait').hidden = false; $('sheet').hidden = false;
   $('shTitle').textContent = t(o.cut ? 'shTitleX' : 'shTitle'); w.value = o.word || ''; w.placeholder = t(o.cut ? 'shEditX' : 'shEdit'); w.setAttribute('aria-label', w.placeholder); w.maxLength = LANG === 'en' ? 40 : 20; SH.text = shareText(); SH.link = ringLink(); $('shX').hidden = true; $('shGo').disabled = $('shSave').disabled = true; $('shGo').textContent = t('shPost'); shNote('');
-  const out = outside(); $('shGo').hidden = $('shCopy').hidden = $('shGift').hidden = out; layoutSheet(); hiss(5200, 2400, .8, .16, .10);
+  const out = outside(), tabs = () => { const no = out || !MV.cfgs || !MV.cfgs.length; $('shTabs').hidden = no; $('shTitle').hidden = !no; }; tabs(); if (!MV.cfgs && !out) mvPick().then((l) => { MV.cfgs = l; if (SH.id === id) tabs(); }); $('shGo').hidden = $('shCopy').hidden = $('shGift').hidden = out; layoutSheet(); hiss(5200, 2400, .8, .16, .10);
   setTimeout(() => { if (SH.id !== id) return; try { makeCard(); } catch (e) { SH.paper = null; } bake(true); }, 60); // 「鑑定しています」を先に出してから作る
 }
-function refreshCard() { if ($('sheet').hidden || !SH.paper) return; SH.paper = certPaper(lastRing()); stampEnd(); bake(); } // 順位が後から届いた時
-function closeShare() { SH.id++; clearTimeout(SH.wait); if (!$('sheet').hidden) PAUSED = false; $('sheet').hidden = true; SH.photo = SH.paper = SH.seal = null; SH.card.width = 1; stampEnd(); Ads.renew('result'); }
+function refreshCard() { if ($('sheet').hidden || !SH.paper) return; if (MV.on) { MV.late = refreshCard; return; } // 動画を作っている間は、形の計算をやり直している途中なので、終わってから
+  SH.paper = certPaper(lastRing()); stampEnd(); bake(); } // 順位が後から届いた時
+function closeShare() { SH.id++; mvCancel(); $('shMov').pause(); SH.mov = false; clearTimeout(SH.wait); if (!$('sheet').hidden) PAUSED = false; $('sheet').hidden = true; SH.photo = SH.paper = SH.seal = null; SH.card.width = 1; stampEnd(); Ads.renew('result'); }
 $('shWord').addEventListener('input', () => { clearTimeout(SH.wait); const id = SH.id; $('shGo').disabled = true; SH.wait = setTimeout(() => { if (SH.id !== id) return; lastRing().word = $('shWord').value.trim(); stampEnd(); bake(); }, 140); }); // 空にすると、決まった結果にもどる
 $('shWord').addEventListener('change', () => { if (SH.file && !$('shGo').disabled) stampShow(); }); // 書き終わったら、もう一度ダンッと押す
 $('shWord').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) $('shWord').blur(); }); $('shWord').addEventListener('blur', () => { scrollTo(0, 0); }); // キーボードを閉じた後に、画面がずれたままにならないように
+function shSaveAs(url, name) { const a = document.createElement('a'); a.href = url; a.download = name; a.click(); }
 function openX(text = SH.text, link = SH.link) { const w = window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(link), '_blank'); if (w) w.opener = null; return !!w; }
 async function copyText(x) { try { await navigator.clipboard.writeText(x); return true; } catch (e) { const a = document.createElement('textarea'); a.value = x; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { ok = false; } a.remove(); return ok; } }
-async function giveFile(data) { try { await navigator.share(data); SH.only = false; } catch (e) { if (e && e.name !== 'AbortError') { SH.only = true; shNote(t('shRetry')); } } } // スマホの共有メニューへ渡す。やめた時は何もしない
+async function giveFile(data) { try { await navigator.share(data); SH.only = false; } catch (e) { if (e && e.name !== 'AbortError') { SH.only = true; shNote(t(SH.mov ? 'mvRetry' : 'shRetry')); } } } // スマホの共有メニューへ渡す。やめた時は何もしない
 async function giveLink(text, link, el, key) { // 文とリンクだけを渡す（贈り物・返事）。共有メニューがない時は、写す
   if (TOUCH && navigator.share) { try { await navigator.share({ text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   const lab = el.querySelector('b') || el; lab.textContent = t(await copyText(text + '\n' + link) ? 'shCopied' : key); setTimeout(() => { lab.textContent = t(key); }, 1800);
 }
 $('share').addEventListener('click', () => { soundOn(); openShare(); }); $('shClose').addEventListener('click', closeShare); $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) closeShare(); }); addEventListener('keydown', (e) => { if (e.key === 'Escape') closeShare(); });
 $('shGo').addEventListener('click', async () => {
-  const f = SH.file, x = SH.text + '\n' + SH.link;
+  const f = SH.mov ? MV.file : SH.file, x = SH.text + '\n' + SH.link; if (SH.mov) { if (!f) return; $('shMov').muted = true; paintMovie(); } if (SH.mov && SH.mode !== 'file') { shSaveAs(MV.url, 'nut-kezuri.mp4'); shNote(t('mvPaste')); openX(); return; }
   if (SH.mode === 'file') { if (navigator.clipboard) navigator.clipboard.writeText(x).catch(() => {}); giveFile(SH.only ? { files: [f] } : { files: [f], text: x }); return; } // 文を受け取らないアプリもあるので、文は先に写しておく
   if (SH.mode === 'pc' && !SH.copied && SH.png && window.ClipboardItem) { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': SH.png })]); SH.copied = true; } catch (e) { /* 写せない時は、リンクだけで開く */ } }
   if (openX() && SH.copied) shNote(t('shPaste'));
@@ -1470,14 +1494,190 @@ $('shX').addEventListener('click', () => openX()); $('shGift').addEventListener(
   giveLink(t('giftText'), giftLink(), $('shGift'), 'shGift');
 });
 $('shSave').addEventListener('click', () => { // iPhone は共有メニューの「画像を保存」で写真に入る。ほかはそのまま保存する
-  if (!SH.file) return; if (IOS) { if (canFile(SH.file)) giveFile({ files: [SH.file] }); else shNote(t('shHold')); return; }
-  const a = document.createElement('a'); a.href = SH.url; a.download = 'nut-kezuri.jpg'; a.click(); if (TOUCH) shNote(t('shHold'));
+  const f = SH.mov ? MV.file : SH.file; if (!f) return; if (IOS) { if (canFile(f)) giveFile({ files: [f] }); else if (!SH.mov) shNote(t('shHold')); return; }
+  shSaveAs(SH.mov ? MV.url : SH.url, f.name); if (TOUCH && !SH.mov) shNote(t('shHold'));
 });
 $('shCopy').addEventListener('click', async () => { $('shCopy').textContent = t(await copyText(SH.link) ? 'shCopied' : 'shCopy'); setTimeout(() => { $('shCopy').textContent = t('shCopy'); }, 1600); });
 function onLangChange() { // 言語を変えた時に、コードで書いた文字を書き直す
   $('pakin').dataset.t = t('snap'); if (!$('sheet').hidden) closeShare(); if (GAME_STATE === 'result' && rings.length) drawNumbers(phase === 'measure' ? (pt - CONFIG.T_LINE) / .5 : 1); rankPaint(); paintGift(); layoutUI();
 }
 
+
+// ===== [SEC:MOVIE] =====  早回しの動画。遊んでいる画面は録画しない。押し方の記録（LOG）から同じ削れ方をもう一度計算して、動画用の絵を1枚ずつかく
+// 早回しにすると回転が目で追えないので、削れ方だけを早回しにして、回る速さはふつうのままにする
+const MC = { FPS: 30, VW: 432, LEAD: .4, LAPSE: 5, SPIN: 2.4, HOLD: .55, SNAP: 1.0, PAPER: .36, SEAL: .30, END: 2.0 }; // 秒。LEAD: 削る前　LAPSE: 早回しの長さ（遊んだ時間がこれより短い時は、そのままの速さ）　SPIN: 1周の秒数　HOLD: 光った指輪を見せる　SNAP: 切れた所　PAPER: 鑑定書が入ってくる　SEAL: ハンコが落ちるまで　END: 鑑定書を見せる
+const MV = { on: false, run: 0, it: null, late: null, re: false, ev: [], cfgs: null, file: null, url: null, key: '', part: 0, voice: false, miss: 0 }; // on: 作っている間（遊ぶ画面の動きと絵を止める）　run: 作り始めた回の番号　late: 作り終わってからやる事　re: その間に画面の大きさが変わった　ev: 音を入れる時刻　cfgs: この端末で作れる形（null: まだ調べていない）　voice: 音が入ったか　miss: 続けて作れなかった回数
+function mvKeep() { // 作る前の状態を全部おぼえておく。戻り値：元にもどす関数
+  const uni = [metalU, backU, lineU, sparkU].map((u) => Object.entries(u).filter(([, x]) => !(x.value && x.value.isTexture)).map(([k, x]) => [u[k], x.value && x.value.clone ? x.value.clone() : x.value]));
+  const arr = [[R, R.slice()], [ground, ground.slice()], [heat, heat.slice()], [hot, hot.slice()]], obj = [[nut, { ...nut }], [st, { ...st, runs: st.runs.slice() }], [hit, { ...hit }], [ev, { ...ev }], [view, { ...view }], [bend, { ...bend }], [spin, { ...spin }], [kick, { ...kick }], [flex, { ...flex }]], stars0 = stars.map((x) => ({ age: x.age, dur: x.dur, size: x.size, ang: x.ang, u: x.u }));
+  const v = [W, H, DPR, phase, pt, ff, ringY, ringV, caseY, lid, slump, heavy, stoneX, stoneV, handOn, handK, hitAmp, shakeX, shakeY, glowLv, flick, beat, starTh, hotN, clock, rs, slopeSoft, SND.on], kids = scene.children.map((o) => o.visible), halo = haloMesh.visible, chip = chips.d.slice(), range = { ...ringGeo.drawRange };
+  return Object.assign(() => {
+    for (const [a, b] of arr) a.set(b); for (const [a, b] of obj) Object.assign(a, b); for (const u of uni) for (const [x, y] of u) { if (y && y.clone) x.value.copy(y); else x.value = y; } stars.forEach((x, i) => Object.assign(x, stars0[i]));
+    [W, H, DPR, phase, pt, ff, ringY, ringV, caseY, lid, slump, heavy, stoneX, stoneV, handOn, handK, hitAmp, shakeX, shakeY, glowLv, flick, beat, starTh, hotN, clock, rs, slopeSoft, SND.on] = v; scene.children.forEach((o, i) => { o.visible = kids[i]; }); haloMesh.visible = halo; chips.d.length = 0; chips.d.push(...chip); spk.n = spk.acc = 0; ringGeo.setDrawRange(range.start, range.count);
+    renderer.setPixelRatio(DPR); renderer.setSize(W, H, false); render();
+  }, { R: arr[0][1] });
+}
+const mvLog = () => ({ a0: st.a0, n: st.n, runs: st.runs.slice() }); // 1回ぶんの押し方
+function mvRuns(log) { const r = log.runs, head = r[0], tail = r.length % 2 ? r[r.length - 1] : 0; return { r, head, n: log.n - head - (r.length > 1 ? tail : 0) }; } // head: 押し始めるまで　n: 最初に押してから、最後に離すまで
+function* mvFrames(cv, draw = () => true) { // cv: かく所（4:5）。1枚かくごとに yield する。戻り値の前に、必ず元の画面へもどす
+  const back = mvKeep(), o = lastRing(), log = mvLog(), { r: runs, head, n } = mvRuns(log), g = cv.getContext('2d', { alpha: false }), K = cv.width / CT.W, F = 1 / MC.FPS, SUB = 4, DT = F / SUB, clean = document.createElement('canvas'), last = document.createElement('canvas'); let i = 0; MV.ev.length = 0;
+  const at = () => i * F, sound = (k, ...a) => MV.ev.push([at(), k, ...a]);
+  // ---- 文字
+  const ink = (s2, x, y, px, kind, color, align = 'left', weight = 500, font = '') => { g.font = `${weight} ${px}px ${font}${face(kind)}`; g.textAlign = align; g.fillStyle = color; g.fillText(s2, x, y); return g.measureText(s2).width; };
+  const NUM = '"Didot","Bodoni 72",', soft = () => { g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 16 * K; };
+  function words(a, dg) { // 上に1行、下に丸さと、いちばん細い所
+    g.save(); g.scale(K, K); g.globalAlpha = a; g.textBaseline = 'alphabetic'; for (const [y0, y1, d] of [[1350, 1040, .66], [0, 210, .42]]) { const v = g.createLinearGradient(0, y0, 0, y1); v.addColorStop(0, `rgba(6,8,10,${d})`); v.addColorStop(1, 'rgba(6,8,10,0)'); g.fillStyle = v; g.fillRect(0, Math.min(y0, y1), CT.W, Math.abs(y1 - y0)); } soft(); const s2 = t('mvTop'); fit(g, s2, 60, 940, 'serif', 500); g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(s2, CT.W / 2, 124);
+    const two = (x, name, big, small, col) => { g.font = `500 100px ${NUM}${face('serif')}`; const w = g.measureText(big).width; g.font = `500 48px ${NUM}${face('serif')}`; const w2 = g.measureText(small).width + 8, x0 = x - (w + w2) / 2; ink(name, x, 1176, 34, 'serif', '#c9d1d7', 'center', 500); ink(big, x0, 1282, 100, 'serif', col, 'left', 500, NUM); ink(small, x0 + w + 8, 1282, 48, 'serif', col, 'left', 500, NUM); };
+    const red = `rgb(${Math.round(lerp(255, 255, dg))},${Math.round(lerp(255, 92, dg))},${Math.round(lerp(255, 74, dg))})`; two(300, t('round'), roundness().toFixed(1), '%', '#fff'); two(780, t('thin'), thinnest().toFixed(2), 'mm', red);
+    if (dg > .02 && phase === 'grind') { const s3 = t('left', { n: Math.max(0, thinnest() - CONFIG.SNAP).toFixed(2) }), pop = 1 + .035 * Math.sin(beat); g.save(); g.globalAlpha = clamp(dg * 6); g.translate(CT.W / 2, 1106); g.scale(pop, pop); fit(g, s3, 54, 900, 'serif', 700); g.textAlign = 'center'; g.fillStyle = '#ff6a55'; g.fillText(s3, 0, 0); g.restore(); }
+    g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(539, 1146, 2, 146); g.restore();
+  }
+  function shoot(a = 1) { if (!draw(i)) return false; draw3D(); g.drawImage(renderer.domElement, 0, 0, cv.width, cv.height); if (a > 0) words(a, smooth(danger() * 1.4)); return true; }
+  const cam = (yaw, pitch, s, cx, cy, k) => { for (const [n2, v] of Object.entries({ yaw, pitch, s, cx, cy, ty: 0 })) view[n2] += (v - view[n2]) * k; };
+  const G = () => [CONFIG.CAM_YAW * RAD, CONFIG.CAM_PITCH * RAD, W / 33.5 * lerp(1, 1.16, smooth((CONFIG.CORNER_R - nut.mx) / 3.2)), W * .432, H * .478];
+  try {
+    SND.on = false; W = MC.VW; H = MC.VW * cv.height / cv.width; DPR = cv.width / W; renderer.setPixelRatio(DPR); renderer.setSize(W, H, false);
+    phase = 'grind'; pt = 9; ff = handOn = false; handK = 0; ringY = ringV = slump = 0; caseY = -70; slopeSoft = null; spk.n = spk.acc = 0; bend.x = bend.v = hitAmp = shakeX = shakeY = glowLv = flick = kick.x = kick.v = flex.x = flex.v = 0; chips.m.visible = caseG.visible = false; for (const x of stars) x.age = -1; rs = 77;
+    for (const k of ['uPolish', 'uBend', 'uTwist', 'uHotCut', 'uFlash', 'uStart', 'uBackL']) metalU[k].value = 0; metalU.uSweep.value = -9; for (const k of ['uFl', 'uDim', 'uMood', 'uGold']) backU[k].value = 0; ringGeo.setDrawRange(0, ringGeo.userData.body); hot.fill(0); starTh = 9;
+    // 先に最後まで計算して、終わりの向きを知る（切れる場所が、ちょうど砥石の所に来るように、回る速さを少しだけ合わせる）
+    SIM.reset(log.a0); for (let k = 0; k < head; k++) SIM.step(false); const a0 = nut.angle; { let q = 1, left = runs[1] || 0; for (let k = 0; k < n && !nut.cut; k++) { while (!left) left = runs[++q]; SIM.step(q % 2 === 1); left--; } } const cut = nut.cut, a9 = nut.angle;
+    const D = clamp(n / 120, .5, MC.LAPSE), M = Math.max(2, Math.round(D * MC.FPS)) * SUB, w0 = TAU / MC.SPIN * D; let turn = w0 + ((a9 - a0 - w0 + Math.PI) % TAU + TAU) % TAU - Math.PI; if (turn < w0 * .5) turn += TAU; const om = turn / (M * DT);
+    // 早回しの進み方：ゆっくり始まって、速くなり、最後はまたゆっくり
+    const slow = clamp(1 - (n / 120 - D) / 6, 0, 1), pace = new Float64Array(M + 1); for (let j = 0; j < M; j++) { const q = (j + .5) / M; pace[j + 1] = pace[j] + lerp(.22 + .78 * smooth(q / .24) * smooth((1 - q) / .30), 1, slow); }
+    SIM.reset(log.a0); for (let k = 0; k < head; k++) SIM.step(false); stoneX = nut.mx + CONFIG.STONE_GAP + 5; stoneV = 0; nut.angle = a0 - om * MC.LEAD; [view.yaw, view.pitch, view.s, view.cx, view.cy] = G(); view.ty = 0;
+    const calm = (dt) => { clock += dt; stoneTime.value = clock; backU.uDim.value += ((phase === 'grind' ? danger() * .9 : 0) - backU.uDim.value) * (1 - Math.exp(-dt / .12)); const c = Math.exp(-dt / .30); for (let k = 0; k < N; k++) heat[k] *= c; };
+    // ---- 1 まだナットの形
+    for (const e = Math.round(MC.LEAD * MC.FPS); i < e; i++) { for (let u = 0; u < SUB; u++) { nut.angle += om * DT; stepFx(DT); calm(DT); } shoot(); yield i; }
+    // ---- 2 早回しで削る
+    let real = a0, k = 0, q = 1, left = runs[1] || 0, duty = 0, pw = .5, area = 0, show = a0, stop = 0; const mine = { touching: false, face: 0, power: 0, bump: 0 }, warm = new Float32Array(N); for (let j = 0; j < N; j++) area += R[j] * R[j];
+    for (let j = 1; j <= M; j++) {
+      const to = j === M ? n : Math.round(pace[j] / pace[M] * n); let busy = 0; nut.angle = real; st.stop = stop; Object.assign(nut, mine); // 計算の続きは、見せるために変えた所をもどしてから
+      while (k < to && !nut.cut) { while (!left) left = runs[++q]; const on = q % 2 === 1; SIM.step(on); if (on) busy++; left--; k++; }
+      real = nut.angle; stop = st.stop; for (const n2 in mine) mine[n2] = nut[n2]; let now = 0; for (let m = 0; m < N; m++) now += R[m] * R[m]; const lost = (area - now) / N; area = now;
+      duty += ((busy ? 1 : 0) - duty) * (1 - Math.exp(-DT / (busy ? .02 : .13))); pw += (clamp(.30 + lost * 9) - pw) * (1 - Math.exp(-DT / .06)); // 細かい押し離しは、続けて当たっているように見せる
+      show += om * DT; nut.angle = show; const qi = contactIndex(), s2 = support(qi); nut.touching = duty > .22; nut.face = s2; nut.power = pw; nut.bump = bumpOf(s2); let lo = 99, hi = -99; for (let m = -KMAX; m <= KMAX; m++) if (R[(qi + m + N) % N] * COS[m + KMAX] > s2 - .05) { if (m < lo) lo = m; if (m > hi) hi = m; } hit.any = nut.touching && hi >= lo; hit.lo = lo; hit.hi = hi; st.stop = 0;
+      if (nut.touching) for (let m = lo - 2; m <= hi + 2; m++) { const z = (qi + m + N) % N; warm[z] = Math.min(1, warm[z] + .10 * pw); } const c = Math.exp(-DT / .22); for (let m = 0; m < N; m++) warm[m] *= c; heat.set(warm);
+      stepHot(DT); stepFx(DT); calm(DT); cam(...G(), 1 - Math.exp(-DT / .5));
+      if (j % SUB) continue; MV.ev.push([at(), 'grind', nut.touching ? pw : 0, danger()]); shoot(); yield i++;
+    }
+    MV.ev.push([at(), 'grind', 0, danger()]); MV.same = back.R.every((x, m) => x === R[m]); // 遊んだ時とまったく同じ形になったか（自動チェックで見る）
+    if (cut) { // ---- 3 パキン
+      nut.angle = real; nut.touching = hit.any = false; phase = 'snap'; pt = 0; sound('snap'); metalU.uStart.value = nut.cutAt; ringGeo.setDrawRange(0, ringGeo.userData.all); metalU.uHotCut.value = 1; metalU.uFlash.value = .55; const a = nut.cutAt * STEP - nut.angle, x = Math.cos(a) * nut.mn, y = Math.sin(a) * nut.mn; shakeX = 13; shakeY = 11; kick.v -= 46;
+      for (let m = 0; m < 110; m++) { const b = a + (rand() - .5) * 2.6, v = 60 + rand() * 260; addSpark(x, y, (rand() * 2 - 1) * HALF, Math.cos(b) * v, Math.sin(b) * v, (rand() - .2) * 120, .15 + rand() * .4, .7 + rand() * .9, rand() < .3 ? .4 : 9); }
+      for (const e = i + Math.round(MC.SNAP * MC.FPS); i < e; i++) {
+        for (let u = 0; u < SUB; u++) { pt += DT; if (pt > SNAP_HOLD) { for (let m = 0; m < 2; m++) { bend.v += (-(bend.x - CONFIG.OPEN) * 1500 - bend.v * 9) * DT / 2; bend.x += bend.v * DT / 2; } metalU.uFlash.value *= Math.exp(-DT / .05); metalU.uHotCut.value *= Math.exp(-DT / .35); } metalU.uBend.value = bend.x; metalU.uTwist.value = bend.x * 7; stepFx(DT); calm(DT); cam(CONFIG.CAM_YAW * RAD, CONFIG.CAM_PITCH * RAD, W / 33.5, W * .46, H * .478, 1 - Math.exp(-DT / .16)); }
+        backU.uFl.value = pt < .05 ? .5 : pt < .11 ? -.8 : pt < .16 ? .22 : 0;
+        if (shoot(0)) { const p = clamp(pt / .12), z = lerp(1.9, 1, 1 - Math.pow(1 - p, 3)) + .04 * Math.sin(pt * 46) * Math.exp(-pt * 6), s2 = t('snap'); g.save(); g.scale(K, K); g.translate(CT.W * .54, 1130); g.rotate(-7 * RAD); g.scale(z, z); g.globalAlpha = clamp(p * 3); fit(g, s2, 250, 860, 'heavy', 900); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 44; g.strokeStyle = '#b3121d'; g.strokeText(s2, 0, 0); g.fillStyle = '#fff'; g.fillText(s2, 0, 0); g.restore(); }
+        yield i;
+      }
+    } else { // ---- 3 磨いて光る
+      nut.touching = hit.any = false; softenSlope(); phase = 'polish'; pt = 0; sound('polish'); const up = nameRing()[2], T = CONFIG.T_POLISH, b0 = nut.angle; let b1 = up === undefined ? nut.minAt * STEP - 38 * RAD : up; while (b1 < b0 + TAU * 1.6) b1 += TAU; let was = 0;
+      for (const e = i + Math.round((T + MC.HOLD) * MC.FPS); i < e; i++) {
+        for (let u = 0; u < SUB; u++) {
+          was = pt; pt += DT; const x = clamp(pt / T), x2 = x * x, x3 = x2 * x; nut.angle = (2 * x3 - 3 * x2 + 1) * b0 + (x3 - 2 * x2 + x) * om * T + (3 * x2 - 2 * x3) * b1; metalU.uPolish.value = smooth((pt - .12) / .75); metalU.uSweep.value = pt > .62 && pt < 1.22 ? lerp(-1.4, 1.5, (pt - .62) / .6) : -9;
+          if (was < .88 && pt >= .88) twinkle(128 * RAD, 9.5, .42); if (was < T && pt >= T) { twinkle(52 * RAD, 7, .5); sound('good', Math.max(o.grade, 0)); } if (was < T + .22 && pt >= T + .22) twinkle(150 * RAD, 5.5, .4);
+          stepFx(DT); calm(DT); backU.uMood.value += ((pt > .5 ? .8 : 0) - backU.uMood.value) * (1 - Math.exp(-DT / .22)); const y = Math.sin(Math.max(0, pt - .9) * 2.2) * 9 * RAD; cam(y, 0, W / 30.5, W / 2, H * .478, 1 - Math.exp(-DT / .13));
+        }
+        shoot(); yield i;
+      }
+    }
+    // ---- 4 鑑定書（切れた時は事故報告書）：下から入ってきて、ハンコをダンッ
+    last.width = cv.width; last.height = cv.height; last.getContext('2d').drawImage(cv, 0, 0); compose(clean, false); const [sx, sy, sz] = CT.seal, full = document.createElement('canvas'); compose(full, true);
+    for (const e = i + Math.round(MC.PAPER * MC.FPS); i < e; i++) { const p = clamp((i - e + MC.PAPER * MC.FPS + 1) / (MC.PAPER * MC.FPS)), z = 1 - Math.pow(1 - p, 3); if (p < .1) sound('paper'); if (draw(i)) { g.drawImage(last, 0, 0); g.save(); g.scale(K, K); g.fillStyle = `rgba(0,0,0,${.45 * z})`; g.fillRect(0, 0, CT.W, CT.H); g.translate(CT.W / 2, CT.H / 2 + (1 - z) * CT.H * 1.04); g.rotate((1 - z) * 5 * RAD); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 40 * K; g.drawImage(clean, -CT.W / 2, -CT.H / 2); g.restore(); } yield i; }
+    for (const e = i + Math.round((MC.SEAL + .20) * MC.FPS), i0 = i, hitAt = Math.round(MC.SEAL * MC.FPS); i < e; i++) { const f = i - i0, p = clamp((f - hitAt + 4) / 4), dy = f >= hitAt ? Math.sin((f - hitAt) * 2.6) * 9 * Math.exp(-(f - hitAt) * .55) : 0; if (f === hitAt) sound('stamp'); if (draw(i)) { g.save(); g.scale(K, K); g.fillStyle = CT.paper; g.fillRect(0, 0, CT.W, CT.H); g.translate(0, dy); if (f >= hitAt) g.drawImage(full, 0, 0); else { g.drawImage(clean, 0, 0); if (p > 0) { const z = lerp(2.6, 1, p * p); g.globalAlpha = .35 + .5 * p; g.drawImage(SH.seal, sx - sz * z / 2, sy - sz * z / 2, sz * z, sz * z); } } g.restore(); } yield i; }
+    for (const e = i + Math.round(MC.END * MC.FPS); i < e; i++) { if (draw(i)) g.drawImage(full, 0, 0, cv.width, cv.height); yield i; }
+    MV.len = i * F;
+  } finally { back(); }
+}
+async function mvSound(len) { // 動画の音：ゲームと同じ音を、動画の時刻に並べて、いっぺんに作る。戻り値：AudioBuffer
+  const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext, ac = new AC(1, Math.ceil(len * 44100), 44100), keep = { ...SND }, out = ac.createGain(), lim = ac.createDynamicsCompressor(); out.gain.value = .8; out.connect(lim); lim.connect(ac.destination);
+  try {
+    Object.assign(SND, { ac, out, on: true }, grindRig(ac, out)); let humOff = len;
+    for (const [at, k, ...a] of MV.ev) {
+      if (k === 'grind') { const [p, d] = a; SND.g.gain.setTargetAtTime(p ? .17 + .27 * p : 0, at, p ? .012 : .035); SND.res.frequency.setTargetAtTime(2300 + 2300 * d + 500 * p, at, .04); SND.cry.gain.setTargetAtTime(2.6 + 4 * d, at, .06); SND.band.frequency.setTargetAtTime(2700 + 1500 * p, at, .04); continue; }
+      if (k === 'snap' || k === 'polish') humOff = at; SND.at = Math.max(0, at - (k === 'stamp' ? .12 : 0) - .04); // AACにすると、頭に0.04秒くらい空きができる分 if (k === 'paper') hiss(5200, 2400, .8, .16, .10); else SFX[k](...a);
+    }
+    SND.hum.gain.setValueAtTime(.05, 0); SND.hum.gain.setTargetAtTime(0, humOff, .1);
+  } finally { Object.assign(SND, keep); }
+  const b = await ac.startRendering(), d = b.getChannelData(0); let pk = 0; for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i])); if (pk > .9) for (let i = 0; i < d.length; i++) d[i] *= .9 / pk; return b; // いちばん大きい所が割れないように
+}
+// ---- 動画のファイル（MP4）を組み立てる。映像はH.264、音はAAC。途中から再生しやすいよう、目次（moov）を先に置き、映像と音を0.5秒ずつ交互に並べる
+const b4 = (...v) => { const u = new Uint8Array(v.length * 4), d = new DataView(u.buffer); v.forEach((x, i) => d.setUint32(i * 4, x >>> 0)); return u; }, b2 = (...v) => { const u = new Uint8Array(v.length * 2), d = new DataView(u.buffer); v.forEach((x, i) => d.setUint16(i * 2, x & 65535)); return u; }, b1 = (...v) => Uint8Array.from(v), bs = (s2) => Uint8Array.from(s2, (c) => c.charCodeAt(0));
+function box(name, ...p) { const n = p.reduce((s2, x) => s2 + x.length, 8), u = new Uint8Array(n); u.set(b4(n)); u.set(bs(name), 4); let o = 8; for (const x of p) { u.set(x, o); o += x.length; } return u; }
+function mp4(v, a) { // v: { w, h, desc, color, chunks: [{ b, key, at }] }　a: { rate, ch, desc, chunks: [{ b }] } か null　戻り値：Blob に渡す部品の並び
+  const FPS = MC.FPS, VT = FPS * 1000, len = v.chunks.length / FPS, MT = b4(65536, 0, 0, 0, 65536, 0, 0, 0, 0x40000000), group = [], ga = [], flat = []; let ai = 0;
+  for (let i = 0; i < v.chunks.length; i += FPS / 2) { const e = Math.min(v.chunks.length, i + FPS / 2), last = e === v.chunks.length; group.push(e - i); for (let k = i; k < e; k++) flat.push(['v', v.chunks[k].b]); let c = 0; if (a) while (ai < a.chunks.length && (last || ai * 1024 / a.rate < e / FPS)) { flat.push(['a', a.chunks[ai++].b]); c++; } ga.push(c); }
+  const stsc = (g) => { const o = []; g.forEach((n, i) => { if (n && (!o.length || o[o.length - 1][1] !== n)) o.push([g.slice(0, i).filter(Boolean).length + 1, n]); }); return box('stsc', b4(0, o.length, ...o.flatMap(([f, n]) => [f, n, 1]))); };
+  const order = v.chunks.map((c, i) => Math.round(c.at * FPS / 1e6) - i), low = Math.min(...order), mix = order.some((x) => x !== order[0]); // 絵の順番が入れかわる機種のため（ふつうは使わない）
+  const PR = { bt709: 1, bt470bg: 5, smpte170m: 6 }, TR = { bt709: 1, smpte170m: 6, 'iec61966-2-1': 13 }, MX = { rgb: 0, bt709: 1, bt470bg: 5, smpte170m: 6 }, q = v.color, colr = q && q.primaries in PR && q.transfer in TR && q.matrix in MX ? [box('colr', bs('nclx'), b2(PR[q.primaries], TR[q.transfer], MX[q.matrix]), b1(q.fullRange ? 128 : 0))] : [];
+  const trak = (id, w, h, vol, dur, scale, kind, head, entry, stts, extra, sizes, g, off) => box('trak', box('tkhd', b4(3, 0, 0, id, 0, Math.round(len * 1000), 0, 0), b2(0, 0, vol, 0), MT, b4(w * 65536, h * 65536)), ...(kind === 'vide' && low < 0 ? [box('edts', box('elst', b4(0, 1, Math.round(len * 1000), -low * 1000, 65536)))] : []),
+    box('mdia', box('mdhd', b4(0, 0, 0, scale, dur), b2(0x55c4, 0)), box('hdlr', b4(0, 0), bs(kind), b4(0, 0, 0), b1(0)), box('minf', head, box('dinf', box('dref', b4(0, 1), box('url ', b4(1)))), box('stbl', box('stsd', b4(0, 1), entry), box('stts', b4(0, 1, ...stts)), ...extra, stsc(g), box('stsz', b4(0, 0, sizes.length, ...sizes)), box('stco', b4(0, off.length, ...off))))));
+  const make = (vo, ao) => {
+    const ve = box('avc1', b4(0), b2(0, 1, 0, 0), b4(0, 0, 0), b2(v.w, v.h), b4(0x480000, 0x480000, 0), b2(1), new Uint8Array(32), b2(24, 0xffff), box('avcC', v.desc), ...colr), keys = v.chunks.map((c, i) => (c.key ? i + 1 : 0)).filter(Boolean);
+    const T = [trak(1, v.w, v.h, 0, v.chunks.length * 1000, VT, 'vide', box('vmhd', b4(1), b2(0, 0, 0, 0)), ve, [v.chunks.length, 1000], [box('stss', b4(0, keys.length, ...keys)), ...(mix || low < 0 ? [box('ctts', b4(0, order.length, ...order.flatMap((x) => [1, (x - Math.min(low, 0)) * 1000])))] : [])], v.chunks.map((c) => c.b.length), group, vo)];
+    if (a) { const D = a.desc, dn = D.length, es = box('esds', b4(0), b1(3, 23 + dn, 0, 1, 0, 4, 15 + dn, 0x40, 0x15, 0, 0, 0), b4(128000, 96000), b1(5, dn), D, b1(6, 1, 2)); T.push(trak(2, 0, 0, 0x100, a.chunks.length * 1024, a.rate, 'soun', box('smhd', b4(0), b2(0, 0)), box('mp4a', b4(0), b2(0, 1), b4(0, 0), b2(a.ch, 16, 0, 0), b4(a.rate * 65536), es), [a.chunks.length, 1024], [], a.chunks.map((c) => c.b.length), ga.filter(Boolean), ao)); }
+    return box('moov', box('mvhd', b4(0, 0, 0, 1000, Math.round(len * 1000), 65536), b2(0x100, 0), b4(0, 0), MT, b4(0, 0, 0, 0, 0, 0, a ? 3 : 2)), ...T);
+  };
+  const ftyp = box('ftyp', bs('isom'), b4(512), bs('isomiso2avc1mp41')), size = make(group.map(() => 0), ga.filter(Boolean).map(() => 0)).length; let o = ftyp.length + size + 8, j = 0; const vo = [], ao = [];
+  group.forEach((n, i) => { vo.push(o); for (let k = 0; k < n; k++) o += flat[j++][1].length; if (ga[i]) { ao.push(o); for (let k = 0; k < ga[i]; k++) o += flat[j++][1].length; } });
+  return [ftyp, make(vo, ao), b4(o - ftyp.length - size), bs('mdat'), ...flat.map((x) => x[1])];
+}
+// ---- 端末の中で、絵と音を動画にする
+const nap = (ms = 0) => new Promise((r) => setTimeout(r, ms)), bytes = (d) => { const u = new Uint8Array(d.byteLength); if (d.copyTo) d.copyTo(u); else u.set(d.buffer ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : new Uint8Array(d)); return u; };
+async function mvPick() { // この端末で作れる形をさがす。戻り値：きれいな順の設定（作れない端末では空）
+  const ok = []; if (!window.VideoEncoder || !window.VideoFrame) return ok; if (TOUCH && !canFile(new File([new Uint8Array(8)], 'nut-kezuri.mp4', { type: 'video/mp4' }))) return ok; // スマホで、動画のファイルを渡せないブラウザ（アプリの中のブラウザなど）では、切りかえを出さない
+  for (const [w, h, bitrate, list] of [[1080, 1350, 9e6, ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']], [720, 900, 5e6, ['avc1.64001f', 'avc1.4d001f', 'avc1.42e01f']]]) { if (w > 720 && quality < 1) continue; for (const codec of list) { const c = { codec, width: w, height: h, bitrate, framerate: MC.FPS }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) { ok.push(c); break; } } catch (e) { /* 次の形をためす */ } } }
+  return ok;
+}
+async function mvVoice(len) { // 音をAACにする。できない端末では null（音なしの動画になる）
+  MV.voiceErr = ''; try {
+    if (!window.AudioEncoder || !window.AudioData) return null; let c = null; for (const ch of [1, 2]) { const x = { codec: 'mp4a.40.2', sampleRate: 44100, numberOfChannels: ch, bitrate: 128000 }; if ((await AudioEncoder.isConfigSupported(x)).supported) { c = x; break; } } if (!c) return null;
+    const b = await mvSound(len), d = b.getChannelData(0), ch = c.numberOfChannels, out = { rate: 44100, ch, desc: null, chunks: [] }; let bad = null; const enc = new AudioEncoder({ output: (k, m) => { if (m && m.decoderConfig && m.decoderConfig.description) out.desc = bytes(m.decoderConfig.description); out.chunks.push({ b: bytes(k) }); }, error: (e) => { bad = e; } }); enc.configure(c);
+    for (let i = 0; i < d.length && !bad; i += 8192) { const p = d.slice(i, i + 8192), z = new Float32Array(p.length * ch); for (let k = 0; k < ch; k++) z.set(p, k * p.length); const f = new AudioData({ format: 'f32-planar', sampleRate: 44100, numberOfFrames: p.length, numberOfChannels: ch, timestamp: Math.round(i / 44100 * 1e6), data: z }); enc.encode(f); f.close(); }
+    await enc.flush(); enc.close(); if (bad || !out.desc || !out.chunks.length) throw bad || new Error('no sound'); return out;
+  } catch (e) { MV.voiceErr = String(e && e.message || e); return null; } // voiceErr: 自動チェックで見る（画面には出さない）
+}
+async function mvMake(cfg, step) { // 動画を1本作る。step(0〜1, 絵): 途中経過　戻り値：Blob。やめた時は null。作れない時は例外
+  const run = ++MV.run, live = () => MV.run === run, cv = document.createElement('canvas'), out = { w: cfg.width, h: cfg.height, desc: null, color: null, chunks: [] }; let bad = null, n = 0; cv.width = cfg.width; cv.height = cfg.height; mvEnd();
+  const enc = new VideoEncoder({ output: (k, m) => { const d = m && m.decoderConfig; if (d && d.description) { out.desc = bytes(d.description); out.color = d.colorSpace ? (d.colorSpace.toJSON ? d.colorSpace.toJSON() : d.colorSpace) : null; } out.chunks.push({ b: bytes(k), key: k.type === 'key', at: k.timestamp }); }, error: (e) => { bad = e; } });
+  try {
+    enc.configure(cfg); const all = mvCount(); MV.on = true; $('cv').style.visibility = 'hidden'; const it = MV.it = mvFrames(cv);
+    for (;;) {
+      const r = it.next(); if (r.done) break; const f = new VideoFrame(cv, { timestamp: Math.round(n * 1e6 / MC.FPS), duration: Math.round(1e6 / MC.FPS) }); enc.encode(f, { keyFrame: n % (MC.FPS * 2) === 0 }); f.close(); n++; if (n % 3 === 0) step(Math.min(.97, n / all), cv);
+      do await nap(enc.encodeQueueSize > 6 ? 5 : 0); while (live() && !bad && enc.encodeQueueSize > 6); if (!live()) return null; if (bad) throw bad;
+    }
+    mvEnd(); const ev = MV.ev.slice(), len = MV.len; await enc.flush(); if (bad) throw bad; if (!live()) return null; if (!out.desc || out.chunks.length !== n) throw new Error('no video ' + out.chunks.length + '/' + n); MV.ev = ev; const a = await mvVoice(len); if (!live()) return null; MV.voice = !!a; step(1, cv); return new Blob(mp4(out, a), { type: 'video/mp4' });
+  } finally { if (live()) mvEnd(); try { if (enc.state !== 'closed') enc.close(); } catch (e) { /* もう閉じている */ } }
+}
+function mvCount() { const { n } = mvRuns(mvLog()), k = (x) => Math.round(x * MC.FPS); return k(MC.LEAD) + Math.max(2, k(clamp(n / 120, .5, MC.LAPSE))) + (nut.cut ? k(MC.SNAP) : k(CONFIG.T_POLISH + MC.HOLD)) + k(MC.PAPER) + k(MC.SEAL + .20) + k(MC.END); } // 絵の枚数
+function mvEnd() { // 作り終わり・やめた時：元の画面へもどして、待たせていた事をする
+  if (!MV.on) return; MV.on = false; const it = MV.it; MV.it = null; if (it) it.return(); $('cv').style.visibility = ''; if (MV.re) { MV.re = false; Ads.room(); resize(); } if (MV.late) { const f = MV.late; MV.late = null; f(); }
+}
+// ---- シェアの画面：鑑定書（画像）と、早回し動画の切りかえ
+const mvKey = () => [rings.length, LANG, verdict(), RANK.m && RANK.m.r, RANK.h && RANK.h.r].join('|'); // 同じ指輪・同じ言葉なら、作った動画をもう一度使う
+function mvCancel() { MV.run++; mvEnd(); }
+function mvDrop() { const v = $('shMov'); v.pause(); v.removeAttribute('src'); v.load(); if (MV.url) URL.revokeObjectURL(MV.url); MV.file = MV.url = null; MV.key = ''; }
+function shTab(mov) { if (SH.mov === mov || $('sheet').hidden) return; SH.mov = mov; stampEnd(); shNote(''); if (mov) mvOpen(); else { mvCancel(); $('shMov').pause(); } paintShare(); }
+async function mvOpen() {
+  const key = mvKey(), id = SH.id; if (MV.file && MV.key === key) return; mvDrop(); MV.key = key; MV.part = 0; $('shLive').hidden = true; await nap(40); for (let k = 0; k < 200 && SH.id === id && SH.mov && !(SH.ready && SH.paper); k++) await nap(50); let b = null, stop = false; const t0 = performance.now(); // 開いてすぐ押した時は、鑑定書ができるのを待つ（動画の最後に使う）
+  for (const c of MV.cfgs) {
+    if (SH.id !== id || !SH.mov || MV.key !== key) return;
+    try { b = await mvMake(c, (p, cv) => { const l = $('shLive'); if (l.width !== 432) { l.width = 432; l.height = 540; } l.getContext('2d').drawImage(cv, 0, 0, 432, 540); l.hidden = false; MV.part = p; paintMovie(); }); stop = !b; } catch (e) { MV.err = String(e && e.message || e); continue; } break;
+  }
+  if (stop || SH.id !== id || !SH.mov || MV.key !== key) return;
+  if (!b) { MV.key = ''; shTab(false); if (++MV.miss > 1) { MV.cfgs = []; $('shTabs').hidden = true; $('shTitle').hidden = false; } shNote(t('mvFail')); return; } // 作れなかった：画像にもどす。1回目は、もう一度ためせるように切りかえを残す（途中でほかのアプリを開いた時など）
+  MV.file = new File([b], 'nut-kezuri.mp4', { type: 'video/mp4' }); MV.miss = 0; MV.sec = (performance.now() - t0) / 1000; // sec: 作るのにかかった時間（確認用）
+  MV.url = URL.createObjectURL(b); const v = $('shMov'); v.muted = true; v.src = MV.url; paintShare(); v.play().catch(() => {});
+}
+function paintMovie() { // 動画の下の1行：作っている間は進み具合、できた後は音のボタン
+  const r = $('shMv'), v = $('shMov'), ok = !!MV.file; r.disabled = !ok || !MV.voice; r.classList.toggle('ok', ok); r.firstElementChild.style.width = ok ? '0' : Math.round(MV.part * 100) + '%'; r.lastElementChild.textContent = !ok ? t('mvWait', { n: Math.round(MV.part * 100) }) : !MV.voice ? t('mvMute') : t(v.muted ? 'mvOn' : 'mvOff');
+}
+function paintShare() { // いま選んでいる方に合わせて、絵とボタンをそろえる
+  const m = SH.mov, f = m ? MV.file : SH.file, ok = m ? !!f : SH.ready; $('tabPic').setAttribute('aria-selected', String(!m)); $('tabMov').setAttribute('aria-selected', String(m)); $('shMv').hidden = !m; $('shMov').hidden = !(m && f); if (!m || f) $('shLive').hidden = true;
+  $('shBox').hidden = !m && ok && !f; $('shEd').hidden = m || (ok && !f); SH.mode = outside() ? 'save' : !TOUCH ? 'pc' : canFile(f) ? 'file' : 'link';
+  $('shGo').textContent = t(!ok && m ? 'mvPost' : SH.mode === 'file' ? (m ? 'mvPost' : 'shPost') : 'shPostX'); $('shGo').disabled = !ok; $('shSave').textContent = t(m ? 'mvSave' : 'shSave'); $('shSave').disabled = !f; $('shX').hidden = SH.mode !== 'file' && !(m && !ok && TOUCH); if (m) paintMovie(); layoutSheet();
+}
+$('tabPic').addEventListener('click', () => shTab(false)); $('tabMov').addEventListener('click', () => { soundOn(); shTab(true); }); $('shMv').addEventListener('click', () => { const v = $('shMov'); v.muted = !v.muted; v.play().catch(() => {}); paintMovie(); });
 
 // ===== [SEC:LOOP] =====
 let acc = 0, last = performance.now();
@@ -1487,7 +1687,7 @@ function update(frameDt) {
   while (acc >= CONFIG.FIXED) { tick(CONFIG.FIXED); acc -= CONFIG.FIXED; }
 }
 function frame(now) {
-  if (!manual) {
+  if (!manual && !MV.on) {
     const dt = (now - last) / 1000; update(dt); render(); grindSound();
     if (dt < .5) { dts.push(dt); if (dts.length >= 30) tuneQuality(); }
   }
@@ -1501,7 +1701,7 @@ function tuneQuality() {
   else if (!qLock && mid > .027 && quality > .5) { qBefore = mid; qOld = quality; q = Math.max(.5, quality * (mid > .06 ? .6 : .8)); }
   if (q !== quality) { quality = q; const keep = { ...view }; resize(); Object.assign(view, keep); }
 }
-addEventListener('resize', () => { Ads.room(); resize(); if (manual) render(); });
+addEventListener('resize', () => { if (MV.on) { MV.re = true; return; } Ads.room(); resize(); if (manual) render(); });
 
 // ===== [SEC:BOOT] =====
 if (GF.on) startGift(); else restartGame(); resize();
@@ -1515,7 +1715,7 @@ nkwInitUI(); resize(); render(); $('load').hidden = true; rankInit(); requestAni
 let prevR = null;
 window.__TEST__ = {
   keys: [], ui: { start: null, retry: '#retry', touch: true }, stages: 1,
-  CONFIG, GF, SH, RANK, Ads, L, packRing, openRing, makeCard, CT, t, ringPhoto, drawPhoto, drawFront, paperBack, sealPic, fit, spaced, verdict, shareText, layoutSheet, nameRing, bumpNow: () => bumpOf(support(contactIndex())), openCase, answer, startGift, setLang, R, hot, hotAt, nut, rings, view, look, L, stars, kick, flex, scene, get hitStop() { return st.stop; }, SIM, LOG, st, ev, get ff() { return ff; }, nameRing, danger, get phase() { return phase; }, get pt() { return pt; }, press, finishRing, nextNut, update, render, roundness, thinnest, support, contactIndex, bumpOf, spk,
+  CONFIG, GF, SH, RANK, Ads, L, MC, MV, mvFrames, mvSound, mvMake, mvPick, SND, packRing, openRing, makeCard, CT, t, ringPhoto, drawPhoto, drawFront, paperBack, sealPic, fit, spaced, verdict, shareText, layoutSheet, nameRing, bumpNow: () => bumpOf(support(contactIndex())), openCase, answer, startGift, setLang, R, hot, hotAt, nut, rings, view, look, L, stars, kick, flex, scene, get hitStop() { return st.stop; }, SIM, LOG, st, ev, get ff() { return ff; }, nameRing, danger, get phase() { return phase; }, get pt() { return pt; }, press, finishRing, nextNut, update, render, roundness, thinnest, support, contactIndex, bumpOf, spk,
   autoplay() { const w = nut.mx - nut.mn; press(w > .03 && bumpOf(support(contactIndex(.05))) > .72); if (w <= .03) press(false); },
   randomInput(r) { press(r < .4); },
   reset(seed) { manual = true; prevR = null; acc = 0; restartGame(seed); ringY = 0; stepView(0, true); },
@@ -1535,6 +1735,7 @@ window.__TEST__ = {
     for (let j = 0; j < spk.n * 3; j++) if (!Number.isFinite(spk.p[j])) { v.push('spark position is not a number'); break; }
     if (Math.abs(kick.x) > 1.2) v.push('recoil too big ' + kick.x.toFixed(2)); if (Math.abs(flex.x) > .08) v.push('flex too big ' + flex.x.toFixed(3)); if (st.stop > CONFIG.HIT_STOP + .001) v.push('hit stop too long'); if (st.debt > .5 || st.debt < -1e-6) v.push('stopped time not paid back ' + st.debt.toFixed(3));
     if (!Ads.off() && $('done').classList.contains('on') && $('done').getBoundingClientRect().bottom > innerHeight - CONFIG.AD_ROOM - 14) v.push('done button is too close to the ad'); if ((!Ads.done || Ads.off()) && !$('gameAd').hidden) v.push('ad box is open when it should not be'); if (phase === 'grind' && Ads.low(L.hand)) v.push('hand mark points at a place that does not grind');
+    if (MV.on && $('sheet').hidden) v.push('video is being made while the share screen is closed');
     if (phase === 'wait' && !(rings[rings.length - 1] || {}).name) v.push('ring has no name'); if (roundness() >= 100) v.push('roundness 100%');
     if (phase === 'grind' && $('res').classList.contains('on')) v.push('numbers shown while playing'); if (GAME_STATE === 'title' !== ($('top').classList.contains('on') || GF.on)) v.push('title does not match the state');
     if (phase === 'grind') { let sum = 0; for (const x of st.runs) sum += x; if (sum !== st.n) v.push('log does not match the ticks'); }
