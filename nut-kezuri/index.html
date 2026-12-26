@@ -653,7 +653,7 @@ void main(){
   float u = (aCol / n - .5) * TAU, mid = (uStart / n + .5) * TAU, k1 = 1. - uBend, Rn = HOLE + .5;
   float ub = u * k1, Rb = Rn / k1;
   vec2 er = vec2(cos(ub), sin(ub)), pl = vec2(Rn - Rb, 0.) + er * (Rb + rho - Rn);
-  z += uTwist * pow(u / 3.14159, 3.);
+  float tw = u / 3.14159; z += uTwist * tw * tw * tw; // pow は使わない（マイナスの数を入れると、機種によって答えが壊れて、輪の半分が消える）
   mat2 m = mat2(cos(mid), sin(mid), -sin(mid), cos(mid)); er = m * er; pl = m * pl;
   vec2 ep = vec2(-er.y, er.x);
   vec2 side = er; if (kind == 1. || (kind == 3. && nr > 0.)) side = normalize(er - ep * slope / r);
@@ -712,10 +712,10 @@ void main(){
     col += env(rr, w) * tint * wt; ws += wt; if (uSparkI > .01) sl += pow(max(dot(rr, Ls), 0.), shin) * wt;
   }
   col /= ws; sl /= ws;
-  float fr = pow(1. - max(dot(N, V), 0.), 5.);
+  float fr = pow(clamp(1. - dot(N, V), 0., 1.), 5.);
   col *= (f0 + (1. - f0) * fr * .8) * ao;
   col += vec3(1., .50, .17) * uSparkI * (sl * 2.2 + .30 * max(dot(N, Ls), 0.)) * f0 / (1. + d2 * .035);
-  float ht = vA.y; if (face) ht *= smoothstep(1.6, 0., (HOLE + 4.2) - rad) * .5;
+  float ht = max(vA.y, 0.); if (face) ht *= smoothstep(1.6, 0., (HOLE + 4.2) - rad) * .5;
   col += (vec3(1.5,.42,.06) * ht * ht + vec3(1.4,1.0,.5) * pow(ht, 5.)) * (inner ? 0. : 1.);
   // 細い所は、映りこみを残したままうっすら赤く。いちばん切れそうな所だけが、中から赤く光る（手前のふちほど強く、角のふちは銀色を残す）
   float tn = vA.z, hs = vHot * (1. - pol) * mix(.40, 1., smoothstep(-.9, 1., vM.z / HF)) * (kind > 2.5 ? .72 : 1.), e = smoothstep(.04, .80, hs);
@@ -821,7 +821,7 @@ const backMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderM
       vec3 b = mix(vec3(.235,.165,.170), vec3(.045,.030,.034), smoothstep(4., 46., d));
       b += vec3(.30,.19,.06) * uGold * smoothstep(34., 2., d);
       vec3 c = mix(a, b, uMood) * (1. - .55 * uDim);
-      vec2 q = p - vec2(-2.6, -4.2); float ring = exp(-pow((length(q) - uSh.x) / 2.5, 2.)); c *= 1. - .42 * ring * uSh.y;
+      vec2 q = p - vec2(-2.6, -4.2); float rq = (length(q) - uSh.x) / 2.5, ring = exp(-rq * rq); c *= 1. - .42 * ring * uSh.y;
       vec2 e = p - uSpark.xy; c += vec3(.62,.27,.09) * uSpark.z * exp(-length(e) * .115);
       c = c * (1. + min(uFl, 0.)) + max(uFl, 0.) * vec3(.95,.92,.86);
       c += (h(gl_FragCoord.xy + uT) - .5) / 200.; gl_FragColor = vec4(c, 1.); }` }));
@@ -946,7 +946,7 @@ function onRing(u) { const k = 1 - bend.x, Rn = CONFIG.HOLE_R + .5, Rb = Rn / k,
 const CASE = { w: 41, d: 30, base: 14, lid: 19.5, sink: 3.6 }; // sink: ケースのふちから指輪の中心までの高さ
 const caseG = new THREE.Group(), lidG = new THREE.Group(); caseG.visible = false; scene.add(caseG);
 {
-  const velvet = (c, rim) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 1 }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `float vv = pow(1. - max(dot(normalize(vViewPosition), normal), 0.), 2.4); outgoingLight += vec3(${rim}) * vv;\n#include <opaque_fragment>`); }; return m; };
+  const velvet = (c, rim) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 1 }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `float vv = pow(clamp(1. - dot(normalize(vViewPosition), normal), 0., 1.), 2.4); outgoingLight += vec3(${rim}) * vv;\n#include <opaque_fragment>`); }; return m; };
   const rr = (w, h, r) => { const s = new THREE.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0); s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2); s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI); s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5); return s; };
   const up = (shape, h, bev) => { const g = new THREE.ExtrudeGeometry(shape, { depth: h - bev * 2, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelOffset: -bev, bevelSegments: 4, curveSegments: 10 }); g.translate(0, 0, bev); g.rotateX(-Math.PI / 2); return g; };
   const out = velvet(0x5b0f1c, '.30,.07,.09'), inn = velvet(0x3a0a13, '.34,.09,.11'), satin = new THREE.MeshStandardMaterial({ color: 0xcbbfae, roughness: .62 }), gold = new THREE.MeshStandardMaterial({ color: 0xc79b52, roughness: .35, metalness: .25 });
