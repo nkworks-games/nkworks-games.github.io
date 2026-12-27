@@ -16,12 +16,16 @@
  *   await NKRank.ticket()          … 遊び始める前にもらう整理券 { t, seed, at }（もらえない時は null）。seed を乱数の種にして遊び、終わったら submit({ v, c, tk: t }) で送る。
  *                                    種は受付係も券から同じように作るので、楽な出方をえらべない。券は1回きり・5分で切れる
  *   NKRank.onChange = () => {}     … 自分の順位が変わった時（結果画面の文を書き直す）
+ *   返事の中身：mine＝いまの自分の順位 { r, v }。same で out: true の時は、抜かれて、いまの表にはいない（mine は前に送った時の物）。line は、のるのに要る線
+ *   submit の onsend: () => {}     … 線をこえていて、本当に送り始める時に呼ぶ（「送信中」を出すため）。false を返すと送らずにやめる（st: 'stop'）
+ *   init の foot: (ゲームID, 表) => ({ a, b, btn, go }) … 表の画面の下に、自分の記録を1行出す（a＝左の文、b＝右の文、btn と go＝ボタンの文と押した時）。出さない時は null
  * 本人の端末には、受付係の返事を控えておく（ファイルより新しい間は控えを見せる。開き直しても自分の記録が消えて見えない）
+ * 置き場のファイルは、同じ名前だと、配る側（GitHub）で10分間、古いまま返る（?m= を付けても同じ）。そこで、自動処理が分ごとに名前を変えた写し（/rank/ゲームID/分の番号.json）を20分先の分まで置き、いまの分の物を読む。ほかの人の画面には、1〜3分でのる
  */
 (function () {
   'use strict';
   if (window.NKRank) return;
-  var SITE = 'nkworks-games.com', SITEKEY = '0x4AAAAAAG68loGZvmF8oTOY', TIMEOUT = 8000;
+  var SITE = 'nkworks-games.com', SITEKEY = '0x4AAAAAAG68loGZvmF8oTOY', TIMEOUT = 8000, TOKEN_MS = 25000; // TOKEN_MS＝人間確認を待つ長さ。3Dのゲームを動かしながらだと、8秒では間に合わないスマホがある
   // ===== [SEC:WORDS] =====  名前の言葉（番号で送るので、4言語で同じ順番にそろえる。受付係の NAME_A・NAME_B と同じ数）
   var A = {
     ja: ['はらぺこ', 'ねむたい', 'ひんやり', 'きらきら', 'のんびり', 'せっかちな', 'まじめな', 'ふわふわ', 'ゆかいな', 'こっそり', 'でっかい', 'ちいさな', 'さすらいの', 'ほかほか', 'つよきな', 'よわきな', 'ごきげん', 'なぞの', 'かしこい', 'くいしんぼう', 'さわやか', 'ねぼけた', 'てきぱき', 'ぴかぴか', 'ぽかぽか', 'ひみつの', 'けなげな', 'みならい', 'ベテラン', 'でんせつの', 'しずかな', 'にぎやか', 'まよえる', 'ひらめく', 'さむがり', 'あつがり', 'おしゃれな', 'まんぷく', 'ふしぎな', 'いさましい'],
@@ -71,16 +75,23 @@
   function listOf(g) { return cfg.tabs.filter(function (x) { return x.game === g; })[0].list; } // そのゲームで、順位を見せる方の表
 
   // ===== [SEC:BOARD] =====  置き場のファイルを読む（1分ごとに変わる番号を付ける）。控えの方が新しければ控えを使う
+  var skew = null; // 配る側の時計とのずれ（ミリ秒）。返事についてくる時刻から出す（時計の進んだスマホが、まだ来ていない分のファイルを先に開いて、古いまま覚えさせるのを防ぐ）
+  function get(url, fresh) { return withTimeout(fetch(url, fresh ? { cache: 'no-store' } : undefined).then(function (r) { var d = Date.parse(r.headers.get('date') || ''); if (fresh && d) skew = d - Date.now(); if (!r.ok) throw new Error('http ' + r.status); return r.json(); }), TIMEOUT); }
+  function file(g) { // 公開ファイル：はじめの1回は、いつもの名前の物で時計を合わせる。それが古ければ、いまの分の写しを読む。写しがなければ、いつもの名前の物を使う（20分以上だれの記録も変わっていない時は、写しがない）
+    var plain = function () { return get('/rank/' + g + '.json?m=' + Math.floor(Date.now() / 60000), skew === null); }, slot = function () { return get('/rank/' + g + '/' + Math.floor((Date.now() + skew) / 60000) + '.json'); };
+    if (skew !== null) return slot().catch(plain);
+    return plain().then(function (f) { return skew === null || Date.now() + skew - f.updated < 90000 ? f : slot().then(function (n) { return n.updated > f.updated ? n : f; }, function () { return f; }); });
+  }
   function board(g, force) {
     if (!api.enabled) return Promise.resolve(null);
     g = g || cfg.game;
     if (!force && cache[g] && Date.now() - cacheAt[g] < 30000) return Promise.resolve(cache[g]);
-    var url = '/rank/' + g + '.json?m=' + Math.floor(Date.now() / 60000);
-    return withTimeout(fetch(url).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }), TIMEOUT).then(function (f) {
-      var o = own(g);
+    return Promise.all([file(g), myHash()]).then(function (w) {
+      var f = w[0], o = own(g), at = function (l) { for (var i = 0; i < l.length; i++) if (l[i].me || l[i].h === w[1]) return { r: l[i].r, v: l[i].v, k: 1 }; return null; }; // at＝その表での、自分の順位
       var b = { day: f.day, line: f.line, updated: f.updated, today: f.today || [], all: f.all || [], yday: f.yday || null, mineT: null, mineA: null };
       if (f.day < jstDay()) { b.day = jstDay(); b.today = []; var fl = cfg.tabs.filter(function (x) { return x.game === g; })[0].first; b.line = fl !== undefined ? fl : cfg.order === 'low' ? Infinity : -Infinity; b.yday = null; } // 0時をすぎて、ファイルがまだ昨日の分の時：今日は空から。線は、始まりの線（tabs の first）。なければ受付係が決める
       if (o && o.at > f.updated) { if (o.day === b.day) b.today = o.today.list; b.all = o.all.list; b.mineT = o.day === b.day ? o.today.mine : null; b.mineA = o.all.mine; }
+      b.nowT = b.mineT || at(b.today); b.nowA = b.mineA || at(b.all);
       tag(b.today); tag(b.all); if (b.yday) tag([b.yday]); cache[g] = b; cacheAt[g] = Date.now(); return b;
     }).catch(function () { return null; });
   }
@@ -95,15 +106,18 @@
   var oneTk = turns(), oneJob = turns(); // 券は1つずつ取る（途中で次を始めると、前の分がこわれる）。記録の送信と名前の変更も1つずつ（同時に届くと、新しい名前が記録に付かないことがある）
   function token(ms) { return oneTk(function () { return token1(ms); }); }
   function token1(ms) {
+    var off = false;
     return withTimeout(loadTs().then(function (ts) {
-      return new Promise(function (res, rej) {
+      return new Promise(function (res) {
+        if (off) return; // 待つのをやめた後なら、始めない
         var box = document.getElementById('nkr-ts');
         if (!box) { box = document.createElement('div'); box.id = 'nkr-ts'; box.setAttribute('aria-hidden', 'true'); box.style.cssText = 'position:fixed;left:-9999px;bottom:0;width:300px;height:70px;overflow:hidden'; document.body.appendChild(box); }
-        if (wid !== null) { try { ts.remove(wid); } catch (e) { /* 前の分がなくてもよい */ } }
-        wid = ts.render(box, { sitekey: SITEKEY, action: 'rank', callback: res, 'error-callback': function () { rej(new Error('ts')); }, 'timeout-callback': function () { rej(new Error('ts')); } });
+        tsDrop();
+        wid = ts.render(box, { sitekey: SITEKEY, action: 'rank', callback: res, 'error-callback': function () { return true; }, retry: 'auto', 'retry-interval': 3000, 'refresh-expired': 'never' }); // うまくいかない時は、部品が自分でやり直す（待つ長さは ms まで）。5分たっても取り直さない（1回使ったら、いらない）
       });
-    }), ms || TIMEOUT);
+    }), ms || TOKEN_MS).catch(function (e) { off = true; tsDrop(); throw e; }); // 片付けないと、失敗を何千回もくり返し続ける
   }
+  function tsDrop() { if (wid === null) return; try { window.turnstile.remove(wid); } catch (e) { /* もうなくてもよい */ } wid = null; }
   function ticket() { // 整理券：人間確認の券を先に取り、その券から乱数の種を作る
     if (!api.enabled) return Promise.resolve(null);
     return token(15000).then(function (tk) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode('nkw-seed:' + tk)).then(function (h) { return { t: tk, seed: new DataView(h).getUint32(0), at: Date.now() }; }); }).catch(function () { return null; });
@@ -119,16 +133,18 @@
     return board(g, true).then(function (b) {
       if (!b) return { st: 'nofile' }; // 置き場が返事をしない時は、ランキングだけかくす
       if (rec.day && rec.day !== b.day) return { st: 'day' }; // お題の日が変わっている
-      var o = own(g), om = o && (L === 'all' ? o.all.mine : o.day === b.day ? o.today.mine : null); if (om && !better(rec.v, om.v)) return { st: 'same', mine: om }; // 自分の記録より低い：送らずに、自分の順位を見せる（線より先に見る。午前は線が高めなので）
-      var sl = lineSaw(g); if (better(b.line, rec.v) || (sl !== null && better(sl, rec.v))) return { st: 'below' };
+      var o = own(g), om = o && (L === 'all' ? o.all.mine : o.day === b.day ? o.today.mine : null); var nw = L === 'all' ? b.nowA : b.nowT; if (om && !better(rec.v, om.v)) return { st: 'same', mine: nw || om, out: !nw, line: b.line }; // 自分の記録より低い：送らずに、自分の順位を見せる（線より先に見る。午前は線が高めなので）。前に送った時の順位は、抜かれると古くなるので、いまの表から出す
+      var sl = lineSaw(g), ln = sl !== null && better(sl, b.line) ? sl : b.line; if (better(ln, rec.v)) return { st: 'below', line: ln };
+      if (rec.onsend && rec.onsend() === false) return { st: 'stop' };
       return (rec.tk ? Promise.resolve(rec.tk) : token()).then(function (tk) {
         return withTimeout(fetch('/api/rank/submit', { method: 'POST', headers: { 'content-type': 'application/json', 'x-nk-rank': '1' }, body: JSON.stringify({ g: g, v: rec.v, c: rec.c, n: myName(), d: device(), t: tk, day: rec.day || undefined }) }), TIMEOUT);
       }).then(function (r) {
         if (r.status === 503) return { st: 'busy' };
+        var srv = Date.parse(r.headers.get('date') || ''); // 受付係の時計（スマホの時計がずれていても、ファイルとの新しさを正しくくらべるため）
         return r.json().then(function (j) {
           lineSet(g, j.line);
-          if (j.ok) { var me = j.today.list.concat(j.all.list).filter(function (e) { return e.me; })[0]; if (me && (me.s || '') !== nick().s) nickSet(me.s || '', 0); lsSet(ownKey(g), JSON.stringify({ at: Date.now(), day: j.day, today: j.today, all: j.all })); cache[g] = null; if (api.onChange) api.onChange(); return { st: 'sent', mine: (L === 'all' ? j.all : j.today).mine, mineAll: j.all.mine }; }
-          return { st: j.why === 'line' ? 'below' : j.why === 'day' ? 'day' : 'fail' };
+          if (j.ok) { var me = j.today.list.concat(j.all.list).filter(function (e) { return e.me; })[0]; if (me && (me.s || '') !== nick().s) nickSet(me.s || '', 0); lsSet(ownKey(g), JSON.stringify({ at: srv ? srv + 1000 : Date.now(), day: j.day, today: j.today, all: j.all })); cache[g] = null; if (api.onChange) api.onChange(); return { st: 'sent', mine: (L === 'all' ? j.all : j.today).mine, mineAll: j.all.mine }; }
+          return { st: j.why === 'line' ? 'below' : j.why === 'day' ? 'day' : 'fail', line: j.line };
         }, function () { return { st: 'fail' }; }); // 門番の確認ページ（JSONでない）が返った時
       }).catch(function () { return { st: 'fail' }; });
     });
@@ -142,6 +158,7 @@
     '#nkr .l{flex:1;overflow:auto;padding:0 10px;-webkit-overflow-scrolling:touch;min-height:120px}#nkr .r{display:flex;align-items:center;gap:8px;padding:7px 6px;border-bottom:1px solid rgba(223,243,251,.1)}#nkr .r i{font-style:normal;width:46px;text-align:right;opacity:.8;font-variant-numeric:tabular-nums}#nkr .r span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#nkr .r em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}' +
     '#nkr .r.me{background:rgba(240,189,116,.18);border-radius:8px}#nkr .r.top1 i{color:#f0bd74;font-weight:700}#nkr .e{padding:28px 8px;text-align:center;opacity:.8}#nkr .r .yo{flex:none;font-size:11px;padding:1px 7px;border-radius:9px;background:#f0bd74;color:#2a1a05}' +
     '#nkr .f{padding:8px 14px 12px;border-top:1px solid rgba(223,243,251,.15);font-size:13px}#nkr .f .nm{display:flex;align-items:center;gap:8px}#nkr .f .nm span{flex:1}#nkr .f .ch{padding:5px 12px;border-radius:14px;border:1px solid rgba(223,243,251,.35)}#nkr .f .nt{opacity:.65;font-size:11px;margin-top:4px}' +
+    '#nkr .f .st{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;margin:0 0 9px;padding:7px 10px;border-radius:9px;background:rgba(240,189,116,.18);line-height:1.35}#nkr .f .st span{flex:1 1 auto}#nkr .f .st b{font-variant-numeric:tabular-nums}#nkr .f .st button{padding:5px 12px;border-radius:14px;background:#f0bd74;color:#2a1a05;font-weight:700}@media (max-height:430px){#nkr .p.my .l{min-height:64px}}' +
     '#nkr .ed{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#nkr .ed select{flex:1 1 40%;min-width:0;font:inherit;padding:6px;border-radius:8px;background:#0a161d;color:#eaf6fb;border:1px solid rgba(223,243,251,.3)}#nkr .ed button{padding:6px 12px;border-radius:14px;border:1px solid rgba(223,243,251,.35)}#nkr .ed .go{background:#f0bd74;color:#2a1a05;border-color:#f0bd74;font-weight:700}#nkr .ed .nt{flex:1 1 100%}' +
     '#nkr .ed input{flex:1 1 55%;min-width:0;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.3;padding:6px 8px;border-radius:8px;background:#0a161d;color:#eaf6fb;border:1px solid rgba(223,243,251,.3);-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text;outline-offset:1px}#nkr .ed input::placeholder{color:inherit;opacity:.5;font-size:13px}#nkr .ed .er{color:#ffb3a0;opacity:1;font-size:12px}#nkr .ed .er:empty{display:none}#nkr .p.w .l{min-height:0}#nkr .ed [disabled]{opacity:.5}';
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
@@ -169,7 +186,8 @@
       });
       if (!seen && mine) { var row = el('div', 'r me'); row.appendChild(el('i', '', t('rank', mine))); row.appendChild(el('span', '', shown())); row.appendChild(el('b', 'yo', t('you') + (mine.k ? '' : '・' + t('wait')))); row.appendChild(el('em', '', cfg.fmt(mine.v))); l.appendChild(row); }
     }
-    var f = el('div', 'f'), nmr = el('div', 'nm'); nmr.appendChild(el('span', '', t('name') + '：' + shown())); var ch = el('button', 'ch', t('change')); nmr.appendChild(ch); f.appendChild(nmr);
+    var f = el('div', 'f'), nmr = el('div', 'nm'), my = cfg.foot && b && !b.wait ? cfg.foot(tabOf(tab).game, b) : null; if (my) { var sr = el('div', 'st'); sr.appendChild(el('span', '', my.a)); if (my.b) sr.appendChild(el('b', '', my.b)); if (my.btn) { var sb = el('button', '', my.btn); sb.onclick = my.go; sr.appendChild(sb); } f.appendChild(sr); p.classList.add('my'); }
+    nmr.appendChild(el('span', '', t('name') + '：' + shown())); var ch = el('button', 'ch', t('change')); nmr.appendChild(ch); f.appendChild(nmr);
     ch.onclick = function () { if (!f.querySelector('.ed')) edit(f, b, h, lang() === 'ja' && !!TX.ja.type); };
     var nt = tabOf(tab).note; if (nt) f.appendChild(el('div', 'nt', nt[lang()] || nt.en));
     f.appendChild(el('div', 'nt', t('note'))); p.appendChild(f);
@@ -177,7 +195,7 @@
   }
   // 名前を変える所。type＝文字で打つ形（日本語の画面だけ）、ほかは言葉を2つ選ぶ形
   function edit(f, b, h, type) {
-    var old = f.querySelector('.ed'); if (old) old.remove(); var ed = el('div', 'ed'), er = el('div', 'nt er'), go = el('button', 'go', t('ok')), l2 = lang(), inp, s1, s2; f.insertBefore(ed, f.children[1] || null); f.parentNode.classList.add('w');
+    var old = f.querySelector('.ed'); if (old) old.remove(); var ed = el('div', 'ed'), er = el('div', 'nt er'), go = el('button', 'go', t('ok')), l2 = lang(), inp, s1, s2; f.insertBefore(ed, f.querySelector('.nm').nextSibling); f.parentNode.classList.add('w');
     var send = function (n, s) { // 受付係に伝えて、よければ変える
       go.disabled = true; er.textContent = t('chk'); rename(n, s).then(function (r) { if (r.ok) { lsSet('nkw_rank_name', JSON.stringify(n)); nickSet(s ? r.s : '', Date.now()); if (!root.hidden) render(b, h); if (api.onChange) api.onChange(); return; } go.disabled = false; er.textContent = t(r.why) || t('busy'); });
     };
@@ -202,17 +220,18 @@
     Promise.all([board(g), myHash()]).then(function (v) { if (!root.hidden && tab === k) render(v[0], v[1]); });
   }
   function open(k) { if (!api.enabled) return; tab = tabOf(k || tab).k; ensure().hidden = false; load(); }
+  function redraw() { if (root && !root.hidden && !root.querySelector('.ed')) load(); } // 開いている間に、送り直しが終わった時など（名前を変えている間は、じゃまをしない）
 
   var api = {
     enabled: false, onChange: null,
     init: function (c) {
-      cfg = { seek: !!c.seek, game: c.game, order: c.order || 'high', fmt: c.fmt || function (v) { return String(v); } };
+      cfg = { seek: !!c.seek, foot: c.foot || null, game: c.game, order: c.order || 'high', fmt: c.fmt || function (v) { return String(v); } };
       cfg.tabs = c.tabs || [{ k: 'today', game: c.game, list: 'today' }, { k: 'all', game: c.game, list: 'all' }];
       var top = true; try { top = window.top === window.self; } catch (e) { top = false; }
       api.enabled = location.hostname === SITE && top && !c.portal && !!window.fetch && !!(window.crypto && crypto.subtle);
       return api.enabled;
     },
-    board: board, submit: submit, ticket: ticket, open: open, close: close, name: shown, nameOf: nameOf,
+    board: board, submit: submit, ticket: ticket, open: open, redraw: redraw, close: close, name: shown, nameOf: nameOf,
   };
   window.NKRank = api;
 })();
