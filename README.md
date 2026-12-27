@@ -55,6 +55,14 @@ N.K. Works site root (app-ads.txt)
 - 「全部OK」なら、そのまま置ける（文・見た目・音・ボタンだけの直しは、OKのままになる）
 - 「ちがう」が出たら、遊びの中身（`CONFIG`・`SCRIPT`・当たり判定・乱数を使う順番）が変わっている。前の記録とくらべられないので、`CONFIG.RANK.VER` を1つ増やし、見本を `--save` で作り直す
 
+## 障子ぶち抜き のランキング・挑戦状・動画（置く前に必ず確かめる）
+`shoji-buchinuki/index.html` を直した時は、置く前に `nkworks-games/rank` で `node scripts/check-shoji.mjs 場所/index.html` を動かす。ランキングの確かめ役（`games/shoji-buchinuki.mjs`・`shoji-buchinuki-day.mjs`）が、公開中のページの `CONFIG`〜`LOG` の区切り（`CONFIG`・`DETMATH`・`SHOJI_CORE`・`RUN`・`LOG`）をそのまま読んで、送られた指の動きで走り直しているため。
+- 「全部OK」なら、そのまま置ける（文・見た目・音・ボタンだけの直しは、OKのままになる）
+- 「ちがう」が出たら、障子の並び・速さ・当たり判定・時間のゆるめ方が変わっている。前の記録とくらべられないので、`CONFIG.RANK.VER` を1つ増やし、表をゼロから始めるか決めて、見本を `--save` で作り直す。**前に送られた挑戦状のリンクも使えなくなる**（版がちがうと、ふつうの題名が出る）
+- この区切りの中では `Math.sin` などを使わない（`DETMATH` の `dsin` を使う）。乱数は `rng` だけ
+- `daySeed` を変えると、その日の「今日の障子」の並びが変わり、記録が合わなくなる
+- リプレイ動画は、画面を録画せず、書きとめた動きから同じ走りをもう一度走らせて作る（`[SEC:MOVIE]`）。MP4 を組み立てる所はナット削りと同じ
+
 ## ナット削り のランキング（置く前に必ず確かめる）
 `nut-kezuri/index.html` を直した時は、置く前に `nkworks-games/rank` で `node scripts/check-nut.mjs 場所/index.html` を動かす。ランキングの確かめ役（`games/nut-kezuri.mjs`・`nut-kezuri-hoso.mjs`）が、公開中のページの `CONFIG` と `DETMATH`〜`LOG` の区切りをそのまま読んで、送られた押し方で削り直しているため。
 - 「全部OK」なら、そのまま置ける（文・見た目・音・ボタンだけの直しは、OKのままになる）
