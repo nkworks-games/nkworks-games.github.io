@@ -16,7 +16,8 @@ HREFLANG = {'ja': 'ja', 'en': 'en', 'ko': 'ko', 'zh': 'zh-Hans', 'tw': 'zh-Hant'
 ALT = {'tw': 'zh', 'zh': 'tw'}                   # その言語がないゲームで、代わりに使う言語（繁体字がなければ簡体字で遊べる）
 X_DEFAULT = 'en'                                 # どの言語にも合わない人に見せる版
 NAMES = {'ja': '日本語', 'en': 'English', 'ko': '한국어', 'zh': '简体中文', 'tw': '繁體中文'}   # 切り替えボタンの表示
-AD_AFTER_GENRE = 2                               # 一覧ページ：何番目のジャンルのあとに広告を入れるか（日本語版と同じ）
+AD_AFTER_GENRE = 1                               # 一覧ページ：何番目のジャンルのあとに広告を入れるか（日本語版と同じ）
+LAST_GENRE = 'g-shindan'                         # このジャンルは、各言語のトップの「遊べるゲーム」でも最後にまとめる
 MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 CHECK = '--check' in sys.argv
@@ -46,6 +47,7 @@ for m in re.finditer(r'<h3 class="genre-h" id="(g-[a-z0-9-]+)">.*?</h3>.*?<ul cl
         ja_title[c.group(1)] = c.group(2)
     genres.append((m.group(1), slugs))
 order = [s for _, ss in genres for s in ss]
+last = {s for gid, ss in genres if gid == LAST_GENRE for s in ss}
 if len(order) < 10:
     sys.exit('日本語のトップからゲームの一覧が読めないので、作り直さない')
 
@@ -237,7 +239,7 @@ def build_top(lang):
               '<div class="play-row one">' + A + 'class="btn" href="%s">%s</a></div>\n</div>\n</section>\n') % (
                   esc(ui['new']), play_url(s, lang), s, esc(name), meta, esc(name), esc(desc), play_url(s, lang), esc(ui['play']))
         o += '<h2 id="playable">%s<small>%s</small></h2><ul class="grid g2">%s</ul>\n' % (
-            esc(ui['playable_h']), esc(ui['count'].format(n=p)), ''.join(card(s, lang, ui, False) for s in can))
+            esc(ui['playable_h']), esc(ui['count'].format(n=p)), ''.join(card(s, lang, ui, False) for s in sorted(can, key=lambda s: s in last)))   # 当てます・診断は最後
         o += ad_mid(ui)
     o += '<h2 id="genre">%s</h2><p class="genre-d">%s</p>\n' % (esc(ui['all_h'].format(**f)), esc(ui['all_lead'].format(**f)))
     o += genre_nav(lang, ui, url(lang, 'games/'))
