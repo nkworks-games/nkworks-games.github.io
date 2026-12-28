@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="same-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'">
+<title>来た回数｜N.K. Works</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/site.css">
+<!-- 自分だけが見るページ。数字は /api/now/data（Cloudflare の nkw-now）から読む。このページには数字も秘密も書いていない。
+     広告と人数の計測は、わざと入れていない（自分が見た分を数えないため） -->
+<style>
+body{line-height:1.6}
+[hidden]{display:none!important}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:18px 0 10px}
+.top h1{font-size:1.1rem;margin:0}
+#st{font-size:.78rem;color:var(--sub);text-align:right}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 12px}
+.box h2{font-size:.95rem;margin:0 0 10px;padding:0;border:0;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.box h2 small{font-weight:400;font-size:.75rem}
+.k{font-size:.85rem;color:var(--sub)}
+.big{font-size:clamp(2.9rem,16vw,4.4rem);font-weight:800;line-height:1.1;letter-spacing:-.01em}
+.big i,.mid i{font-style:normal;font-size:.36em;font-weight:700;margin-left:.2em;letter-spacing:0}
+.cmp{font-size:.88rem;margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mid{font-size:1.9rem;font-weight:800;line-height:1.25}
+.mid i{font-size:.45em}
+.plot{position:relative;height:132px;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line);touch-action:pan-y}
+.plot b{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;outline-offset:1px}
+.plot b::before{content:"";width:100%;height:var(--h);min-height:1px;background:var(--navy);border-radius:3px 3px 0 0}
+.plot b.wait::before{opacity:.35}
+.plot b.on::before{background:var(--accent)}
+.ax{display:flex;justify-content:space-between;font-size:.72rem;color:var(--sub);margin-top:4px}
+.read{font-size:.85rem;min-height:1.6em;margin:0 0 6px}
+.read b{font-size:1.05rem}
+.days{display:grid;grid-template-columns:auto 1fr auto;gap:7px 10px;align-items:center;font-size:.88rem}
+.bar{height:14px;border-radius:0 4px 4px 0;background:var(--navy);min-width:2px;width:var(--w)}
+.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:center;margin:0;padding:8px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0;padding-top:0}
+.list.r li{grid-template-columns:1fr auto}
+.list img,.list .no{width:56px;height:30px;object-fit:cover;border-radius:6px;background:var(--soft)}
+.list .n{font-size:.88rem;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.list .bar{height:5px;margin-top:4px}
+.list small{display:block;font-size:.72rem;font-weight:400;white-space:nowrap}
+button{font:inherit;color:inherit}
+.more{width:100%;min-height:44px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--soft);font-weight:700;font-size:.88rem}
+form input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--sub);border-radius:12px;padding:12px;margin:6px 0 10px}
+form button{width:100%;border:0;cursor:pointer}
+.err{color:#b3341f;font-size:.88rem;margin:8px 0 0}
+@media (prefers-color-scheme:dark){.err{color:#ff9d86}}
+.foot{font-size:.76rem;color:var(--sub);margin:16px 2px 40px}
+.foot button{border:0;background:none;padding:10px 0;text-decoration:underline;color:var(--sub)}
+</style>
+</head>
+<body>
+<main class="wrap" style="padding-top:0;padding-bottom:0">
+<div class="top"><h1>サイトに来た回数</h1><span id="st" role="status"></span></div>
+
+<section id="login" class="box" hidden>
+<form id="f"><input type="text" name="username" value="nkworks" autocomplete="username" hidden>
+<label for="pw">合言葉</label><input id="pw" type="password" autocomplete="current-password" required>
+<button class="btn" id="go">見る</button><p class="err" id="fe" role="alert"></p></form>
+</section>
+<section id="setup" class="box" hidden><h2>あと少しで使えます</h2><p id="su"></p><button class="more" id="re">入れたので、もう一度見る</button></section>
+
+<div id="view" hidden>
+<section class="box"><div class="k">今日 来た回数（0:00から）</div><div class="big"><span id="today">0</span><i>回</i></div><div class="cmp" id="cmp"></div></section>
+<div class="two">
+<section class="box"><div class="k">直近10分</div><div class="mid"><span id="ten">0</span><i>回</i></div><div class="k" id="tenm"></div></section>
+<section class="box"><div class="k">直近1時間</div><div class="mid"><span id="hr">0</span><i>回</i></div><div class="k" id="hrm"></div></section>
+</div>
+<section class="box"><h2>この1時間<small>1分ごと・さわると数字が出ます</small></h2><p class="read" id="read"></p><div class="plot" id="plot" role="group" aria-label="この1時間の、1分ごとの来た回数"></div><div class="ax" id="ax"></div></section>
+<section class="box"><h2>ゲーム別<small>今日</small></h2><ul class="list" id="games"></ul><button class="more" id="gm"></button></section>
+<section class="box"><h2>どこから来たか<small>今日</small></h2><ul class="list r" id="refs"></ul></section>
+<section class="box"><h2>この7日</h2><div class="days" id="days"></div></section>
+<div class="foot">「来た回数」は、Xや検索など外からサイトに来た回数です。同じ人が2回来たら2回と数えます。サイトの中でほかのゲームへ移った分は入りません。数字は1〜2分遅れで、人が多い日は10回きざみくらいの目安になります。<br><button id="out">この端末で見えないようにする</button></div>
+</div>
+</main>
+<script>
+// ===== [SEC:CONFIG] =====
+var EVERY = 30000, FIRST = 10, JST = 9 * 36e5, DAY = 864e5, MIN = 6e4, LATE = 2;   // LATE＝まだ集計中の、いちばん新しい何分か
+var FROM = [[/^(t\.co|(.+\.)?(x|twitter)\.com|com\.twitter\.android)$/, 'X'], [/(^|\.)google\.[a-z.]+$|googlequicksearchbox/, 'Google検索'], [/(^|\.)yahoo\.co\.jp$/, 'Yahoo!検索'], [/(^|\.)bing\.com$/, 'Bing検索'], [/(^|\.)naver\.com$/, 'NAVER'],
+  [/instagram/, 'Instagram'], [/threads\.(com|net)$/, 'Threads'], [/tiktok/, 'TikTok'], [/youtube|youtu\.be/, 'YouTube'], [/^jp\.naver\.line|(^|\.)line\.me$/, 'LINE'], [/bsky/, 'Bluesky'], [/facebook/, 'Facebook'], [/discord/, 'Discord']];
+var PLACE = { '': 'トップページ', games: 'ゲーム一覧', en: '英語のページ', ko: '韓国語のページ', zh: '中国語（簡体字）のページ', tw: '中国語（繁体字）のページ', blog: '開発日記' };
+
+// ===== [SEC:部品] =====
+var $ = function (i) { return document.getElementById(i) }, names = null, data = null, all = false, timer = 0, lastOk = 0, shown = {}, busy = false;
+var fmt = function (n) { return Math.round(n).toLocaleString('ja-JP') };
+var hm = function (t) { var d = new Date(t + JST); return d.getUTCHours() + ':' + ('0' + d.getUTCMinutes()).slice(-2) };
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
+function only(id) { ['login', 'setup', 'view'].forEach(function (k) { $(k).hidden = k !== id }) }
+function count(id, to) {   // 前の数字から新しい数字まで、少しの間かけて動かす
+  var from = shown[id], e = $(id); shown[id] = to;
+  if (from == null || from === to || document.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches) { e.textContent = fmt(to); return }
+  var t0 = performance.now(); (function f(t) { if (shown[id] !== to) return; var k = Math.min(1, Math.max(0, (t - t0) / 1200)); e.textContent = fmt(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f) })(t0);
+}
+function slugOf(p) { var a = p.split('/').filter(Boolean); return a[0] === 'games' && a[1] ? a[1] : a[0] || '' }
+function group(list, key) { var m = {}; list.forEach(function (e) { var k = key(e[0]); m[k] = (m[k] || 0) + e[1] }); return Object.keys(m).map(function (k) { return [k, m[k]] }).sort(function (a, b) { return b[1] - a[1] }) }
+function fromName(h) { if (!h) return '直接・アプリなど（わからない）'; for (var i = 0; i < FROM.length; i++) if (FROM[i][0].test(h)) return FROM[i][1]; return h }
+function loadNames() {   // ゲームの名前と画像は、ゲーム一覧のページから読む（新作を足しても、ここを直さなくていい）
+  return fetch('/games/').then(function (r) { return r.text() }).then(function (h) {
+    var m = {}; new DOMParser().parseFromString(h, 'text/html').querySelectorAll('a.card[href^="/games/"]').forEach(function (a) { var b = a.querySelector('b'); if (b) m[slugOf(a.getAttribute('href'))] = b.textContent }); names = m;
+  }).catch(function () { names = names || {} });
+}
+
+// ===== [SEC:表示] =====
+function draw() {
+  var d = data, now = d.now, d0 = Math.floor((now + JST) / DAY) * DAY - JST, m0 = Math.floor(now / MIN) * MIN, by = {}, sum = function (a) { return a.reduce(function (s, e) { return s + e[1] }, 0) };
+  var today = sum(d.hours.filter(function (e) { return e[0] >= d0 }));
+  count('today', today);
+  $('cmp').textContent = d.yday ? '昨日の' + hm(now) + 'までは ' + fmt(d.yday) + '回（今日はその' + (today / d.yday >= 10 ? fmt(today / d.yday) + '倍' : fmt(today / d.yday * 100) + '%') + '）' : '';
+  d.mins.forEach(function (e) { by[e[0]] = e[1] });
+  var bars = []; for (var i = 59 + LATE; i >= 0; i--) bars.push([m0 - i * MIN, by[m0 - i * MIN] || 0, i < LATE]);
+  var done = bars.filter(function (b) { return !b[2] }), ten = sum(done.slice(-10)), hr = sum(done);
+  count('ten', ten); $('tenm').textContent = '1分に約' + fmt(ten / 10) + '回'; count('hr', hr); $('hrm').textContent = '1分に約' + fmt(hr / 60) + '回';
+  plot(bars); games(); 
+  var r = group(d.refs, fromName), rs = r.slice(0, 7), rest = sum(r.slice(7)); if (rest) rs.push(['そのほか', rest]);
+  $('refs').replaceChildren.apply($('refs'), rs.map(function (e) { return row(null, e[0], e[1], rs, '') }));
+  if (!rs.length) $('refs').append(el('li', '', 'まだありません'));
+  var days = [], w = '日月火水木金土'; for (var k = 0; k < 7; k++) { var s = d0 - k * DAY; days.push([s, sum(d.hours.filter(function (e) { return e[0] >= s && e[0] < s + DAY }))]) }
+  var mx = Math.max.apply(null, days.map(function (e) { return e[1] })) || 1; $('days').replaceChildren();
+  days.forEach(function (e, i) { var t = new Date(e[0] + JST), b = el('div', 'bar'); b.style.setProperty('--w', e[1] / mx * 100 + '%'); $('days').append(el('span', '', i ? (t.getUTCMonth() + 1) + '/' + t.getUTCDate() + '（' + w[t.getUTCDay()] + '）' : '今日'), b, el('span', 'num', fmt(e[1]))) });
+}
+var pick = 0;   // さわっている分（時刻）。0＝なし
+function tell(bars) {
+  var b = bars.filter(function (x) { return x[0] === pick })[0], top = bars.reduce(function (a, x) { return x[1] > a[1] ? x : a }), r = $('read'); r.replaceChildren();
+  if (b) { r.append(el('b', '', fmt(b[1]) + '回'), '　' + hm(b[0]) + (b[2] ? '（集計中）' : '')) } else r.append('いちばん多かったのは ' + hm(top[0]) + ' の ', el('b', '', fmt(top[1]) + '回'));
+}
+function plot(bars) {
+  var p = $('plot'), mx = Math.max.apply(null, bars.map(function (b) { return b[1] })) || 1; p.replaceChildren();
+  bars.forEach(function (b) { var e = el('b', (b[2] ? 'wait' : '') + (b[0] === pick ? ' on' : '')); e.style.setProperty('--h', b[1] / mx * 100 + '%'); e.setAttribute('role', 'img'); e.setAttribute('aria-label', hm(b[0]) + ' ' + b[1] + '回'); p.append(e) });
+  tell(bars); $('ax').replaceChildren(el('span', '', hm(bars[0][0])), el('span', '', hm(bars[Math.floor(bars.length / 2)][0])), el('span', '', hm(bars[bars.length - 1][0])));
+  p.onpointerdown = p.onpointermove = function (ev) { var r = p.getBoundingClientRect(), i = Math.min(bars.length - 1, Math.max(0, Math.floor((ev.clientX - r.left) / r.width * bars.length))); pick = bars[i][0]; for (var j = 0; j < p.children.length; j++) p.children[j].classList.toggle('on', j === i); tell(bars) };
+  p.onpointerleave = function (ev) { if (ev.pointerType === 'mouse') { pick = 0; for (var j = 0; j < p.children.length; j++) p.children[j].classList.remove('on'); tell(bars) } };
+}
+function row(img, name, n, list, note) {
+  var li = el('li'), c = el('div'), b = el('div', 'bar'), v = el('div', 'num', fmt(n)); if (img !== null) { var g = img ? el('img') : el('span', 'no'); if (img) { g.src = img; g.alt = ''; g.loading = 'lazy' } li.append(g) }
+  b.style.setProperty('--w', n / (list[0][1] || 1) * 100 + '%'); c.append(el('div', 'n', name), b); if (note) v.append(el('small', '', note)); li.append(c, v); return li;
+}
+function games() {
+  var hot = {}, l = group(data.games, slugOf); group(data.hot, slugOf).forEach(function (e) { hot[e[0]] = e[1] });
+  var s = all ? l : l.slice(0, FIRST); $('games').replaceChildren.apply($('games'), s.map(function (e) { var k = e[0], n = names && names[k]; return row(n ? '/games/' + k + '/thumb.jpg' : '', n || PLACE[k] || '/' + k + '/', e[1], l, hot[k] ? 'この30分 ' + fmt(hot[k]) : '') }));
+  if (!l.length) $('games').append(el('li', '', 'まだありません'));
+  $('gm').hidden = l.length <= FIRST; $('gm').textContent = all ? '上の10本だけにする' : 'あと' + (l.length - FIRST) + '本も見る';
+}
+$('gm').onclick = function () { all = !all; games() };
+
+// ===== [SEC:通信] =====
+var NEED = { CF_TOKEN: 'CF_TOKEN（数字を見るだけの鍵）', VIEW_KEY: 'VIEW_KEY（8文字以上の合言葉）' };
+function status(t) { $('st').textContent = t }
+function api(path, body) { return fetch('/api/now/' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }).then(function (r) { return r.json() }) }
+function wrong(why, need) {
+  if (why === 'login') { only('login'); status(''); return }
+  if (why === 'setup' || why === 'token') { only('setup'); status(''); $('su').textContent = why === 'token' ? 'CF_TOKEN は入っていますが、数字を読めませんでした。鍵をもう一度作って、入れ直してください。' : 'Cloudflare に、まだ入っていません：' + need.map(function (k) { return NEED[k] }).join('、'); return }
+  status(data ? '読めませんでした。' + hm(lastOk) + 'の数字です' : '読めませんでした。30秒後にもう一度読みます');
+}
+function tick() {
+  clearTimeout(timer); if (busy) return; busy = true;
+  Promise.all([api('data'), names ? 0 : loadNames()]).then(function (a) { var d = a[0]; if (!d.ok) return wrong(d.why, d.need); data = d; lastOk = d.now; only('view'); draw(); status(hm(d.now) + ' に更新') })
+    .catch(function () { wrong('net') }).then(function () { busy = false; clearTimeout(timer); if (!document.hidden && $('login').hidden && $('setup').hidden) timer = setTimeout(tick, EVERY) });
+}
+document.addEventListener('visibilitychange', function () { if (document.hidden) clearTimeout(timer); else if ($('login').hidden && $('setup').hidden) tick() });
+$('f').onsubmit = function (ev) {
+  ev.preventDefault(); $('go').disabled = true; $('fe').textContent = '';
+  api('login', { k: $('pw').value }).then(function (r) { if (r.ok) { $('pw').value = ''; only(''); status('読みこみ中'); tick() } else if (r.why === 'setup') wrong(r.why, r.need); else $('fe').textContent = r.why === 'wait' ? 'まちがいが続いたので、10分くらい待ってください。' : r.why === 'key' ? '合言葉がちがいます。' : 'うまくつながりませんでした。もう一度押してください。' })
+    .catch(function () { $('fe').textContent = 'うまくつながりませんでした。もう一度押してください。' }).then(function () { $('go').disabled = false });
+};
+$('re').onclick = function () { only(''); status('読みこみ中'); tick() };
+$('out').onclick = function () { api('logout', {}).then(function () { data = null; shown = {}; only('login'); status('') }) };
+status('読みこみ中'); tick();
+</script>
+</body>
+</html>

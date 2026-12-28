@@ -8,6 +8,13 @@ N.K. Works site root (app-ads.txt)
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "747b6a03970a41c9aae7804501eb411a"}'></script><!-- End Cloudflare Web Analytics -->
 ```
 
+## サイトに来た回数を見るページ（/now/。自分だけが見る）
+`now/index.html` が画面、`.github/now-worker/index.js` が数字を読む係（Cloudflare Workers の `nkw-now`、入口は `/api/now/*`）。上の計測の数字を、開いている間だけ30秒ごとに読む。数えるのは Cloudflare なので、サイトに何人来ても `nkw-now` の使用回数は増えない（1人来るたびに Workers を呼ぶ形にすると、1日10万回の無料枠を超えて、同じ枠のランキングも止まる）。
+- 秘密は2つとも Cloudflare の設定（Workers & Pages → nkw-now → Settings → Variables and Secrets）にだけ入れる。`CF_TOKEN`＝数字を見るだけの鍵（Account Analytics の Read）、`VIEW_KEY`＝ページを開く合言葉（8文字以上）。ここには書かない
+- `VIEW_KEY` を変えると、前に開いた端末は全部、合言葉の入れ直しになる
+- `/now/` には、人数の計測の1行と広告を入れない（自分が見た分を数えないため）。ゲームの名前は `/games/` から読むので、新作を足しても直さなくていい
+- `nkw-now` を直した時は、main に push しても反映されない。Cloudflare に置き直す
+
 ## 新しいゲームを足す時（ジャンル分け）
 トップ（`index.html`）とゲーム一覧（`games/index.html`）は、ジャンルごとに分かれている。新作のカードは、合うジャンルの `<ul>` の先頭に足し、そのジャンルの「○本」と「全○本」を直す（両方のページ）。
 ジャンル（この順にならべる）：アクション・スポーツ／日常のあるある／食べもの／日本・地図・大きさ／描いて遊ぶ／当てます・診断
