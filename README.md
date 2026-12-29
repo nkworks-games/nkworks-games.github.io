@@ -79,6 +79,16 @@ N.K. Works site root (app-ads.txt)
 - `daySeed` を変えると、その日の「今日の障子」の並びが変わり、記録が合わなくなる
 - リプレイ動画は、画面を録画せず、書きとめた動きから同じ走りをもう一度走らせて作る（`[SEC:MOVIE]`）。MP4 を組み立てる所はナット削りと同じ
 
+## 観客の波でサーフィン のランキング・動画（置く前に必ず確かめる）
+`kankyaku-surfin/index.html` を直した時は、置く前に `nkworks-games/rank` で `node scripts/check-kankyaku.mjs 場所/index.html` を動かす。ランキングの確かめ役（`games/kankyaku-surfin.mjs`）が、公開中のページの `CONFIG`〜`LOG` の区切り（`CONFIG`・`DETMATH`・`CORE`・`RUN`・`LOG`）をそのまま読んで、送られた指の動きで乗り直しているため。
+- 「全部OK」なら、そのまま置ける（文・見た目・音・ボタンだけの直しは、OKのままになる）
+- 「ちがう」が出たら、席の並び・波の高さ・当たり判定が変わっている。前の記録とくらべられないので、`CONFIG.RANK.VER` を1つ増やし、表をゼロから始めるか決めて、見本を `--save` で作り直す
+- この区切りの中では `Math.sin`・`exp`・`log`・`pow`・`hypot` を使わない（`DETMATH` の `dexp`・`dlog` を使う）。乱数は `rng` だけ
+- ランキングは「はじめの4分で運ばれた人数」。整理券が5分で切れるため（くわしくは `rank` の README）
+- シェアの動画は、画面を録画せず、書きとめた動きから同じ回をもう一度計算して作る（`[SEC:MOVIE]`）
+- `r/〇〇/`（観客の一言12種＋自分の言葉・4言語）は、リンクの画像を変えるためだけのページ。開いた人は、すぐゲームへ移る
+- 言葉の候補（シェア画面のボタン）は日付で変わる。「あけおめ・ことよろ・年の数字」は1月1日〜10日だけ、12月26日〜31日は「ありがとう」だけ（`picks`）
+
 ## ナット削り のランキング（置く前に必ず確かめる）
 `nut-kezuri/index.html` を直した時は、置く前に `nkworks-games/rank` で `node scripts/check-nut.mjs 場所/index.html` を動かす。ランキングの確かめ役（`games/nut-kezuri.mjs`・`nut-kezuri-hoso.mjs`）が、公開中のページの `CONFIG` と `DETMATH`〜`LOG` の区切りをそのまま読んで、送られた押し方で削り直しているため。
 - 「全部OK」なら、そのまま置ける（文・見た目・音・ボタンだけの直しは、OKのままになる）
