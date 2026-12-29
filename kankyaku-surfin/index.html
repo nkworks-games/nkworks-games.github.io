@@ -1292,7 +1292,8 @@ function drawTicket(g, W) { // 半券。左はしを(0,0)にして描く。高�
   // 左：何人に運ばれて、どこに座ったか
   g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = INK; const nt = nf(RES.n), by = t('cdBy'), un = t('unit'); g.font = fnt(29 * k, 700); const bw = g.measureText(by).width;
   const wide = q => { g.font = fnt(q); const a = g.measureText(nt).width; g.font = fnt(q * .42); return [a, g.measureText(un).width]; }; let q = 128 * k, w = wide(q); const one = w[0] + w[1] + bw + 36 * k <= L; if (!one) q = 116 * k; while ((w = wide(q))[0] + w[1] + 14 * k > L && q > 50 * k) q -= 2;   // 1行に入らない時は、数字を少し小さくして上げ、文を下の行へ（コンマが文に重ならない高さ）
-  const ny = (one ? 186 : 172) * k; g.font = fnt(q); g.fillText(nt, P, ny); g.font = fnt(q * .42); g.fillText(un, P + w[0] + 10 * k, ny); if (one) { g.font = fnt(29 * k, 700); g.fillText(by, P + w[0] + w[1] + 26 * k, 184 * k); } else { fitTo(g, by, 31 * k, L, 700); g.fillText(by, P, 231 * k); } const sy = (one ? 276 : 296) * k;
+  const tall = () => { g.font = fnt(q); const m = g.measureText(nt); return [m.actualBoundingBoxAscent || q * .8, m.actualBoundingBoxDescent || 0]; }; let [up, dn] = tall(); while (!one && up + dn > 108 * k && q > 50 * k) { q -= 2 * k; [up, dn] = tall(); } w = wide(q);   // 数字の背は、端末の文字でちがう（iPhone・Macのヒラギノは高い）。測ってから、赤い帯にも下の行にもふれない所に置く
+  const ny = Math.max((one ? 186 : 172) * k, 92 * k + up); g.font = fnt(q); g.fillText(nt, P, ny); g.font = fnt(q * .42); g.fillText(un, P + w[0] + 10 * k, ny); if (one) { g.font = fnt(29 * k, 700); g.fillText(by, P + w[0] + w[1] + 26 * k, ny - 2 * k); } else { fitTo(g, by, 31 * k, L, 700); g.fillText(by, P, 231 * k); } const sy = (one ? 276 : 296) * k;
   g.fillStyle = RED; fitTo(g, seatText(), 58 * k, L); g.fillText(seatText(), P, sy);
   waveBars(g, P, (one ? 318 : 330) * k, L, (one ? 100 : 88) * k);
   // 右：進んだきょりと、見つけた遊び方の数
