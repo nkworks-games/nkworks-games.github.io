@@ -130,11 +130,14 @@ html,body{height:100%;background:#1d1611;color:#f4ecdf;overflow:hidden;-webkit-u
 #emotes{display:none;gap:6px;width:var(--bw);margin-top:6px;flex:none}
 body.online #emotes{display:flex}
 body.online #cpuline{margin-top:4px}
-.em{flex:1;height:38px;border:none;border-radius:12px;background:rgba(255,255,255,.09);font:inherit;font-size:21px;line-height:1;padding:0;touch-action:manipulation}
+.em{flex:1;height:48px;border:none;border-radius:12px;background:rgba(255,255,255,.09);font:inherit;font-size:32px;line-height:1;padding:0;touch-action:manipulation}
+@media (max-height:620px){.em{height:40px;font-size:27px}}
 .em:active{background:rgba(255,255,255,.25)}
-.empop{position:absolute;top:6px;font-size:64px;line-height:1;pointer-events:none;z-index:3;animation:empop 2s ease-out forwards}
-.empop.me{left:14px;font-size:44px}.empop.foe{right:14px}
-@keyframes empop{0%{transform:scale(0) rotate(-12deg);opacity:0}12%{transform:scale(1.25) rotate(8deg);opacity:1}22%{transform:scale(1) rotate(0)}80%{transform:scale(1);opacity:1}100%{transform:translateY(-14px) scale(.9);opacity:0}}
+/* 押したスタンプ：盤にかぶらない所に出す（場所は netEmote が決める）。ふだんは盤の上のすき間、盤の横が空いている画面では横。自分のは左、相手のは右 */
+.empop{position:absolute;top:1px;font-size:calc(var(--bw) * .18);line-height:1.1;pointer-events:none;z-index:3;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4));animation:empop 1.8s ease-out forwards}
+.empop.me{left:8px;transform-origin:0 0}.empop.foe{right:8px;transform-origin:100% 0}
+.empop.beside{top:12%;font-size:calc(var(--bw) * .22)}
+@keyframes empop{0%{transform:scale(0);opacity:0}12%{transform:scale(1.15);opacity:1}22%{transform:scale(1)}80%{transform:scale(1);opacity:1}100%{transform:translateY(-14px) scale(.9);opacity:0}}
 #netbar{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:4;width:min(var(--bw),400px);background:rgba(20,14,10,.92);border:1px solid rgba(255,210,63,.5);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.5;text-align:center}
 #netbar[hidden]{display:none}
 #netask{display:flex;gap:8px;justify-content:center;margin-top:8px}
@@ -1274,7 +1277,14 @@ function netAgain() {
 function netEmote(i, mine) {
   const d = document.createElement('div'); d.className = 'empop ' + (mine ? 'me' : 'foe'); d.textContent = CONFIG.EMOTES[i] || '';
   for (const o of document.querySelectorAll('.empop.' + (mine ? 'me' : 'foe'))) o.remove();
+  const room = netSideRoom(), w = Math.min(innerWidth - 16, 520) * 0.22 * 1.25; // w＝横に出す時のスタンプの幅
+  if (room > w + 30) { d.classList.add('beside'); d.style[mine ? 'left' : 'right'] = Math.round(room - w - 14) + 'px'; }
   d.addEventListener('animationend', () => d.remove()); $('stage').appendChild(d); sEmote();
+}
+function netSideRoom() { // 盤の左（右も同じ）に空いているはば。スタンプを出す高さで測る
+  if (!window.R3D) return 0; const r = $('stage').getBoundingClientRect(), y = r.top + r.height * 0.12 + Math.min(innerWidth - 16, 520) * 0.25;
+  let x = r.left + r.width / 2; while (x > r.left) { const q = R3D.pick(x, y); if (!q || q.u < -0.7) break; x -= 4; }
+  return Math.max(0, x - r.left);
 }
 CONFIG.EMOTES.forEach((e, i) => {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'em'; b.textContent = e; $('emotes').appendChild(b);
