@@ -724,28 +724,28 @@ function setTint(k) { const q = TINTS[tint = k]; waterMat.color.setHex(q[2]); wa
 // ===== [SEC:SOUND] =====
 const snd = { ctx: null };
 function audioOn() {
-  if (snd.ctx) { snd.ctx.resume?.(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  musGet(); if (snd.ctx) { snd.ctx.resume?.(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   const c = snd.ctx = new AC(), out = snd.out = c.createGain(); out.gain.value = .8; out.connect(c.destination);
   const nb = snd.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const s = c.createBufferSource(); s.buffer = nb; s.loop = true; const f = snd.f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = .8; const g = snd.g = c.createGain(); g.gain.value = 0; const p = snd.pan = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); s.connect(f).connect(g).connect(p).connect(out); s.start();
-  const bed = (fr, q) => { const n = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); n.buffer = nb; n.loop = true; b.type = 'bandpass'; b.frequency.value = fr; b.Q.value = q; a.gain.value = 0; n.connect(b).connect(a).connect(out); n.start(0, 1); return a; }; snd.fan = bed(330, .6); snd.flush = bed(1150, .35); snd.mus = c.createGain(); snd.mus.gain.value = 0; snd.mus.connect(out); // 換気扇・流れる水
+  const bed = (fr, q) => { const n = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); n.buffer = nb; n.loop = true; b.type = 'bandpass'; b.frequency.value = fr; b.Q.value = q; a.gain.value = 0; n.connect(b).connect(a).connect(out); n.start(0, 1); return a; }; snd.fan = bed(330, .6); snd.flush = bed(1150, .35); snd.mus = c.createGain(); snd.mus.gain.value = BGM.VOL; snd.mus.connect(out); musDecode(); // 換気扇・流れる水・曲
 }
 document.addEventListener('visibilitychange', () => { if (snd.ctx) document.hidden ? snd.ctx.suspend?.() : snd.ctx.resume?.(); });
 function tone(fr, dur, vol, type = 'sine', to = fr, when = 0) { if (!snd.ctx || manual) return; const c = snd.ctx, n = c.currentTime + when, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(fr, n); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), n + dur); g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(vol, n + .008); g.gain.exponentialRampToValueAtTime(.0008, n + dur); o.connect(g).connect(snd.out); o.start(n); o.stop(n + dur + .02); }
 function puff(fr, dur, vol, q = 1) { if (!snd.ctx || manual) return; const c = snd.ctx, n = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = snd.noise; f.type = 'bandpass'; f.frequency.value = fr; f.Q.value = q; g.gain.setValueAtTime(vol, n); g.gain.exponentialRampToValueAtTime(.0008, n + dur); s.connect(f).connect(g).connect(snd.out); s.start(n, Math.random()); s.stop(n + dur); }
 
 const WSND = { target: [2300, 2.2, .08], bowl: [1500, .8, .13], wall: [900, .6, .24], ground: [620, .6, .26], other: [1100, .7, .2] };
-const TUNE = [], BEAT = .2; { // [拍, 音の高さ, 長さ, 強さ]
-  const P = [[62, 66, 69, 69, 81, 78, 62], [62, 66, 69, 69, 81, 79, 61], [61, 64, 71, 71, 83, 79, 61], [61, 64, 71, 71, 83, 78, 62], [62, 66, 69, 74, 86, 81, 62], [62, 66, 69, 74, 86, 83, 64]], add = (b, m, l, v) => TUNE.push([b, m, l, v]); add(0, 62, 1, 1);
-  P.forEach((p, k) => { const b = 1 + k * 12; for (let i = 0; i < 3; i++) add(b + i, p[i], 1.2, 1); add(b + 3, p[3], 2.2, 1.1); add(b + 5, p[4], .7, .75); add(b + 6, p[4], .7, .75); add(b + 8, p[5], .7, .75); add(b + 9, p[5], .7, .75); add(b + 11, p[6], 1, 1); });
-  for (const [b, m, l] of [[73, 64, 1.2], [74, 67, 1.2], [75, 71, 1.2], [76, 71, 4], [80, 68, 1], [81, 69, 1], [82, 78, 4], [86, 74, 1], [87, 66, 1], [88, 66, 2], [90, 64, 1], [91, 71, 2], [93, 69, 1], [94, 62, 2]]) add(b, m, l, 1);
-  const C = { D: [50, 57, 62, 66], A: [45, 57, 61, 67], G: [43, 59, 62, 67] }; [...'DDDDDDAAAAAAAADDDDDDDDGGGGADDAAD'].forEach((c, k) => { const b = 1 + k * 3, q = C[c]; add(b, q[0], 1, .7); for (const d of [1, 2]) for (let i = 1; i < 4; i++) add(b + d, q[i], .45, .22); }); TUNE.sort((a, b) => a[0] - b[0]);
+const BGM = { URL: 'bgm.mp3', VOL: .5, IN: .01, OUT: .03 }; // 曲「The Great Kazoo March」の頭から22秒：ファイル・大きさ・鳴りだし／止まる時のなめらかさ（秒）
+const mus = { on: false, buf: null, raw: null, req: false, src: null, vol: null, t: 0, pos: 0, run: 0 };
+function musGet() { if (mus.req) return; mus.req = true; fetch(BGM.URL).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => { mus.raw = b; musDecode(); }).catch(() => { mus.req = false; }); } // 読めなかった時は、次に「はじめる」を押した時にもう一度
+function musDecode() { if (!snd.ctx || !mus.raw) return; const b = mus.raw; mus.raw = null; snd.ctx.decodeAudioData(b, q => { mus.buf = q; }, () => {}); }
+function musicFrame(n) { // 的に当たっている間だけ流れ、外すと止まる。当て直すと続きから流れ、新しい回は曲の頭から
+  const go = GAME_STATE === 'play' && G.streak > .12 && !PAUSED && !manual && !document.hidden && (G.landing || G.stop > 0);
+  if (mus.on && (!go || mus.run !== G.run)) { mus.on = false; mus.pos = (mus.pos + n - mus.t) % mus.buf.duration; const v = mus.vol.gain; v.cancelScheduledValues(n); v.setTargetAtTime(0, n, BGM.OUT); mus.src.stop(n + BGM.OUT * 6); mus.src = mus.vol = null; }
+  if (mus.run !== G.run) { mus.run = G.run; mus.pos = 0; }
+  if (go && !mus.on && mus.buf) { const s = mus.src = snd.ctx.createBufferSource(), v = mus.vol = snd.ctx.createGain(); s.buffer = mus.buf; s.loop = true; v.gain.setValueAtTime(0, n); v.gain.setTargetAtTime(1, n, BGM.IN); s.connect(v).connect(snd.mus); s.start(n, mus.pos); mus.on = true; mus.t = n; }
 }
-const mus = { on: false, i: 0, t: 0, hold: 0 };
-function musicFrame(n) { // 当たっている間だけ進み、外すと止まって最初から
-  const live = GAME_STATE === 'play' && G.streak > .12 && !PAUSED && !manual && !document.hidden, go = live && (G.landing || G.stop > 0), m = snd.mus.gain; if (go && !mus.on) { mus.on = true; if (mus.hold) { mus.t += n - mus.hold; const b = (n - mus.t) / BEAT; mus.i = TUNE.findIndex(q => q[0] >= b - .05); if (mus.i < 0) mus.i = 0; mus.hold = 0; } else { mus.i = 0; mus.t = n + .03; } m.cancelScheduledValues(n); m.setTargetAtTime(1, n, .01); } else if (!go && mus.on) { mus.on = false; mus.hold = live ? n : 0; m.cancelScheduledValues(n); m.setTargetAtTime(0, n, .02); } else if (!live) mus.hold = 0; // 途切れた時は、曲もその場で待つ
-  if (!mus.on) return; for (let k = 0; k < 40; k++) { const q = TUNE[mus.i], at = mus.t + q[0] * BEAT; if (at > n + .15) break; if (at > n - .05) { const f = 440 * Math.pow(2, (q[1] - 69) / 12), d = .16 + q[2] * BEAT * 1.1, c = snd.ctx, o = c.createOscillator(), g = c.createGain(), s = Math.max(n, at); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(.15 * q[3], s + .006); g.gain.exponentialRampToValueAtTime(.0008, s + d); o.connect(g).connect(snd.mus); o.start(s); o.stop(s + d + .02); } if (++mus.i >= TUNE.length) { mus.i = 0; mus.t += 96 * BEAT; } }
-}
+musGet();
 let bubAt = 0;
 function soundFrame() {
   if (!snd.ctx) return; { const n = snd.ctx.currentTime, q = manual || PAUSED ? 0 : 1, e = elapsed - G.flushAt; snd.fan.gain.setTargetAtTime(.035 * q, n, .3); snd.flush.gain.setTargetAtTime(e > 0 && e < 1.5 ? .34 * q : 0, n, e < 1.5 ? .06 : .35); musicFrame(n); } const L = lanes[0], n = snd.ctx.currentTime, on = GAME_STATE === 'play' && !PAUSED && !manual && !document.hidden && elapsed - L.at < (tailOf(G.flow) ? .045 : .12), w = WSND[L.zone];
@@ -983,7 +983,7 @@ function solvePitch(v, O) { const d = O[2] - bowlZ(bowlR(0, CONFIG.TARGET_Y), CO
 function want() { let x = G.mx, y = G.my; const A = CONFIG.AREA, gain = yawOf(1) * 2, K = G.kick / CONFIG.PIT[1], X = G.sway / gain; for (let i = 0; i < 9; i++) { const o = ray(x + X, y - K), pt = solvePitch(G.v, o), d = o[2] - .07; y = clamp(lerp(y, CONFIG.HAND[1] - (pt - CONFIG.PIT[0]) / CONFIG.PIT[1] + K, .7), A[2], A[3]); x = clamp(lerp(x, .5 + (Math.atan2(-o[0], d) / D2R - CONFIG.BEND * (1 - G.p)) / gain - X, .7), A[0], A[1]); } return { x, y }; } // いま的に当たる手の場所
 function touchTo(x, y) { bot.on = true; RUN.ok = false; bot.x = x; bot.y = y; finger(ptrs.has(901) ? 'move' : 'down', 901, x, y); } // 指を置く・動かす（本物のタッチと同じ finger() を通す）
 window.__TEST__ = {
-  keys: [], ui: { start: '#start', retry: '#retry', touch: true }, stages: 2, CONFIG, G, lanes, marks, hand, HSET, fitHand, camera, wcam, man, bot, flush, poster, bests, setStage, TUNE, mus, snd, tailOf, ending, RUN, IN, packRun, replayRun, openRun, rankValue, RANK, setTint, TINTS, get tint() { return tint; }, makeCard, CER, podium, medal, fans, touchTo, finger, want, ptrs, pressure,
+  keys: [], ui: { start: '#start', retry: '#retry', touch: true }, stages: 2, CONFIG, G, lanes, marks, hand, HSET, fitHand, camera, wcam, man, bot, flush, poster, bests, setStage, mus, snd, tailOf, ending, RUN, IN, packRun, replayRun, openRun, rankValue, RANK, setTint, TINTS, get tint() { return tint; }, makeCard, CER, podium, medal, fans, touchTo, finger, want, ptrs, pressure,
   quick(sec) { RUN.ok = false; for (let s = 0; s < sec - 1e-9; s += 1 / 60) update(1 / 60); }, // 絵を描かずに同じ update だけ進める
   autoplay() { if (GAME_STATE !== 'play' || G.end) return; if (G.fin === 2) return; if (!ptrs.has(901)) { touchTo(195, 560); return; } if (G.fin && G.finT > 1) { finger('up', 901, 0, 0); return; } const w = want(); touchTo(bot.x + clamp((w.x - G.tx) * innerWidth, -40, 40), bot.y + clamp((w.y - G.ty) * innerHeight, -40, 40)); },
   randomInput(r) { const q = (r * 7919) % 1; if (r < .08) { finger('up', 901, 0, 0); return; } touchTo(clamp(bot.x + (q - .5) * 160, 5, innerWidth - 5), clamp(bot.y + (r - .5) * 180, 5, innerHeight - 5)); },
