@@ -89,6 +89,13 @@ N.K. Works site root (app-ads.txt)
 - `r/〇〇/`（観客の一言12種＋自分の言葉・4言語）は、リンクの画像を変えるためだけのページ。開いた人は、すぐゲームへ移る
 - 言葉の候補（シェア画面のボタン）は日付で変わる。「あけおめ・ことよろ・年の数字」は1月1日〜10日だけ、12月26日〜31日は「ありがとう」だけ（`picks`）
 
+## もう一歩、前へ。のランキング（置く前に必ず確かめる）
+`mou-ippo/index.html` を直した時は、置く前に `nkworks-games/rank` で `node scripts/check-mou-ippo.mjs 場所/index.html` を動かす。ランキングの確かめ役（`games/mou-ippo.mjs`・`mou-ippo-ushiro.mjs`）が、公開中のページの `CONFIG`〜`LOG` の区切り（`CONFIG`・`DETMATH`・`CORE`・`LOG`）をそのまま読んで、送られた指の動きで遊び直しているため。
+- 「全部OK」なら、そのまま置ける（文・見た目・音・ボタンだけの直しは、OKのままになる）
+- 「ちがう」が出たら、水の飛び方・当たり判定・くしゃみなどの数字が変わっている。前の記録とくらべられないので、`CONFIG.RANK.VER` を1つ増やし、表をゼロから始めるか決めて、見本を `--save` で作り直す
+- この区切りの中では `Math.sin`・`exp`・`pow`・`hypot` などを使わない（`DETMATH` の `dsin`・`dexp`・`dpow`・`dlen` を使う）
+- `r/〇〇/`（結果の貼り紙6種類・4言語）は、リンクの画像を変えるためだけのページ。開いた人は、すぐゲームへ移る
+
 ## ナット削り のランキング（置く前に必ず確かめる）
 `nut-kezuri/index.html` を直した時は、置く前に `nkworks-games/rank` で `node scripts/check-nut.mjs 場所/index.html` を動かす。ランキングの確かめ役（`games/nut-kezuri.mjs`・`nut-kezuri-hoso.mjs`）が、公開中のページの `CONFIG` と `DETMATH`〜`LOG` の区切りをそのまま読んで、送られた押し方で削り直しているため。
 - 「全部OK」なら、そのまま置ける（文・見た目・音・ボタンだけの直しは、OKのままになる）
