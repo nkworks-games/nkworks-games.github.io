@@ -112,6 +112,11 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #cact{display:flex;gap:10px}#cact .go{flex:1;font-size:18px;padding:16px 6px;white-space:nowrap}
 #cact #csv{background:#fff;color:#26343d;box-shadow:0 7px 0 #b9c3ca}
 #ccl{margin-top:22px;font:inherit;font-size:16px;font-weight:700;color:#fff;background:none;border:1.5px solid #ffffff99;border-radius:999px;padding:10px 30px;cursor:pointer}
+/* 読み込み中：言葉のいらない、回るドラムだけ */
+#boot{position:fixed;left:50%;top:50%;width:min(46vw,190px);height:min(46vw,190px);margin:calc(min(46vw,190px)/-2) 0 0 calc(min(46vw,190px)/-2);box-sizing:border-box;border-radius:50%;border:13px solid #c3ced5;background:radial-gradient(circle,#9dbccd 0 15%,transparent 16%),conic-gradient(#7fa6bc 0 6%,#4d7892 6% 33.3%,#7fa6bc 33.3% 39.3%,#4d7892 39.3% 66.6%,#7fa6bc 66.6% 72.6%,#4d7892 72.6%);animation:boot 1.2s linear infinite}
+@keyframes boot{to{transform:rotate(360deg)}}
+.ready #boot,.nogl #boot{display:none}
+body:not(.ready) #title{visibility:hidden}
 #err{position:fixed;left:16px;right:16px;top:40%;background:#fff;color:#26343d;border-radius:14px;padding:18px;text-align:center;font-weight:700;line-height:1.6;z-index:8000}
 /* 横向きのスマホ */
 .land #led{transform-origin:0 0}
@@ -129,7 +134,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
-<canvas id="gl"></canvas><div id="sa"></div>
+<canvas id="gl"></canvas><div id="sa"></div><div id="boot" aria-hidden="true"></div>
 <div id="pad">
   <div id="led" class="hide"><div class="r"><svg id="dir" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 27A14 14 0 1 1 31 29"/><path d="M33 18v12H21"/></svg><span id="time">0.0</span><div id="wet"><svg viewBox="0 0 12 14"><path d="M6 0C8 4 11 6 11 9a5 5 0 0 1-10 0C1 6 4 4 6 0z" fill="currentColor"/></svg><b><i></i></b></div></div>
     <div id="ph"><span><u data-i18n="ph0">洗い</u><i></i></span><span><u data-i18n="ph1">すすぎ</u><i></i></span><span><u data-i18n="ph2">脱水</u><i></i></span><em id="cy" class="hide" style="font-style:normal"></em></div></div>
@@ -151,7 +156,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 <!-- ===== [SEC:NKW-UI-HTML] ===== -->
 <div id="nkw-left" class="nkw-bar">
   <button id="nkw-home" class="nkw-btn" type="button">🏠 <span data-i18n="home">ホーム</span></button>
-  <button id="nkw-restart" class="nkw-btn" type="button">↻ <span data-i18n="restart">やり直す</span></button>
+  <button id="nkw-restart" class="nkw-btn" type="button" hidden>↻ <span data-i18n="restart">やり直す</span></button>
 </div>
 <div id="nkw-right" class="nkw-bar">
   <select id="nkw-lang" class="nkw-btn" aria-label="Language">
@@ -168,7 +173,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
     <button id="nkw-no" type="button" data-i18n="no">いいえ</button>
   </div>
 </div>
-<script>setTimeout(function () { if (!window.__TEST__ || !window.__TEST__.ready) document.getElementById('err').classList.remove('hide'); }, 20000);</script>
+<script>setTimeout(function () { if (!window.__TEST__ || !window.__TEST__.ready) { if (document.body.classList.contains('nogl')) return; document.body.classList.add('nogl'); document.getElementById('err').classList.remove('hide'); document.getElementById('nkw-home').onclick = function () { location.href = '/'; }; } }, 20000);</script>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -495,6 +500,7 @@ const I18N = {
 
 // ===== [SEC:NKW-UI-JS] =====
 let LANG = 'ja';
+let GL_OK = true;           // 3Dが使えない端末では false
 let GAME_STATE = 'title';   // 'title' | 'play' | 'result' — ゲーム側で必ず更新する
 let PAUSED = false;         // 確認ダイアログ中は true（ゲームループで止める）
 const HTML_LANG = { ja: 'ja', en: 'en', ko: 'ko', zh: 'zh-CN' };
@@ -589,6 +595,7 @@ const RANKS = [0, 10, 20, 30, 44, 65, 90, 120], rankOf = tm => RANKS.filter(q =>
 const SLOW = 0.2, LEARN = 3; // 初めての人だけ：踏める瞬間の遅さ／何回踏めたら終わりか
 
 // ===== [SEC:RENDERER] =====
+{ let ok = false; try { ok = !!document.createElement('canvas').getContext('webgl2'); } catch (e) {} if (!ok) { GL_OK = false; document.body.classList.add('nogl'); $('err').classList.remove('hide'); nkwInitUI(); throw new Error('WebGL2 is not available'); } } // 使えない時は、すぐに案内を出してホームと言語だけ動かす
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true });
 let pr = Math.min(2, window.devicePixelRatio || 1); renderer.setPixelRatio(pr);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1004,7 +1011,7 @@ function closeCard() { $('card').classList.add('hide'); }
 const saveNow = () => { const a = document.createElement('a'); a.href = SH.c.toDataURL('image/png'); a.download = 'sentakuki-runner.png'; a.click(); note(t('saved')); };
 $('share').addEventListener('click', openCard); $('ccl').addEventListener('click', closeCard); $('csv').addEventListener('click', saveNow); $('card').addEventListener('click', e => { if (e.target === $('card')) closeCard(); });
 $('cgo').addEventListener('click', async () => { if (canGive()) { try { await navigator.share({ files: [cardFile()], text: SH.text + '\n' + SH.url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } } saveNow(); window.open('https://x.com/intent/post?text=' + encodeURIComponent(SH.text) + '&url=' + encodeURIComponent(SH.url), '_blank', 'noopener'); });
-function onLangChange() { layout(); writeResult(); if (chainN) drawChain(chainN, Math.max(0, S.lapAt - chainN)); if (!$('card').classList.contains('hide')) makeCard(); }
+function onLangChange() { if (!GL_OK) return; layout(); writeResult(); if (chainN) drawChain(chainN, Math.max(0, S.lapAt - chainN)); if (!$('card').classList.contains('hide')) makeCard(); }
 
 // ===== [SEC:LOOP] =====
 let acc = 0, last = performance.now(), manual = false;
@@ -1020,7 +1027,7 @@ function frame(now) { if (!manual) { quality((now - last) / 1000); update((now -
 // 遊んでいる途中で引っかからないように、洗濯物と物干しの絵を先に用意しておく
 { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.01), clothMat.shirt[0]), k = new THREE.Mesh(markGeo, markMat); w.castShadow = w.receiveShadow = true; w.frustumCulled = k.frustumCulled = false; w.position.z = k.position.z = -3; k.scale.setScalar(0.01); scene.add(w, k);
   for (const n in clothMat) for (const m of clothMat[n]) renderer.initTexture(m.map); }
-nkwInitUI(); toTitle(); $('start').classList.remove('wait'); renderer.compile(hang, hcam); requestAnimationFrame(frame);
+nkwInitUI(); toTitle(); $('start').classList.remove('wait'); document.body.classList.add('ready'); renderer.compile(hang, hcam); requestAnimationFrame(frame);
 
 // ===== [SEC:TEST] ===== 自動チェック用の口（画面には出ない）
 window.__TEST__ = {
