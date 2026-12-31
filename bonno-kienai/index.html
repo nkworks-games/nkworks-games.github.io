@@ -1088,7 +1088,8 @@ function makeCard() {   // 画像を作り終えてから、ボタンを出す
 let cardAt=0;   // 開いた時刻（回っている間は、画像を差しかえない）
 function openCard() {   // 押したらすぐ画面を暗くして鈴を鳴らし、その間に新聞を刷る。できたら、回って出てきてドンと止まる
   if(!RES||GAME_STATE!=='result'||resT<.35) return; const e=$('card'), q=RES, on=()=>RES===q&&e.classList.contains('wait'); sfx.extra(); e.classList.remove('hide','in'); e.classList.add('wait');
-  requestAnimationFrame(()=>setTimeout(async()=>{ if(!on()) return; makeCard(); try{ await Promise.race([$('cimg').decode(),new Promise(r=>setTimeout(r,500))]); }catch(x){} if(!on()) return; e.classList.replace('wait','in'); cardAt=performance.now(); sfx.slap(calm?0:.60); },0));
+  requestAnimationFrame(()=>setTimeout(async()=>{ if(!on()) return; makeCard(); try{ await Promise.race([$('cimg').decode(),new Promise(r=>setTimeout(r,500))]); }catch(x){} last=performance.now(); slowT=0;   // 新聞を刷った時間は、「重い端末」の判定に入れない
+    if(!on()) return; e.classList.replace('wait','in'); cardAt=performance.now(); sfx.slap(calm?0:.60); },0));
 }
 function closeCard() { $('card').classList.add('hide'); $('card').classList.remove('in','wait'); }
 function cardAgain() { if(!$('card').classList.contains('in')) return; const w=cardAt+1100-performance.now(); if(w>0) setTimeout(cardAgain,w); else if(RES) makeCard(); }   // 順位が後から届いた時・言語を変えた時
