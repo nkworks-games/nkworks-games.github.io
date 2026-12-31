@@ -86,14 +86,21 @@ html:lang(en) #title h1{font-size:min(8vw,52px)} html:lang(ko) #title h1{font-si
 #photo{width:min(46vw,240px,(100vh - 473px)*.75);width:min(46vw,240px,(100dvh - 473px)*.75);aspect-ratio:3/4;background:#111a33;border:8px solid #fffdf6;border-bottom-width:26px;transform:rotate(-3deg);box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #rLabel{margin-top:14px;font-size:16px}
 #rNum{font-size:min(17vw,76px);line-height:1.12;font-weight:900;color:#ffd970}
-#rNum small{font-size:.44em;margin-left:.1em;color:#fff}
+#rNum small{font-size:.44em;margin-left:.1em;color:#fff}#rNum small:first-child{margin:0 .04em 0 0}
 #rSub{font-size:16px;font-weight:700}
 #rBest{margin-top:5px;font-size:13px;opacity:.85}
 #rTip{margin-top:7px;padding:5px 14px;border-radius:99px;background:rgba(255,217,112,.16);color:#ffe7a6;font-size:13px}
 #rTip:empty{display:none}
+/* ===== [SEC:RANK-CSS] ===== */
+#rk{width:min(92vw,350px);margin-top:9px;min-height:36px;padding:7px 14px;border-radius:99px;border:1.5px solid rgba(255,217,112,.6);background:rgba(10,16,38,.72);color:#ffe7a6;font:inherit;font-size:14.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;touch-action:manipulation}
+#rk.hot{background:#ffd970;border-color:#fff2c4;color:#231708}
+#rk0{display:block;margin:13px auto 0;padding:8px 18px;border-radius:99px;border:1.5px solid rgba(255,217,112,.6);background:rgba(8,13,30,.78);color:#ffe7a6;font:inherit;font-size:14px;font-weight:700;line-height:1.2;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+#rk[hidden],#rk0[hidden]{display:none}#nkr .l{touch-action:pan-y}
+.rk #photo{width:min(46vw,240px,(100vh - 534px)*.75);width:min(46vw,240px,(100dvh - 534px)*.75)}
+@media (max-height:602px){.rk #photo{display:none}}@media (max-height:480px){.rk #rTip{display:none}}
 .ads #result{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 #act{display:flex;gap:10px;width:min(92vw,350px);margin-top:12px}
-#result:not(.off) #act,#result:not(.off) #sups{animation:gd .35s}
+#result:not(.off) #act,#result:not(.off) #sups,#result:not(.off) #rk{animation:gd .35s}
 @keyframes gd{0%,99%{pointer-events:none}100%{pointer-events:auto}}
 .go{flex:1;border:0;border-radius:99px;background:#d8372c;color:#fff;font-family:inherit;font-size:20px;font-weight:800;line-height:1;padding:17px 8px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
 .go:active{transform:scale(.96)}
@@ -119,11 +126,11 @@ html:lang(en) #title h1{font-size:min(8vw,52px)} html:lang(ko) #title h1{font-si
 <body>
 <div id="stage"><canvas id="c"></canvas></div>
 <div id="vig"></div><div id="flash"></div>
-<div id="hud"><div id="bon"><small data-i18n="bon">煩悩</small><b id="bonV" class="mincho">108</b><span id="cut"></span></div><div id="beads"></div></div>
+<div id="hud"><div id="bon"><small id="bonL">煩悩</small><b id="bonV" class="mincho">108</b><span id="cut"></span></div><div id="beads"></div></div>
 <div id="tag"></div>
 <div id="hint"></div>
-<div id="title"><h1 class="mincho" data-i18n="title">煩悩が消えない</h1><div><p><span data-i18n="how1">押しているあいだ倒れ、離すと鐘が鳴る。</span><br><b data-i18n="how2">頭が地面に近いほど、煩悩が消える。</b></p><div class="tap wait" id="tap">…</div></div></div>
-<div id="result" class="off" aria-hidden="true"><canvas id="photo" width="360" height="480"></canvas><div id="rLabel"></div><div id="rNum" class="mincho"></div><div id="rSub"></div><div id="rBest"></div><div id="rTip"></div>
+<div id="title"><h1 class="mincho" data-i18n="title">煩悩が消えない</h1><div><p><span data-i18n="how1">押しているあいだ倒れ、離すと鐘が鳴る。</span><br><b data-i18n="how2">頭が地面に近いほど、煩悩が消える。</b></p><div class="tap wait" id="tap">…</div><button id="rk0" type="button" hidden>🏆</button></div></div>
+<div id="result" class="off" aria-hidden="true"><canvas id="photo" width="360" height="480"></canvas><div id="rLabel"></div><div id="rNum" class="mincho"></div><div id="rSub"></div><div id="rBest"></div><div id="rTip"></div><button id="rk" type="button" hidden>🏆</button>
   <div id="act"><button id="retry" class="go" type="button" data-i18n="again">もう1回</button><button id="share" class="go" type="button" data-i18n="share">シェア</button></div>
   <div id="sups"><a id="follow" target="_blank" rel="noopener" data-i18n="follow">作者をフォロー</a><a id="ofuse" target="_blank" rel="noopener" data-i18n="ofuse">作者を応援</a></div>
   <div id="adw" class="hide"><div class="nk-ad" data-nk-ad="result"></div></div></div>
@@ -174,16 +181,93 @@ const CONFIG = {
   SLOW_GAP: 0.55, SLOW_RATE: 0.28,    // 地面に近いほど時間がゆっくりになる
   NEAR: 0.10,                         // この近さ(m)で「チーン」
   STUCK_WAIT: 1.45, BOW_WAIT: 1.7, SATORI_WAIT: 3.4,  // 結果が出るまでの秒数
-  // 煩悩：すき間(m)が小さいほど、1打でたくさん消える
-  BONNO: 108, CUT_MIN: 1, CUT_MAX: 18, CUT_FROM: 0.70, CUT_POW: 3.4,   // 最高は18個なので、6打がいちばん早い悟り
+  // 煩悩：すき間(m)が小さいほど、1打でたくさん消える。108個（自分の分）をこえたら、みんなの分
+  BONNO: 108, CUT_MIN: 1, CUT_MAX: 18, CUT_FROM: 0.70, CUT_POW: 3.4,   // 最高は18個×10打＝180個（悟り＋72）
   // 雪：大きく鳴らすほど屋根の雪が落ち、頭の下に積もる(m)
-  SNOW_HIT: 0.017, SNOW_POW: 1.4, SNOW_FALL: 0.37, SNOW_Z: 1.17,
+  SNOW_HIT: 0.017, SNOW_POW: 1.4, SNOW_FALL: 0.25, SNOW_Z: 1.17,   // SNOW_FALL：鳴ってから積もるまでの秒数（当たった瞬間の「止め」は入れない）
   DEEP_K: 0.44, DEEP_POW: 1.75,       // 刺さる深さ(m)＝ぶつかった速さから決める
   // 体の大きさ(m)
   H: 0.74, FOOT: 0.06, LEG: 0.80, TORSO: 0.52, HEAD: 0.21, RX: 0.124, RY: 0.150, RZ: 0.138,
   // 丸太と鐘
   BEAM_Y: 2.30, BEAM_R: 0.15, BEAM_LEN: 1.85, BEAM_REAR: -0.40, HANG: 2.5, REST_GAP: 0.22, BEAM_BACK: 1.20, TIE: -0.62,
+  // ランキング：表の名前・決まりの版（遊びの計算や上の数字を変えたら1つ増やす）・のる線のはじめの値（54個＝半分消したら）・刻みの上限（5分）
+  RANK: { ID: 'bonno-kienai', VER: 1, FIRST: 54e6, MAXN: 36000 },
 };
+
+// ===== [SEC:DETMATH] ===== どの端末でも、最後の桁まで同じ答えになる計算（たし算・ひき算・かけ算・わり算・平方根だけで作る）。ランキングの確かめ役が、同じ1回をもう一度計算するため。[SEC:CORE] の中では Math.sin・cos・exp・log・pow・hypot・** を使わない
+const C = CONFIG, cl = (x,a,b)=>Math.max(a,Math.min(b,x)), lerp = (a,b,t)=>a+(b-a)*t, LN2 = 0.6931471805599453;
+const sm = (a,b,x)=>{ x=cl((x-a)/(b-a),0,1); return x*x*(3-2*x); };
+function dexp(x) { if(x<-40) return 0; const k=Math.floor(x/LN2+.5), r=x-k*LN2; let y=1; for(let i=13;i>0;i--) y=1+y*r/i; for(let i=0;i<k;i++) y*=2; for(let i=0;i>k;i--) y/=2; return y; }
+function dlog(x) { let k=0, s=0; while(x>1.4142135623730951){ x/=2; k++; } while(x<.7071067811865476){ x*=2; k--; } const z=(x-1)/(x+1), q=z*z; for(let i=21;i>0;i-=2) s=s*q+1/i; return 2*z*s+k*LN2; }
+const dpow = (a,b)=>a>1e-300?dexp(b*dlog(a)):0, dlen = (x,y)=>Math.sqrt(x*x+y*y);
+function dsin(x) { x-=Math.floor(x/6.283185307179586+.5)*6.283185307179586; if(x>1.5707963267948966) x=3.141592653589793-x; else if(x<-1.5707963267948966) x=-3.141592653589793-x; const q=x*x; let s=1; for(let i=19;i>1;i-=2) s=1-s*q/(i*(i-1)); return x*s; }
+const dcos = x=>dsin(x+1.5707963267948966);
+
+// ===== [SEC:CORE] ===== 遊びの決まり（絵と音なし）。ランキングの確かめ役（nkworks-games/rank の games/bonno-kienai.mjs）が、公開中のページから CONFIG〜LOG の区切りをそのまま読んで、送られた「押す・離す」で撞き直す。
+//   区切りの名前と順番は変えない。ここの計算や上の数字を変えたら、前の記録とくらべられないので CONFIG.RANK.VER を1つ増やす
+// 体の関節。角度は「真上=0、うしろ(カメラ側)へ倒れるほど大きい」。配列は[高さ, 奥行き]
+const P2 = (p,f,l)=>[p[0]+l*dcos(f), p[1]+l*dsin(f)];
+function joints(q, c=0) {            // c: 押した瞬間の「かまえ」(0〜1)。深く倒れている時は0になる
+  c *= 1-sm(0.2,1.0,q);
+  const fl=q*0.86, ft=q*1.06+0.22*sm(0.2,2,q)-0.12*c, fh=ft-0.12+1.27*sm(0.3,1.35,q)-0.3*c, kb=0.62*c;
+  const ank=[C.H+C.FOOT,0], knee=P2(ank,fl-kb,C.LEG/2), hip=P2(knee,fl+kb,C.LEG/2);
+  return { fl, ft, fh, kb, ank, knee, hip, chest:P2(hip,ft,C.TORSO*0.6), sho:P2(hip,ft,C.TORSO-0.07), neck:P2(hip,ft,C.TORSO), head:P2(P2(hip,ft,C.TORSO),fh,C.HEAD) };
+}
+const headLow = (y,f)=>y-dlen(C.RY*dcos(f),C.RZ*dsin(f));  // 頭のいちばん低い所
+const headY = q => { const j=joints(q); return headLow(j.head[0],j.fh); };   // 雪がない地面からの、頭の高さ
+const angleAt = y => { let a=1,b=2.6; for(let i=0;i<48;i++){ const m=(a+b)/2; headY(m)>y?a=m:b=m; } return a; };
+const QG = angleAt(0);                 // 頭が地面につく角度
+const FALLN = Math.round(C.SNOW_FALL/C.FIXED), EV = { SNOW:1, STUCK:2, PEAK:4, HIT:8, WEAK:16 };   // 屋根の雪が落ちるまでの刻み／1刻みに起きた事（足し算で返す）
+const cutOf = g => !isFinite(g)?0:Math.round(C.CUT_MIN+(C.CUT_MAX-C.CUT_MIN)*dpow(1-cl(g,0,C.CUT_FROM)/C.CUT_FROM,C.CUT_POW));   // すき間 → 消える煩悩の数
+function simStep(s, press, dt) {       // 揺れの計算
+  s.u += press ? Math.min(1-s.u, dt/C.PULL_IN) : -Math.min(s.u, dt/C.PULL_OUT);
+  s.w += (-C.SPRING*s.q + C.SPRING*C.PULL*s.u - (C.DRAG+(!press&&s.w>0&&s.q>.5?C.BRAKE:0))*s.w)*dt;   // 離すと、ふんばって止まる
+  s.q += s.w*dt;
+}
+function makeCore() {
+  // q:倒れた角度 w:速さ u:押す力 k:時間の速さ ／ sum:消した煩悩 far:すき間の合計(1/10mm) gap:この1打のすき間 min:いちばん近い ／ snow:雪の高さ qs:頭が雪につく角度 fall:落ちてくるまでの刻み ／ end:1=刺さった 2=10打
+  const s={}, gap=q=>headY(q)-s.snow, lay=h=>{ s.snow=h; s.qs=angleAt(h); };
+  function reset(demo=false) { Object.assign(s,{ demo, n:0, q:0, w:0, u:0, k:1, w0:0, hold:false, on:false, back:false, kicked:false, touch:false, soft:false, strikes:0, sum:0, far:0, cut:0, p:0, v:0, g:0, gap:Infinity, min:Infinity, fall:0, fallH:0, depth:0, held:false, end:0 }); lay(0); }
+  function rest() { if(!s.fall||--s.fall) return false; lay(s.snow+s.fallH); return true; }   // 雪が落ちた刻みだけ true
+  function step(want) {                // 1刻み。want：押しているか
+    let ev=0; s.n++; if(rest()) ev|=EV.SNOW;
+    if(s.hold&&!want&&!s.strikes&&s.n<34&&s.q<.15) s.q=s.w=s.u=0;   // はじめの軽いタップは、なかったことにする
+    s.hold=want; if(!want&&s.on&&s.w>0&&gap(s.q)<.5) s.back=true;
+    const on=want&&!s.back, g0=s.w>0?gap(Math.min(s.q,s.qs)):9;     // 地面の近くで離したら、押し直せない。鐘へ戻る途中で押したぶんは、当たった瞬間から効く
+    s.k=s.w>0?lerp(1,C.SLOW_RATE,sm(C.SLOW_GAP,.05,Math.max(0,g0))):1;
+    if(!s.demo&&on&&!s.on&&!s.kicked){ s.kicked=true; if(s.q>0&&s.q<.8){ const w=Math.max(0,s.w); s.w=Math.sqrt(w*w+2*C.SPRING*C.PULL*s.q); } }   // 押すのがおくれても、地面まで届くように踏み切る
+    s.on=on; s.w0=s.w; simStep(s,on,C.FIXED*s.k);
+    if(s.w>0&&s.q>1&&gap(s.q)<=0){ const w=s.w; s.q=s.qs; s.w=0;
+      if(!s.demo){ if(on||w>C.TOUCH){ s.end=1; s.held=on; s.v=w; s.depth=cl(.05+C.DEEP_K*dpow(w,C.DEEP_POW),.05,1.25); return ev|EV.STUCK; } s.touch=true; } }
+    if(s.w0>0&&s.w<=0&&s.q>.3){ s.back=s.q>.5; s.soft=s.touch; s.touch=false; if(!s.demo){ s.g=s.soft?0:gap(s.q); s.gap=Math.min(s.gap,s.g); s.min=Math.min(s.min,s.g); ev|=EV.PEAK; } }
+    if(s.q<=C.HIT_ANGLE&&s.w<0){ const v=-s.w; s.q=C.HIT_ANGLE; s.back=s.kicked=s.on=false; s.v=v;
+      if(v>C.MIN_HIT){ s.w=v*C.BOUNCE; s.p=isFinite(s.gap)?cl(1-s.gap/.95,.06,1):cl((v-1.05)/2.9,0,1); ev|=EV.HIT;   // p：頭が地面に近かったほど、大きく鳴る
+        if(!s.demo){ s.strikes++; s.cut=cutOf(s.gap); s.sum+=s.cut; s.far+=isFinite(s.gap)?Math.min(12000,Math.round(Math.max(0,s.gap)*1e4)):12000;
+          if(s.p>.2){ if(s.fall) lay(s.snow+s.fallH); s.fall=FALLN; s.fallH=C.SNOW_HIT*dpow(s.p,C.SNOW_POW); }
+          if(s.strikes>=C.STRIKES) s.end=2; } }                      // 108個ぜんぶ消えても、10打までは続く
+      else { s.w=0; ev|=EV.WEAK; } s.gap=Infinity; }                  // 弱い当たりは「コツン」だけで、数えない
+    return ev;
+  }
+  reset(true); return { s, reset, rest, step, gap, value:()=>s.sum*1e6+999999-Math.min(999999,s.far) };   // value：ランキングの数。消した数が先、同じ数なら、すき間の合計が短い方が大きい
+}
+
+// ===== [SEC:LOG] ===== 1回ぶんの「押す・離す」を短い文字にする・その文字からもう一度撞く
+// 形：決まりの版.0.刻みの数.続きの数.中身　中身は、離す・押すが続いた刻みの数を交互に。1文字＝0〜31、大きい数は下から5ビットずつ（続く間は+32）
+const AB64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', RUN = { ok:false, n:0, runs:[0] };   // ok：人が最初から最後まで遊んだ回だけ true（自動の操作をはさんだ回は送らない）
+function logReset(ok) { RUN.ok=ok; RUN.n=0; RUN.runs=[0]; }
+function logAdd(on) { RUN.n++; if((RUN.runs.length%2===0)!==on) RUN.runs.push(0); RUN.runs[RUN.runs.length-1]++; }
+function packRun() { let o=''; for(let v of RUN.runs){ while(v>31){ o+=AB64[32+v%32]; v=Math.floor(v/32); } o+=AB64[v]; } return [C.RANK.VER,0,RUN.n,RUN.runs.length].map(x=>x.toString(36)).join('.')+'.'+o; }
+function openRun(c) {
+  const m=typeof c==='string'&&/^([0-9a-z]{1,3})\.0\.([0-9a-z]{1,4})\.([0-9a-z]{1,4})\.([A-Za-z0-9_-]+)$/.exec(c); if(!m||parseInt(m[1],36)!==C.RANK.VER) return null;
+  const n=parseInt(m[2],36), k=parseInt(m[3],36), runs=[]; let v=0, w=1, sum=0;
+  for(const ch of m[4]){ const x=AB64.indexOf(ch); v+=(x%32)*w; if(x>31){ w*=32; if(w>1e8) return null; continue; } runs.push(v); sum+=v; v=0; w=1; }
+  return w===1&&runs.length===k&&sum===n&&n>0&&n<=C.RANK.MAXN&&runs.every((x,i)=>x>0||!i)?{ n, runs }:null;
+}
+function replayRun(c) {   // 記録の数か、合わない時は null（とちゅうで終わる・終わりまで行かない）
+  const r=openRun(c), K=makeCore(); if(!r) return null; K.reset();
+  for(let i=0;i<r.runs.length;i++) for(let j=r.runs[i];j>0;j--){ if(K.s.end) return null; K.step(i%2===1); }
+  if(!K.s.end) return null; replayRun.mark=[K.s.strikes,K.s.end,K.s.far,K.s.min,K.s.depth,K.s.q,K.s.snow].join(); return K.value();
+}
 
 // ===== [SEC:I18N] =====
 // 文は全部ここ（4言語）
@@ -195,13 +279,14 @@ const I18N = {
     hLean: '押して、うしろへ倒れる', hLet: '離す！', hAgain: 'また押す！', hSnow: '雪が積もって、地面が上がる！',
     r0: '悟りを開いた人', r1: '仏の一歩手前', r2: '高僧', r3: '住職', r4: '修行僧', r5: '見習い', r6: '体験入門', r7: '煩悩、多め', r8: '煩悩のかたまり',
     d0: 'おでこまで', d1: '目まで', d2: '首まで', d3: '胸まで', d4: '腰まで', d5: 'ひざまで', d6: '足首まで',
-    lStuck: '煩悩に負けて、地面に', uStuck: 'cm 刺さりました', sStuck: '{w}　｜　煩悩は残り{n}個', lSatori: '煩悩108個、ぜんぶ消えました', uSatori: '打で悟り', lLeft: '煩悩、残り', uLeft: '個', sRank: '{r}　｜　最接近 {g}',
-    newBest: '★ 自己ベスト更新！', best1: '自己ベスト　{x}', best2: '自己ベスト　{x} ／ {y}', bLeft: '残り {n}個', bSatori: '{n}打で悟り', bDeep: '刺さり {d}cm',
-    tHold: 'コツ：離すと、すぐ止まる', tEarly: 'コツ：もう少しだけ早く離す', tSnow: 'コツ：雪が積もったぶん、少し早く離す', tLong: 'コツ：長く押すほど、深く倒れる', tNext: '「{r}」まで、あと{n}個', tFast: '次は{n}打で悟れるか', tTop: 'これより早い悟りはありません',
+    lStuck: '煩悩に負けて、地面に', uStuck: 'cm 刺さりました', sStuck: '{w}　｜　煩悩は残り{n}個', lSatori: '煩悩108個、ぜんぶ消えました', lLeft: '煩悩、残り', uLeft: '個', sRank: '{r}　｜　最接近 {g}',
+    newBest: '★ 自己ベスト更新！', best1: '自己ベスト　{x}', best2: '自己ベスト　{x} ／ {y}', bDeep: '刺さり {d}cm',
+    tHold: 'コツ：離すと、すぐ止まる', tEarly: 'コツ：もう少しだけ早く離す', tSnow: 'コツ：雪が積もったぶん、少し早く離す', tLong: 'コツ：長く押すほど、深く倒れる', tNext: '「{r}」まで、あと{n}個',
     again: 'もう1回', share: 'シェア', follow: '作者をフォロー', ofuse: '作者を応援', send: 'シェアする', xgo: '保存してXに投稿', save: '画像を保存', saved: '保存されない時は、画像を長押し', hold: '画像を長押しでも保存できます', close: 'とじる',
     err: 'この端末では3Dを表示できませんでした。', fail: '読み込めませんでした。開き直してください',
-    pStuck: '除夜の鐘を全身で撞いたら、地面に{c}cm刺さりました。{w}。\n煩悩はまだ{n}個残ってます。あなたは何個まで減らせる？', pLeft: '除夜の鐘を全身で10回撞いて、煩悩は残り{n}個。称号は「{r}」でした。\nいちばん近づいた時は地面まで{g}。あなたは何個まで減らせる？', pSatori: '除夜の鐘を全身で{k}回撞いたら、悟りました。\n煩悩108個、ぜんぶ消えてます。あなたは何回で悟れる？', tag: '#煩悩が消えない',
-    cStuck: '地面に刺さりました', cSatori: '悟りました', cRange: '煩悩、残り{a}〜{b}個', cAsk: 'あなたは何個まで減らせる？', cAskS: 'あなたは何打で悟れる？',
+    pStuck: '除夜の鐘を全身で撞いたら、地面に{c}cm刺さりました。{w}。\n煩悩はまだ{n}個残ってます。あなたは何個まで減らせる？', pLeft: '除夜の鐘を全身で10回撞いて、煩悩は残り{n}個。称号は「{r}」でした。\nいちばん近づいた時は地面まで{g}。あなたは何個まで減らせる？', tag: '#煩悩が消えない',
+    cStuck: '地面に刺さりました', cSatori: '悟りました', cRange: '煩悩、残り{a}〜{b}個', cAsk: 'あなたは何個まで減らせる？',
+    w5: '悟った！', hSat: 'ここからは、みんなの煩悩！', left: '残り{n}個', sat0: '悟り', satN: '悟り＋{n}', u1: 'ありがたい人', u2: '生き仏', u3: '大仏', u4: '伝説の鐘つき', u5: '鐘そのもの', lSat: '{k}打で悟って、そのあとも撞いて', lSatL: '最後の1打で悟って', lStuckS: '悟ったのに、欲ばって地面に', sStuckS: '{w}　｜　{x}', tTop: 'これより上の称号はありません', pStuckS: '除夜の鐘で悟ったのに、欲ばって地面に{c}cm刺さりました。{w}。\n記録は「{x}」。あなたは悟れる？', pSatori: '除夜の鐘を全身で{k}回撞いたら、悟りました。\nそのあとみんなの煩悩も消して、記録は「{x}」。あなたは悟れる？', pSatL: '除夜の鐘を全身で10回撞いて、最後の1回で悟りました。\n記録は「{x}」。あなたは悟れる？', cStuckS: '悟ったのに', cOver: '悟り＋{a}〜{b}個', cAskS: 'あなたは悟れる？', rk: 'ランキング', rkD: '今日', rkA: '歴代', rkNoteD: '10打で煩悩をたくさん消した順。同じ数なら、頭が地面に近かった方が上。毎日0時に新しくなります。', rkNoteA: '10打で煩悩をたくさん消した順。同じ数なら、頭が地面に近かった方が上。', rkSend: '送っています…', rkToday: '今日 {r}位', rkAll: '歴代 {r}位', rkWait: '{x}（確認中）', rkOwn: '{x}（自己ベスト {n}）', rkLine: 'ランキングは「{n}」から', rkRest: '今回は、送れませんでした', rkGone: '確認で合わず、のりませんでした', rkShare: 'ランキング：{x}',
   },
   en: {
     title: 'How Low Can You Gong?', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No', confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?',
@@ -210,13 +295,14 @@ const I18N = {
     hLean: 'Hold to lean back', hLet: 'Let go!', hAgain: 'Hold again!', hSnow: 'Snow piles up. The ground is rising!',
     r0: 'Enlightened', r1: 'One Step from Buddha', r2: 'High Priest', r3: 'Head Priest', r4: 'Monk in Training', r5: 'Apprentice', r6: 'Weekend Monk', r7: 'Still Very Worldly', r8: '100% Desire',
     d0: 'Up to the forehead', d1: 'Up to the eyes', d2: 'Up to the neck', d3: 'Up to the chest', d4: 'Up to the waist', d5: 'Up to the knees', d6: 'Up to the ankles',
-    lStuck: 'Your desires won. Stuck', uStuck: 'cm deep', sStuck: '{w}  |  {n} desires left', lSatori: 'All 108 desires gone. Enlightened in', uSatori: 'rings', lLeft: 'Worldly desires', uLeft: 'left', sRank: '{r}  |  Closest {g}',
-    newBest: '★ New best!', best1: 'Best: {x}', best2: 'Best: {x} / {y}', bLeft: '{n} left', bSatori: 'enlightened in {n}', bDeep: '{d}cm deep',
-    tHold: 'Tip: let go and you stop right away', tEarly: 'Tip: let go just a little sooner', tSnow: 'Tip: the snow is higher now. Let go sooner', tLong: 'Tip: the longer you hold, the deeper you lean', tNext: '{n} more to reach {r}', tFast: 'Can you do it in {n}?', tTop: 'Nobody gets there faster',
+    lStuck: 'Your desires won. Stuck', uStuck: 'cm deep', sStuck: '{w}  |  {n} desires left', lSatori: 'All 108 desires gone', lLeft: 'Worldly desires', uLeft: 'left', sRank: '{r}  |  Closest {g}',
+    newBest: '★ New best!', best1: 'Best: {x}', best2: 'Best: {x} / {y}', bDeep: '{d}cm deep',
+    tHold: 'Tip: let go and you stop right away', tEarly: 'Tip: let go just a little sooner', tSnow: 'Tip: the snow is higher now. Let go sooner', tLong: 'Tip: the longer you hold, the deeper you lean', tNext: '{n} more to reach {r}',
     again: 'Play again', share: 'Share', follow: 'Follow the dev', ofuse: 'Support the dev', send: 'Share', xgo: 'Save & post on X', save: 'Save image', saved: "Didn't save? Press and hold the image", hold: 'You can also press and hold the image to save it', close: 'Close',
     err: 'This device could not show the 3D graphics.', fail: 'Could not load. Please reopen the page',
-    pStuck: 'I rang a temple bell with my whole body and got stuck {c}cm deep in the snow. {w}.\n{n} worldly desires left. How low can you go?', pLeft: 'I rang a temple bell 10 times with my whole body. {n} worldly desires left. Rank: {r}.\nMy head got {g} from the ground. How low can you go?', pSatori: 'I rang a temple bell {k} times with my whole body and reached enlightenment.\nAll 108 worldly desires, gone. How many rings do you need?', tag: '#HowLowCanYouGong',
-    cStuck: 'Stuck in the snow', cSatori: 'Enlightened', cRange: '{a} to {b} desires left', cAsk: 'How low can you go?', cAskS: 'How many rings do you need?',
+    pStuck: 'I rang a temple bell with my whole body and got stuck {c}cm deep in the snow. {w}.\n{n} worldly desires left. How low can you go?', pLeft: 'I rang a temple bell 10 times with my whole body. {n} worldly desires left. Rank: {r}.\nMy head got {g} from the ground. How low can you go?', tag: '#HowLowCanYouGong',
+    cStuck: 'Stuck in the snow', cSatori: 'Enlightened', cRange: '{a} to {b} desires left', cAsk: 'How low can you go?',
+    w5: 'NIRVANA!', hSat: 'Now ring for everyone\'s desires!', left: '{n} left', sat0: 'Enlightened', satN: 'Enlightened +{n}', u1: 'Neighborhood Blessing', u2: 'Living Buddha', u3: 'Giant Buddha', u4: 'Legendary Ringer', u5: 'The Bell Itself', lSat: 'Enlightened on ring {k}, then kept going', lSatL: 'Enlightened on the very last ring', lStuckS: 'Enlightened, then got greedy. Stuck', sStuckS: '{w}  |  {x}', tTop: 'There is no higher title', pStuckS: 'I reached enlightenment ringing a temple bell with my whole body, got greedy, and ended up stuck {c}cm deep in the snow. {w}.\nMy record: {x}. Can you get enlightened?', pSatori: 'I rang a temple bell with my whole body and reached enlightenment on ring {k}.\nThen I rang away everyone else\'s desires too. My record: {x}. Can you get enlightened?', pSatL: 'I rang a temple bell 10 times with my whole body and reached enlightenment on the very last ring.\nMy record: {x}. Can you get enlightened?', cStuckS: 'Enlightened, but', cOver: 'Enlightened +{a} to {b}', cAskS: 'Can you get enlightened?', rk: 'Ranking', rkD: 'Today', rkA: 'All-time', rkNoteD: 'Most desires erased in 10 rings. Ties go to whoever got closer to the ground. New every day at midnight, Japan time.', rkNoteA: 'Most desires erased in 10 rings. Ties go to whoever got closer to the ground.', rkSend: 'Sending…', rkToday: '#{r} today', rkAll: '#{r} all-time', rkWait: '{x} (checking)', rkOwn: '{x} (your best: {n})', rkLine: 'The ranking starts at "{n}"', rkRest: 'Couldn\'t send this one', rkGone: 'Didn\'t pass the check, so it\'s not listed', rkShare: 'Ranking: {x}',
   },
   ko: {
     title: '번뇌가 안 사라져', home: '홈', restart: '다시 하기', yes: '네', no: '아니요', confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?',
@@ -225,13 +311,14 @@ const I18N = {
     hLean: '눌러서 뒤로 넘어가기', hLet: '떼요!', hAgain: '다시 눌러요!', hSnow: '눈이 쌓여 땅이 높아져요!',
     r0: '깨달은 사람', r1: '부처 한 걸음 전', r2: '큰스님', r3: '주지 스님', r4: '수행승', r5: '행자', r6: '템플스테이 체험객', r7: '번뇌 많음', r8: '번뇌 덩어리',
     d0: '이마까지', d1: '눈까지', d2: '목까지', d3: '가슴까지', d4: '허리까지', d5: '무릎까지', d6: '발목까지',
-    lStuck: '번뇌에 져서 땅에', uStuck: 'cm 박혔어요', sStuck: '{w}  |  번뇌 {n}개 남음', lSatori: '번뇌 108개가 모두 사라졌어요', uSatori: '번 만에 해탈', lLeft: '남은 번뇌', uLeft: '개', sRank: '{r}  |  최고 근접 {g}',
-    newBest: '★ 최고 기록!', best1: '최고 기록  {x}', best2: '최고 기록  {x} / {y}', bLeft: '{n}개 남음', bSatori: '{n}번 만에 해탈', bDeep: '{d}cm 박힘',
-    tHold: '팁: 떼면 바로 멈춰요', tEarly: '팁: 조금만 더 빨리 떼 보세요', tSnow: '팁: 눈이 쌓인 만큼 조금 빨리 떼요', tLong: '팁: 오래 누를수록 깊이 넘어가요', tNext: '‘{r}’까지 {n}개', tFast: '다음엔 {n}번 만에 해탈?', tTop: '이보다 빠른 해탈은 없어요',
+    lStuck: '번뇌에 져서 땅에', uStuck: 'cm 박혔어요', sStuck: '{w}  |  번뇌 {n}개 남음', lSatori: '번뇌 108개가 모두 사라졌어요', lLeft: '남은 번뇌', uLeft: '개', sRank: '{r}  |  최고 근접 {g}',
+    newBest: '★ 최고 기록!', best1: '최고 기록  {x}', best2: '최고 기록  {x} / {y}', bDeep: '{d}cm 박힘',
+    tHold: '팁: 떼면 바로 멈춰요', tEarly: '팁: 조금만 더 빨리 떼 보세요', tSnow: '팁: 눈이 쌓인 만큼 조금 빨리 떼요', tLong: '팁: 오래 누를수록 깊이 넘어가요', tNext: '‘{r}’까지 {n}개',
     again: '한 번 더', share: '공유', follow: '제작자 팔로우', ofuse: '제작자 응원', send: '공유하기', xgo: '저장하고 X에 올리기', save: '이미지 저장', saved: '저장이 안 되면 이미지를 길게 누르세요', hold: '이미지를 길게 눌러도 저장할 수 있어요', close: '닫기',
     err: '이 기기에서는 3D를 표시할 수 없어요.', fail: '불러오지 못했어요. 다시 열어 주세요',
-    pStuck: '제야의 종을 온몸으로 쳤더니 땅에 {c}cm 박혔어요. {w}.\n번뇌는 아직 {n}개 남았어요. 당신은 몇 개까지 줄일 수 있나요?', pLeft: '제야의 종을 온몸으로 10번 쳤더니 번뇌가 {n}개 남았어요. 칭호는 ‘{r}’.\n가장 가까웠을 때는 땅까지 {g}. 당신은 몇 개까지 줄일 수 있나요?', pSatori: '제야의 종을 온몸으로 {k}번 치고 해탈했어요.\n번뇌 108개가 모두 사라졌어요. 당신은 몇 번 만에 해탈할까요?', tag: '#번뇌가안사라져',
-    cStuck: '땅에 박혔어요', cSatori: '해탈했어요', cRange: '번뇌 {a}~{b}개 남음', cAsk: '당신은 몇 개까지 줄일 수 있나요?', cAskS: '당신은 몇 번 만에 해탈할까요?',
+    pStuck: '제야의 종을 온몸으로 쳤더니 땅에 {c}cm 박혔어요. {w}.\n번뇌는 아직 {n}개 남았어요. 당신은 몇 개까지 줄일 수 있나요?', pLeft: '제야의 종을 온몸으로 10번 쳤더니 번뇌가 {n}개 남았어요. 칭호는 ‘{r}’.\n가장 가까웠을 때는 땅까지 {g}. 당신은 몇 개까지 줄일 수 있나요?', tag: '#번뇌가안사라져',
+    cStuck: '땅에 박혔어요', cSatori: '해탈했어요', cRange: '번뇌 {a}~{b}개 남음', cAsk: '당신은 몇 개까지 줄일 수 있나요?',
+    w5: '해탈!', hSat: '이제부터는 모두의 번뇌!', left: '{n}개 남음', sat0: '해탈', satN: '해탈 +{n}', u1: '고마우신 분', u2: '살아 있는 부처', u3: '큰 불상', u4: '전설의 종지기', u5: '종 그 자체', lSat: '{k}번 만에 해탈하고, 계속 쳐서', lSatL: '마지막 한 번에 해탈해서', lStuckS: '해탈했는데 욕심내다가 땅에', sStuckS: '{w}  |  {x}', tTop: '이보다 높은 칭호는 없어요', pStuckS: '제야의 종을 치고 해탈했는데, 욕심내다가 땅에 {c}cm 박혔어요. {w}.\n기록은 ‘{x}’. 당신은 해탈할 수 있나요?', pSatori: '제야의 종을 온몸으로 {k}번 치고 해탈했어요.\n그 뒤로 모두의 번뇌까지 없애서 기록은 ‘{x}’. 당신은 해탈할 수 있나요?', pSatL: '제야의 종을 온몸으로 10번 치고, 마지막 한 번에 해탈했어요.\n기록은 ‘{x}’. 당신은 해탈할 수 있나요?', cStuckS: '해탈했는데', cOver: '해탈 +{a}~{b}', cAskS: '당신은 해탈할 수 있나요?', rk: '랭킹', rkD: '오늘', rkA: '역대', rkNoteD: '10번 쳐서 번뇌를 많이 없앤 순서예요. 같으면 머리가 땅에 더 가까웠던 쪽이 위예요. 매일 0시(일본 시간)에 새로 시작해요.', rkNoteA: '10번 쳐서 번뇌를 많이 없앤 순서예요. 같으면 머리가 땅에 더 가까웠던 쪽이 위예요.', rkSend: '보내는 중…', rkToday: '오늘 {r}위', rkAll: '역대 {r}위', rkWait: '{x} (확인 중)', rkOwn: '{x} (최고 기록 {n})', rkLine: '랭킹은 ‘{n}’부터', rkRest: '이번에는 보내지 못했어요', rkGone: '확인이 맞지 않아 올라가지 않았어요', rkShare: '랭킹: {x}',
   },
   zh: {
     title: '烦恼撞不掉', home: '主页', restart: '重新开始', yes: '是', no: '否', confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？',
@@ -240,13 +327,14 @@ const I18N = {
     hLean: '按住，往后倒', hLet: '松手！', hAgain: '再按住！', hSnow: '积雪了，地面在升高！',
     r0: '大彻大悟', r1: '离成佛只差一步', r2: '高僧', r3: '方丈', r4: '修行僧', r5: '小沙弥', r6: '一日体验和尚', r7: '烦恼偏多', r8: '一身烦恼',
     d0: '埋到额头', d1: '埋到眼睛', d2: '埋到脖子', d3: '埋到胸口', d4: '埋到腰', d5: '埋到膝盖', d6: '埋到脚踝',
-    lStuck: '输给了烦恼，一头扎进地里', uStuck: 'cm 深', sStuck: '{w}  |  还剩{n}个烦恼', lSatori: '108个烦恼全部消失', uSatori: '下就开悟', lLeft: '剩余烦恼', uLeft: '个', sRank: '{r}  |  最近 {g}',
-    newBest: '★ 新纪录！', best1: '最佳  {x}', best2: '最佳  {x} / {y}', bLeft: '剩{n}个', bSatori: '{n}下开悟', bDeep: '扎进{d}cm',
-    tHold: '提示：松手就会马上停住', tEarly: '提示：再早一点点松手', tSnow: '提示：雪变厚了，要早一点松手', tLong: '提示：按得越久，倒得越深', tNext: '离「{r}」还差{n}个', tFast: '下次能{n}下开悟吗？', tTop: '没有比这更快的开悟了',
+    lStuck: '输给了烦恼，一头扎进地里', uStuck: 'cm 深', sStuck: '{w}  |  还剩{n}个烦恼', lSatori: '108个烦恼全部消失', lLeft: '剩余烦恼', uLeft: '个', sRank: '{r}  |  最近 {g}',
+    newBest: '★ 新纪录！', best1: '最佳  {x}', best2: '最佳  {x} / {y}', bDeep: '扎进{d}cm',
+    tHold: '提示：松手就会马上停住', tEarly: '提示：再早一点点松手', tSnow: '提示：雪变厚了，要早一点松手', tLong: '提示：按得越久，倒得越深', tNext: '离「{r}」还差{n}个',
     again: '再来一次', share: '分享', follow: '关注作者', ofuse: '支持作者', send: '分享', xgo: '保存并发到X', save: '保存图片', saved: '没有保存的话，请长按图片', hold: '长按图片也可以保存', close: '关闭',
     err: '此设备无法显示3D画面。', fail: '加载失败，请重新打开页面',
-    pStuck: '用全身去撞除夕的钟，结果一头扎进地里{c}cm，{w}。\n烦恼还剩{n}个。你能减到几个？', pLeft: '用全身撞了10下除夕的钟，烦恼还剩{n}个，称号是「{r}」。\n最近的时候，头离地面只有{g}。你能减到几个？', pSatori: '用全身撞了{k}下除夕的钟，我开悟了。\n108个烦恼全部消失。你要几下才能开悟？', tag: '#烦恼撞不掉',
-    cStuck: '一头扎进地里', cSatori: '开悟了', cRange: '还剩{a}～{b}个烦恼', cAsk: '你能减到几个？', cAskS: '你要几下才能开悟？',
+    pStuck: '用全身去撞除夕的钟，结果一头扎进地里{c}cm，{w}。\n烦恼还剩{n}个。你能减到几个？', pLeft: '用全身撞了10下除夕的钟，烦恼还剩{n}个，称号是「{r}」。\n最近的时候，头离地面只有{g}。你能减到几个？', tag: '#烦恼撞不掉',
+    cStuck: '一头扎进地里', cSatori: '开悟了', cRange: '还剩{a}～{b}个烦恼', cAsk: '你能减到几个？',
+    w5: '开悟！', hSat: '接下来，消大家的烦恼！', left: '还剩{n}个', sat0: '开悟', satN: '开悟+{n}', u1: '大善人', u2: '活菩萨', u3: '大佛', u4: '传说中的撞钟人', u5: '钟本钟', lSat: '第{k}下开悟，之后继续撞', lSatL: '最后一下终于开悟', lStuckS: '明明开悟了，却因为贪心扎进地里', sStuckS: '{w}  |  {x}', tTop: '没有比这更高的称号了', pStuckS: '撞除夕的钟，明明已经开悟，却因为贪心一头扎进地里{c}cm，{w}。\n成绩是「{x}」。你能开悟吗？', pSatori: '用全身撞除夕的钟，第{k}下就开悟了。\n之后把大家的烦恼也消掉，成绩是「{x}」。你能开悟吗？', pSatL: '用全身撞了10下除夕的钟，最后一下终于开悟了。\n成绩是「{x}」。你能开悟吗？', cStuckS: '明明开悟了', cOver: '开悟+{a}～{b}', cAskS: '你能开悟吗？', rk: '排行榜', rkD: '今天', rkA: '历代', rkNoteD: '按10下消掉的烦恼数排名。数量相同时，头离地面更近的排在前面。每天0点（日本时间）更新。', rkNoteA: '按10下消掉的烦恼数排名。数量相同时，头离地面更近的排在前面。', rkSend: '正在发送…', rkToday: '今天第{r}名', rkAll: '历代第{r}名', rkWait: '{x}（确认中）', rkOwn: '{x}（最佳 {n}）', rkLine: '「{n}」起可以上榜', rkRest: '这次没能发送', rkGone: '核对不一致，没有上榜', rkShare: '排行榜：{x}',
   },
 };
 
@@ -338,50 +426,30 @@ function nkwInitUI() {
 { let ok = false; try { ok = !!document.createElement('canvas').getContext('webgl2'); } catch (e) {}   // 3Dが使えない端末では、すぐに案内を出して、ホームと言語だけ動かす
   if (!ok) { document.body.classList.add('nogl'); document.getElementById('err').hidden = false; nkwInitUI(); throw new Error('WebGL2 is not available'); } }
 
-const C = CONFIG, cl = (x,a,b)=>Math.max(a,Math.min(b,x)), lerp = (a,b,t)=>a+(b-a)*t;
-const sm = (a,b,x)=>{ x=cl((x-a)/(b-a),0,1); return x*x*(3-2*x); };
 let rnd = Math.random;
 const seeded = s => { s = (s*7919+13)%2147483647 || 1; return ()=>(s=s*16807%2147483647)/2147483647; };
 
-// ===== [SEC:BODY] ===== 体の関節。角度は「真上=0、うしろ(カメラ側)へ倒れるほど大きい」。配列は[高さ, 奥行き]
-const P2 = (p,f,l)=>[p[0]+l*Math.cos(f), p[1]+l*Math.sin(f)];
-function joints(q, c=0) {            // c: 押した瞬間の「かまえ」(0〜1)。深く倒れている時は0になる
-  c *= 1-sm(0.2,1.0,q);
-  const fl=q*0.86, ft=q*1.06+0.22*sm(0.2,2,q)-0.12*c, fh=ft-0.12+1.27*sm(0.3,1.35,q)-0.3*c, kb=0.62*c;
-  const ank=[C.H+C.FOOT,0], knee=P2(ank,fl-kb,C.LEG/2), hip=P2(knee,fl+kb,C.LEG/2);
-  return { fl, ft, fh, kb, ank, knee, hip, chest:P2(hip,ft,C.TORSO*0.6), sho:P2(hip,ft,C.TORSO-0.07), neck:P2(hip,ft,C.TORSO), head:P2(P2(hip,ft,C.TORSO),fh,C.HEAD) };
-}
-const headLow = (y,f)=>y-Math.hypot(C.RY*Math.cos(f),C.RZ*Math.sin(f));  // 頭のいちばん低い所
-const headY = q => { const j=joints(q); return headLow(j.head[0],j.fh); };   // 雪がない地面からの、頭の高さ
-const angleAt = y => { let a=1,b=2.6; for(let i=0;i<48;i++){ const m=(a+b)/2; headY(m)>y?a=m:b=m; } return a; };
-const QG = angleAt(0);                 // 頭が地面につく角度
-let snow=0, QS=QG;                     // 積もった雪の高さと、頭が雪につく角度
-const setSnow = v => { snow=v; QS=angleAt(v); };
-const gapOf = q => headY(q)-snow;      // 頭と雪のすき間
+// ===== [SEC:BODY] ===== いまの1回（決まりの計算は CORE）と、丸太の動き
+const K=makeCore(), sim=K.s, gapOf=K.gap;   // sim.q：倒れた角度　sim.w：速さ　sim.u：押す力
+let snow=0, QS=QG;                     // 積もった雪の高さと、頭が雪につく角度（sim の写し）
 const beamX = q => -C.REST_GAP+(C.BEAM_BACK+C.REST_GAP)*(q-C.HIT_ANGLE)/(QG-C.HIT_ANGLE);
 const beamUp = x => C.HANG-Math.sqrt(C.HANG*C.HANG-x*x);
 
 // ===== [SEC:STATE] =====
 let phase='swing', phaseT=0;             // swing:撞いている / stuck:刺さった / bow:合掌
-let sim={q:0,w:0,u:0}, held=false, inputs=0, elapsed=0, stop=0, strikes=0, since=9;
-let minGap=Infinity, depth=0, peakQ=0, crouch=0, prevW=0, clock=0, lagW=0;
+let held=false, inputs=0, elapsed=0, stop=0, strikes=0, since=9;
+let minGap=Infinity, depth=0, crouch=0, clock=0, lagW=0;
 let shotBest=Infinity, shotWait=-1, snap=false, tagW=120;
-let resT=0, bonno=C.BONNO, bonShow=C.BONNO, lastGap=Infinity, satori=false, dawn=0, kick=0, ropeVib=0, grit=0, beatT=0, snowV=0, snowPop=0, snowTip=0;
-let back=false, wasPress=false, kicked=false, touch=false, stuckHeld=false;   // 鐘へ戻る途中か／前の刻みで押していたか／もう踏み切ったか／頭がそっと触れたか／押したまま刺さったか
+let resT=0, sum=0, bonno=C.BONNO, bonShow=C.BONNO, satori=false, satAt=0, satTip=0, dawn=0,   // sum：消した数　satAt：何打目で悟ったか
+   kick=0, ropeVib=0, grit=0, beatT=0, snowV=0, snowPop=0, snowTip=0;
 let capOn=false;
-const drop={on:false,t:0,h:0};
 const load=(k,d)=>{ try{ const v=parseFloat(localStorage.getItem(k)); return isFinite(v)?v:d; }catch(e){ return d; } };
 const save=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
-let recBon=load('kane_bonno',Infinity), recDepth=load('kane_depth',0), recSat=load('kane_satori',Infinity);
-const $=id=>document.getElementById(id);
+let recSum=load('kane_sum',-1), recDepth=load('kane_depth',0); { const b=load('kane_bonno',NaN); if(b>=0) recSum=Math.max(recSum,C.BONNO-b); }   // 前の版の記録（残りの数）も引きつぐ
+const $=id=>document.getElementById(id), setTxt=(e,s)=>{ if(e.textContent!==s) e.textContent=s; };
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;   // 端末の「視差効果を減らす」設定
 
-// ===== [SEC:SIM] ===== 揺れの計算（本番・お手本・タイトルの見本が全部これを使う）
-function simStep(s, press, dt) {
-  s.u += press ? Math.min(1-s.u, dt/C.PULL_IN) : -Math.min(s.u, dt/C.PULL_OUT);
-  s.w += (-C.SPRING*s.q + C.SPRING*C.PULL*s.u - (C.DRAG+(!press&&s.w>0&&s.q>.5?C.BRAKE:0))*s.w)*dt;   // 離すと、ふんばって止まる
-  s.q += s.w*dt;
-}
+// ===== [SEC:SIM] ===== お手本（題名の見本・自動チェックが使う）
 const stopGap = ()=>{ const c={...sim}; for(let i=0;i<90&&c.w>0;i++) simStep(c,false,1/60); return gapOf(Math.min(c.q,QS)); };   // いま離したら、どこで止まるか
 function decide(target, look) {       // お手本：いま押すべきか
   if (stop>0) return true;
@@ -586,7 +654,7 @@ const flakes=mkPts(300,.042,.9), puff=mkPts(190,.13,.85), spark=mkPts(64,.055,1,
 function burst(x,y,z,n,sp,up,spread=.1){ for(let k=0;k<n;k++){ const i=puffI=(puffI+1)%puff.n, a=rnd()*6.283, s=sp*(.3+rnd()*.7); puff.p.set([x+(rnd()-.5)*spread*2,y+rnd()*.04,z+(rnd()-.5)*spread*2],i*3); puff.v.set([Math.cos(a)*s,up*(.4+rnd()*.8),Math.sin(a)*s],i*3); puff.life[i]=.5+rnd()*.7; } }
 const rings=[...Array(8)].map(()=>{ const m=new THREE.Mesh(new THREE.RingGeometry(.93,1,72),new THREE.MeshBasicMaterial({color:0xffe7a8,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,fog:false})); m.visible=false; scene.add(m); return {m,t:9,d:0,s:1}; });
 const minFont=()=>getComputedStyle(document.documentElement).getPropertyValue('--min').trim()||'serif'; let wordT=[tex(8,8,()=>{})];
-function makeWords(){ wordT.forEach(x=>x.dispose()); const f=minFont(); wordT=[150,180,205,205,190].map((size,i)=>tex(1024,320,(g,W,H)=>{ const w=t('w'+i); let px=size+5; do{ px-=5; g.font=`900 ${px}px ${f}`; }while(g.measureText(w).width>W-60&&px>60); g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round'; g.lineWidth=34; g.strokeStyle='#101a3a'; g.strokeText(w,W/2,H/2); g.fillStyle=['#cfd8ee','#fff','#fff1c0','#ffd668','#ff8a3c'][i]; g.fillText(w,W/2,H/2); })); }
+function makeWords(){ wordT.forEach(x=>x.dispose()); const f=minFont(); wordT=[150,180,205,205,190,215].map((size,i)=>tex(1024,320,(g,W,H)=>{ const w=t('w'+i); let px=size+5; do{ px-=5; g.font=`900 ${px}px ${f}`; }while(g.measureText(w).width>W-60&&px>60); g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round'; g.lineWidth=34; g.strokeStyle='#101a3a'; g.strokeText(w,W/2,H/2); g.fillStyle=['#cfd8ee','#fff','#fff1c0','#ffd668','#ff8a3c','#ffe27a'][i]; g.fillText(w,W/2,H/2); })); }
 const word=new THREE.Sprite(new THREE.SpriteMaterial({map:wordT[0],transparent:true,depthTest:false,depthWrite:false,fog:false})); word.visible=false; word.renderOrder=5; scene.add(word); let wordA=9, wordS=1;
 const birds=[...Array(6)].map((_,i)=>{ const g=new THREE.Group(), mat=new THREE.MeshBasicMaterial({color:0x0b0f1c,side:THREE.DoubleSide,fog:false}); const wing=s=>{ const b=new THREE.BufferGeometry(); b.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,-.10,0,0,.10,s*.42,0,.04]),3)); return new THREE.Mesh(b,mat); }; const l=wing(-1),r=wing(1), bd=new THREE.Mesh(new THREE.ConeGeometry(.05,.34,6),mat); bd.rotation.x=-Math.PI/2; g.add(l,r,bd); g.visible=false; scene.add(g); return {g,l,r,t:9,i}; });
 const blob=mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,map:tex(128,128,(g)=>{ const l=g.createRadialGradient(64,64,4,64,64,62); l.addColorStop(0,'rgba(14,22,54,.95)'); l.addColorStop(1,'rgba(14,22,54,0)'); g.fillStyle=l; g.fillRect(0,0,128,128); })}),0,.006,1,false,false); blob.rotation.x=-Math.PI/2; scene.add(blob);
@@ -599,12 +667,12 @@ let shake=0, shakeP=0, bellHit=0, bellSwing=0, bellSwingV=0, roofY=0, roofV=0, l
 const tagPos=V(0,0,0);
 
 const buzz=ms=>{ try{ if(GAME_STATE==='play'&&navigator.vibrate) navigator.vibrate(ms|0); }catch(e){} };
-function strikeFx(p) {
+function strikeFx(p,sat=false) {
   if(phase==='stuck'){ bellHit=.25; bellSwingV-=.2; sfx.bell(p*.55); return; }   // 刺さった後は、鐘が「ゴーン」と鳴るだけ（文字や輪で猫をかくさない）
   const lv=p<.12?0:p<.5?1:p<.74?2:p<.9?3:4;
   shake=(.012+.075*p)*(calm?.15:1); shakeP=lv; bellHit=.10+.9*p; bellSwingV-=.10+.35*p; roofV+=p>.6?1.9*p:0; lanV+=.6+2.6*p; if(p>.72&&!calm) flash=.34*p;
   let n=1+Math.round(p*3); rings.forEach((r,i)=>{ if(i<n){ r.t=-i*.11; r.s=4+7*p; r.d=1; } });
-  word.material.map=wordT[lv]; word.material.needsUpdate=true; wordA=0; wordS=.74+.56*p; starA=0; starS=.45+1.0*p;
+  word.material.map=wordT[sat?5:lv]; word.material.needsUpdate=true; wordA=sat?-.45:0; wordS=sat?1.3:.74+.56*p; starA=0; starS=.45+1.0*p;
   for(let k=0;k<Math.round(4+26*p);k++){ const i=sparkI=(sparkI+1)%spark.n, a=rnd()*6.283, v=(1.2+2.8*rnd())*(.5+p); spark.p.set([.02,C.BEAM_Y,bellZ+.72],i*3); spark.v.set([Math.cos(a)*v,Math.sin(a)*v+.8,1.2+rnd()*2.6*p],i*3); spark.life[i]=.25+rnd()*.35; }
   for(let i=0;i<flakes.n;i++){ const x=flakes.p[i*3],y=flakes.p[i*3+1]-2.4,z=flakes.p[i*3+2]-bellZ,d=Math.hypot(x,y,z)+.4,f=p*13/(1+.16*d*d); flakes.v[i*3]+=x/d*f; flakes.v[i*3+1]+=y/d*f*.7; flakes.v[i*3+2]+=z/d*f; }
   if(p>.55) for(let i=0;i<3;i++) burst(-1.9+rnd()*3.8,3.9,-.6-rnd()*1.2,Math.round(4*p),.25,-.3,.2);
@@ -613,15 +681,13 @@ function strikeFx(p) {
   sfx.bell(p); buzz(14+34*p);
 }
 function stepPts(P,dt,grav) { for(let i=0;i<P.n;i++) if(P.life[i]>0){ const o=i*3; P.life[i]-=dt; P.v[o+1]-=grav*dt; P.p[o]+=P.v[o]*dt; P.p[o+1]+=P.v[o+1]*dt; P.p[o+2]+=P.v[o+2]*dt; if(P.p[o+1]<0||P.life[i]<=0){ P.life[i]=0; P.p[o+1]=-50; } } }
-function dropSnow(h) { if(drop.on) setSnow(snow+drop.h); drop.on=true; drop.t=0; drop.h=h; clump.scale.setScalar(.42+9*h); }
 function fxTick(dt) {
   clock+=dt; shake*=Math.exp(-7*dt); bellHit*=Math.exp(-2.6*dt); flash=Math.max(0,flash-dt*2.6); gold=Math.max(0,gold-dt*1.6); tagT+=dt; wordA+=dt; starA+=dt; crouch=Math.max(0,crouch-dt*3.2);
   ropeVib*=Math.exp(-6*dt); grit=Math.max(0,grit-dt*1.9); if(!(stop>0)) kick=Math.max(0,kick-dt*2.5);
   bellSwingV+=(-9*bellSwing-1.1*bellSwingV)*dt; bellSwing+=bellSwingV*dt; roofV+=(-260*roofY-16*roofV)*dt; roofY+=roofV*dt; lanV+=(-11*lanA-1.3*lanV)*dt; lanA+=lanV*dt;
   for(let i=0;i<flakes.n;i++){ const o=i*3,v=flakes.v,p=flakes.p,k=Math.exp(-2.2*dt); v[o]*=k; v[o+1]*=k; v[o+2]*=k; p[o]+=(v[o]+.12*Math.sin(clock*.8+i))*dt; p[o+1]+=(v[o+1]-.55-.25*(i%5)/5)*dt; p[o+2]+=(v[o+2]+.05)*dt; if(p[o+1]<0||p[o+2]>3.2||Math.abs(p[o])>4.6){ p[o]=rnd()*8-4; p[o+1]=4.4+rnd()*1.4; p[o+2]=rnd()*8.6-6.4; v[o]=v[o+1]=v[o+2]=0; } }
   stepPts(puff,dt,6.5); stepPts(spark,dt,9);
-  if(drop.on){ drop.t+=dt; if(drop.t>=C.SNOW_FALL){ drop.on=false; if(snow<.001&&GAME_STATE==='play') snowTip=1.7; setSnow(snow+drop.h); snowPop=1; burst(0,snow+.02,C.SNOW_Z,Math.round(10+420*drop.h),1.0,1.5,.22); sfx.thud(drop.h); } }
-  snowV+=(snow-snowV)*(1-Math.exp(-24*dt)); snowPop=Math.max(0,snowPop-dt*4); snowTip=Math.max(0,snowTip-dt); dawn+=((1-bonno/C.BONNO)-dawn)*(1-Math.exp(-1.7*dt));
+  snowV+=(snow-snowV)*(1-Math.exp(-24*dt)); snowPop=Math.max(0,snowPop-dt*4); snowTip=Math.max(0,snowTip-dt); satTip=Math.max(0,satTip-dt); dawn+=((1-bonno/C.BONNO)-dawn)*(1-Math.exp(-1.7*dt));
   for(const r of rings) if(r.d){ r.t+=dt; if(r.t>1.15) r.d=0; }
   for(const b of birds) b.t+=dt;
   nekoTick(dt);
@@ -645,51 +711,52 @@ function nekoTick(dt) {
   let yw=Math.atan2(dx,dz)-neko.rotation.y; const pt=Math.atan2(dy,Math.hypot(dx,dz)), k=1-Math.exp(-9*dt); nk.yaw+=(cl(yw,-1.25,1.25)-nk.yaw)*k; nk.pit+=(cl(pt,-.8,.7)-nk.pit)*k;
 }
 
-// ===== [SEC:RULES] ===== 撞く・ギリギリ・雪・刺さる・合掌・悟り
+// ===== [SEC:RULES] ===== 撞く・ギリギリ・雪・刺さる・合掌・悟り（決まりの計算は CORE。ここは、起きた事に合わせて絵と音を出す）
 const fmt=g=>{ const c=g*100; return c<.005?'0mm':c<1?(c*10).toFixed(1)+'mm':c<10?c.toFixed(1)+'cm':Math.round(c)+'cm'; };
-const cutOf=g=>!isFinite(g)?0:Math.round(C.CUT_MIN+(C.CUT_MAX-C.CUT_MIN)*Math.pow(1-cl(g,0,C.CUT_FROM)/C.CUT_FROM,C.CUT_POW));   // すき間 → 消える煩悩の数
+const recTxt=n=>n<C.BONNO?t('left',{n:C.BONNO-n}):n>C.BONNO?t('satN',{n:n-C.BONNO}):t('sat0');   // 消した数 → 「残り12個」「悟り」「悟り＋23」
 const again=(id,c)=>{ const e=$(id); e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
-function onHit(s) {
-  const p=isFinite(lastGap)?cl(1-lastGap/.95,.06,1):cl((s-1.05)/2.9,0,1); strikeFx(p); since=0;   // 頭が地面に近かったほど、大きく鳴る
-  if(phase!=='swing') return;
-  stop=C.STOP_BASE+C.STOP_GAIN*4.1*p; kick=.35+.65*p;
-  if(GAME_STATE!=='play') return;
-  strikes++; const b=$('beads').children[strikes-1]; if(b){ b.className='on'; b.style.transform=`scale(${1+.75*p})`; }
-  const c=cutOf(lastGap); lastGap=Infinity; if(c){ bonno=Math.max(0,bonno-c); $('cut').textContent='−'+c; again('cut','on'); again('bonV','hit'); sfx.count(c); }
-  if(p>.2) dropSnow(C.SNOW_HIT*Math.pow(p,C.SNOW_POW));
-  if(bonno<=0){ satori=true; phase='bow'; phaseT=0; stop=calm?.12:.42; gold=1; shotWait=2.7; sfx.satori(); }
-  else if(strikes>=C.STRIKES){ phase='bow'; phaseT=0; }
+function sync() { snow=sim.snow; QS=sim.qs; strikes=sim.strikes; minGap=sim.min; sum=sim.sum; bonno=Math.max(0,C.BONNO-sum); }   // CORE の数を、絵の方へ写す
+function snowLand() { if(snow-sim.fallH<.001&&GAME_STATE==='play') snowTip=1.7; snowPop=1; burst(0,snow+.02,C.SNOW_Z,Math.round(10+420*sim.fallH),1.0,1.5,.22); sfx.thud(sim.fallH); }
+function onHit() {
+  const p=sim.p, live=GAME_STATE==='play', was=satori, now=live&&!was&&sum>=C.BONNO; strikeFx(p,now); since=0; stop=C.STOP_BASE+C.STOP_GAIN*4.1*p; kick=.35+.65*p;
+  if(!live) return;
+  const b=$('beads').children[strikes-1], c=sim.cut; if(b){ b.className='on'; b.style.transform=`scale(${1+.75*p})`; }
+  if(c){ $('cut').textContent=(was?plus():'−')+c; again('cut','on'); again('bonV','hit'); sfx.count(c); }
+  if(sim.fall===FALLN) clump.scale.setScalar(.42+9*sim.fallH);
+  if(now){ satori=true; satAt=strikes; stop=calm?.12:.42; gold=1; satTip=2.6; sfx.satori(); }   // 悟っても終わらない。のこりの打は、みんなの煩悩を消す
+  if(sim.end){ phase='bow'; phaseT=0; if(satori){ satTip=0; shotWait=2.7; if(!now){ stop=calm?.12:.30; gold=1; sfx.satori(); } } }
 }
 function onPeak() {
-  const soft=touch, g=soft?0:gapOf(sim.q); touch=false; if(GAME_STATE!=='play') return;
-  if(soft){ capOn=true; burst(0,snow+.02,joints(QS).head[1],18,.55,1.0,.10); sfx.thud(.012); }   // そっと触れた：頭に雪がつくだけ
-  lastGap=Math.min(lastGap,g); if(g<minGap) minGap=g; if(g<shotBest+.03){ shotBest=Math.min(shotBest,g); snap=true; }
-  if(g<1.2){ const j=joints(sim.q); $('tag').textContent=soft?t('touch'):t(g<C.NEAR?'near':'gap',{g:fmt(g)}); $('tag').style.color=g<.03?'#ff7a4a':g<C.NEAR?'#ffd24a':'#fff'; tagT=0; tagS=g<C.NEAR?1.35:g<.35?1.1:.86; tagPos.set(.30,j.head[0]+.17,j.head[1]); tagW=$('tag').offsetWidth||120; }
+  const g=sim.g;
+  if(sim.soft){ capOn=true; burst(0,snow+.02,joints(QS).head[1],18,.55,1.0,.10); sfx.thud(.012); }   // そっと触れた：頭に雪がつくだけ
+  if(g<shotBest+.03){ shotBest=Math.min(shotBest,g); snap=true; }
+  if(g<1.2){ const j=joints(sim.q); $('tag').textContent=sim.soft?t('touch'):t(g<C.NEAR?'near':'gap',{g:fmt(g)}); $('tag').style.color=g<.03?'#ff7a4a':g<C.NEAR?'#ffd24a':'#fff'; tagT=0; tagS=g<C.NEAR?1.35:g<.35?1.1:.86; tagPos.set(.30,j.head[0]+.17,j.head[1]); tagW=$('tag').offsetWidth||120; }
   if(g<C.NEAR){ sfx.rin(1-g/C.NEAR); gold=1; stop=g<.03?.16:.07; }
 }
-function onStuck(w,pressing) {
-  phase='stuck'; phaseT=0; stop=.17; stuckHeld=pressing; depth=cl(.05+C.DEEP_K*Math.pow(w,C.DEEP_POW),.05,1.25); flash=calm?0:.55; shake=calm?.01:.09; shakeP=4; const z=joints(QS).head[1]; hole.position.set(0,snow,z); blob.position.z=z; hole.scale.setScalar(lerp(.75,1.15,sm(.1,.6,depth))); burst(0,snow+.02,z,70,1.5,2.7,.14); sfx.stuck(depth); buzz(120); shotWait=1.02; nk.ear=1;
+function onStuck() {
+  phase='stuck'; phaseT=0; stop=.17; depth=sim.depth; satTip=0; flash=calm?0:.55; shake=calm?.01:.09; shakeP=4; const z=joints(QS).head[1]; hole.position.set(0,snow,z); blob.position.z=z; hole.scale.setScalar(lerp(.75,1.15,sm(.1,.6,depth))); burst(0,snow+.02,z,70,1.5,2.7,.14); sfx.stuck(depth); buzz(120); shotWait=1.02; nk.ear=1;
   legs.forEach(l=>{ l.fly={x:l.s*.09,y:C.H+.1,z:0,vx:l.s*(.5+rnd()*.5),vy:3.4+rnd()*1.2,vz:1.0+rnd()*.7,r:0,vr:9+rnd()*6,on:true}; });
+}
+function swingTick() {   // 撞いている間：1刻み進めて、起きた事を絵と音にする
+  const demo=GAME_STATE==='title', live=GAME_STATE==='play', want=demo?decide(.12,.01):held&&live, g0=sim.w>0?gapOf(Math.min(sim.q,QS)):9;
+  if(live) logAdd(want); const ev=K.step(want); sync(); lagW+=(sim.w-lagW)*(1-Math.exp(-7*C.FIXED*sim.k));
+  if(ev&EV.SNOW) snowLand(); if(ev&EV.STUCK){ onStuck(); return; }
+  if(sim.w>0&&sim.u>.5&&sim.q>.3&&sim.q-lastTick>.10){ lastTick=sim.q; if(!demo) sfx.tick(sm(.3,QG,sim.q)); } if(sim.w<0) lastTick=0;
+  if(live&&g0<.32&&sim.w>.05){ beatT-=C.FIXED; if(beatT<=0){ beatT=.42; sfx.heart(1-Math.max(0,g0)/.32); } } else beatT=0;
+  if(ev&EV.PEAK) onPeak(); if(ev&EV.HIT) onHit(); else if(ev&EV.WEAK&&live&&sim.v>.5) sfx.wood(.16);
+}
+function endTick(dt) {   // 刺さった後・合掌の間（記録はもう決まっている）
+  phaseT+=dt; if(K.rest()){ snow=sim.snow; QS=sim.qs; snowLand(); } simStep(sim,false,dt); lagW+=(sim.w-lagW)*(1-Math.exp(-7*dt)); if(phase==='bow') sim.w*=Math.exp(-2.4*dt);
+  for(const l of legs) if(l.fly&&l.fly.on){ const f=l.fly; f.vy-=9.8*dt; f.x+=f.vx*dt; f.y+=f.vy*dt; f.z+=f.vz*dt; f.r+=f.vr*dt; if(f.y<.05&&f.vy<0){ f.y=.05; f.on=false; f.r=Math.round(f.r/Math.PI)*Math.PI; sfx.wood(.35); } }
+  if(phaseT>(phase==='stuck'?C.STUCK_WAIT:satori?C.SATORI_WAIT:C.BOW_WAIT)&&GAME_STATE==='play') showResult();
+  if(sim.q<=C.HIT_ANGLE&&sim.w<0){ const s=-sim.w; sim.q=C.HIT_ANGLE; if(s>C.MIN_HIT&&phase==='stuck'){ strikeFx(cl((s-1.05)/2.9,0,1)); since=0; sim.w=s*.3; } else { if(s>.5&&GAME_STATE==='play') sfx.wood(.16); sim.w=0; } }   // 刺さった後に、綱がもどって鐘が鳴る
 }
 function tick(dt) {
   if(GAME_STATE==='result'){ resT+=dt; if(resT>.8&&!nkwIsPortal()) $('adw').classList.remove('hide'); }   // 広告は、あわてて押した指が当たらないように少し待ってから
   fxTick(dt); if(GAME_STATE==='play') elapsed+=dt; since+=dt;
   if(stop>0){ stop-=dt; return; }
-  const demo=GAME_STATE==='title', live=GAME_STATE==='play', want=demo?decide(.12,.01):held&&live; if(!want&&wasPress&&sim.w>0&&gapOf(sim.q)<.5) back=true;
-  const press=want&&!back;   // 地面の近くで離したら、押し直せない。鐘へ戻る途中で押したぶんは、当たった瞬間から効く
-  const g0=sim.w>0?gapOf(Math.min(sim.q,QS)):9; let k=1; if(phase==='swing'&&sim.w>0) k=lerp(1,C.SLOW_RATE,sm(C.SLOW_GAP,.05,Math.max(0,g0)));
-  if(live&&press&&!wasPress&&!kicked){ kicked=true; if(sim.q>0&&sim.q<.8) sim.w=Math.sqrt(Math.max(0,sim.w)**2+2*C.SPRING*C.PULL*sim.q); }   // 押すのがおくれても、地面まで届くように踏み切る
-  wasPress=press; const h=dt*k; prevW=sim.w; simStep(sim,phase==='swing'&&press,h); lagW+=(sim.w-lagW)*(1-Math.exp(-7*h));
-  if(phase==='swing'){
-    if(sim.w>0&&sim.u>.5&&sim.q>.3&&sim.q-lastTick>.10){ lastTick=sim.q; if(!demo) sfx.tick(sm(.3,QG,sim.q)); } if(sim.w<0) lastTick=0;
-    if(live&&g0<.32&&sim.w>.05){ beatT-=dt; if(beatT<=0){ beatT=.42; sfx.heart(1-Math.max(0,g0)/.32); } } else beatT=0;
-    if(sim.w>0&&sim.q>1&&gapOf(sim.q)<=0){ const w=sim.w; sim.q=QS; sim.w=0; if(!demo){ if(press||w>C.TOUCH){ onStuck(w,press); return; } touch=true; } }
-    if(prevW>0&&sim.w<=0&&sim.q>.3){ back=sim.q>.5; onPeak(); }
-  } else { phaseT+=dt; if(phase==='bow') sim.w*=Math.exp(-2.4*dt);
-    for(const l of legs) if(l.fly&&l.fly.on){ const f=l.fly; f.vy-=9.8*dt; f.x+=f.vx*dt; f.y+=f.vy*dt; f.z+=f.vz*dt; f.r+=f.vr*dt; if(f.y<.05&&f.vy<0){ f.y=.05; f.on=false; f.r=Math.round(f.r/Math.PI)*Math.PI; sfx.wood(.35); } }
-    if(phaseT>(phase==='stuck'?C.STUCK_WAIT:satori?C.SATORI_WAIT:C.BOW_WAIT)&&live) showResult(); }
-  if(sim.q<=C.HIT_ANGLE&&sim.w<0){ const s=-sim.w; sim.q=C.HIT_ANGLE; back=kicked=wasPress=false; if(s>C.MIN_HIT&&!(phase==='bow'&&phaseT>.05)){ onHit(s); sim.w=s*(phase==='stuck'?.3:C.BOUNCE); } else { if(live&&s>.5) sfx.wood(.16); lastGap=Infinity; sim.w=0; } }   // 弱い当たりは「コツン」だけで、数えない
-  if(windG&&AC) windG.gain.value=phase==='swing'&&live?Math.min(.22,Math.abs(sim.w)*.05):.012;
+  if(phase==='swing') swingTick(); else endTick(dt);
+  if(windG&&AC) windG.gain.value=phase==='swing'&&GAME_STATE==='play'?Math.min(.22,Math.abs(sim.w)*.05):.012;
 }
 
 // ===== [SEC:LOOP] =====
@@ -718,7 +785,7 @@ function applyPose() {
   const J=joints(q,crouch); const turn=sm(.15,.62,bow), bw=sm(.72,1.15,bow)*(satori?.10:1), kk=(phase==='swing'||bow<.3)&&!stuck?kick*(1-sm(.15,.75,q)):0;
   if(kk>0){ J.ft-=.40*kk; J.fh-=.24*kk; J.chest=P2(J.hip,J.ft,C.TORSO*.6); J.sho=P2(J.hip,J.ft,C.TORSO-.07); J.neck=P2(J.hip,J.ft,C.TORSO); J.head=P2(J.neck,J.fh,C.HEAD); }   // 当たった瞬間：前のめり
   if(bow){ J.ft-=.78*bw; J.fh-=.95*bw; J.chest=P2(J.hip,J.ft,C.TORSO*.6); J.sho=P2(J.hip,J.ft,C.TORSO-.07); J.neck=P2(J.hip,J.ft,C.TORSO); J.head=P2(J.neck,J.fh,C.HEAD); }
-  monk.rotation.y=Math.PI*turn; monk.position.z=-.30*turn; const lift=satori?sm(1.0,2.6,bow):0; monk.position.y=lift*(.34+.03*Math.sin(t*1.8)); { const hm=face.halo; hm.visible=satori&&bow>.6; hm.material.opacity=.95*sm(.6,1.5,bow); hm.rotation.z=t*.12; hm.scale.setScalar(lerp(.4,1,sm(.6,1.6,bow))); }
+  monk.rotation.y=Math.PI*turn; monk.position.z=-.30*turn; const lift=satori?sm(1.0,2.6,bow):0; monk.position.y=lift*(.34+.03*Math.sin(t*1.8)); { const hm=face.halo; const sw=satori&&phase==='swing'; hm.visible=sw||satori&&bow>.6; hm.material.opacity=sw?.62:.95*sm(.6,1.5,bow); hm.rotation.z=t*(sw?.5:.12); hm.scale.setScalar(sw?.58:lerp(.4,1,sm(.6,1.6,bow))); }   // 悟った後は、後光がさしたまま撞く
   // 刺さった形：頭が下、足が上
   let U=null; if(stuck){ const dp=depth*sm(.05,.17,phaseT), z0=joints(QS).head[1], tl=.10*Math.sin(t*9)*Math.exp(-phaseT*1.6)+.05, Y=v=>snow-dp+v; const line=v=>[Y(v)*1,z0+Math.sin(tl)*v*.5];
     U={dp,z0,head:line(C.RY),neck:line(C.RY+C.HEAD*.9),sho:line(C.RY+C.HEAD*.9+.07),chest:line(C.RY+C.HEAD*.9+C.TORSO*.4),hip:line(C.RY+C.HEAD*.9+C.TORSO)}; }
@@ -759,7 +826,7 @@ function applyPose() {
     const N=o.sleeve.nr; for(let i=0;i<N;i++){ const f=i/(N-1), tt=f*1.62; let p; if(tt<1) p=_c.copy(sh).lerp(el,tt); else p=_c.copy(el).lerp(hand,tt-1); _t.copy(hand).sub(sh).normalize(); if(tt<.85) _t.copy(el).sub(sh).normalize(); else if(tt>1.15) _t.copy(hand).sub(el).normalize(); _n.crossVectors(_t,X1); if(_n.lengthSq()<1e-4) _n.set(0,1,0); _n.normalize(); _e.crossVectors(_n,_t).normalize(); const rr=lerp(.076,.100,f); o.sleeve.ring(i,p,_e,_n,rr,rr,.17*f*f,.03*f,5); } o.sleeve.done(); });
   // 影・雪の山・落ちる雪・目印
   const low=headLow(H[0],fh), hg=Math.max(0,low-snow); blob.visible=phase!=='bow'; if(phase!=='stuck') blob.position.z=H[1]; blob.position.y=snowV+.009; blob.scale.setScalar(lerp(.30,.95,sm(0,1.1,hg))*(snow>.03?lerp(1,.62,sm(.03,.2,snow)):1)); blob.material.opacity=lerp(.85,0,sm(0,1.15,hg)); hole.visible=phase==='stuck'&&stop<=0;
-  mound.visible=snowV>.002; mound.scale.set(1+.10*snowPop,Math.max(.001,snowV),1+.10*snowPop); clump.visible=drop.on; if(drop.on){ const f=drop.t; clump.position.set(0,Math.max(snow+.1,4.25-9*f-4.9*f*f),C.SNOW_Z); clump.rotation.set(f*5,f*3,0); }
+  mound.visible=snowV>.002; mound.scale.set(1+.10*snowPop,Math.max(.001,snowV),1+.10*snowPop); clump.visible=sim.fall>0; if(sim.fall>0){ const f=.37*(1-sim.fall/FALLN); clump.position.set(0,Math.max(snow+.1,4.25-9*f-4.9*f*f),C.SNOW_Z); clump.rotation.set(f*5,f*3,0); }
   marker.visible=phase==='swing'&&low<1.19; if(marker.visible) marker.position.y=Math.max(0,low);
   // 猫
   let nx=NX, ny=C.H+nk.y, nz=NZ, nr2=-.35; if(U){ const u=cl((phaseT-.42)/.42,0,1), F=legs[1].foot.position; nx=lerp(NX,F.x-.01,u); ny=lerp(C.H,F.y+.085,u)+1.9*u*(1-u)+(u<1?0:nk.y); nz=lerp(NZ,F.z+.03,u); nr2=lerp(-.35,.12,u); } if(satori) ny+=.16*lift+.02*lift*Math.sin(t*2.3+1);
@@ -781,21 +848,21 @@ function render() {
   if(camera.aspect>1.05){ cx*=1.5; }
   const tc=clock, sy=shake*Math.sin(tc*61), sx=shakeP>1?shake*.6*Math.sin(tc*47+1):0; camera.position.set(cx+sx,Math.max(.06,cy+sy),cz); camera.up.set(shakeP>3?shake*.35*Math.sin(tc*39):0,1,0); camera.lookAt(lx+sx*.5,ly+sy*1.3,lz);
   rings.forEach(r=>{ const on=r.d&&r.t>0; r.m.visible=!!on; if(on){ const k=r.t/1.15; r.m.position.set(0,2.45,bellZ+.35); r.m.quaternion.copy(camera.quaternion); r.m.scale.setScalar(.7+r.s*(1-(1-k)*(1-k))); r.m.material.opacity=.62*(1-k)*(1-k); } });
-  word.visible=wordA<1.05&&phase==='swing'; if(word.visible){ const k=wordA/1.05, pop=1+.35*Math.exp(-wordA*16), fit=Math.min(1,Math.tan(camera.fov*Math.PI/360)*camera.aspect/.353); word.position.set(-.27,2.62+.30*k,-1.5+.3*k); word.scale.set(1.98*wordS*pop*fit,.62*wordS*pop*fit,1); word.material.opacity=1-sm(.6,1,k); word.material.rotation=.05*Math.sin(tc*70)*Math.exp(-wordA*5)-.05; }
+  word.visible=wordA<1.05&&phase==='swing'; if(word.visible){ const k=Math.max(0,wordA)/1.05, pop=1+.35*Math.exp(-Math.max(0,wordA)*16), fit=Math.min(1,Math.tan(camera.fov*Math.PI/360)*camera.aspect/.353); word.position.set(-.27,2.62+.30*k,-1.5+.3*k); word.scale.set(1.98*wordS*pop*fit,.62*wordS*pop*fit,1); word.material.opacity=1-sm(.6,1,k); word.material.rotation=.05*Math.sin(tc*70)*Math.exp(-wordA*5)-.05; }
   star.visible=starA<.24&&phase!=='stuck'; if(star.visible){ const k=starA/.24; star.position.set(.03,C.BEAM_Y+.03,bellZ+.80); star.scale.setScalar(starS*(.55+.75*Math.sqrt(k))); star.material.opacity=1-k*k; star.material.rotation=starS*9; }
   $('vig').style.opacity=phase==='swing'&&GAME_STATE==='play'?lerp(.8,1.25,sm(.45,.04,Math.max(0,gapOf(Math.min(sim.q,QS))))):lerp(.8,.35,dawn);
   birds.forEach(b=>{ const on=b.t>0&&b.t<4.2; b.g.visible=on; if(on){ const k=b.t; b.g.position.set(-.6+b.i*.42+k*(b.i-3.2)*.75,3.7+k*1.5+.2*Math.sin(b.i*5),-6.5-b.i*.4-k*.6); b.g.rotation.y=-(b.i-3.2)*.5; const f=Math.sin(k*17+b.i)*.9; b.l.rotation.z=-f; b.r.rotation.z=f; } });
   flakes.g.attributes.position.needsUpdate=true; puff.g.attributes.position.needsUpdate=true; spark.g.attributes.position.needsUpdate=true; flakes.m.material.opacity=.9*(1-.7*sm(.55,1,dawn));
   renderer.render(scene,camera); takePhoto();
   // 文字
-  if(bonShow!==bonno){ bonShow=manual?bonno:Math.max(bonno,bonShow-Math.max(.35,34*rd)); $('bonV').textContent=Math.ceil(bonShow); }
+  { const to=C.BONNO-sum; if(bonShow!==to){ bonShow=manual?to:Math.max(to,bonShow-Math.max(.35,34*rd)); hudNum(); } }
   $('flash').style.opacity=flash>0?(Math.sin(flash*46)>-.3?flash:0):gold>.75?(gold-.75)*1.1:0; $('flash').style.background=flash>0?'#fff':'#ffd873';
   const tg=$('tag'); if(tagT<1.15&&GAME_STATE==='play'&&phase!=='bow'){ _a.copy(tagPos).project(camera); const w=innerWidth,h=innerHeight,s=Math.min(tagS*(1+.5*Math.exp(-tagT*18)),(w-24)/tagW); tg.style.opacity=1-sm(.75,1.15,tagT); tg.style.transform=`translate(${cl((_a.x*.5+.5)*w,tagW*s/2+12,w-tagW*s/2-12)}px,${cl((-_a.y*.5+.5)*h,150,h-130)}px) translate(-50%,-50%) scale(${s.toFixed(3)})`; } else tg.style.opacity=0;
   let ht='',go=false; if(GAME_STATE==='play'&&phase==='swing'){ const calmDown=Math.abs(sim.w)<.6&&sim.q<.35;
     if(held){ if(strikes<2&&sim.q>.8&&sim.w>0&&stopGap()<.30){ ht=t('hLet'); go=true; } }
-    else if(strikes>0&&strikes<3&&!back&&since<.9&&sim.q<.6){ ht=t('hAgain'); go=true; }
-    else if(!back&&calmDown&&(strikes===0||since>1.4)) ht=t('hLean');
-    if(!ht&&snowTip>0) ht=t('hSnow'); }
+    else if(strikes>0&&strikes<3&&!sim.back&&since<.9&&sim.q<.6){ ht=t('hAgain'); go=true; }
+    else if(!sim.back&&calmDown&&(strikes===0||since>1.4)) ht=t('hLean');
+    if(!ht&&snowTip>0) ht=t('hSnow'); if(satTip>0){ ht=t('hSat'); go=true; } }
   const he=$('hint'); if(ht){ if(he.textContent!==ht) he.textContent=ht; he.className=go?'on go':'on'; } else he.className='';
 }
 // いちばん低い瞬間（刺さった時はその姿、悟った時は後光の姿）を写真に残す
@@ -806,36 +873,39 @@ function takePhoto() {
 }
 
 // ===== [SEC:RESULT] =====
-const RANKS=[0,4,12,22,35,50,68,86,108], DEEP=[14,24,36,60,88,108,999];   // 残った煩悩の数 → 称号 r0〜r8／刺さった深さ(cm) → d0〜d6
+const RANKS=[0,4,12,22,35,50,68,86,108], OVER=[1,15,30,45,60], DEEP=[14,24,36,60,88,108,999];   // 残った煩悩の数 → 称号 r0〜r8／108個をこえた数 → 称号 u1〜u5／刺さった深さ(cm) → d0〜d6
+const titleOf=n=>{ const o=n-C.BONNO; return o>0?'u'+OVER.filter(v=>o>=v).length:'r'+RANKS.findIndex(v=>-o<=v); };   // 消した数 → 称号の番号
+const nextOf=n=>{ const o=n-C.BONNO, i=OVER.findIndex(v=>v>o), r=RANKS.findIndex(v=>-o<=v); return o>=0?i<0?null:{n:OVER[i]-o,r:'u'+(i+1)}:r>0?{n:-o-RANKS[r-1],r:'r'+(r-1)}:null; };   // 次の称号まで
 let RES=null;   // いま見せている結果
 function showResult() {
-  GAME_STATE='result'; held=false; const kind=phase==='stuck'?'stuck':satori?'satori':'left', cm=Math.round(depth*100), r=RANKS.findIndex(v=>bonno<=v); let nw=false;
-  if(kind==='stuck'){ if(depth>recDepth+1e-6){ recDepth=depth; save('kane_depth',depth); nw=true; } }
-  else { if(bonno<recBon){ recBon=bonno; save('kane_bonno',bonno); nw=true; } if(kind==='satori'){ nw=strikes<recSat; if(nw){ recSat=strikes; save('kane_satori',strikes); } } }
-  const tip=kind==='stuck'?(stuckHeld?['tHold']:[strikes<5?'tEarly':'tSnow']):kind==='satori'?(strikes>6?['tFast',{n:strikes-1}]:['tTop']):minGap>.35?['tLong']:r>0?['tNext',{n:bonno-RANKS[r-1],r:r-1}]:null;
-  RES={kind,cm,d:DEEP.findIndex(v=>cm<v),n:bonno,k:strikes,r,g:minGap,nw,tip,b:recBon,s:recSat,m:recDepth}; writeResult(); resT=0;
-  $('result').classList.remove('off'); $('result').setAttribute('aria-hidden','false'); $('hud').classList.remove('on'); sfx.wood(); setHint(); nkwUpdateUI();
+  GAME_STATE='result'; held=false; const kind=phase==='stuck'?'stuck':satori?'satori':'left', cm=Math.round(depth*100), up=nextOf(sum); let nw=false;
+  if(sum>recSum){ recSum=sum; save('kane_sum',sum); nw=true; } if(kind==='stuck'&&depth>recDepth+1e-6){ recDepth=depth; save('kane_depth',depth); nw=true; }
+  const tip=kind==='stuck'?(sim.held?['tHold']:[strikes<5?'tEarly':'tSnow']):kind==='left'&&minGap>.35?['tLong']:up?['tNext',up]:['tTop'];
+  RES={kind,sat:satori,cm,d:DEEP.findIndex(v=>cm<v),n:bonno,o:Math.max(0,sum-C.BONNO),sum,k:satAt,r:titleOf(sum),g:minGap,nw,tip,b:recSum,m:recDepth}; writeResult(); resT=0;
+  $('result').classList.remove('off'); $('result').setAttribute('aria-hidden','false'); $('hud').classList.remove('on'); sfx.wood(); setHint(); nkwUpdateUI(); rankSend();
 }
 function writeResult() {
-  if(!RES) return; const q=RES, num=(n,u)=>{ $('rNum').textContent=n; const e=document.createElement('small'); e.textContent=t(u); $('rNum').appendChild(e); };
-  if(q.kind==='stuck'){ $('rLabel').textContent=t('lStuck'); num(q.cm,'uStuck'); $('rSub').textContent=t('sStuck',{w:t('d'+q.d),n:q.n}); }
-  else if(q.kind==='satori'){ $('rLabel').textContent=t('lSatori'); num(q.k,'uSatori'); $('rSub').textContent=t('sRank',{r:t('r0'),g:fmt(q.g)}); }
-  else { $('rLabel').textContent=t('lLeft'); num(q.n,'uLeft'); $('rSub').textContent=q.g<9?t('sRank',{r:t('r'+q.r),g:fmt(q.g)}):t('r'+q.r); }
-  $('rTip').textContent=q.tip?t(q.tip[0],q.tip[0]==='tNext'?{n:q.tip[1].n,r:t('r'+q.tip[1].r)}:q.tip[1]):'';
-  const x=isFinite(q.s)?t('bSatori',{n:q.s}):isFinite(q.b)?t('bLeft',{n:q.b}):'', y=q.m?t('bDeep',{d:Math.round(q.m*100)}):''; $('rBest').textContent=q.nw?t('newBest'):x&&y?t('best2',{x,y}):t('best1',{x:x||y});
+  if(!RES) return; const q=RES, num=(a,n,b)=>{ const el=$('rNum'); el.textContent=''; for(const [s,small] of [[a,1],[n,0],[b,1]]) if(s!==''){ const e=document.createElement(small?'small':'span'); e.textContent=s; el.appendChild(e); } };
+  if(q.kind==='stuck'){ $('rLabel').textContent=t(q.sat?'lStuckS':'lStuck'); num('',q.cm,t('uStuck')); $('rSub').textContent=t(q.sat?'sStuckS':'sStuck',{w:t('d'+q.d),n:q.n,x:recTxt(q.sum)}); }
+  else if(q.kind==='satori'){ $('rLabel').textContent=t(q.k>=C.STRIKES?'lSatL':'lSat',{k:q.k}); q.o?num(t('sat0'),plus()+q.o,''):num('',t('sat0'),''); $('rSub').textContent=t('sRank',{r:t(q.r),g:fmt(q.g)}); }
+  else { $('rLabel').textContent=t('lLeft'); num('',q.n,t('uLeft')); $('rSub').textContent=q.g<9?t('sRank',{r:t(q.r),g:fmt(q.g)}):t(q.r); }
+  $('rTip').textContent=q.tip?t(q.tip[0],q.tip[0]==='tNext'?{n:q.tip[1].n,r:t(q.tip[1].r)}:null):'';
+  const x=q.b>=0?recTxt(q.b):'', y=q.m?t('bDeep',{d:Math.round(q.m*100)}):''; $('rBest').textContent=q.nw?t('newBest'):x&&y?t('best2',{x,y}):t('best1',{x:x||y});
 }
+const plus=()=>LANG==='ja'?'＋':'+';
+function hudNum() { const o=satori&&bonShow<=0; $('bonV').textContent=o?plus()+Math.floor(1e-6-bonShow):Math.ceil(bonShow-1e-6); setTxt($('bonL'),t(o?'sat0':'bon')); }   // 108から減っていき、悟ったら「悟り ＋23」と増えていく
 function setHint(){ $('hint').className=''; $('tag').style.opacity=0; }
 function restartGame(seed) {
-  rnd=seed==null?Math.random:seeded(seed); GAME_STATE='play'; phase='swing'; phaseT=0; sim={q:0,w:0,u:0}; prevW=0; elapsed=0; stop=0; strikes=0; since=9; minGap=Infinity; depth=0; lagW=0; lastTick=0; crouch=0; held=false; inputs=0; acc=0; shotBest=Infinity; shotWait=-1; snap=false; tagT=9; wordA=9; starA=9; gold=0; flash=0; shake=0; camQ=0;
-  bonno=bonShow=C.BONNO; lastGap=Infinity; satori=false; dawn=0; kick=0; ropeVib=0; grit=0; beatT=0; drop.on=false; setSnow(0); snowV=0; snowPop=0; snowTip=0; back=wasPress=kicked=touch=stuckHeld=capOn=false; nk.y=nk.v=nk.ear=0; spark.life.fill(0); spark.p.fill(-50);
-  legs.forEach(l=>l.fly=null); puff.life.fill(0); for(let i=0;i<puff.n;i++) puff.p[i*3+1]=-50; rings.forEach(r=>r.d=0); [...$('beads').children].forEach(b=>{ b.className=''; b.style.transform=''; }); $('bonV').textContent=C.BONNO; $('cut').classList.remove('on'); ph.clearRect(0,0,360,480);
+  rnd=seed==null?Math.random:seeded(seed); GAME_STATE='play'; phase='swing'; phaseT=0; K.reset(); logReset(true); satori=false; satAt=0; satTip=0; depth=0; sync(); elapsed=0; stop=0; since=9; lagW=0; lastTick=0; crouch=0; held=false; inputs=0; acc=0; shotBest=Infinity; shotWait=-1; snap=false; tagT=9; wordA=9; starA=9; gold=0; flash=0; shake=0; camQ=0;
+  bonShow=C.BONNO; dawn=0; kick=0; ropeVib=0; grit=0; beatT=0; snowV=0; snowPop=0; snowTip=0; capOn=false; nk.y=nk.v=nk.ear=0; spark.life.fill(0); spark.p.fill(-50);
+  legs.forEach(l=>l.fly=null); puff.life.fill(0); for(let i=0;i<puff.n;i++) puff.p[i*3+1]=-50; rings.forEach(r=>r.d=0); [...$('beads').children].forEach(b=>{ b.className=''; b.style.transform=''; }); hudNum(); $('cut').classList.remove('on'); ph.clearRect(0,0,360,480);
   closeCard(); if(document.activeElement) document.activeElement.blur(); $('adw').classList.add('hide'); RES=null; nkwUpdateUI(); $('title').classList.add('off'); $('result').classList.add('off'); $('result').setAttribute('aria-hidden','true'); $('hud').classList.add('on'); setHint();
 }
 
 // ===== [SEC:INPUT] ===== 画面のどこでも、押す＝倒れる／離す＝撞く
 for(let i=0;i<C.STRIKES;i++) $('beads').appendChild(document.createElement('i'));
 function press() { if(GAME_STATE==='title') restartGame(); if(GAME_STATE!=='play'||PAUSED||held) return; held=true; inputs++; if(phase!=='swing'&&phaseT>.45) phaseT=99; if(phase==='swing'){ crouch=1; sfx.press(); if(sim.q<.4) burst(0,C.H,.05,4,.3,.5,.1); } }
-function release() { if(!held) return; held=false; if(GAME_STATE!=='play'||phase!=='swing') return; if(strikes===0&&elapsed<.28&&sim.q<.15){ sim={q:0,w:0,u:0}; return; }
+function release() { if(!held) return; held=false; if(GAME_STATE!=='play'||phase!=='swing'||strikes===0&&sim.n<34&&sim.q<.15) return;
   if(sim.q>.45&&sim.w>0){ ropeVib=1; grit=1; sfx.twang(sm(.45,QS,sim.q)); buzz(8); } }   // 離した手ごたえ：綱がピンと張り、歯を食いしばる
 let pid=null;
 addEventListener('pointerdown',e=>{ audioOn(); if(e.target.closest('button,a,select')) return; e.preventDefault(); if(e.button>0) return; pid=e.pointerId; press(); },{passive:false});
@@ -860,41 +930,63 @@ function drawCard(q,W=1200,H=675) {   // q.any があれば、数字を入れな
   const T=(s,x,y,px,col,f=san,mw=560,al='left')=>{ do g.font=`900 ${px}px ${f}`; while(g.measureText(s).width>mw&&--px>14); g.textAlign=al; g.textBaseline='alphabetic'; g.lineJoin='round'; g.lineWidth=px*.13; g.strokeStyle='rgba(6,10,28,.9)'; g.strokeText(s,x,y); g.fillStyle=col; g.fillText(s,x,y); return g.measureText(s).width; };
   const big=(n,u,y)=>{ const s=String(n), w=T(s,46,y,190,'#ffd970',min,300); g.font=`900 60px ${san}`; T(t(u),46+w+14,y,60,'#fff',san,540-w); };
   T(t('title'),48,84,46,'#ffe9b0',min,520); const X=48;
-  if(q.kind==='stuck'){ if(q.any){ T(t('d'+q.d),X,300,118,'#ffd970',min); T(t('cStuck'),X,388,58,'#fff'); } else { T(t('lStuck'),X,190,40,'#fff'); big(q.cm,'uStuck',360); T(t('sStuck',{w:t('d'+q.d),n:q.n}),X,436,38,'#fff'); } }
-  else if(q.kind==='satori'){ if(q.any){ T(t('cSatori'),X,300,122,'#ffd970',min); T(t('lSatori').replace(/ in$/,''),X,384,44,'#fff'); } else { T(t('lSatori'),X,190,40,'#fff'); big(q.k,'uSatori',360); T(t('sRank',{r:t('r0'),g:fmt(q.g)}),X,436,38,'#fff'); } }
-  else if(q.any){ T(t('r'+q.r),X,300,118,'#ffd970',min); T(t('cRange',{a:RANKS[q.r-1]+1,b:RANKS[q.r]}),X,384,48,'#fff'); }
-  else { T(t('lLeft'),X,190,44,'#fff'); big(q.n,'uLeft',360); T(t('r'+q.r),X,458,70,'#ffd970',min); }
-  T(t(q.kind==='satori'?'cAskS':'cAsk'),X,H-82,38,'#ffb94a'); T(C.GAME_URL.replace(/^https:\/\/|\/$/g,''),X,H-36,26,'#fff');
+  if(q.kind==='stuck'){ if(q.any){ T(t(q.sat?'cStuckS':'d'+q.d),X,300,118,'#ffd970',min); T(t('cStuck'),X,388,58,'#fff'); } else { T(t(q.sat?'lStuckS':'lStuck'),X,190,40,'#fff'); big(q.cm,'uStuck',360); T(t(q.sat?'sStuckS':'sStuck',{w:t('d'+q.d),n:q.n,x:recTxt(q.sum)}),X,436,38,'#fff'); } }
+  else if(q.kind==='satori'){ const u=q.o?+q.r[1]:0; if(q.any){ T(t(u?q.r:'cSatori'),X,300,122,'#ffd970',min); T(u?t('cOver',{a:OVER[u-1],b:u<5?OVER[u]-1:72}):t('lSatori'),X,384,48,'#fff'); }
+    else { T(t(q.k>=C.STRIKES?'lSatL':'lSat',{k:q.k}),X,190,40,'#fff'); if(q.o){ const w=T(t('sat0'),X,360,120,'#fff',min,270); T(plus()+q.o,X+w+6,360,176,'#ffd970',min,340); } else T(t('sat0'),X,360,176,'#ffd970',min,520); T(t('sRank',{r:t(q.r),g:fmt(q.g)}),X,436,38,'#fff'); } }
+  else if(q.any){ const i=+q.r[1]; T(t(q.r),X,300,118,'#ffd970',min); T(t('cRange',{a:RANKS[i-1]+1,b:RANKS[i]}),X,384,48,'#fff'); }
+  else { T(t('lLeft'),X,190,44,'#fff'); big(q.n,'uLeft',360); T(t(q.r),X,458,70,'#ffd970',min); }
+  T(t(q.sat||q.kind==='satori'?'cAskS':'cAsk'),X,H-82,38,'#ffb94a'); T(C.GAME_URL.replace(/^https:\/\/|\/$/g,''),X,H-36,26,'#fff');
   if(q.g<9){ const pw=228, ph2=pw*4/3; g.save(); g.translate(W-172,H*.36); g.rotate(.055); g.shadowColor='rgba(0,0,0,.5)'; g.shadowBlur=26; g.shadowOffsetY=10; g.fillStyle='#fffdf6'; g.fillRect(-pw/2-12,-ph2/2-12,pw+24,ph2+66); g.shadowColor='transparent'; g.drawImage(near,-pw/2,-ph2/2,pw,ph2); let px=31; const s=t('gap',{g:fmt(q.g)}); do g.font=`900 ${px}px ${san}`; while(g.measureText(s).width>pw&&--px>14); g.fillStyle='#231708'; g.textAlign='center'; g.fillText(s,0,ph2/2+38); g.restore(); }
   return c;
 }
 const SH={c:null,b:null,text:'',url:''}, note=x=>{ $('cmsg').textContent=x; }, cardFile=()=>new File([SH.b],'bonno-kienai.jpg',{type:'image/jpeg'}), canGive=()=>{ try{ return !!(SH.b&&navigator.canShare&&navigator.canShare({files:[cardFile()]})); }catch(e){ return false; } };
-const shareId=q=>q.kind==='stuck'?'s'+q.d:'k'+(q.kind==='satori'?0:q.r);
+const shareId=q=>q.kind==='stuck'?q.sat?'x':'s'+q.d:q.o?q.r:'k'+q.r[1];   // リンクの絵：s＝刺さった深さ　x＝悟ってから刺さった　k＝残りの数　u＝悟り＋◯
 function makeCard() {   // 画像を作り終えてから、ボタンを出す
   const q=RES; SH.c=drawCard(q); const u=SH.c.toDataURL('image/jpeg',.92), d=atob(u.slice(u.indexOf(',')+1)), a=new Uint8Array(d.length); for(let i=0;i<d.length;i++) a[i]=d.charCodeAt(i); SH.b=new Blob([a],{type:'image/jpeg'}); $('cimg').src=u;
-  SH.text=t(q.kind==='stuck'?'pStuck':q.kind==='satori'?'pSatori':'pLeft',{c:q.cm,w:t('d'+q.d),n:q.n,r:t('r'+q.r),g:fmt(q.g),k:q.k})+'\n'+t('tag'); SH.url=C.GAME_URL+'r/'+shareId(q)+(LANG==='ja'?'':'-'+LANG)+'/'; $('cgo').textContent=t(canGive()?'send':'xgo'); note(t('hold'));
+  const rl=RANK.share?RANK.share():''; SH.text=t(q.kind==='stuck'?q.sat?'pStuckS':'pStuck':q.kind==='satori'?q.k>=C.STRIKES?'pSatL':'pSatori':'pLeft',{c:q.cm,w:t('d'+q.d),n:q.n,r:t(q.r),g:fmt(q.g),k:q.k,x:recTxt(q.sum)})+(rl?'\n'+rl:'')+'\n'+t('tag'); SH.url=C.GAME_URL+'r/'+shareId(q)+(LANG==='ja'?'':'-'+LANG)+'/'; $('cgo').textContent=t(canGive()?'send':'xgo'); note(t('hold'));
 }
 function openCard() { if(!RES||GAME_STATE!=='result'||resT<.35) return; makeCard(); $('card').classList.remove('hide'); }
 function closeCard() { $('card').classList.add('hide'); }
 const saveNow=()=>{ const a=document.createElement('a'); a.href=$('cimg').src; a.download='bonno-kienai.jpg'; a.click(); note(t('saved')); };
 $('share').addEventListener('click',openCard); $('ccl').addEventListener('click',closeCard); $('csv').addEventListener('click',saveNow); $('card').addEventListener('click',e=>{ if(e.target===$('card')) closeCard(); });
 $('cgo').addEventListener('click',async()=>{ if(canGive()){ try{ await navigator.share({files:[cardFile()],text:SH.text+'\n'+SH.url}); return; }catch(e){ if(e&&e.name==='AbortError') return; } } saveNow(); window.open('https://x.com/intent/post?text='+encodeURIComponent(SH.text)+'&url='+encodeURIComponent(SH.url),'_blank','noopener'); });
-function onLangChange() { if(!READY) return; makeWords(); writeResult(); if(!$('card').classList.contains('hide')) makeCard(); }
+function onLangChange() { if(!READY) return; makeWords(); hudNum(); rankPaint(); writeResult(); if(!$('card').classList.contains('hide')) makeCard(); }
 
+
+// ===== [SEC:RANK] ===== オンラインランキング（サイト共通の部品 /assets/nk-rank.js）。nkworks-games.com の上でだけ動き、ほかの場所ではボタンごと出さない
+const RANK={ R:null, id:0, say:null, hot:false, share:null, tried:false };   // R＝部品、id＝今の回の番号（古い返事を捨てる）、say＝ボタンの文を作る関数、share＝シェアの文に足す順位
+function rankPaint() { const on=!!RANK.R; document.body.classList.toggle('rk',on); $('rk').hidden=$('rk0').hidden=!on; if(!on) return; const s=GAME_STATE==='result'&&RANK.say?RANK.say():''; setTxt($('rk'),'🏆 '+(s||t('rk'))+' ›'); $('rk').classList.toggle('hot',!!s&&RANK.hot); setTxt($('rk0'),'🏆 '+t('rk')); }
+function rankSend() {   // 結果が出た時に1回だけ。線をこえていなければ送らない（部品が決める）。順位は、自動処理が撞き直して確かめるまで「確認中」
+  const R=RANK.R, id=++RANK.id, v=K.value(), nm=x=>recTxt(Math.floor(x/1e6)), say=(f,hot=false)=>{ if(RANK.id===id){ RANK.say=f; RANK.hot=hot; rankPaint(); } };
+  RANK.say=RANK.share=null; RANK.hot=false; RANK.tried=!!R; rankPaint(); if(!R||!RUN.ok||!sim.end||sum<1) return; const c=RUN.n<=C.RANK.MAXN?packRun():''; if(!c||c.length>1100){ say(()=>t('rkRest')); return; }
+  R.submit({v,c,onsend:()=>say(()=>t('rkSend'))}).then(q=>{
+    if(RANK.id!==id) return; const m=q.mine, a=q.mineAll; if(q.st==='off'||q.st==='nofile'){ say(null); return; } if(q.st==='below'||m&&(q.out||m.r>100)){ say(Number.isFinite(q.line)?()=>t('rkLine',{n:nm(q.line)}):null); return; } if(!m){ say(()=>t('rkRest')); return; }
+    const place=()=>t('rkToday',{r:m.r})+(a&&!a.off&&a.r<=100&&q.st==='sent'?' / '+t('rkAll',{r:a.r}):''), full=()=>m.off==='gone'?t('rkGone'):m.off?t('rk'):R.pending(m)?t('rkWait',{x:place()}):q.st==='same'?t('rkOwn',{x:place(),n:nm(m.v)}):place();
+    say(full,q.st==='sent'); if(q.st==='sent') RANK.share=()=>m.off?'':t('rkShare',{x:full()}); }).catch(()=>say(()=>t('rkRest')));
+}
+for(const id of ['rk','rk0']) $(id).addEventListener('click',()=>{ if(RANK.R&&GAME_STATE!=='play') RANK.R.open('today'); });
+function rankBoot() {   // 用意できない時は、ランキングなしで遊べる
+  if(nkwIsPortal()||location.hostname!=='nkworks-games.com') return; const el=document.createElement('script'); el.src='/assets/nk-rank.js?v=20261227a'; el.async=true;
+  el.onload=()=>{ const R=window.NKRank, each=k=>Object.fromEntries(C.LANGS.map(l=>[l,I18N[l][k]])), tab=(k,name,note)=>({k,game:C.RANK.ID,list:k,first:C.RANK.FIRST,name:each(name),note:each(note)});
+    if(!R||!R.init||!R.init({game:C.RANK.ID,order:'high',fmt:v=>recTxt(Math.floor(v/1e6)),portal:C.PORTAL,seek:true,tabs:[tab('today','rkD','rkNoteD'),tab('all','rkA','rkNoteA')]})) return;
+    RANK.R=R; R.onChange=rankPaint; if(GAME_STATE==='result'&&!RANK.tried) rankSend(); else rankPaint(); };   // 部品より先に結果が出ていた時は、ここで送る
+  document.head.append(el);
+}
 
 // ===== [SEC:TEST] =====
 const HL=()=>{ headG.updateWorldMatrix(true,true); const m=headG.matrixWorld.elements; return m[13]-Math.sqrt((C.RX*m[1])**2+(C.RY*m[5])**2+(C.RZ*m[9])**2); }; // 見た目の頭のいちばん低い所
 window.__TEST__={
   keys:[], ui:{start:null,retry:'#retry',touch:true}, stages:1,
-  autoplay(g=.05){ if(GAME_STATE!=='play') return; const w=phase==='swing'&&decide(g,.02); if(w) press(); else release(); },
-  randomInput(r){ if(GAME_STATE!=='play') return; if(r<.58) press(); else release(); },
-  reset(seed){ manual=true; restartGame(seed); },
-  finish(){ if(GAME_STATE!=='play'||phase!=='swing') return; release(); strikes=C.STRIKES-1; stop=0; sim.q=.7; sim.w=0; sim.u=0; },
-  step(sec,fd,draw=true){ for(let s=0;s<sec-1e-9;s+=fd) update(fd); if(draw) render(); },  info:()=>({...renderer.info.render}), _p:{renderer,scene,moon,applyPose,camera,render,sfx,audioOn,setSnow,set:o=>{ if('bonno' in o) bonno=o.bonno; if('dawn' in o) dawn=o.dawn; if('strikes' in o) strikes=o.strikes; if('depth' in o) depth=o.depth; }},
-  state(){ return { screen:GAME_STATE, time:elapsed, score:phase==='stuck'?0:C.BONNO-bonno, bonno, snow:+(snow*100).toFixed(1), satori, inputs, over:GAME_STATE==='result', phase, q:+sim.q.toFixed(3), w:+sim.w.toFixed(3), strikes, minGap:isFinite(minGap)?+(minGap*100).toFixed(1):null, depth:+depth.toFixed(2), held }; },
+  autoplay(g=.05){ RUN.ok=false; if(GAME_STATE!=='play') return; const w=phase==='swing'&&decide(g,.02); if(w) press(); else release(); },
+  randomInput(r){ RUN.ok=false; if(GAME_STATE!=='play') return; if(r<.58) press(); else release(); },
+  reset(seed){ manual=true; restartGame(seed); RUN.ok=false; },
+  finish(){ if(GAME_STATE!=='play'||phase!=='swing') return; RUN.ok=false; release(); sim.strikes=C.STRIKES-1; stop=0; sim.q=.7; sim.w=0; sim.u=0; },
+  step(sec,fd,draw=true){ for(let s=0;s<sec-1e-9;s+=fd) update(fd); if(draw) render(); },  info:()=>({...renderer.info.render}), _p:{renderer,scene,moon,applyPose,camera,render,sfx,audioOn,set:o=>{ RUN.ok=false; if('sum' in o){ sim.sum=o.sum; satori=o.sum>=C.BONNO; bonShow=C.BONNO-o.sum; hudNum(); } if('strikes' in o) sim.strikes=o.strikes; if('snow' in o){ sim.snow=o.snow; sim.qs=angleAt(o.snow); } sync(); if('satAt' in o) satAt=o.satAt; if('dawn' in o) dawn=o.dawn; if('depth' in o) depth=o.depth; }},
+  K, RUN, RANK, rankSend, packRun, replayRun, titleOf, nextOf, recTxt,
+  state(){ return { screen:GAME_STATE, time:elapsed, score:sum, sum, bonno, far:sim.far, snow:+(snow*100).toFixed(1), satori, inputs, over:GAME_STATE==='result', phase, q:+sim.q.toFixed(3), w:+sim.w.toFixed(3), strikes, minGap:isFinite(minGap)?+(minGap*100).toFixed(1):null, depth:+depth.toFixed(2), held }; },
   check(){ const v=[], n=(k,x)=>{ if(!isFinite(x)) v.push('NaN: '+k); }; n('q',sim.q); n('w',sim.w); n('camera',camera.position.x+camera.position.y+camera.position.z); robe.p.forEach(x=>{ if(!isFinite(x)&&v.length<3) v.push('robe broken'); });
     if(sim.q<C.HIT_ANGLE-.02||sim.q>QG+.02) v.push('lean angle out of range: '+sim.q.toFixed(2)); if(Math.abs(sim.w)>6) v.push('too fast: '+sim.w.toFixed(2)); if(strikes>C.STRIKES) v.push('more than 10 strikes');
-    if(bonno<0||bonno>C.BONNO||bonno!==Math.round(bonno)) v.push('bad desire count: '+bonno); if(snow<0||snow>.45) v.push('bad snow height: '+snow.toFixed(2)); if(!satori&&bonno<=0&&GAME_STATE==='play') v.push('0 desires but not enlightened');
+    if(bonno<0||bonno>C.BONNO||bonno!==Math.round(bonno)) v.push('bad desire count: '+bonno); if(snow<0||snow>.45) v.push('bad snow height: '+snow.toFixed(2)); if(!satori&&bonno<=0&&GAME_STATE==='play') v.push('0 desires but not enlightened'); if(satori&&phase==='bow'&&strikes<C.STRIKES) v.push('ended before 10 strikes'); if(sum<0||sum>180||sum!==Math.round(sum)) v.push('bad total: '+sum); if(GAME_STATE==='play'&&phase==='swing'&&(RUN.n!==sim.n||RUN.runs.reduce((a,b)=>a+b,0)!==RUN.n)) v.push('record and motion differ'); if(strikes!==sim.strikes||snow!==sim.snow||minGap!==sim.min) v.push('picture and rules differ');
     if(phase==='swing'){ const h=HL()-snow; if(h<-.01) v.push('head inside the ground: '+(h*100).toFixed(1)+'cm'); if(Math.abs(h-gapOf(sim.q))>.012&&sim.q>1.0) v.push(`shown gap differs from the drawing: ${(gapOf(sim.q)*100).toFixed(1)} / ${(h*100).toFixed(1)}cm`);
       const j=joints(sim.q); if(j.sho[0]-.16<0) v.push('shoulder inside the ground'); for(const o of arms) if(o.hand.position.y<.05) v.push('hand inside the ground');
       const by=C.BEAM_Y+beamUp(beamNow), rear=C.BEAM_REAR+beamNow, dz=Math.max(0,j.head[1]-rear), dyy=Math.max(0,Math.abs(by-j.head[0])-C.BEAM_R); if(Math.hypot(dz,dyy)<C.RZ-.02) v.push('head overlaps the log'); }
@@ -903,7 +995,7 @@ window.__TEST__={
   card:(q,w,h)=>drawCard(q||RES,w,h).toDataURL('image/jpeg',.92), res:()=>RES, setLang, gap:()=>gapOf(sim.q),
   sim:()=>sim, C, QG, ready:true,
 };
-READY=true; nkwInitUI(); render(); $('tap').dataset.i18n='start'; $('tap').textContent=t('start'); $('tap').className='tap';
+READY=true; nkwInitUI(); rankPaint(); rankBoot(); render(); $('tap').dataset.i18n='start'; $('tap').textContent=t('start'); $('tap').className='tap';
 requestAnimationFrame(frame);
 </script>
 <script src="/assets/nk-ads.js" data-published="2026-12-31" defer></script>
