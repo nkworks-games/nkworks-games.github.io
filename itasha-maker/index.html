@@ -90,6 +90,7 @@ body:not([data-state=play]) .play,body:not([data-state=result]) .result,body:not
 #stick{width:116px;height:116px;left:calc(18px + env(safe-area-inset-left,0px));margin-left:0;bottom:calc(14px + var(--sab))}#stick i{width:50px;height:50px}#exHint{bottom:calc(20px + var(--sab));padding-left:150px;font-size:13px}#exViews{flex-direction:column;left:100%;bottom:6px;margin:0 0 0 10px;transform:none}#exViews button{height:34px}#exCard{max-width:min(520px,calc(100vw - 150px));padding:8px 12px calc(4px + var(--sab));display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:10px}#exCard .nm{grid-column:2;grid-row:1;margin:0}#exCar{font-size:17px}#exCard .sm{display:contents}#exWalk{grid-column:1;grid-row:1}#exRep{grid-column:3;grid-row:1}#exCard .bt{grid-column:1/4;grid-row:2}#exCard .bt button{height:46px}
 #share .sheet{display:grid;grid-template-columns:1.25fr 1fr;column-gap:18px;align-items:center;max-width:none}#share img{grid-row:1/4}#share .demo{margin:0}#share .bt{margin-top:8px}#rank .list{max-height:46vh}}
 @media (prefers-reduced-motion:reduce){#loading i,#busy i{animation-duration:2.4s}#flash.go{animation:none}}
+#loading p{text-align:center;line-height:1.8;padding:0 20px}#loading.stop i{display:none}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.1/build/index.module.js"}}</script>
 </head>
@@ -137,6 +138,9 @@ body:not([data-state=play]) .play,body:not([data-state=result]) .result,body:not
 <div id="flash"></div><div id="busy"><i></i><p></p></div><div id="toast" role="status"></div>
 <input type="file" id="file" accept="image/*" multiple hidden>
 <div id="loading"><i></i><p>読みこみ中</p></div>
+<script>/* 3Dが使えない時・読みこめない時に、わけを出す */
+function stopMsg(t,s){var q=document.getElementById('loading');if(!q)return;if(s)q.classList.add('stop');q.querySelector('p').innerHTML=t}
+setTimeout(function(){if(!(window.__TEST__&&window.__TEST__.ready)&&!document.querySelector('#loading.stop'))stopMsg('読みこみに時間がかかっています。<br>動かない時は、電波のよい所で<br>開き直してください。')},40000);</script>
 
 <script>/* ===== [SEC:ASSETS] ===== 車と背景のデータ（次の行はとても長いので開かない） */
 window.LAMPS={"hl0": [[1.961984748873993, 0.5336933303569383, 0.6084916577954631], 0.0215], "hl1": [[1.8440162911493496, 0.6652894594815386, 0.6330388128444695], 0.0275], "fog": [[2.0151916401852943, 0.668, 0.302], 0.039]};window.ART={};
@@ -182,7 +186,7 @@ const IMG = new Map();        // 貼る絵（id → {canvas, tex, alpha, ...}）
 
 // ===== [SEC:RENDERER] =====
 const canvas = $('#view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+const renderer = (() => { try { return new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' }); } catch (e) { window.stopMsg('このブラウザでは、3Dを表示できません。<br>SafariかChromeの新しい版で<br>開いてください。', 1); throw e; } })();
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1;
 renderer.shadowMap.enabled = false;
