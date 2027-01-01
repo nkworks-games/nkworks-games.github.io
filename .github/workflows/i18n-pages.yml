@@ -1,6 +1,7 @@
 # 英語・韓国語・中国語（簡体字・繁体字）のトップとゲーム一覧（/en/ /ko/ /zh/ /tw/）を作り直す
 # 日本語のトップ・一覧、翻訳の表（.github/scripts/i18n.json）、ゲームの対応言語が変わっても、
 # サイトを更新（main に push）するたびに自動で合わせる。変わっていなければ何もしない
+# 結果画面の「次に遊ぶ」の表（assets/nk-next.json）と絵（assets/next/）も、ここで一緒に作る
 name: i18n-pages
 on:
   workflow_dispatch:
@@ -19,13 +20,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: 各言語のページを作る
         run: python3 .github/scripts/build_i18n.py
+      # 結果画面の「次に遊ぶ」に並べる表と絵（新しいゲームの分だけ足す）。絵を作る道具が入らない時は、表だけ作る
+      - name: 「次に遊ぶ」の表と絵を作る
+        run: |
+          python3 -m pip install -q pillow || python3 -m pip install -q --break-system-packages pillow || true
+          python3 .github/scripts/build_next.py
       - name: 変わっていたら保存して公開
         run: |
-          git add en ko zh tw
+          git add en ko zh tw assets/nk-next.json assets/next
           if git diff --cached --quiet; then echo "変化なし"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -q -m "英語・韓国語・中国語のトップと一覧を作り直す（自動）"
+          git commit -q -m "英語・韓国語・中国語のトップと一覧、「次に遊ぶ」の表を作り直す（自動）"
           for i in 1 2 3; do
             if git pull -q --rebase origin main && git push -q origin HEAD:main; then exit 0; fi
             sleep 10

@@ -44,8 +44,17 @@ N.K. Works site root (app-ads.txt)
 中身は `/assets/nk-daily.js` だけ。ゲームの順番・目標の数字・称号は、ファイルの上の `LIST` と `TITLES` を直す。ゲームを足す手順も、同じファイルの先頭に書いてある。
 確認する時は、URL に `?nkday=20261220` のように付けると、その日として動く（本物のスタンプとは別に記録する）。
 
+## 結果画面の「次に遊ぶ」（2027-01-02 から。遊んでいる場面の縦長の絵が横に並ぶ棚）
+中身は `/assets/nk-next.js` だけ。大きさ・本数・いつも小さい棚にするゲームは、ファイルの上の `CONFIG` を直す。出し方の決まりも、同じファイルの先頭に書いてある。
+- **新しいゲームを足す時、ここの作業はいらない**。トップの一覧にカードを足して `games/〇〇/play.jpg`（遊んでいる場面。540×960）を置けば、main に push した時に GitHub Actions（`i18n-pages`）が `python3 .github/scripts/build_next.py` を動かして、表（`assets/nk-next.json`）と絵（`assets/next/〇〇.webp`）を作る
+- 絵を別の場面にしたい時は、`build_next.py` の `PIC` に書いて `python3 .github/scripts/build_next.py --all`（文字ばかりの画面は、小さくすると読めないので、絵のある場面にする）
+- **新作の結果画面は、はじめから棚の場所をあけて作る**：「もう1回」・シェアのボタンのすぐ下に `<div data-nk-next></div>` を置く。高さ172pxくらい（低くても112px）あくように、結果の文字とボタンを上にまとめる。置けない時は何もしなくてよい（空きを測って、棚か小さい棚を自動で選ぶ）
+- 結果画面が見つからないゲーム（`data-nk-ad="result"` も `nk-ad-gate.js` もない）は、`</body>` の前に `<script src="/assets/nk-next.js" data-result="#結果画面のid" defer></script>` を足す
+- 棚は上下に動かさない（出てくる動きは横だけ）。下の広告に一瞬でも重なると、`nk-ad-guard.js` が広告を取りのぞくため
+- 確認する時は、URL に `?nknext&nkadtest` を付けると、手元でも棚と仮の広告が出る
+
 ## 作者のXのフォローボタン
-`/assets/nk-next.js` が結果画面に出す。Xのアカウント名を変えた時は、このファイルの `CONFIG.FOLLOW` と、ゲームごとに書いてある `vyaPudzd1E54661`（`grep -rl vyaPudzd1E54661 .`）を全部直す。
+`/assets/nk-next.js` が結果画面に出す（「次に遊ぶ」と同じファイル）。Xのアカウント名を変えた時は、このファイルの `CONFIG.FOLLOW` と、ゲームごとに書いてある `vyaPudzd1E54661`（`grep -rl vyaPudzd1E54661 .`）を全部直す。
 
 ## また来た人を数える
 `/assets/nk-visit.js` が、前と別の日に開いた時だけ `/count/again/`（8日以上あいたら `/count/again-long/`）を見えない枠で開く。Cloudflare の Page views で、Path を `/count/` にして見る。`/count/` の中は消さない。
