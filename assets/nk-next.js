@@ -195,7 +195,12 @@
   }
   function baseGap(R) {   // 画面の下の広告をよける高さ（広告がない画面では0）
     var z = document.querySelector('script[src*="nk-ad-gate.js"]'), zone = z && document.querySelector(z.getAttribute('data-zone') || '#ad-banner');
-    if (zone) { var r = zone.getBoundingClientRect(); return r.height > 20 && r.top > innerHeight * 0.6 ? Math.max(0, innerHeight - r.top + 12 - Math.max(8, safeBottom())) : 0; }
+    if (zone) {
+      // 広告が入る前は、箱の高さが0のことがある（出身地など）。その時は、画面の下に320×50が入るものとしてよける
+      var r = zone.getBoundingClientRect();
+      if (r.height > 20 && r.top > innerHeight * 0.6) return Math.max(0, innerHeight - r.top + 12 - Math.max(8, safeBottom()));
+      return r.bottom > 0 && r.bottom < innerHeight * 0.4 ? 0 : CONFIG.AD - 8;
+    }
     var ads = [].slice.call(document.querySelectorAll('.nk-ad-live,[data-nk-place="result"]')).concat(R ? [].slice.call(R.querySelectorAll('[data-nk-ad="result"]')) : []);
     for (var i = 0; i < ads.length; i++) {
       if (ads[i].classList.contains('nk-ad-top')) continue;
