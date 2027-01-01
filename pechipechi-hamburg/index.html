@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ペチペチハンバーグ | N.K. Works</title>
+<meta name="description" content="ハンバーグのタネを左右の手でペチペチ投げて、20秒で中の空気を抜く3Dゲームです。最後にその場で焼いて割ると、肉汁が何%残ったかがわかります。空気が残っていると、フライパンの上で大爆発。">
+<meta property="og:title" content="ペチペチハンバーグ">
+<meta property="og:description" content="20秒で空気を抜いて、肉汁をとじこめろ。空気が残ると、フライパンの上で大爆発。">
+<meta property="og:url" content="https://nkworks-games.com/pechipechi-hamburg/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="N.K. Works">
+<meta property="og:image" content="https://nkworks-games.com/pechipechi-hamburg/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://nkworks-games.com/pechipechi-hamburg/card.png">
+<meta name="google-adsense-account" content="ca-pub-2073267239630350">
+<link rel="canonical" href="https://nkworks-games.com/pechipechi-hamburg/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
+<meta name="theme-color" content="#5f9a8a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Mochiy+Pop+One&display=swap">
+<style>
+/* ===== [SEC:BASE-FONT] ===== */
+html{--f:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;--d:"Mochiy Pop One",var(--f);--dw:800;font-family:var(--f)}
+html:lang(ko){--f:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;--d:"Jua",var(--f)}
+html:lang(zh-CN){--f:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;--d:var(--f);--dw:900}
+/* ===== [SEC:NKW-UI-CSS] ===== */
+.nkw-bar{position:fixed;z-index:9000;display:flex;gap:6px;top:max(8px,env(safe-area-inset-top))}
+#nkw-left{left:max(8px,env(safe-area-inset-left))}
+#nkw-right{right:max(8px,env(safe-area-inset-right))}
+.nkw-btn{display:inline-block;width:auto;min-height:0;font:700 14px/1 var(--f);color:#fff;background:rgba(58,31,22,.66);border:1px solid rgba(255,248,234,.45);border-radius:999px;padding:8px 12px;cursor:pointer;box-shadow:none;-webkit-tap-highlight-color:transparent}
+.nkw-btn:hover{background:rgba(58,31,22,.88)}
+.nkw-btn:active{transform:none;box-shadow:none}
+.nkw-btn[hidden]{display:none}
+#mute{min-width:38px;padding:8px 9px}
+select.nkw-btn{appearance:none;-webkit-appearance:none;padding-right:12px}
+select.nkw-btn option{color:#000}
+#nkw-confirm{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+#nkw-confirm[hidden]{display:none}
+.nkw-box{background:#fff8ea;color:#3a1f16;border-radius:16px;padding:20px;width:min(86vw,340px);text-align:center}
+.nkw-box p{margin:0 0 16px;font-size:16px;line-height:1.5;font-weight:700}
+.nkw-box button{display:inline-block;width:auto;min-height:44px;font:700 15px/1 var(--f);border:0;border-radius:999px;padding:10px 26px;margin:0 6px;cursor:pointer;box-shadow:none}
+.nkw-box button:active{transform:none;box-shadow:none}
+#nkw-yes{background:#d0311c;color:#fff}
+#nkw-no{background:#e6d8be;color:#3a1f16}
+/* ===== [SEC:CSS] ===== */
+:root{--ink:#3a1f16;--paper:#fff8ea;--red:#d0311c;--gold:#ffcf3f}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#24413c;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{font:700 15px/1.5 var(--f);color:var(--ink)}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;margin:0 auto;max-width:66vh;max-width:66dvh;overflow:hidden;touch-action:none;background:#5f9a8a}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.disp{font-family:var(--d);font-weight:var(--dw)}
+.disp,.pop,button.b,#sheet .row>*{font-synthesis:none}.pop small{font-synthesis:weight}
+.ol{color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill}
+.paper{background:var(--paper);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
+/* プレイ中の表示（上の角のボタンの段＝52px より下） */
+#hud{position:absolute;left:10px;right:10px;top:calc(56px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:stretch;pointer-events:none}
+#hud .box{border-radius:14px;padding:6px 12px 6px;line-height:1;min-width:92px}
+#hud small{font-size:12px;display:block;opacity:.8}
+#tm{display:block;font-size:30px;line-height:1.15;font-variant-numeric:tabular-nums}
+#tm.hot{color:var(--red)}
+#airBox{text-align:right}
+#airBox .n{display:flex;align-items:center;justify-content:flex-end;gap:5px;font-size:30px;line-height:1.15}
+#airBox .n i{width:20px;height:20px;border-radius:50%;border:3px solid var(--ink);background:radial-gradient(circle at 34% 30%,#fff 0 18%,#cfe8ff 20% 100%)}
+#airBox.over .n{color:#c67a00}#airBox.over .n i{background:radial-gradient(circle at 34% 30%,#fff 0 18%,#f0a51e 20% 100%)}
+.bump{animation:bump .22s ease-out}
+@keyframes bump{40%{transform:scale(1.28)}}
+#pow{position:absolute;left:50%;top:calc(134px + env(safe-area-inset-top));width:min(320px,84%);transform:translateX(-50%);pointer-events:none}
+#pow .lab{display:flex;justify-content:space-between;font-size:12px;color:#fff;text-shadow:0 1px 3px #000b,0 0 2px #000b;margin-bottom:3px}
+#bar{position:relative;height:16px;border-radius:9px;border:3px solid var(--ink);background:var(--paper)}
+#ok,#ng{position:absolute;top:0;bottom:0;transition:left .2s,width .2s}
+#ok{background:#58b368}
+#ng{background:repeating-linear-gradient(135deg,var(--red) 0 6px,#ef7a5f 6px 12px);border-radius:0 6px 6px 0}
+#mk{position:absolute;top:-8px;width:9px;height:26px;margin-left:-4px;border-radius:5px;background:var(--ink);border:2px solid #fff;opacity:0}
+#pow.fever #bar{background:linear-gradient(90deg,#ffe28a,var(--gold),#ff9d2e) left/var(--fv,100%) 100% no-repeat,#6b4a35;animation:glow .38s ease-in-out infinite alternate}
+#pow.fever #ok,#pow.fever #ng,#pow.fever #labR{display:none}
+#pow.fever #labL{font-size:16px;color:var(--gold);margin:0 auto}
+@keyframes glow{to{box-shadow:0 0 16px 5px #ffcf3fcc}}
+#pow.fever.warn #bar{background:linear-gradient(90deg,#ff9d2e,var(--red)) left/var(--fv,100%) 100% no-repeat,#6b4a35;animation:blink .12s steps(2) infinite alternate}#pow.fever.warn #labL{color:#ff9a7d}
+@keyframes blink{to{filter:brightness(1.6)}}
+#edge{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;box-shadow:inset 0 0 60px 12px #ffc53dbb}
+#edge.on{opacity:1}
+/* 擬音 */
+#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pop{position:absolute;white-space:nowrap;text-align:center;line-height:1.1;transform:translate(-50%,-50%);font-family:var(--d);font-weight:var(--dw);color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;animation:pop .68s ease-out forwards}
+.pop small{display:block;font:800 14px/1.25 var(--f);-webkit-text-stroke:4px var(--ink);color:#fff}
+.pop.big{animation-duration:1.15s}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.5) rotate(var(--r))}14%{transform:translate(-50%,-50%) scale(1.16) rotate(var(--r))}24%{transform:translate(-50%,-50%) scale(1) rotate(var(--r))}70%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(var(--r))}100%{opacity:0;transform:translate(-50%,-105%) scale(1) rotate(var(--r))}}
+/* お手本の指 */
+#hint,#skip{position:absolute;left:12px;right:12px;text-align:center;pointer-events:none;font-weight:800;color:#fff;font-size:17px;line-height:1.45;white-space:pre-line;word-break:keep-all;text-wrap:balance;text-shadow:0 2px 5px #000b,0 0 2px #000b}
+#hint{bottom:calc(36px + env(safe-area-inset-bottom))}
+#skip{bottom:calc(78px + env(safe-area-inset-bottom));font-size:14px}
+#fing{position:absolute;bottom:calc(140px + env(safe-area-inset-bottom));width:46px;height:46px;margin-left:-23px;border-radius:50%;background:#fffc;border:4px solid var(--ink);pointer-events:none;display:none}
+/* タイトル */
+#title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(58px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));pointer-events:none}
+#title h1{font-family:var(--d);font-weight:var(--dw);font-size:clamp(30px,11vw,50px);line-height:1.14;text-align:center;white-space:pre-line;-webkit-text-stroke-width:9px}
+#tag{margin-top:8px;text-wrap:balance;word-break:keep-all;text-align:center;font-size:15px;color:#fff;text-shadow:0 2px 4px #000b,0 0 2px #000b}
+#title .foot{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+#vs{border-radius:14px;padding:7px 18px;text-align:center;line-height:1.3}
+#vs b{display:block;font-size:24px;color:var(--red)}
+#tbest{font-size:14px;color:#fff;text-shadow:0 2px 4px #000b,0 0 2px #000b}
+button.b{font:var(--dw) 21px/1.2 var(--d);color:#fff;background:var(--red);border:3px solid var(--ink);border-radius:18px;padding:13px 30px;box-shadow:0 5px 0 var(--ink);pointer-events:auto;cursor:pointer}
+button.b:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+button.b:disabled{opacity:.75}
+button.b2{background:var(--paper);color:var(--ink)}
+#start{min-width:210px}
+/* 結果 */
+#res{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;padding:calc(86px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));pointer-events:none}
+#num{text-align:center;line-height:1}
+#num .k{font-size:20px;-webkit-text-stroke-width:6px}
+#num .v{font-size:74px;line-height:.98;-webkit-text-stroke-width:11px;font-variant-numeric:tabular-nums}
+#num .v span{font-size:38px}
+#num.over .v{color:var(--gold)}
+#rank{display:inline-block;margin-top:6px;border-radius:12px;padding:6px 15px;font-size:18px;line-height:1.3}
+#card{margin-top:auto;width:100%;max-width:350px;border-radius:18px;padding:10px 12px 12px;text-align:center}
+#chips{display:flex;gap:6px}
+#chips div{flex:1 1 0;min-width:0;background:#f3e6cc;border-radius:10px;padding:5px 2px 4px;font-size:11px;line-height:1.25}
+#chips b{display:block;font-size:17px;line-height:1.25;font-variant-numeric:tabular-nums}
+#chips .bad b{color:var(--red)}#chips .plus b{color:#b56c00}
+#next{margin-top:7px;font-size:14px;line-height:1.4}
+#next.win{color:var(--red)}
+#adv{font-size:12px;line-height:1.45;opacity:.85}
+#card .row{display:flex;gap:8px;margin-top:8px;align-items:stretch}
+#card .row button{padding:10px 8px;font-size:18px;border-radius:15px}
+#retry{flex:1.35 1 0}
+#share{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:7px}
+#share img{width:34px;height:42px;object-fit:cover;border-radius:5px;border:2px solid var(--ink);transform:rotate(-5deg);flex:none}
+.sup{display:flex;justify-content:center;gap:18px;margin-top:9px;font-size:12px}
+.sup a{color:inherit;pointer-events:auto;text-underline-offset:3px}
+/* シェア画面 */
+#sheet{position:fixed;inset:0;z-index:8950;background:#1d0f0af2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:56px 16px calc(18px + env(safe-area-inset-bottom))}
+#sheet img{display:block;max-width:min(100%,380px);min-height:0;flex:0 1 auto;max-height:calc(100% - 150px);border-radius:14px;border:3px solid var(--paper);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;animation:dev .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes dev{0%{transform:scale(.8) rotate(-5deg);opacity:0}}
+#sheet .row{display:flex;gap:9px;width:100%;max-width:380px}
+#sheet .row>*{flex:1 1 0;text-align:center;text-decoration:none;font:var(--dw) 17px/1.25 var(--d);padding:12px 8px;border:3px solid #0000;border-radius:15px;cursor:pointer;color:var(--ink);background:var(--paper)}
+#sheet .row .x{background:#111;color:#fff;border-color:#fff8}
+#shClose{background:none;border:0;color:#fff;font:700 15px/1 var(--f);padding:8px 22px;cursor:pointer}
+@media (max-width:359px){#nkw-home span{display:none}}
+@media (min-width:600px) and (min-height:860px){#title,#hud,#pow,#num,#card{zoom:1.4}#hint{font-size:23px}#skip{font-size:19px}}
+@media (max-height:480px){#stage{max-width:84vh;max-width:84dvh}#title{zoom:.72}#hud,#pow,#num,#card{zoom:.66}#res{padding-top:6px}#hint{font-size:13px;bottom:8px}}
+@media (min-height:481px) and (max-height:600px){#num .v{font-size:58px}#res{padding-top:calc(80px + env(safe-area-inset-top))}#title h1{font-size:30px}}
+@media (prefers-reduced-motion:reduce){.pop,#pow.fever #bar,.bump{animation-duration:.01s}.pop{animation:fadeo .8s linear forwards}@keyframes fadeo{80%{opacity:1}100%{opacity:0}}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<!-- ===== [SEC:NKW-UI-HTML] ===== -->
+<div id="nkw-left" class="nkw-bar">
+  <button id="nkw-home" class="nkw-btn" type="button">🏠 <span data-i18n="home">ホーム</span></button>
+  <button id="nkw-restart" class="nkw-btn" type="button" hidden>↻ <span data-i18n="restart">やり直す</span></button>
+</div>
+<div id="nkw-right" class="nkw-bar">
+  <button id="mute" class="nkw-btn" type="button">🔊</button>
+  <select id="nkw-lang" class="nkw-btn" aria-label="Language"><option value="ja">🌐 日本語</option><option value="en">🌐 English</option><option value="ko">🌐 한국어</option><option value="zh">🌐 简体中文</option></select>
+</div>
+<div id="nkw-confirm" hidden><div class="nkw-box"><p id="nkw-msg"></p><button id="nkw-yes" type="button" data-i18n="yes">はい</button><button id="nkw-no" type="button" data-i18n="no">いいえ</button></div></div>
+<!-- ===== [SEC:HTML] ===== -->
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="edge" aria-hidden="true"></div>
+  <div id="fx" aria-hidden="true"></div>
+  <div id="hud" hidden>
+    <div class="box paper"><small data-i18n="hTime">のこり</small><span id="tm" class="disp">20.0</span></div>
+    <div class="box paper" id="airBox"><small id="airL"></small><div class="n disp"><i></i><b id="airN" style="font-weight:inherit">14</b></div></div>
+  </div>
+  <div id="pow" hidden>
+    <div class="lab"><span id="labL" data-i18n="gL">投げる強さ</span><span id="labR" data-i18n="gR">ここから飛び散る→</span></div>
+    <div id="bar"><div id="ok"></div><div id="ng"></div><div id="mk"></div></div>
+  </div>
+  <div id="fing" aria-hidden="true"></div>
+  <div id="hint" data-i18n="hint" hidden>左右にシュッ！</div>
+  <div id="skip" data-i18n="skip" hidden>タップで早送り</div>
+  <div id="title">
+    <div><h1 class="ol" data-i18n="h1">ペチペチハンバーグ</h1><p id="tag" data-i18n="tag">20秒で空気を抜いて、肉汁をとじこめろ</p></div>
+    <div class="foot">
+      <div id="vs" class="paper" hidden><span data-i18n="vsT">友だちからの挑戦状</span><b id="vsQ" class="disp"></b></div>
+      <div id="tbest" hidden></div>
+      <button id="start" class="b" type="button" data-i18n="loading" disabled>準備中…</button>
+    </div>
+  </div>
+  <div id="res">
+    <div id="num"><div class="k disp ol" data-i18n="juice">肉汁</div><div class="v disp ol"><span id="jv" style="font-size:inherit">0</span><span>%</span></div><div id="rank" class="paper disp"></div></div>
+    <div id="card" class="paper">
+      <div id="chips"><div id="c1"><span data-i18n="c1">残った空気</span><b></b></div><div id="c2"><span data-i18n="c2">飛び散り</span><b></b></div><div id="c3"><span data-i18n="c3">形のゆがみ</span><b></b></div><div id="c4"><span data-i18n="c4">追いペチ</span><b></b></div></div>
+      <div id="next"></div><div id="adv"></div>
+      <div class="row"><button id="share" class="b b2" type="button"><img id="shThumb" alt="" hidden><span data-i18n="share">シェア</span></button><button id="retry" class="b" type="button" data-i18n="again">もう1回</button></div>
+      <div class="sup"><a href="https://x.com/intent/follow?screen_name=vyaPudzd1E54661" target="_blank" rel="noopener" data-i18n="follow">作者をフォロー</a><a href="https://ofuse.me/nkworks_games" target="_blank" rel="noopener" data-i18n="ofuse">作者を応援する</a></div>
+    </div>
+    <div class="nk-ad" data-nk-ad="result"></div>
+  </div>
+</div>
+<div id="sheet" hidden><img id="shImg" alt=""><div class="row"><button id="shSend" type="button"></button><a id="shX" class="x" href="https://x.com/" target="_blank" rel="noopener" data-i18n="postX">Xでポスト</a></div><button id="shClose" type="button" data-i18n="close">とじる</button></div>
+<script>setTimeout(function () { if (!window.__READY) { var l = (navigator.language || 'en').slice(0, 2), m = { ja: '読み込めませんでした。開き直してください', ko: '불러오지 못했어요. 다시 열어 주세요', zh: '加载失败，请重新打开' }; var e = document.getElementById('start'); e.style.fontSize = '16px'; e.textContent = m[l] || 'Couldn’t load. Please reopen the page'; } }, 15000);</script><!-- data-i18n を使えない時（本体が読めない時）だけの文 -->
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// ===== [SEC:CONFIG] =====  長さの単位：1 = 10cm
+const CONFIG = {
+  HOME_URL: 'https://nkworks-games.com/', SHARE_URL: 'https://nkworks-games.com/pechipechi-hamburg/',
+  PORTAL: false,         // 配信サイト版は true → ホームボタンを消す
+  LANGS: ['ja', 'en', 'ko', 'zh'], FALLBACK_LANG: 'en',
+  AD_CALM: 0.25,         // 終わってから（指がはなれてから）広告の合図を出すまでの秒数
+  FIXED: 1/120, MAX_FRAME: 0.1,
+  TIME: 20,              // こねる秒数（最初の1投から数える）
+  MEAT_G: 150,           // 最初のお肉(g)
+  // --- 指と手 ---
+  FINGER_GAIN: 1.15,     // 指の動き → 手の動きの倍率
+  INNER: 0.33,           // 投げる手が内側へ行ける所
+  RELEASE: 0.05,         // 指がここ（ほぼ画面の真ん中）を越えた瞬間に、お肉が手をはなれる
+  WALL_IN: 0.66, OUTER: 1.45, REST: 0.95, // 受ける手の内側・外側・何もしない時（両手の間は 13〜29cm）
+  RHO_PLATE: 0.55, RHO_THROW: 1.22, RHO_WALL: 1.38,   // 手首の返し：お皿（持つ）・投げる瞬間・壁（受ける）。0=上向き 1.57=真横向き
+  V_MIN: 7.5, V_MAX: 27,   // この速さで強さ0 / 1（大きくすると、強く投げるのに速い指が要る）
+  // --- 投げ ---
+  GRAV: 52,
+  FLY_WEAK: 0.17, FLY_STRONG: 0.225,     // 空中にいる秒数
+  LAND_WEAK: 0.76, LAND_STRONG: 1.30,    // 受ける手を置くとちょうど真ん中に当たる所（強いほど外）
+  // --- 受け ---
+  CATCH_R: 0.67,         // これより外は受けられない
+  CENTER_R: 0.17,        // ど真ん中
+  GOOD_R: 0.36,          // これより外は「端」（お肉がはみ出す）
+  // --- お肉 ---
+  LIMIT_START: 0.62, LIMIT_END: 0.97,     // 飛び散らずに耐えられる強さ（こねるほど粘りが出て上がる）
+  STICKY_STEP: 0.046,    // 1回の良い受けで増える粘り（満タンで「全力タイム」＝どれだけ強く投げても飛び散らない）
+  OK_WIDTH: 0.28,        // 緑の帯の幅
+  BUBBLES: 14, AIR_POWER: 0.41,          // 空気の数と、強さ1で1回に抜ける量
+  POW_EXP: 1.15, POW_MIN: 0.05,           // 弱い投げがどれだけ効かないか（大きいほど弱い投げが損）
+  SPLAT_BASE: 1.0, SPLAT_RATE: 15,       // 強すぎた時に飛び散るg
+  EDGE_LOSS: 9, DROP_LOSS: 6,           // 端で受けた時・落とした時のg
+  FEVER_TIME: 4, FEVER_WARN: 1, FEVER_BACK: 0.55,   // ねばりMAXが続く秒数／終わる何秒前から知らせるか／終わった後に残る粘り（またためれば、もう一度入れる）
+  CHAIN_GAIN: 0.05, CHAIN_MAX: 10,       // 続けて上手く受けると、1回ごとに5%ずつ空気が抜けやすくなる
+  STOP_MIN: 0.03, STOP_MAX: 0.075,       // 受けた瞬間の止め（秒）。お肉だけが止まり、残り時間と指は止めない
+  BONUS_GREAT: 2, BONUS_GOOD: 1,         // 空気を全部抜いた後の「追いペチ」1回で、100%の上に積む肉汁(%)
+  // --- 採点（肉汁 = 100 - 下の合計。空気は少し残っただけでも響く） ---
+  AIR_W: 75, SHAPE_W: 25, LOSS_W: 1.0, CRACK_W: 10,
+  HALF_W: 1.95,          // 手の位置で画面の横幅の半分
+};
+const C = CONFIG;
+
+// ===== [SEC:I18N] =====
+const I18N = {
+  ja: { title: 'ペチペチハンバーグ', h1: 'ペチペチ\nハンバーグ', tag: '20秒で空気を抜いて、肉汁をとじこめろ', home: 'ホーム', restart: 'やり直す', yes: 'はい', no: 'いいえ',
+    confirmHome: 'ゲームをやめて、ホームに戻りますか？', confirmRestart: '最初からやり直しますか？', soundOn: '音を出す', soundOff: '音を消す',
+    loading: '準備中…', start: 'こねる', vsT: '友だちからの挑戦状', vsQ: '肉汁 {n}%', best: '自己ベスト　肉汁 {n}%',
+    hTime: 'のこり', hAir: '中の空気', hBonus: '肉汁が上のせ', gL: '投げる強さ', gR: 'ここから飛び散る→', gFever: 'ねばりMAX！ 全力でいけ！',
+    hint: '左右にシュッ！と投げて\n指を止めた所で受ける\nはじめはやさしく、だんだん強く', skip: 'タップで早送り',
+    wGreat: 'ペチーン！', wGood: 'ペチッ！', wOk: 'ペチッ', wWeak: 'ぺた', wEdge: 'ぐにゃ', wSplat: 'ベチャッ！', wHi: 'ポロッ', wLo: 'スルッ', wDrop: 'ボトッ…',
+    sWeak: '弱い', sSplat: '強すぎ！', sOut: 'もっと外で', sIn: 'もっと内で', sChain: '{n}連続', wFever: 'ねばりMAX！', sFever: '{n}秒だけ飛び散らない。全力で！', wCool: 'ねばり切れ！', sCool: '力をゆるめて', wEmpty: '空気ゼロ！', sEmpty: 'ここから肉汁が上のせ', wEnd: 'そこまで！',
+    wSizzle: 'ジュワーッ', wPuff: 'ぷくーーっ', wBang: 'パァーーン！', wPop: 'パンッ！',
+    juice: '肉汁', c1: '残った空気', c2: '飛び散り', c3: '形のゆがみ', c4: '追いペチ', next: 'あと{n}%で「{r}」', top: 'これより上は、もうない', newBest: '自己ベスト更新！　', vsWin: '挑戦状の{n}%に勝った！', vsLose: '挑戦状の{n}%まで、あと{x}%',
+    aAir: 'もっと強く投げると、空気がよく抜ける', aLoss: '赤い所まで強く投げると飛び散る。はじめはやさしく', aShape: '手の真ん中で受けると、形が整う', aFever: '上手に受け続けると「ねばりMAX」。少しの間、全力で投げられる', aTop: '空気を早く抜くほど、追いペチで100%をこえる',
+    share: 'シェア', again: 'もう1回', follow: '作者をフォロー', ofuse: '作者を応援する', sendImg: '画像を送る', saveImg: '画像を保存', postX: 'Xでポスト', close: 'とじる',
+    cardRaw: '焼く前', cardInfo: 'お肉 {g}g ・ {h}回ペチペチ', vsCard: 'あなたは、こえられる？', openGame: 'ゲームを開く',
+    r0: 'お肉の爆弾', nextBang: '空気を半分まで抜けば、爆発しない', r1: 'カラッカラ', r2: 'ちょっとパサパサ', r3: 'おうちの味', r4: 'お弁当のエース', r5: '洋食屋の看板メニュー', r6: '肉汁の噴水', r7: 'もはや飲みもの', r8: '肉汁の海',
+    post: 'ハンバーグを20秒ペチペチして焼いたら、肉汁{n}%。\n称号は「{r}」でした。こえられる？\n#ペチペチハンバーグ', postBang: 'ハンバーグを焼いたら、フライパンの上で爆発しました。\n肉汁{n}%、称号は「{r}」。あなたは何%？\n#ペチペチハンバーグ' },
+  en: { title: 'Slap That Patty!', h1: 'Slap That\nPatty!', tag: 'Knock the air out in 20s. Lock the juice in.', home: 'Home', restart: 'Restart', yes: 'Yes', no: 'No',
+    confirmHome: 'Quit the game and go back home?', confirmRestart: 'Start over from the beginning?', soundOn: 'Sound on', soundOff: 'Sound off',
+    loading: 'Loading…', start: 'Start slapping', vsT: 'A friend dares you', vsQ: 'Juice {n}%', best: 'Best: {n}% juice',
+    hTime: 'Time', hAir: 'Air left', hBonus: 'Bonus juice', gL: 'Throw power', gR: 'Splatter zone →', gFever: 'STICKY MAX! Go all out!',
+    hint: 'Swipe side to side to throw.\nStop your finger where you catch.\nStart gentle, then go harder', skip: 'Tap to fast-forward',
+    wGreat: 'SMACK!!', wGood: 'Smack!', wOk: 'Pat', wWeak: 'Plop', wEdge: 'Squish', wSplat: 'SPLAT!', wHi: 'Bonk', wLo: 'Whoops', wDrop: 'Thud…',
+    sWeak: 'Too soft', sSplat: 'Too hard!', sOut: 'Catch wider', sIn: 'Catch closer', sChain: '{n} in a row', wFever: 'STICKY MAX!', sFever: 'No splatter for {n}s. All out!', wCool: 'STICK GONE!', sCool: 'Ease off', wEmpty: 'NO AIR LEFT!', sEmpty: 'Every slap adds juice', wEnd: 'TIME!',
+    wSizzle: 'SIZZLE', wPuff: 'Puff…', wBang: 'KABOOM!', wPop: 'POP!',
+    juice: 'JUICE', c1: 'Air left', c2: 'Splatter', c3: 'Bad shape', c4: 'Bonus', next: '{n}% more for “{r}”', top: 'Nothing beats this', newBest: 'New best!  ', vsWin: 'You beat the {n}% dare!', vsLose: '{x}% short of the {n}% dare',
+    aAir: 'Throw harder to knock more air out', aLoss: 'The red zone splatters. Start gentle', aShape: 'Catch in mid-palm to keep the shape', aFever: 'Keep catching well for STICKY MAX, then go all out', aTop: 'Clear the air early to go past 100%',
+    share: 'Share', again: 'Again', follow: 'Follow the creator', ofuse: 'Support the creator', sendImg: 'Send image', saveImg: 'Save image', postX: 'Post on X', close: 'Close',
+    cardRaw: 'Raw', cardInfo: '{g}g of meat · {h} slaps', vsCard: 'Can you beat this?', openGame: 'Open the game',
+    r0: 'Meat Bomb', nextBang: 'Knock out half the air and it won’t blow up', r1: 'Bone Dry', r2: 'A Bit Dry', r3: 'Home Cooking', r4: 'Lunchbox Star', r5: 'Diner Legend', r6: 'Juice Fountain', r7: 'Basically a Drink', r8: 'Ocean of Juice',
+    post: 'Slapped a burger patty for 20 seconds and kept {n}% of the juice.\nRank: {r}. Can you beat it?\n#SlapThatPatty', postBang: 'My burger patty exploded in the pan.\nJuice: {n}%. Rank: {r}. How about you?\n#SlapThatPatty' },
+  ko: { title: '찰싹찰싹 햄버그', h1: '찰싹찰싹\n햄버그', tag: '20초 안에 공기를 빼고 육즙을 가둬요', home: '홈', restart: '다시 하기', yes: '네', no: '아니요',
+    confirmHome: '게임을 그만두고 홈으로 돌아갈까요?', confirmRestart: '처음부터 다시 할까요?', soundOn: '소리 켜기', soundOff: '소리 끄기',
+    loading: '준비 중…', start: '치대기 시작', vsT: '친구의 도전장', vsQ: '육즙 {n}%', best: '최고 기록  육즙 {n}%',
+    hTime: '남은 시간', hAir: '속 공기', hBonus: '육즙 추가', gL: '던지는 힘', gR: '여기부터 튀어요→', gFever: '찰기 MAX! 온 힘을 다해!',
+    hint: '좌우로 휙 던지고\n손가락을 멈춘 곳에서 받아요\n처음엔 살살, 점점 세게', skip: '탭하면 빨리 감기',
+    wGreat: '찰싹!!', wGood: '찰싹!', wOk: '착', wWeak: '톡', wEdge: '물컹', wSplat: '철퍽!', wHi: '통', wLo: '미끌', wDrop: '툭…',
+    sWeak: '약해요', sSplat: '너무 세요!', sOut: '더 바깥에서', sIn: '더 안쪽에서', sChain: '{n}연속', wFever: '찰기 MAX!', sFever: '{n}초 동안 안 튀어요. 온 힘으로!', wCool: '찰기 끝!', sCool: '힘을 빼세요', wEmpty: '공기 제로!', sEmpty: '이제부터 육즙이 늘어요', wEnd: '그만!',
+    wSizzle: '치이익', wPuff: '부푼다…', wBang: '퍼엉!!', wPop: '펑!',
+    juice: '육즙', c1: '남은 공기', c2: '튄 고기', c3: '찌그러짐', c4: '보너스', next: '{n}%만 더 하면 「{r}」', top: '이보다 위는 없어요', newBest: '최고 기록!  ', vsWin: '도전장 {n}%를 이겼어요!', vsLose: '도전장 {n}%까지 {x}% 남았어요',
+    aAir: '더 세게 던지면 공기가 잘 빠져요', aLoss: '빨간 곳까지 세게 던지면 튀어요. 처음엔 살살', aShape: '손바닥 한가운데로 받으면 모양이 잡혀요', aFever: '잘 받다 보면 「찰기 MAX」! 마음껏 던질 수 있어요', aTop: '공기를 빨리 뺄수록 100%를 넘어요',
+    share: '공유', again: '한 번 더', follow: '제작자 팔로우', ofuse: '제작자 응원하기', sendImg: '이미지 보내기', saveImg: '이미지 저장', postX: 'X에 올리기', close: '닫기',
+    cardRaw: '굽기 전', cardInfo: '고기 {g}g · {h}번 찰싹', vsCard: '넘을 수 있어요?', openGame: '게임 열기',
+    r0: '고기 폭탄', nextBang: '공기를 반만 빼도 안 터져요', r1: '바싹바싹', r2: '살짝 퍽퍽', r3: '집밥의 맛', r4: '도시락 에이스', r5: '경양식집 간판 메뉴', r6: '육즙 분수', r7: '이건 음료수', r8: '육즙의 바다',
+    post: '햄버그를 20초 동안 찰싹찰싹 치대서 구웠더니 육즙 {n}%.\n칭호는 「{r}」. 넘을 수 있어요?\n#찰싹찰싹햄버그', postBang: '햄버그를 구웠더니 프라이팬 위에서 터졌어요.\n육즙 {n}%, 칭호는 「{r}」. 당신은 몇 %?\n#찰싹찰싹햄버그' },
+  zh: { title: '摔打汉堡肉！', h1: '摔打\n汉堡肉！', tag: '20秒内排出空气，锁住肉汁', home: '主页', restart: '重新开始', yes: '是', no: '否',
+    confirmHome: '要退出游戏并返回主页吗？', confirmRestart: '要从头重新开始吗？', soundOn: '打开声音', soundOff: '关闭声音',
+    loading: '准备中…', start: '开始摔打', vsT: '好友向你挑战', vsQ: '肉汁 {n}%', best: '最佳纪录　肉汁 {n}%',
+    hTime: '剩余时间', hAir: '里面的空气', hBonus: '额外肉汁', gL: '投掷力度', gR: '从这里开始飞溅→', gFever: '黏性MAX！全力出手！',
+    hint: '左右快速滑动来投掷\n手指停在哪里，就在哪里接\n先轻一点，再慢慢加力', skip: '点击快进',
+    wGreat: '啪！！', wGood: '啪！', wOk: '啪', wWeak: '噗', wEdge: '歪了', wSplat: '啪叽！', wHi: '弹飞', wLo: '滑了', wDrop: '咚…',
+    sWeak: '太轻', sSplat: '太用力！', sOut: '再往外接', sIn: '再往里接', sChain: '{n}连击', wFever: '黏性MAX！', sFever: '{n}秒内不会飞溅，全力！', wCool: '黏性用完！', sCool: '放轻力度', wEmpty: '空气清零！', sEmpty: '接下来每一下都加肉汁', wEnd: '时间到！',
+    wSizzle: '滋啦～', wPuff: '鼓起来了…', wBang: '嘭！！', wPop: '砰！',
+    juice: '肉汁', c1: '残留空气', c2: '飞溅', c3: '变形', c4: '追加', next: '再多{n}%就是「{r}」', top: '已经没有更高的了', newBest: '刷新纪录！　', vsWin: '赢了{n}%的挑战！', vsLose: '离挑战的{n}%还差{x}%',
+    aAir: '再用力一点，空气更容易排出', aLoss: '力度到红色区域就会飞溅，先轻一点', aShape: '用手心正中接，形状更好', aFever: '接得稳就能「黏性MAX」，可以全力投', aTop: '空气排得越快，越能超过100%',
+    share: '分享', again: '再来一次', follow: '关注作者', ofuse: '支持作者', sendImg: '发送图片', saveImg: '保存图片', postX: '发到X', close: '关闭',
+    cardRaw: '煎之前', cardInfo: '肉 {g}g · 摔打{h}次', vsCard: '你能超过我吗？', openGame: '打开游戏',
+    r0: '汉堡肉炸弹', nextBang: '排出一半空气就不会爆炸', r1: '干巴巴', r2: '有点柴', r3: '家常味道', r4: '便当王牌', r5: '洋食店招牌', r6: '肉汁喷泉', r7: '已经是饮料了', r8: '肉汁之海',
+    post: '把汉堡肉摔打20秒再煎，肉汁{n}%。\n称号是「{r}」。你能超过我吗？\n#摔打汉堡肉', postBang: '煎汉堡肉的时候，它在平底锅里爆炸了。\n肉汁{n}%，称号「{r}」。你是多少？\n#摔打汉堡肉' },
+};
+
+// ===== [SEC:NKW-UI-JS] =====
+let LANG = 'ja';
+let GAME_STATE = 'title';   // 'title' | 'play' | 'result'
+let PAUSED = false;         // 確認ダイアログ中は true
+const HTML_LANG = { ja: 'ja', en: 'en', ko: 'ko', zh: 'zh-CN' };
+function t(key, vars) { let q = I18N[LANG]?.[key] ?? I18N[CONFIG.FALLBACK_LANG]?.[key] ?? I18N.ja[key] ?? key; if (vars) q = q.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)); return q; }
+function nkwNormLang(q) { q = String(q || '').toLowerCase(); return q.startsWith('zh') ? 'zh' : q.slice(0, 2); }
+function nkwDetectLang() {
+  const ok = (l) => (CONFIG.LANGS.includes(l) ? l : null);
+  try { const q = ok(nkwNormLang(new URLSearchParams(location.search).get('lang'))); if (q) return q; } catch (e) {}
+  try { const q = ok(localStorage.getItem('nkw_lang')); if (q) return q; } catch (e) {}
+  try { const b = ok(nkwNormLang(window.bridge?.platform?.language)); if (b) return b; } catch (e) {}
+  for (const l of (navigator.languages || [navigator.language])) { const n = ok(nkwNormLang(l)); if (n) return n; }
+  return CONFIG.FALLBACK_LANG;
+}
+function setLang(l, save) {
+  if (!CONFIG.LANGS.includes(l)) l = CONFIG.FALLBACK_LANG;
+  LANG = l; if (save) { try { localStorage.setItem('nkw_lang', l); } catch (e) {} }
+  document.documentElement.lang = HTML_LANG[l]; document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.getElementById('nkw-home').setAttribute('aria-label', t('home')); document.getElementById('nkw-restart').setAttribute('aria-label', t('restart')); document.getElementById('nkw-lang').value = l;
+  if (typeof onLangChange === 'function') onLangChange();
+}
+function nkwIsPortal() { if (CONFIG.PORTAL) return true; try { return window.top !== window.self; } catch (e) { return true; } }
+function nkwConfirm(msg, onYes) {
+  const box = document.getElementById('nkw-confirm'), wasPaused = PAUSED, yes = document.getElementById('nkw-yes'), no = document.getElementById('nkw-no');
+  PAUSED = true; document.getElementById('nkw-msg').textContent = msg; box.hidden = false;
+  const close = (y) => { box.hidden = true; yes.onclick = no.onclick = null; PAUSED = wasPaused; if (y) onYes(); };
+  yes.onclick = () => close(true); no.onclick = () => close(false);
+}
+function nkwGoHome() { const go = () => { location.href = CONFIG.HOME_URL; }; GAME_STATE === 'play' ? nkwConfirm(t('confirmHome'), go) : go(); }
+function nkwRestart() { GAME_STATE === 'play' ? nkwConfirm(t('confirmRestart'), () => restartGame()) : restartGame(); }
+function nkwUpdateUI() { document.getElementById('nkw-home').hidden = nkwIsPortal(); document.getElementById('nkw-restart').hidden = (GAME_STATE === 'title'); }
+function nkwInitUI() {
+  ['nkw-left', 'nkw-right', 'nkw-confirm', 'sheet'].forEach((id) => { const el = document.getElementById(id); ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'wheel'].forEach((ev) => el.addEventListener(ev, (e) => e.stopPropagation())); el.addEventListener('keydown', (e) => e.stopPropagation()); });
+  document.getElementById('nkw-home').addEventListener('click', nkwGoHome); document.getElementById('nkw-restart').addEventListener('click', nkwRestart);
+  const sel = document.getElementById('nkw-lang'); sel.addEventListener('change', () => { setLang(sel.value, true); sel.blur(); });
+  setLang(nkwDetectLang(), false); nkwUpdateUI();
+}
+
+// ===== [SEC:UTIL] =====
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const lerp = (a,b,k) => a+(b-a)*k;
+const smooth = k => { k=clamp(k,0,1); return k*k*(3-2*k); };
+let rngS = 1;
+const rnd = () => { rngS |= 0; rngS = rngS + 0x6D2B79F5 | 0; let x = Math.imul(rngS ^ rngS>>>15, 1|rngS); x = x + Math.imul(x ^ x>>>7, 61|x) ^ x; return ((x ^ x>>>14)>>>0)/4294967296; };
+const vr = Math.random;  // 見た目だけの乱数
+function hash3(x,y,z){ let h = Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(z,1274126177)|0; h = Math.imul(h^h>>>13,1103515245); return ((h^h>>>16)>>>0)/4294967296; }
+function noise3(x,y,z){ const xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z); const f=v=>v*v*(3-2*v); const u=f(x-xi),v=f(y-yi),w=f(z-zi);
+  const L=(a,b,k)=>a+(b-a)*k, H=(i,j,k)=>hash3(xi+i,yi+j,zi+k);
+  return L(L(L(H(0,0,0),H(1,0,0),u),L(H(0,1,0),H(1,1,0),u),v),L(L(H(0,0,1),H(1,0,1),u),L(H(0,1,1),H(1,1,1),u),v),w)*2-1; }
+
+// ===== [SEC:STATE] =====
+let phase = 'knead';        // play の中の段階：'knead' こねる → 'bake' 焼いて割る
+let elapsed = 0, kneadTime = 0, timerOn = false, inputs = 0, score = 0, hits = 0, best = null;
+let demo = true, plays = 0;
+const STORE = { get(k){ try{ return localStorage.getItem(k); }catch{ return null; } }, set(k,v){ try{ localStorage.setItem(k,String(v)); }catch{} } };
+{ const b = STORE.get('pechi_best'); if (b !== null && Number.isFinite(+b)) best = +b; }
+// 挑戦状：シェアのリンク（?vs=87）から来た人に、その肉汁を目標として出す
+const VS = (q => /^\d{1,3}$/.test(q) && +q>0 && +q<=250 ? +q : 0)(new URLSearchParams(location.search).get('vs')||'');
+function setScreen(x){ GAME_STATE = x; nkwUpdateUI(); }
+
+// ===== [SEC:SCENE] =====
+const stage = $('stage'), canvas = $('cv');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .96;
+renderer.localClippingEnabled = true;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#9cc0b6');
+{ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55; pm.dispose(); }
+const camera = new THREE.PerspectiveCamera(60, 0.6, 0.1, 40);
+const sun = new THREE.DirectionalLight('#fff0d8', 2.5); sun.position.set(-3.2, 6.5, 3.4); sun.target.position.set(0,-1,-1);
+sun.castShadow = true; sun.shadow.mapSize.set(1024,1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
+Object.assign(sun.shadow.camera, { left:-4.5, right:4.5, top:5, bottom:-5, near:1, far:16 }); scene.add(sun, sun.target);
+scene.add(new THREE.HemisphereLight('#eaf6ff', '#b98d6b', 0.55));
+
+const COUNTER_Y = -2.0, BOWL_Z = -0.35, BOWL_R = 1.3, BOWL_FLOOR = -1.74, PAN = new THREE.Vector3(0, -1.62, -3.75), PLATE = new THREE.Vector3(0, -1.9, -0.35);
+function cnv(w,h,draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); return c; }
+function mesh(geo, mat, x=0,y=0,z=0, cast=true, recv=true){ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.castShadow=cast; m.receiveShadow=recv; return m; }
+const lathe = (pts, seg=48) => new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])), seg);
+
+// 台所
+const bowl = new THREE.Group(), plate = new THREE.Group(), pan = new THREE.Group();
+{
+  const tile = new THREE.CanvasTexture(cnv(512,512,(g,w)=>{ g.fillStyle='#eef3ee'; g.fillRect(0,0,w,w); const n=4,s=w/n;
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){ const l=46+Math.random()*7; g.fillStyle=`hsl(${164+Math.random()*8} 24% ${l}%)`; g.beginPath(); g.roundRect(i*s+5,j*s+5,s-10,s-10,7); g.fill();
+      const gr=g.createLinearGradient(i*s,j*s,i*s+s,j*s+s); gr.addColorStop(0,'#ffffff3a'); gr.addColorStop(.45,'#ffffff00'); gr.addColorStop(1,'#00000022'); g.fillStyle=gr; g.fill(); } }));
+  tile.wrapS=tile.wrapT=THREE.RepeatWrapping; tile.repeat.set(4.5,2.5); tile.colorSpace=THREE.SRGBColorSpace; tile.anisotropy=4;
+  scene.add(mesh(new THREE.PlaneGeometry(16,9), new THREE.MeshLambertMaterial({map:tile,color:'#f2f2f2',emissive:'#ffffff',emissiveMap:tile,emissiveIntensity:.42}), 0,2.4,-6, false));
+  const top = new THREE.CanvasTexture(cnv(512,512,(g,w)=>{ g.fillStyle='#e6e0d6'; g.fillRect(0,0,w,w); for(let i=0;i<2600;i++){ g.fillStyle=['#cfc6b8','#f6f2ea','#b9ae9f','#ddd3c4'][i%4]; g.globalAlpha=.55; g.beginPath(); g.arc(Math.random()*w,Math.random()*w,Math.random()*2.2+.4,0,7); g.fill(); } }));
+  top.wrapS=top.wrapT=THREE.RepeatWrapping; top.repeat.set(5,4); top.colorSpace=THREE.SRGBColorSpace; top.anisotropy=4;
+  scene.add(mesh(new THREE.BoxGeometry(16,.6,12), new THREE.MeshLambertMaterial({map:top,color:'#f0f0f0',emissive:'#ffffff',emissiveMap:top,emissiveIntensity:.42}), 0,COUNTER_Y-.3,0, false));
+  // 棚と小物
+  const wood = new THREE.MeshLambertMaterial({color:'#a06a44',emissive:'#3a2010'});
+  scene.add(mesh(new THREE.BoxGeometry(7,.14,.9), wood, 0,1.55,-5.55));
+  [['#d9483b',.28,.62,-2.2],['#f2e6cf',.24,.5,-1.5],['#35594f',.3,.72,1.35],['#e9b44c',.22,.46,2.05],['#f2e6cf',.26,.56,-.2]].forEach(([c,r,h,x])=>{
+    scene.add(mesh(lathe([[0,0],[r,0],[r,h],[r*.82,h+.05],[r*.82,h+.16],[0,h+.16]],24), new THREE.MeshStandardMaterial({color:c,roughness:.3}), x,1.62,-5.5)); });
+  // コンロ
+  scene.add(mesh(new THREE.BoxGeometry(5.6,.12,3.1), new THREE.MeshLambertMaterial({color:'#3a3d42',emissive:'#1a1c1f'}), 0,COUNTER_Y+.06,-3.9));
+  for (let i=0;i<4;i++){ const b=mesh(new THREE.BoxGeometry(2.3,.07,.09), new THREE.MeshStandardMaterial({color:'#131416',roughness:.6}), PAN.x,COUNTER_Y+.2,PAN.z); b.rotation.y=i*Math.PI/4; scene.add(b); }
+  // フライパン
+  const pm = new THREE.MeshStandardMaterial({color:'#26272a',roughness:.38,metalness:.55,side:THREE.DoubleSide});
+  pan.add(mesh(lathe([[0,-.06],[1.15,-.06],[1.42,.3],[1.36,.31],[1.1,0],[0,0]],56), pm));
+  const hd = mesh(new THREE.CapsuleGeometry(.12,1.5,6,14), new THREE.MeshStandardMaterial({color:'#5a3a28',roughness:.5}), 2.05,.36,.62); hd.rotation.set(0,-.3,Math.PI/2+.08); pan.add(hd);
+  pan.position.copy(PAN); scene.add(pan);
+  // ボウル
+  const steel = new THREE.MeshStandardMaterial({color:'#dfe4e6',roughness:.2,metalness:.95,side:THREE.DoubleSide});
+  bowl.add(mesh(lathe([[0,.02],[.62,.03],[.95,.24],[1.18,.55],[BOWL_R,.86],[BOWL_R+.07,.87],[BOWL_R+.06,.82],[1.22,.5],[.98,.18],[.64,-.03],[0,-.03]],56), steel));
+  bowl.position.set(0,COUNTER_Y+.03,BOWL_Z); scene.add(bowl);
+  // 皿とつけ合わせ
+  plate.add(mesh(lathe([[0,0],[1.15,0],[1.25,.04],[1.56,.17],[1.58,.14],[1.25,-.04],[1.0,-.1],[0,-.1]],64), new THREE.MeshStandardMaterial({color:'#f3ecdf',roughness:.2}),0,0,0,false));
+  const gr = new THREE.MeshStandardMaterial({color:'#3f8a3a',roughness:.75}), st = new THREE.MeshStandardMaterial({color:'#9cc46b',roughness:.6});
+  for (const [bx,bz,k] of [[-1.05,-.82,1],[-.62,-1.08,.85]]) { const b=new THREE.Group(); const s=mesh(new THREE.CylinderGeometry(.09,.12,.22,10),st,0,.11,0); b.add(s);
+    for(let i=0;i<13;i++){ const a=i*2.4,r=.16*Math.sqrt(i/13); b.add(mesh(new THREE.IcosahedronGeometry(.1+.02*(i%3),1),gr,Math.cos(a)*r,.3-r*.35+.03*(i%2),Math.sin(a)*r)); } b.scale.setScalar(k*1.15); b.position.set(bx,0,bz); plate.add(b); }
+  const ca = new THREE.MeshStandardMaterial({color:'#ef7d22',roughness:.3});
+  for (const [x,z,a] of [[.55,-1.1,.3],[.85,-.92,-.4],[1.1,-.68,.8]]) { const c=mesh(new THREE.CylinderGeometry(.17,.15,.13,18),ca,x,.08,z); c.rotation.set(.12,a,.1); plate.add(c); }
+  plate.position.copy(PLATE); plate.visible=false; scene.add(plate);
+}
+// 火
+const flames = new THREE.Group(); { const fm=new THREE.MeshBasicMaterial({color:'#4fa8ff',transparent:true,opacity:.75,depthWrite:false});
+  for(let i=0;i<22;i++){ const a=i/22*Math.PI*2; const f=new THREE.Mesh(new THREE.ConeGeometry(.05,.2,6),fm); f.position.set(Math.cos(a)*.8,0,Math.sin(a)*.8); flames.add(f); } flames.position.set(PAN.x,COUNTER_Y+.24,PAN.z); flames.visible=false; scene.add(flames); }
+
+// ===== [SEC:MEAT] =====  ひき肉の見た目（色＋でこぼこの高さを1枚の絵に入れる）
+function makeMinceTex(){
+  const W=512, col=cnv(W,W,()=>{}), hgt=cnv(W,W,()=>{}), a=col.getContext('2d',{willReadFrequently:true}), b=hgt.getContext('2d',{willReadFrequently:true});
+  a.fillStyle='#a8524a'; a.fillRect(0,0,W,W); b.fillStyle='#202020'; b.fillRect(0,0,W,W); a.lineCap=b.lineCap='round'; a.lineJoin=b.lineJoin='round';
+  const pal=['#cc7468','#c4685d','#d27d70','#d98b7e','#cf786c','#dd9587','#c06257'];
+  const worm=(x,y,an,len,wd,c,h)=>{ const cx=x+Math.cos(an)*len*.5+Math.cos(an+1.57)*len*.22, cy=y+Math.sin(an)*len*.5+Math.sin(an+1.57)*len*.22, ex=x+Math.cos(an)*len, ey=y+Math.sin(an)*len;
+    for(const ox of [-W,0,W]) for(const oy of [-W,0,W]){ if(x+ox<-60||x+ox>W+60||y+oy<-60||y+oy>W+60) continue;
+      const P=(g,w,s)=>{ g.lineWidth=w; g.strokeStyle=s; g.beginPath(); g.moveTo(x+ox,y+oy); g.quadraticCurveTo(cx+ox,cy+oy,ex+ox,ey+oy); g.stroke(); };
+      P(a,wd+3,'#a34f46'); P(a,wd,c); P(b,wd+3,'#1c1c1c'); P(b,wd,`rgb(${h*.72|0},${h*.72|0},${h*.72|0})`); P(b,wd*.5,`rgb(${h|0},${h|0},${h|0})`); } };
+  for(let i=0;i<1900;i++){ const fat=Math.random()<.15; worm(Math.random()*W,Math.random()*W,Math.random()*6.28,12+Math.random()*26,7+Math.random()*6, fat?'#efc9ba':pal[Math.random()*pal.length|0], 130+i/1900*100+Math.random()*25); }
+  for(let i=0;i<70;i++){ const x=Math.random()*W,y=Math.random()*W,s=7+Math.random()*9; for(const [g,c] of [[a,'#f3dfc4'],[b,'#e0e0e0']]){ g.save(); g.translate(x,y); g.rotate(i); g.globalAlpha=.8; g.fillStyle=c; g.beginPath(); g.roundRect(-s/2,-s/3,s,s*.66,2); g.fill(); g.restore(); } }
+  const A=a.getImageData(0,0,W,W), B=b.getImageData(0,0,W,W).data; for(let i=0;i<A.data.length;i+=4) A.data[i+3]=B[i];
+  const tx=new THREE.DataTexture(new Uint8Array(A.data.buffer),W,W,THREE.RGBAFormat); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; tx.colorSpace=THREE.SRGBColorSpace; tx.generateMipmaps=true; tx.minFilter=THREE.LinearMipmapLinearFilter; tx.magFilter=THREE.LinearFilter; tx.anisotropy=4; tx.needsUpdate=true;
+  const G=new Uint8Array(W*W*4), ht=(i,j)=>B[(((j+W)%W)*W+((i+W)%W))*4]/255; for(let j=0;j<W;j++)for(let i=0;i<W;i++){ const k=(j*W+i)*4; const dx=(ht(i+2,j)-ht(i-2,j)+.5*(ht(i+2,j+2)-ht(i-2,j+2)+ht(i+2,j-2)-ht(i-2,j-2)))*.5, dy=(ht(i,j+2)-ht(i,j-2)+.5*(ht(i+2,j+2)-ht(i+2,j-2)+ht(i-2,j+2)-ht(i-2,j-2)))*.5; G[k]=clamp(128+dx*127,0,255); G[k+1]=clamp(128+dy*127,0,255); G[k+2]=128; G[k+3]=255; }
+  const gt=new THREE.DataTexture(G,W,W,THREE.RGBAFormat); gt.wrapS=gt.wrapT=THREE.RepeatWrapping; gt.generateMipmaps=true; gt.minFilter=THREE.LinearMipmapLinearFilter; gt.magFilter=THREE.LinearFilter; gt.anisotropy=4; gt.needsUpdate=true; return [tx,gt];
+}
+const [minceTex,minceGrad] = makeMinceTex();
+function makeMeatMat(U, planes){
+  const m = new THREE.MeshStandardMaterial({ roughness:.5, metalness:0, side: planes?THREE.DoubleSide:THREE.FrontSide, clippingPlanes: planes||null });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { uTex:{value:minceTex}, uGr:{value:minceGrad}, uSm:U.sm, uCk:U.ck, uWet:U.wet });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aRest; attribute float aAir; varying vec3 vRest,vON; varying float vAir; varying mat3 vNM;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=aRest; vAir=aAir; vON=normal; vNM=normalMatrix;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>',`#include <common>
+      varying vec3 vRest,vON; varying float vAir; varying mat3 vNM; uniform sampler2D uTex,uGr; uniform float uSm,uCk,uWet; vec4 gM; vec3 gW,gP;`)
+    .replace('#include <color_fragment>',`gW=pow(abs(normalize(vON)),vec3(4.)); gW/=(gW.x+gW.y+gW.z); gP=vRest*.72; gM=texture2D(uTex,gP.zy)*gW.x+texture2D(uTex,gP.xz)*gW.y+texture2D(uTex,gP.xy)*gW.z;
+      vec3 raw=mix(gM.rgb,vec3(.60,.275,.215),uSm*.62); raw=mix(raw,vec3(.86,.60,.50),clamp(vAir,0.,1.)*.42); raw*=mix(vec3(1.),vec3(.55,.4,.38),clamp(-vAir,0.,1.));
+      vec3 ckd=mix(vec3(.060,.020,.008),vec3(.215,.082,.030),smoothstep(.1,.95,gM.a)); ckd*=mix(vec3(1.),vec3(.35),clamp(-vAir,0.,1.)); ckd*=mix(.62,1.15,smoothstep(-.35,.25,vRest.y+.25*sin(vRest.x*5.+vRest.z*3.))); ckd=mix(ckd,vec3(.42,.19,.08),clamp(vAir,0.,1.)*.4);
+      diffuseColor.rgb=mix(raw,ckd,uCk);`)
+    .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(.6,.34,uSm),mix(.62,.28,uWet),uCk);')
+    .replace('#include <normal_fragment_maps>',`{ vec2 ga=texture2D(uGr,gP.zy).xy-.502, gb=texture2D(uGr,gP.xz).xy-.502, gc=texture2D(uGr,gP.xy).xy-.502; vec3 g=vec3(0.,ga.y,ga.x)*gW.x+vec3(gb.x,0.,gb.y)*gW.y+vec3(gc.x,gc.y,0.)*gW.z; g=vNM*g*mix(mix(2.3,.75,uSm),1.35,uCk); normal=normalize(normal-(g-dot(g,normal)*normal)*faceDirection); }`);
+  };
+  return m;
+}
+
+// 肉の形：球の点を、平たさ・でこぼこ・空気・ゆがみ・つぶれで動かす
+const meatU = { sm:{value:0}, ck:{value:0}, wet:{value:0} };
+const meatGeo = (()=>{ const g0=new THREE.IcosahedronGeometry(1,17); g0.deleteAttribute('uv'); g0.deleteAttribute('normal'); return mergeVertices(g0,1e-4); })();
+const MV = meatGeo.attributes.position.count, mDir = meatGeo.attributes.position.array.slice(), mLump = new Float32Array(MV), mFine = new Float32Array(MV);
+const lumpAt = (x,y,z) => noise3(x*1.7+5,y*1.7+9,z*1.7+2)*.75+noise3(x*3.6+1,y*3.6+4,z*3.6+7)*.45;
+{ const rest=new Float32Array(MV*3); for(let i=0;i<MV;i++){ const x=mDir[i*3],y=mDir[i*3+1],z=mDir[i*3+2]; { const rr=Math.hypot(x,z)+1e-6, k=Math.pow(rr,.72)/rr; rest[i*3]=x*k; rest[i*3+1]=Math.pow(Math.abs(y),.72)*Math.sign(y)*.55; rest[i*3+2]=z*k; } mLump[i]=lumpAt(x,y,z); mFine[i]=noise3(x*8,y*8,z*8); }
+  meatGeo.setAttribute('aRest',new THREE.BufferAttribute(rest,3)); meatGeo.setAttribute('aAir',new THREE.BufferAttribute(new Float32Array(MV),1)); meatGeo.attributes.position.setUsage(THREE.DynamicDrawUsage); meatGeo.computeVertexNormals(); meatGeo.boundingSphere=new THREE.Sphere(new THREE.Vector3(),3); }
+const patty = new THREE.Mesh(meatGeo, makeMeatMat(meatU)); patty.renderOrder=2; patty.castShadow=patty.receiveShadow=true; patty.frustumCulled=false; scene.add(patty);
+// ボウルに残っているタネ
+{ const g=mergeVertices((()=>{const q=new THREE.IcosahedronGeometry(1,14);q.deleteAttribute('uv');q.deleteAttribute('normal');return q;})(),1e-4), p=g.attributes.position, rest=new Float32Array(p.count*3);
+  for(let i=0;i<p.count;i++){ const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.2*lumpAt(x*1.4,y*1.4,z*1.4); rest.set([x*k*1.7,y*k*.4,z*k*1.7],i*3); p.setXYZ(i,x*k*.93,Math.max(-.1,y*k*.24),z*k*.93); }
+  g.setAttribute('aRest',new THREE.BufferAttribute(rest,3)); g.setAttribute('aAir',new THREE.BufferAttribute(new Float32Array(p.count),1)); g.computeVertexNormals();
+  const m=mesh(g,makeMeatMat({sm:{value:.1},ck:{value:0},wet:{value:0}}),.12,.1,-.1); m.scale.set(.62,.55,.56); bowl.add(m); }
+
+// お肉の状態
+const HAND_YAW=.2;      // 指先を少し内側へ向ける
+const P = {};           // 位置・動き・こね具合
+const bub = [];         // 空気のつぶ {d:[x,y,z], hp, hp0, swell, idx, w}
+function resetMeat(){
+  Object.assign(P, { mode:'hold', side:-1, x:-C.REST, y:0, z:0, vx:0, vy:0, th:0, om:0, flip:0, off:0, holdT:0, flyT:0, stroke:false,
+    mass:C.MEAT_G, stick:0, rough:1, chain:0, fever:false, bonus:0, fev:0, fevN:0, lim:0, hot:false, emptied:false, lHard:0, lCatch:0, bigT:0, stopT:0, stopD:1, stopSq:0, ex:0, ey:0, yaw:-HAND_YAW, elong:.12, skew:.1, crack:0, sq:0, sqV:0, rip:0, ripT:0, inflate:0, wreck:0, flat:0, landS:0, dropT:0, px:0, py:0 });
+  bub.length=0; const n=C.BUBBLES, ga=Math.PI*(3-Math.sqrt(5)), ro=rnd()*6.28;
+  for(let i=0;i<n;i++){ let y=1-2*(i+.5)/n; const a=i*ga+ro; const r=Math.sqrt(1-y*y); let d=[Math.cos(a)*r,y,Math.sin(a)*r]; const hp=lerp(.65,1.2,rnd());
+    const idx=[],w=[]; for(let k=0;k<MV;k++){ const c=mDir[k*3]*d[0]+mDir[k*3+1]*d[1]+mDir[k*3+2]*d[2]; if(c>BUB_C){ const u=(c-BUB_C)/(1-BUB_C); idx.push(k); w.push(u*u*(3-2*u)); } }
+    bub.push({d,hp,hp0:hp,swell:0,idx,w,id:i}); }
+}
+const BUB_C=.92;  // つぶの広さ
+const airLeft = () => { let a=0,b=0; for(const q of bub){ a+=Math.max(0,q.hp); b+=q.hp0; } return a/b; };
+const limitNow = () => P.fever ? 9 : lerp(C.LIMIT_START,C.LIMIT_END,P.stick);
+const shapeBad = () => clamp(P.rough*.9+Math.abs(P.skew)*.7+Math.abs(P.elong)*.6-.06,0,1);
+function dims(){ const k=Math.cbrt(P.mass/C.MEAT_G)*(1-.3*P.wreck); let R=lerp(.58,.66,P.flat)*k, H=lerp(.37,.27,P.flat)*k; if(P.inflate){ H=lerp(H,1.0,P.inflate); R=lerp(R,1.08,P.inflate); } return {R,H}; }
+const halfT = () => { const {H}=dims(); return H*.86*(1-clamp(P.sq,-.3,.55)); };  // 手に触れる面までの厚み（当たり判定も見た目もこれ）
+const airAttr = new Float32Array(MV), bump = new Float32Array(MV);
+function shapePoint(x,y,z,lump,bp,D,o){   // 球の向き → 肉の表面の点（local）
+  const rr=Math.hypot(x,z)+1e-6, sgn=y<0?-1:1, py=Math.pow(Math.abs(y),.72)*sgn, pr=Math.pow(rr,.72)/rr;
+  const lm=1+lump*D.lumpA; let X=x*pr*D.R*D.ox*lm*(1+P.elong), Z=z*pr*D.R*D.oz*lm*(1-P.elong*.45), Y=py*D.H*(1+lump*D.lumpA*.7)*(1+clamp(P.skew*x*1.5,-.6,.8));
+  X+=x*bp; Z+=z*bp; Y+=y*bp*1.15;
+  X*=D.sx; Z*=D.sx; Y*=D.sy;
+  // 受けた面は平らに
+  const dn=D.down; let yd=Y*dn; if(yd>D.Hb) yd=D.Hb; else if(yd<0 && P.ripT<.4) yd-=P.rip*Math.sin(rr*9-P.ripT*55)*Math.exp(-P.ripT*9)*(1-rr*.4);
+  if(D.droop){ const xr=P.off-X; const ov=Math.abs(xr)-.57; if(ov>0) yd+=ov*(ov+.25)*D.droop; }
+  o[0]=X; o[1]=yd*dn; o[2]=Z; return o;
+}
+function shapeDims(){ const {R,H}=dims(), s=clamp(P.sq,-.3,.55); return {R,H,ox:lerp(1,.93,P.flat),oz:lerp(1,1.15,P.flat),lumpA:.045+.13*P.rough+.3*P.wreck,sx:1+s*.45,sy:1-s,Hb:halfT(),down:P.flip?1:-1,droop:P.mode==='hold'?1.5:0}; }
+function updateMeatMesh(){
+  const pos=meatGeo.attributes.position.array, D=shapeDims(), o=[0,0,0]; airAttr.fill(0); bump.fill(0);
+  for(const q of bub){ const a = q.hp>0 ? .5+.5*q.hp/q.hp0 : 0; const amp = q.hp>0 ? (.032+.048*q.hp)*(1+q.swell*.8)*(1-.7*P.inflate) : q.hp<0 ? q.hp*.5 : 0;
+    for(let k=0;k<q.idx.length;k++){ bump[q.idx[k]]+=amp*q.w[k]; airAttr[q.idx[k]]+= (q.hp>0?a:q.hp*2.2)*q.w[k]; } }
+  for(let i=0;i<MV;i++){ const k=i*3; shapePoint(mDir[k],mDir[k+1],mDir[k+2],mLump[i]+mFine[i]*.12,bump[i],D,o); pos[k]=o[0]; pos[k+1]=o[1]; pos[k+2]=o[2]; }
+  meatGeo.attributes.aAir.array.set(airAttr); meatGeo.attributes.aAir.needsUpdate=true; meatGeo.attributes.position.needsUpdate=true; meatGeo.computeVertexNormals();
+  meatU.sm.value=clamp((1-P.rough)*1.05,0,1);
+}
+
+// ===== [SEC:HAND] =====  手：丸い棒をなめらかにつないだ形から網目を作り、指に骨を入れる
+const HAND_S=1.14, PALM_Y=.085;  // 手の大きさ・手のひらの面の高さ
+const handParts = (()=>{
+  const mk=(bx,bz,ang,len,r0,r1)=>{ const s=Math.sin(ang),c=Math.cos(ang), a=[bx,-.085,bz], m=[bx+s*len*.47,-.055,bz-c*len*.47], e=[bx+s*len*.98,.03,bz-c*len*.96]; return {a,m,e,r0,rm:(r0+r1)/2,r1}; };
+  return { f:[mk(.31,-.36,.17,.74,.108,.078), mk(.105,-.42,.045,.84,.112,.08), mk(-.10,-.40,-.075,.77,.106,.076), mk(-.29,-.31,-.21,.60,.094,.068)],
+           th:{a:[.33,-.1,.18],m:[.62,-.05,-.1],e:[.76,.05,-.4],r0:.15,rm:.115,r1:.085} };
+})();
+function buildHandGeo(){
+  const seg=(x,y,z,a,b,ra,rb)=>{ const bx=b[0]-a[0],by=b[1]-a[1],bz=b[2]-a[2],px=x-a[0],py=y-a[1],pz=z-a[2]; const h=clamp((px*bx+py*by+pz*bz)/(bx*bx+by*by+bz*bz),0,1); return Math.hypot(px-bx*h,py-by*h,pz-bz*h)-lerp(ra,rb,h); };
+  const sm=(a,b,k)=>{ const h=Math.max(k-Math.abs(a-b),0)/k; return Math.min(a,b)-h*h*k*.25; };
+  const ell=(x,y,z,c,r)=>{ const k=Math.hypot((x-c[0])/r[0],(y-c[1])/r[1],(z-c[2])/r[2]); return (k-1)*Math.min(r[0],r[1],r[2]); };
+  const fing=(x,y,z)=>{ let d=9; for(const f of handParts.f) d=Math.min(d, sm(seg(x,y,z,f.a,f.m,f.r0,f.rm),seg(x,y,z,f.m,f.e,f.rm,f.r1),.03)); return d; };
+  const sdf=(x,y,z)=>{ const qx=Math.abs(x)-.36, qy=Math.abs(y+.15)-.055, qz=Math.abs(z-.04)-.34; let d=Math.hypot(Math.max(qx,0),Math.max(qy,0),Math.max(qz,0))+Math.min(Math.max(qx,qy,qz),0)-.1;
+    d=sm(d,ell(x,y,z,[.26,-.11,.2],[.2,.15,.28]),.12); d=sm(d,ell(x,y,z,[-.3,-.12,.2],[.16,.14,.28]),.12);
+    const T=handParts.th; d=sm(d,sm(seg(x,y,z,T.a,T.m,T.r0,T.rm),seg(x,y,z,T.m,T.e,T.rm,T.r1),.05),.13);
+    d=sm(d,fing(x,y,z),.07);
+    const wy=-.17-Math.max(0,z-.35)*.2; const w=Math.hypot(x*.78,(y-wy)*1.12)-(.185+Math.max(0,z-.8)*.05); d=sm(d,Math.max(w,.3-z,z-1.9),.2); return d; };
+  const h=.037, mn=[-.66,-.66,-1.36], mx=[1.0,.34,1.96], N=[0,1,2].map(i=>Math.ceil((mx[i]-mn[i])/h)+1), val=new Float32Array(N[0]*N[1]*N[2]), id=(i,j,k)=>i+N[0]*(j+N[1]*k);
+  for(let k=0;k<N[2];k++)for(let j=0;j<N[1];j++)for(let i=0;i<N[0];i++) val[id(i,j,k)]=sdf(mn[0]+i*h,mn[1]+j*h,mn[2]+k*h);
+  const vmap=new Int32Array(val.length).fill(-1), pos=[], ind=[];
+  for(let k=0;k<N[2]-1;k++)for(let j=0;j<N[1]-1;j++)for(let i=0;i<N[0]-1;i++){ let c=0,sx=0,sy=0,sz=0,m=0; const v=[]; for(let q=0;q<8;q++){ v[q]=val[id(i+(q&1),j+(q>>1&1),k+(q>>2&1))]; if(v[q]<0)m|=1<<q; } if(m===0||m===255) continue;
+    for(const [a,b] of [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]]){ if((v[a]<0)===(v[b]<0)) continue; const u=v[a]/(v[a]-v[b]); sx+=lerp(a&1,b&1,u); sy+=lerp(a>>1&1,b>>1&1,u); sz+=lerp(a>>2&1,b>>2&1,u); c++; }
+    vmap[id(i,j,k)]=pos.length/3; pos.push(mn[0]+(i+sx/c)*h,mn[1]+(j+sy/c)*h,mn[2]+(k+sz/c)*h); }
+  for(let k=1;k<N[2]-1;k++)for(let j=1;j<N[1]-1;j++)for(let i=1;i<N[0]-1;i++){ const a=val[id(i,j,k)]<0; const quad=(p,q,r,s,f)=>{ if(p<0||q<0||r<0||s<0)return; f?ind.push(p,q,r,p,r,s):ind.push(p,r,q,p,s,r); };
+    if(a!==(val[id(i+1,j,k)]<0)) quad(vmap[id(i,j-1,k-1)],vmap[id(i,j,k-1)],vmap[id(i,j,k)],vmap[id(i,j-1,k)],a);
+    if(a!==(val[id(i,j+1,k)]<0)) quad(vmap[id(i-1,j,k-1)],vmap[id(i-1,j,k)],vmap[id(i,j,k)],vmap[id(i,j,k-1)],a);
+    if(a!==(val[id(i,j,k+1)]<0)) quad(vmap[id(i-1,j-1,k)],vmap[id(i,j-1,k)],vmap[id(i,j,k)],vmap[id(i-1,j,k)],a); }
+  const n=pos.length/3, nor=new Float32Array(n*3), col=new Float32Array(n*3), si=new Uint16Array(n*4), sw=new Float32Array(n*4), base=new THREE.Color('#e8a27c'), pink=new THREE.Color('#db7a63'), dark=new THREE.Color('#b05f46'), tc=new THREE.Color();
+  const segs=[]; handParts.f.forEach((f,i)=>{ segs.push([f.a,f.m,f.r0,f.rm,1+i*2],[f.m,f.e,f.rm,f.r1,2+i*2]); }); { const T=handParts.th; segs.push([T.m,T.e,T.rm,T.r1,9]); }
+  const armW=z=>{ const k=clamp((z-.42)/.42,0,1); return k*k*(3-2*k); };
+  for(let i=0;i<n;i++){ const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2],e=.012; let gx=sdf(x+e,y,z)-sdf(x-e,y,z),gy=sdf(x,y+e,z)-sdf(x,y-e,z),gz=sdf(x,y,z+e)-sdf(x,y,z-e); const L=Math.hypot(gx,gy,gz)||1; nor.set([gx/L,gy/L,gz/L],i*3);
+    const d=segs.map(s=>seg(x,y,z,s[0],s[1],s[2],s[3])), dp=z>-.34?-.03-(z+.34)*.5:(-z-.34)*1.2; const all=[[0,dp]].concat(segs.map((s,k)=>[s[4],d[k]])); const m0=Math.min(...all.map(q=>q[1])); const ws=all.map(q=>[q[0],Math.exp(-(q[1]-m0)/.028)]).sort((a,b)=>b[1]-a[1]).slice(0,4), S=ws.reduce((a,b)=>a+b[1],0); ws.forEach((q,k)=>{ si[i*4+k]=q[0]; sw[i*4+k]=q[1]/S; }); { const a=armW(z); if(a>0){ si.set([0,10,0,0],i*4); sw.set([1-a,a,0,0],i*4); } }
+    let pk=0,dk=0; for(const f of handParts.f){ const dt=Math.hypot(x-f.e[0],y-f.e[1],z-f.e[2]); pk=Math.max(pk,clamp(1-dt/.2,0,1)); for(const u of [.5]){ const q=Math.hypot(x-f.m[0],z-f.m[2]); dk=Math.max(dk,(gy>0?1:0)*clamp(1-Math.abs(z-f.m[2])/.022,0,1)*clamp(1-q/.14,0,1)*.7); } dk=Math.max(dk,(gy>0?1:0)*clamp(1-Math.abs(z-f.a[2]-.02)/.02,0,1)*(Math.hypot(x-f.a[0],z-f.a[2])<.12?.6:0)); }
+    pk=Math.max(pk,clamp(1-Math.hypot(x-handParts.th.e[0],y-handParts.th.e[1],z-handParts.th.e[2])/.24,0,1));
+    if(gy>0&&z<.55&&z>-.4){ pk=Math.max(pk,.45*clamp(1-Math.abs(Math.hypot(x,(z-.05)*1.1)-.33)/.25,0,1)); for(const [cx,cz,r] of [[.42,.38,.42],[.05,-.62,.5],[-.1,-.72,.72]]){ dk=Math.max(dk,.55*clamp(1-Math.abs(Math.hypot(x-cx,z-cz)-r)/.016,0,1)); } }
+    tc.copy(base).lerp(pink,pk*.75).lerp(dark,dk); col.set([tc.r,tc.g,tc.b],i*3); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.BufferAttribute(nor,3)); g.setAttribute('color',new THREE.BufferAttribute(col,3)); g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4)); g.setIndex(ind); return g;
+}
+const handGeo = buildHandGeo(), skinMat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.52,emissive:'#5a1c0c',emissiveIntensity:.12});
+const sleeveMat = new THREE.MeshLambertMaterial({color:'#f4efe4',emissive:'#f4efe4',emissiveIntensity:.32}), cuffMat = new THREE.MeshLambertMaterial({color:'#4079ad',emissive:'#2a5a88',emissiveIntensity:.5});
+const WRIST=[0,-.17,.5];
+function makeHand(side){
+  const root=new THREE.Group(), g=new THREE.Group(); root.add(g); g.scale.set(side*HAND_S,HAND_S,HAND_S); g.position.set(0,-PALM_Y*HAND_S,.13);
+  const b0=new THREE.Bone(), bones=[b0], fb=[]; for(const f of handParts.f){ const p=new THREE.Bone(), d=new THREE.Bone(); p.position.set(...f.a); d.position.set(f.m[0]-f.a[0],f.m[1]-f.a[1],f.m[2]-f.a[2]); p.add(d); b0.add(p); bones.push(p,d); fb.push([p,d]); } const th=new THREE.Bone(); th.position.set(...handParts.th.m); b0.add(th); bones.push(th); const arm=new THREE.Bone(); arm.position.set(...WRIST); b0.add(arm); bones.push(arm);
+  const m=new THREE.SkinnedMesh(handGeo,skinMat); m.add(b0); m.bind(new THREE.Skeleton(bones)); m.castShadow=m.receiveShadow=true; m.frustumCulled=false; g.add(m);
+  for(const [pts,mt] of [[[[.25,0],[.31,.02],[.35,.5],[.44,1.5],[.52,4.2],[.3,4.2]],sleeveMat],[[[.28,-.03],[.335,-.03],[.35,.05],[.36,.24],[.33,.26]],cuffMat]]){ const q=mesh(lathe(pts,30),mt,0,-.16,.72); q.rotation.x=Math.PI/2+.12; arm.add(q); }
+  scene.add(root); return {root,g,fb,th,arm,side,x:0,tx:0,y:0,yT:0,push:0,pushV:0,rho:C.RHO_WALL,rhoT:C.RHO_WALL,curl:.12,curlT:.12};
+}
+const hands = { '-1':makeHand(-1), '1':makeHand(1) };
+// 手の向きと位置。rho=手首の返し（0で手のひらが真上、90度で真横）。n=手のひらの向き、u=手のひらに沿って親指側へ
+const palmN = s => [-s*Math.sin(hands[s].rho),Math.cos(hands[s].rho)], palmU = s => [s*Math.cos(hands[s].rho),Math.sin(hands[s].rho)];
+const palmP = s => { const H=hands[s]; return [H.x+s*Math.sin(H.rho)*H.push,H.y-Math.cos(H.rho)*H.push]; };
+const thFor = (s,rho) => s<0?-rho:-Math.PI+rho;   // その手に張りついた時のお肉の向き（左手には下の面、右手には上の面が当たる）
+const _e=new THREE.Vector3(), _q=new THREE.Quaternion(), _z=new THREE.Vector3(0,-.12,1).normalize();
+function poseHand(s){ const H=hands[s], [x,y]=palmP(s); H.root.position.set(x,y,0); H.root.rotation.set(0,s*HAND_YAW,s*H.rho,'YXZ');
+  H.fb.forEach(([a,b],i)=>{ a.rotation.x=-.04+H.curl*.12; b.rotation.x=.08+H.curl*(1+.08*i); }); H.th.rotation.set(H.curl*.45,H.curl*.25,0);
+  _q.setFromEuler(H.root.rotation).invert(); _e.set(s*2.15,-1.15,2.75).sub(H.root.position).applyQuaternion(_q); _e.x*=s; _e.multiplyScalar(1/HAND_S); _e.sub(DV.set(WRIST[0],WRIST[1]-PALM_Y,WRIST[2]+.13/HAND_S)).normalize();
+  H.arm.quaternion.setFromUnitVectors(_z,_e); const a=2*Math.acos(clamp(H.arm.quaternion.w,-1,1)); if(a>1.0) H.arm.quaternion.slerp(_q.identity(),1-1.0/a); }
+
+// ===== [SEC:PARTS] =====  飛び散るお肉・湯気・肉汁
+const DM=new THREE.Matrix4(), DQ=new THREE.Quaternion(), DV=new THREE.Vector3(), DS=new THREE.Vector3(), DE=new THREE.Euler(), UPV=new THREE.Vector3(0,1,0);
+function pool(n,geo,mat){ const m=new THREE.InstancedMesh(geo,mat,n); m.frustumCulled=false; m.castShadow=true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); const a=[]; for(let i=0;i<n;i++) a.push({on:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,s:1,r:0,life:0,rest:false}); return {m,a,i:0}; }
+const crumbMat=new THREE.MeshStandardMaterial({color:'#cf7466',roughness:.45,vertexColors:true}), crumbs = pool(170,(()=>{ const g=mergeVertices((()=>{const q=new THREE.IcosahedronGeometry(1,3);q.deleteAttribute('uv');q.deleteAttribute('normal');return q;})(),1e-4),p=g.attributes.position,c=new Float32Array(p.count*3); for(let i=0;i<p.count;i++){ const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=noise3(x*2.1+3,y*2.1,z*2.1),k=.062*(1+.42*n+.1*noise3(x*5,y*5,z*5)); p.setXYZ(i,x*k*1.25,y*k*.85,z*k); const q=.8+.45*noise3(x*6+9,y*6,z*6); c.set([q,q*.98,q*.96],i*3); } g.setAttribute('color',new THREE.BufferAttribute(c,3)); g.computeVertexNormals(); return g; })(),crumbMat);
+const juiceMat=new THREE.MeshPhysicalMaterial({color:'#f09a14',roughness:.03,clearcoat:1,transparent:true,opacity:.72,emissive:'#8a4300',emissiveIntensity:.35}), drops = pool(220,(()=>{ const g=new THREE.SphereGeometry(.034,12,10),p=g.attributes.position; for(let i=0;i<p.count;i++){ const y=p.getY(i)/.034; if(y<0) p.setXYZ(i,p.getX(i)*(1+y*.55),p.getY(i)*(1-y*.8),p.getZ(i)*(1+y*.55)); } g.computeVertexNormals(); return g; })(),juiceMat);
+drops.m.castShadow=false;
+function spawn(pl,x,y,z,vx,vy,vz,s,life=99){ const q=pl.a[pl.i=(pl.i+1)%pl.a.length]; Object.assign(q,{on:true,x,y,z,vx,vy,vz,s,r:vr()*6,life,rest:false}); }
+function floorAt(x,z){ if(plate.visible && Math.hypot(x-PLATE.x,z-PLATE.z)<1.55) return PLATE.y+.02+Math.max(0,Math.hypot(x-PLATE.x,z-PLATE.z)-1.2)*.42; if(bowl.visible && Math.hypot(x,z-BOWL_Z)<1.15) return BOWL_FLOOR-.14; if(Math.hypot(x-PAN.x,z-PAN.z)<1.1) return PAN.y+.02; return z<-2.35&&z>-5.45&&Math.abs(x)<2.8?COUNTER_Y+.12:COUNTER_Y; }
+function tickParts(dt){
+  if(ST.k>0) ST.k-=dt/ST.d;
+  for(const pl of [crumbs,drops]) for(const q of pl.a){ if(!q.on||q.rest) continue; q.life-=dt; if(q.life<=0){q.on=false;continue;} q.vy-=(pl===crumbs?40:26)*dt; q.x+=q.vx*dt; q.y+=q.vy*dt; q.z+=q.vz*dt; q.r+=dt*9;
+    const f=floorAt(q.x,q.z)+.03*q.s; if(q.y<f){ q.y=f; if(pl===drops){ q.on=false; } else if(Math.abs(q.vy)>5){ q.vy*=-.25; q.vx*=.5; q.vz*=.5; } else q.rest=true; }
+    if(q.z<-5.94){ q.z=-5.94; q.rest=true; } }
+  for(const q of puffs){ if(q.life<=0) continue; q.life-=dt; q.x+=q.vx*dt; q.y+=q.vy*dt; q.z+=q.vz*dt; q.vx*=1-3*dt; q.vz*=1-3*dt; q.vy*=1-2*dt; }
+}
+function drawParts(){ for(const pl of [crumbs,drops]){ const wet=pl===drops; pl.a.forEach((q,i)=>{ const sp=Math.hypot(q.vx,q.vy,q.vz); DS.setScalar(q.on?q.s:0); if(wet){ DS.y*=1+Math.min(1.8,sp*.22); DS.x*=.9; DS.z*=.9; if(sp>.01) DQ.setFromUnitVectors(UPV,DV.set(q.vx/sp,q.vy/sp,q.vz/sp)); } else DQ.setFromEuler(DE.set(q.r,q.r*.7,0)); DM.compose(DV.set(q.x,q.y,q.z),DQ,DS); pl.m.setMatrixAt(i,DM); }); pl.m.instanceMatrix.needsUpdate=true; }
+  for(const q of puffs){ q.s.visible=q.life>0; if(q.life>0){ const k=1-q.life/q.max; q.s.position.set(q.x,q.y,q.z); q.s.scale.setScalar(q.size*(.4+k*1.2)); q.s.material.opacity=q.op*(1-k); } } }
+const puffTex=new THREE.CanvasTexture(cnv(64,64,g=>{ const r=g.createRadialGradient(32,32,2,32,32,31); r.addColorStop(0,'#fff'); r.addColorStop(.5,'#ffffffb0'); r.addColorStop(1,'#ffffff00'); g.fillStyle=r; g.fillRect(0,0,64,64); }));
+const puffs=[]; for(let i=0;i<60;i++){ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex,transparent:true,depthWrite:false,color:'#fffaf0'})); s.visible=false; scene.add(s); puffs.push({s,life:0,max:1,x:0,y:0,z:0,vx:0,vy:0,vz:0,size:.3,op:.8}); } let puffI=0;
+function puff(x,y,z,vx,vy,vz,size,life,op=.85){ const q=puffs[puffI=(puffI+1)%puffs.length]; Object.assign(q,{x,y,z,vx,vy,vz,size,life,max:life,op}); }
+// 当たりの印：手とお肉の間に、いっしゅんだけ出る（お肉はかくさない）
+const starTex=new THREE.CanvasTexture(cnv(256,256,g=>{ g.translate(128,128); const star=(n,r0,r1,w)=>{ g.beginPath(); for(let i=0;i<n*2;i++){ const a=i*Math.PI/n+.2*Math.sin(i*7), r=i%2?r1*(1+.14*Math.sin(i*5)):r0*(1+.16*Math.sin(i*3.3)); g.lineTo(Math.cos(a)*r,Math.sin(a)*r); } g.closePath(); }; g.lineJoin='round'; star(13,104,56); g.lineWidth=18; g.strokeStyle='#3a1f16'; g.stroke(); g.fillStyle='#fff6d8'; g.fill(); star(13,78,40); g.fillStyle='#fff'; g.fill(); })); starTex.colorSpace=THREE.SRGBColorSpace;
+const star=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:starTex,alphaTest:.5,depthTest:false,depthWrite:false,toneMapped:false})); star.renderOrder=1; star.visible=false; scene.add(star); const ST={k:0,d:.1,size:1,r:0};
+function starHit(x,y,z,size,dur,color){ ST.k=1; ST.d=dur; ST.size=size; ST.r=vr()*6.28; star.position.set(x,y,z); star.material.color.set(color); }
+function drawStar(){ star.visible=ST.k>0; if(ST.k<=0) return; const u=1-ST.k; star.quaternion.copy(camera.quaternion); star.rotateZ(ST.r); star.scale.setScalar(ST.size*(u<.35?lerp(.55,1.12,u/.35):lerp(1.12,.9,(u-.35)/.65))); }
+function clearParts(){ ST.k=0; for(const pl of [crumbs,drops]) for(const q of pl.a) q.on=false; for(const q of puffs) q.life=0; }
+
+// ===== [SEC:SOUND] =====  音は全部その場で合成
+let AC=null, nb=null, sizzleG=null, bed=null, silent=true, muted=STORE.get('pechi_mute')==='1';   // silent=お手本の間は鳴らさない
+function audioOn(){ if(muted) return; try{ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); nb=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate); const d=nb.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    const cp=AC.createDynamicsCompressor(); cp.threshold.value=-14; cp.ratio.value=5; cp.connect(AC.destination); AC.out=cp; } if(AC.state!=='running') AC.resume(); }catch{} }
+function nz(type,f0,f1,q,g,dur,at=0){ if(!AC||muted||silent) return; const n=AC.currentTime+at, s=AC.createBufferSource(), fl=AC.createBiquadFilter(), ga=AC.createGain(); s.buffer=nb; fl.type=type; fl.Q.value=q; fl.frequency.setValueAtTime(f0,n); fl.frequency.exponentialRampToValueAtTime(Math.max(40,f1),n+dur); ga.gain.setValueAtTime(0,n); ga.gain.linearRampToValueAtTime(g,n+.0015); ga.gain.exponentialRampToValueAtTime(.0008,n+dur); s.connect(fl).connect(ga).connect(AC.out); s.start(n,Math.random()*1.5,dur+.05); }
+function tone(type,f0,f1,g,dur,at=0){ if(!AC||muted||silent) return; const n=AC.currentTime+at, o=AC.createOscillator(), ga=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f0,n); o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),n+dur); ga.gain.setValueAtTime(0,n); ga.gain.linearRampToValueAtTime(g,n+.003); ga.gain.exponentialRampToValueAtTime(.0008,n+dur); o.connect(ga).connect(AC.out); o.start(n); o.stop(n+dur+.02); }
+const sfx = {
+  throwIt(S){ nz('bandpass',500+500*S,1400+900*S,1.2,.10+.12*S,.13); },
+  slap(S,c,sm){ const v=.35+.75*Math.min(S,1.1), b=(.45+.55*c)*(.94+Math.random()*.12); nz('bandpass',(900+900*sm+500*S)*b,(600+500*sm)*b,.9,1.5*v*b,.055+.03*S); nz('highpass',2600,2000,.7,.55*v*c*sm+.1,.016); tone('sine',210+60*S,80,.6*v,.085); if(sm<.75) nz('lowpass',700,240,1,.75*(1-sm),.11,.014); if(S>.55&&c>.7) nz('bandpass',2100,1500,2.5,.35*v,.11,.004); },
+  pop(big){ nz('highpass',2400,5200,.8,.38,.16,.02); tone('sine',520+Math.random()*240,1100,.16,.06,.015); },
+  splat(){ nz('lowpass',1500,260,1.5,1.1,.2); for(let i=0;i<5;i++) nz('bandpass',500+Math.random()*900,300,2,.35,.05,.05+Math.random()*.16); },
+  drop(){ nz('lowpass',600,120,1.2,1.3,.24); tone('sine',120,45,.7,.16); },
+  bang(k){ nz('lowpass',3800,180,.7,1.2*k,.3*k+.1); tone('sine',190,38,1.0*k,.26*k+.08); },
+  sizzle(on){ if(!AC||muted||silent) return; if(on&&!sizzleG){ const s=AC.createBufferSource(), h=AC.createBiquadFilter(), g=AC.createGain(); s.buffer=nb; s.loop=true; h.type='highpass'; h.frequency.value=3200; g.gain.setValueAtTime(0,AC.currentTime); g.gain.linearRampToValueAtTime(.34,AC.currentTime+.05); g.gain.linearRampToValueAtTime(.15,AC.currentTime+.6); s.connect(h).connect(g).connect(AC.out); s.start(); sizzleG={s,g}; } },
+  sizzleOff(){ if(sizzleG){ const q=sizzleG; sizzleG=null; try{ q.g.gain.cancelScheduledValues(AC.currentTime); q.g.gain.setTargetAtTime(0,AC.currentTime,.08); q.s.stop(AC.currentTime+.5); }catch{} } },
+  knife(){ nz('highpass',5200,7000,3,.3,.12); nz('lowpass',500,160,1,.7,.1,.05); },
+  gush(k){ for(let i=0;i<4+k*12;i++) nz('bandpass',260+Math.random()*700,160+Math.random()*300,4,.14+.2*k,.12,Math.random()*(.3+.7*k)); nz('lowpass',900,300,1,.3*k,.9); },
+  note(n){ const f=523.25*Math.pow(2,([0,2,4,7,9][n%5]+12*Math.floor(n/5))/12); tone('sine',f,f,.17,.24); tone('sine',f*4,f*4,.045,.07); },   // 続けて上手く受けるほど、1段ずつ高くなる
+  low(){ tone('triangle',220,140,.16,.2); },
+  fever(){ [0,4,7,12,16,19].forEach((n,i)=>tone('triangle',523*Math.pow(2,n/12),523*Math.pow(2,n/12),.2,.34,i*.055)); nz('highpass',3000,8000,.7,.2,.5); },
+  beat(i){ if(i%2===0) tone('sine',150,48,.55,.13); if(i%4===2) nz('bandpass',1900,1500,1.2,.28,.07); nz('highpass',7000,7000,.7,i%2?.05:.1,.03); },   // 全力タイムの太鼓
+  warn(){ tone('triangle',1180,1180,.13,.07); }, cool(){ tone('triangle',620,210,.24,.4); nz('highpass',5000,1200,.7,.14,.35); },
+  count(){ tone('square',880,880,.05,.05); }, end(){ nz('bandpass',2300,2500,9,.5,.34); tone('square',2350,2450,.05,.34); },
+  tick(k){ tone('triangle',420+700*k,430+700*k,.07,.04); },
+  fin(k){ const s=k>=1?[523,659,784,1047,1319]:k>=.7?[523,659,784,1047]:k>=.5?[523,659,784]:k>=.25?[392,440]:[300,212]; s.forEach((f,i)=>tone('triangle',f,f,.26,.3,i*.11)); },
+};
+
+// 台所の音（換気扇）をごく小さく。止めている間と音なしの時は、まるごと止める
+function syncAudio(){ if(!AC) return; if(!bed){ const q=AC.createBufferSource(), f=AC.createBiquadFilter(); bed=AC.createGain(); q.buffer=nb; q.loop=true; f.type='lowpass'; f.frequency.value=260; bed.gain.value=0; q.connect(f).connect(bed).connect(AC.out); q.start(); }
+  const on=!muted&&!PAUSED&&!document.hidden; if(on&&AC.state==='suspended') AC.resume().catch(()=>{}); else if(!on&&AC.state==='running') AC.suspend().catch(()=>{}); bed.gain.setTargetAtTime(GAME_STATE==='play'&&!silent?.05:0,AC.currentTime,.3); }
+const showMute=()=>{ $('mute').textContent=muted?'🔇':'🔊'; $('mute').setAttribute('aria-label',t(muted?'soundOn':'soundOff')); };
+$('mute').addEventListener('click',()=>{ muted=!muted; STORE.set('pechi_mute',muted?'1':'0'); showMute(); if(!muted) audioOn(); });
+
+// ===== [SEC:INPUT] =====  F.x は「指が指している横の位置」（手と同じ単位）
+// 「ひと払い」（向きが変わってから今まで）の始点 x0・いちばん速かった時の速さ pk を、指の情報が届いた瞬間に記録する（コマ落ちしても見落とさない）
+const F = { down:false, x:-C.REST, v:0, age:1, off:0, smp:[], id:null, dir:0, x0:0, ext:0, pk:0 };
+function strokeReset(x){ F.dir=0; F.x0=F.ext=x; F.pk=0; }
+function fingerDown(x,ms){ F.down=true; F.x=x; F.v=0; F.age=0; F.smp=[[ms,x]]; strokeReset(x); }
+function fingerMove(x,ms){ if(!F.down) return; const px=F.x; F.x=clamp(x,-1.9,1.9); F.age=0; F.smp.push([ms,x]); while(F.smp.length>2&&ms-F.smp[0][0]>34) F.smp.shift();
+  const a=F.smp[0], g=ms-a[0], dt=(F.smp.length===2&&g>100?70:g)/1000; if(dt>.004) F.v=clamp((x-a[1])/dt,-140,140);   // 止まっていた後の最初の1回だけ、止まっていた時間を速さに入れない。重いスマホで情報がまばら（45〜100ミリ秒おき）でも、本当の間隔で割る
+  const d=Math.sign(F.x-px); if(!d) return;
+  if(!F.dir){ F.dir=d; F.x0=px; F.ext=F.x; } else if((F.x-F.ext)*F.dir>=0) F.ext=F.x; else if((F.ext-F.x)*F.dir>.05){ F.dir=-F.dir; F.x0=F.ext; F.ext=F.x; F.pk=0; }
+  F.pk=Math.max(F.pk,F.v*F.dir); }
+function fingerUp(){ F.down=false; F.v=0; F.smp=[]; }
+function ctrlX(){ return P.mode==='hold'?hands[P.side].x:hands[-P.side].tx; }   // いま指が動かしている手
+const pxToW = () => 2*C.HALF_W/stage.clientWidth*C.FINGER_GAIN;
+function pxX(e){ const r=canvas.getBoundingClientRect(); return (e.clientX-r.left-r.width/2)*pxToW(); }
+let lastPx=0;
+function grab(e){ F.id=e.pointerId; inputs++; botPlan=null; const x=pxX(e); lastPx=x; F.off=ctrlX()-x; fingerDown(x+F.off,e.timeStamp); }
+function moveTo(x,ms){ const dx=Math.abs(x-lastPx); lastPx=x; F.off-=Math.sign(F.off)*Math.min(Math.abs(F.off),dx*.22); const raw=x+F.off; if(Math.abs(raw)>1.9) F.off=Math.sign(raw)*1.9-x; fingerMove(x+F.off,ms); }
+stage.addEventListener('pointerdown',e=>{ if(e.target.closest('button,a')) return; audioOn(); if(PAUSED||GAME_STATE!=='play') return; if(phase==='bake'){ if(bakeT>.15) skipping=true; inputs++; return; } if(F.id!==null) return; try{ if(e.pointerType!=='mouse') stage.setPointerCapture(e.pointerId); }catch{} grab(e); e.preventDefault(); });
+stage.addEventListener('pointermove',e=>{ if(PAUSED) return; if(e.pointerType==='mouse'&&F.id===null&&GAME_STATE==='play'&&phase==='knead'){ grab(e); return; } if(e.pointerId!==F.id) return; const L=e.getCoalescedEvents?e.getCoalescedEvents():[]; for(const q of L.length?L:[e]) moveTo(pxX(q),q.timeStamp); });   // 1コマの間にたまった指の動きも、全部使う
+const endP=e=>{ if(e.pointerId!==F.id||(e.pointerType==='mouse'&&e.type==='pointerup')) return; F.id=null; fingerUp(); };
+for(const ev of ['pointerup','pointercancel','pointerleave']) stage.addEventListener(ev,endP);
+for(const ev of ['touchstart','touchmove','gesturestart','contextmenu']) document.addEventListener(ev,e=>{ if(!e.target.closest||!e.target.closest('button,a,select,#sheet')) e.preventDefault(); },{passive:false});
+
+// 自動で動く指（タイトルのお手本・テスト用）。本物の指と同じ fingerDown / fingerMove を通す
+let botPlan=null, botMs=0, botAim=null;
+function planTo(x1,D){ if(!F.down) fingerDown(F.x,botMs); botPlan={x0:F.x,x1,D,u:0}; }
+function tickBot(dt){ botMs+=dt*1000; if(!botPlan) return; botPlan.u+=dt/botPlan.D; const u=clamp(botPlan.u,0,1), k=u*u*u*(10-15*u+6*u*u); fingerMove(lerp(botPlan.x0,botPlan.x1,k),botMs); if(u>=1) botPlan=null; }
+const landFor = S => lerp(C.LAND_WEAK,C.LAND_STRONG,S);
+let botFix=.15; const speedFor = S => C.V_MIN*Math.pow(C.V_MAX/C.V_MIN,S+botFix);
+function planThrow(S,errV=0,errX=0){ botAim=S; const s=P.side, land=-s*landFor(S), x0=F.x, x1=clamp(land+errX,-1.75,1.75), L=Math.abs(x1-x0); let u=.5; const fr=clamp((Math.abs(x0)-C.RELEASE)/L,.05,.5);
+  for(let a=0,b=.5,i=0;i<18;i++){ u=(a+b)/2; (u*u*u*(10-15*u+6*u*u)<fr)?a=u:b=u; } const f=30*u*u*(1-u)*(1-u); planTo(x1, clamp(f*L/(speedFor(S)*(1+errV)),.09,1.2)); }
+
+// ===== [SEC:KNEAD] =====
+// 投げる：持つ手（お皿）の手首を返しながら、向かいの手（壁）へまっすぐ打ちつける
+function throwPatty(S){
+  const s=P.side, r=-s, H=hands[s], T=lerp(C.FLY_WEAK,C.FLY_STRONG,Math.min(S,1.25)), h=halfT(), W=C.RHO_WALL;
+  P.landX=r*landFor(S); const cx=P.landX-r*Math.sin(W)*h, cy=Math.cos(W)*h;
+  P.mode='fly'; P.flyT=0; P.S=S; P.lim=limitNow(); P.hot=P.fever; P.vx=(cx-P.x)/T; P.vy=(cy-P.y)/T+C.GRAV*T/2; P.om=(thFor(r,W)-P.th)/T; P.yaw0=P.yaw; P.flyDur=T; P.stroke=false;
+  H.curlT=.02; if(!timerOn&&!demo){ timerOn=true; $('hint').style.display='none'; }
+  if(botAim!==null){ botFix=clamp(botFix+(botAim-S)*.5,-.3,.6); botAim=null; } sfx.throwIt(S); ui.mark(S);
+}
+function catchPatty(side,o){
+  const S=P.S, ao=Math.abs(o), c=clamp(1-(ao/.5)**2,0,1), lim=P.lim, over=Math.max(0,S-lim), pw=.3+.7*Math.min(S,1.1), H=hands[side];
+  const splat=over>.005, edge=!splat&&ao>C.GOOD_R, great=!splat&&ao<=C.CENTER_R&&(P.hot?S>=.8:S>lim-C.OK_WIDTH*.5), weak=!splat&&!edge&&S<(P.hot?.5:lim-C.OK_WIDTH*1.3), fine=!splat&&!edge&&!weak;
+  P.chain=fine?P.chain+1:0; const empty0=airLeft()<=0;
+  // 手のひらに張りつく（宙返りはしない。左手と右手で反対の面が当たる）。つぶれた形のまま、ほんの一瞬止まる
+  const ox=P.x, oy=P.y; P.flip=side>0?1:0; P.side=side; P.mode='hold'; P.holdT=0; P.off=o; P.vx=P.vy=0; P.om=0; P.stroke=false;
+  P.stopD=P.stopT=demo?.02:lerp(C.STOP_MIN,C.STOP_MAX,clamp(S,0,1))*(great?1.2:1); P.sq=P.stopSq=.14+.27*Math.min(S,1.15); P.sqV=0; P.rip=.035+.045*Math.min(S,1); P.ripT=0; placeOnPalm(side); P.ex=ox-P.x; P.ey=oy-P.y;
+  H.pushV+=3.5+8*Math.min(S,1.2); H.curlT=.04; kick+=side*(.03+.06*S)*(great||splat?1.4:1); shake=Math.max(shake,splat?.1:.015+.03*S); hits++;
+  { const n=palmN(side), h=halfT(); starHit(P.x-n[0]*h*.6,P.y-n[1]*h*.6,P.z,(splat?2.3:great?2.15:1.25+.7*Math.min(S,1))*(edge||weak?.75:1),great||splat?.17:.11,splat?'#ff8a6b':great?'#ffe98a':'#ffffff'); }
+  // 空気を抜く：受けた面に近い空気から
+  let dmg=C.AIR_POWER*(C.POW_MIN+(1-C.POW_MIN)*Math.pow(Math.min(S,1.1),C.POW_EXP))*(.3+.7*c)*(1+C.CHAIN_GAIN*Math.min(P.chain,C.CHAIN_MAX)); const dn=P.flip?1:-1, al=bub.filter(q=>q.hp>0).map(q=>({q,w:(q.d[1]*dn*.5+.6)*(.6+.8*rnd())+(1-q.hp/q.hp0)*1.5})).sort((a,b)=>b.w-a.w); let pops=0;
+  for(const {q} of al){ if(dmg<=0) break; const k=Math.min(q.hp,dmg); q.hp-=k; dmg-=k; if(q.hp<=.02){ q.hp=0; pops++; popAir(q); } }
+  // 粘り・なめらかさ・形
+  P.stick=clamp(P.stick+C.STICKY_STEP*(.3+.7*c)*(splat?clamp(.8-over*3,.1,.8):1)*(weak?.5:1),0,1); P.flat=clamp(P.flat+.05*pw,0,1);
+  P.rough=clamp(P.rough*(1-.115*pw*(.3+.7*c))+over*.35,0,1); const lo=-o; P.skew=clamp(P.skew*(1-.32*c)+lo*.38*pw,-.7,.7); P.elong=clamp(P.elong*(1-.24*c)+ao*ao*.55*pw,0,.5); P.crack=clamp(P.crack-.03*c+over*.45,0,1);
+  // 飛び散り・追いペチ
+  let loss=0; if(splat) loss+=C.SPLAT_BASE+C.SPLAT_RATE*over; if(ao>C.GOOD_R) loss+=(ao-C.GOOD_R)*C.EDGE_LOSS; if(loss>0){ if(splat) P.lHard+=loss; else P.lCatch+=loss; spill(loss,side,o,splat?1:.5); }
+  if(empty0&&fine) P.bonus+=great?C.BONUS_GREAT:C.BONUS_GOOD;
+  // 音と擬音：良かった・悪かったと、直し方を一言で
+  sfx.slap(S,c,1-P.rough); if(splat){ sfx.splat(); sfx.low(); } else if(fine) sfx.note(Math.min(P.chain-1,13)); if(navigator.vibrate&&!demo) try{navigator.vibrate(splat?30:great?16:8)}catch{}
+  const w=splat?'Splat':edge?'Edge':great?'Great':weak?'Weak':ao<=C.CENTER_R?'Good':'Ok', k=splat?'#ff8a6b':edge?'#ffd76b':great?'#fff27a':weak?'#cfe8ff':'#ffffff', z=splat?32:great?35:weak?20:22+9*Math.min(S,1);
+  P.last={S,o,over,w}; const sub=splat?t('sSplat'):edge?t(o>0?'sOut':'sIn'):weak?t('sWeak'):P.chain>=3?t('sChain',{n:P.chain}):'';
+  let bigW=false; if(!P.fever&&P.stick>=1){ P.fever=true; P.fev=C.FEVER_TIME; P.fevN++; P.beatT=0; P.beatN=0; bigW=true; flash(.5); sfx.fever(); ui.big('wFever','sFever','#ffcf3f',{n:C.FEVER_TIME}); }
+  if(!P.emptied&&airLeft()<=0){ P.emptied=true; flash(.35); sfx.note(14); if(!bigW) ui.big('wEmpty','sEmpty','#9be8ff'); bigW=true; }
+  if(!bigW&&!(P.bigT>0)) ui.word(t('w'+w),side*1.12,1.42,k,z,false,sub); ui.stat(pops);
+}
+function popAir(q){ const [wx,wy]=dirW(q.d); const X=P.x+wx*.6,Y=P.y+wy*.35+.1,Z=P.z+q.d[2]*.6; for(let i=0;i<4;i++) puff(X,Y,Z,wx*(3+vr()*3)+(vr()-.5)*2,Math.abs(wy)*2+1.5+vr()*2,q.d[2]*(2+vr()*3),.34+vr()*.25,.3+vr()*.15,.95); sfx.pop(); }
+const dirW = d => [d[0]*Math.cos(P.th)-d[1]*Math.sin(P.th), d[0]*Math.sin(P.th)+d[1]*Math.cos(P.th)];
+function spill(g,side,o,k){ P.mass=Math.max(40,P.mass-g); const n=clamp(Math.round(g*1.3),3,26); for(let i=0;i<n;i++){ const a=vr()*6.28, r=.5; spawn(crumbs,P.x+Math.cos(a)*r,P.y+.05,P.z+Math.sin(a)*r,Math.cos(a)*(3+vr()*6)*k+o*4,(3+vr()*9)*k+1,Math.sin(a)*(3+vr()*7)*k,.6+vr()*1.1); } }
+
+function tickKnead(dt){
+  if(P.fever){ const a=P.fev; P.fev-=dt; if(P.fev<C.FEVER_WARN&&Math.ceil(a*4)!==Math.ceil(P.fev*4)) sfx.warn();
+    if(P.fev<=0){ P.fever=false; P.fev=0; P.stick=C.FEVER_BACK; sfx.cool(); ui.big('wCool','sCool','#bfe3ff'); ui.stat(0); } }
+  P.bigT-=dt; F.age+=dt; if(F.age>.09) F.v=0; if(F.age>.22) strokeReset(F.x);
+  if(timerOn){ const c0=Math.ceil(C.TIME-kneadTime); kneadTime=Math.min(C.TIME,kneadTime+dt); { const c1=Math.ceil(C.TIME-kneadTime); if(c1!==c0&&c1>0&&c1<=5) sfx.count(); }
+    if(P.fever){ P.beatT-=dt; if(P.beatT<=0){ P.beatT+=.1875; sfx.beat(P.beatN++); } }
+    if(kneadTime>=C.TIME){ startBake(); return; } }
+  const s=P.side, fell=P.mode==='fall'||P.mode==='floor'||P.mode==='pick';
+  // --- 手：持つ手は「お皿」、もう片方は「壁」。投げる時は手首を返していく ---
+  for(const sd of [-1,1]){ const H=hands[sd], holder=P.mode==='hold'&&sd===s, catcher=P.mode==='fly'&&sd!==s; let kx=16, kr=22; H.rhoT=C.RHO_WALL; H.yT=.03;
+    if(holder){ H.tx=s*clamp(s*F.x,C.INNER,C.OUTER); kx=60; const k=P.stroke?clamp((P.sx-s*H.x)/Math.max(.12,P.sx-C.INNER),0,1):0; H.rhoT=lerp(C.RHO_PLATE,C.RHO_THROW,k); kr=P.stroke?55:P.stopT>0?0:13; H.yT=lerp(-.08,.02,k); H.curlT=P.stopT>0?.04:P.holdT>.16?.26:.3; }   // 止めの間は指も開いたまま（つぶれて広がったお肉に指が入らない）
+    else if(catcher){ kx=60; kr=40; const out=sd*F.v, fx=sd*F.x; if(!(out>5&&fx<C.REST)) H.tx=sd*clamp(fx,C.WALL_IN,C.OUTER); }
+    else if(fell){ H.tx=sd*1.18; if(P.mode!=='fall'&&sd===P.to){ H.rhoT=.4; H.yT=-.22; H.tx=sd*.8; } H.curlT=.1; }
+    else { H.tx=sd*C.REST; H.curlT=.08; }
+    H.x+=clamp((H.tx-H.x)*(1-Math.exp(-kx*dt)),-45*dt,45*dt); H.rho+=(H.rhoT-H.rho)*(1-Math.exp(-kr*dt)); H.y+=(H.yT-H.y)*(1-Math.exp(-14*dt));
+    H.pushV+=(-H.push*900-H.pushV*38)*dt; H.push=clamp(H.push+H.pushV*dt,-.06,.3); H.curl+=(H.curlT-H.curl)*(1-Math.exp(-26*dt)); }
+  { const gap=hands[1].x-hands[-1].x, need=1.0; if(gap<need){ const fix=need-gap; if(P.mode==='hold') hands[-s].x-=s*fix; else { hands[1].x+=fix/2; hands[-1].x-=fix/2; } } }
+  // --- お肉のぷるぷる ---
+  if(P.stopT>0){ P.stopT-=dt; P.sq=P.stopSq; if(P.mode!=='hold') P.stopT=0; } else { P.sqV+=(-P.sq*2600-P.sqV*34)*dt; P.sq=clamp(P.sq+P.sqV*dt,-.22,.5); } P.ripT+=dt;
+  P.ex*=Math.exp(-45*dt); P.ey*=Math.exp(-45*dt);
+  if(P.mode==='hold'){
+    const H=hands[s]; P.holdT+=dt; P.off*=Math.exp(-4.5*dt); placeOnPalm(s);
+    const going=F.dir===-s, moved=going?-s*(F.x-F.x0):0, pk=going?F.pk:0, inn=-s*F.v, S=pk>=C.V_MIN?clamp(Math.log(pk/C.V_MIN)/Math.log(C.V_MAX/C.V_MIN),0,1.35):0;
+    if(going&&pk>2.5){ if(!P.stroke){ P.stroke=true; P.sx=Math.max(s*H.x,C.INNER+.12); } } else P.stroke=false;
+    if(P.holdT>.03){ if(moved>.2&&pk>=C.V_MIN&&(inn<pk*.8||s*F.x<=C.RELEASE)) throwPatty(S); else if(s*F.x<-.3) throwPatty(S); }   // ゆっくり反対側まで運んだ時だけ、弱い受け渡し
+  } else if(P.mode==='fly'){
+    P.flyT+=dt; move(dt); const r=-s, n=palmN(r), [d,o]=toPalm(r), h=halfT(); P.yaw=lerp(P.yaw0,r*HAND_YAW,clamp(P.flyT/P.flyDur,0,1)); P.z=0;
+    if(d<h&&P.vx*n[0]+P.vy*n[1]<0){ if(Math.abs(o)<=C.CATCH_R) catchPatty(r,o); else beginFall(r,o); }
+    else if(P.y<-1) beginFall(r,-1);
+  } else if(P.mode==='fall'){     // 受けそこね：手のひらに当たってはね返り、両手の間からボウルへ落ちる
+    move(dt); const h=halfT(); if(P.y>-.95) for(const sd of [-1,1]){ const [d]=toPalm(sd), n=palmN(sd); if(d<h){ P.x+=n[0]*(h-d); P.vx=-sd*Math.abs(P.vx)*.4; } }
+    if(P.y<-.7){ P.x+=(clamp(P.x,-.26,.26)-P.x)*(1-Math.exp(-18*dt)); P.z+=(BOWL_Z-P.z)*(1-Math.exp(-14*dt)); P.yaw*=Math.exp(-10*dt); const t0=Math.round(P.th/Math.PI)*Math.PI; P.om=0; P.th+=(t0-P.th)*(1-Math.exp(-16*dt)); }
+    if(P.y<BOWL_FLOOR+h){ P.y=BOWL_FLOOR+h; P.mode='floor'; P.dropT=0; P.vx=P.vy=P.om=0; P.th=Math.round(P.th/Math.PI)*Math.PI; P.flip=Math.abs(Math.round(P.th/Math.PI))%2; P.sqV=16; P.rip=.1; P.ripT=0; P.lCatch+=C.DROP_LOSS; spill(C.DROP_LOSS,0,0,.8); P.rough=clamp(P.rough+.06,0,1); P.skew*=.8; shake=.09; sfx.drop(); P.chain=0; ui.word(t('wDrop'),0,.1,'#ff8a6b',38); ui.stat(0); }
+  } else if(P.mode==='floor'){
+    P.dropT+=dt; P.y=BOWL_FLOOR+halfT(); if(P.dropT>.26){ P.mode='pick'; P.dropT=0; P.px=P.x; P.py=P.y; P.pz=P.z; P.pth=P.th; }
+  } else if(P.mode==='pick'){     // すくい上げて「お皿」の手へ
+    P.dropT+=dt; const q=P.to, k=clamp(P.dropT/.36,0,1), e=smooth(k), H=hands[q], n=palmN(q), [hx,hy]=palmP(q), h=halfT(); if(k>.5) P.flip=q>0?1:0; P.x=lerp(P.px,hx+n[0]*h,e); P.z=lerp(P.pz,0,e); P.y=lerp(P.py,hy+n[1]*h,e)+Math.sin(k*Math.PI)*.7; P.th=lerp(P.pth,thFor(q,H.rho),e); P.yaw=q*HAND_YAW*e;
+    if(k>=1){ P.side=q; P.mode='hold'; P.off=0; P.holdT=0; P.stroke=false; P.sqV=5; H.curlT=.42; F.off+=H.x-F.x; F.x=H.x; F.v=0; F.smp=[]; strokeReset(F.x); placeOnPalm(q); }
+  }
+  score=Math.max(0,Math.round(calc().juice));
+}
+// お肉の中心が、手のひらからどれだけ離れているか(d)と、手のひらの中でどれだけずれているか(o。＋が親指側)
+function toPalm(s){ const n=palmN(s), u=palmU(s), [x,y]=palmP(s); return [(P.x-x)*n[0]+(P.y-y)*n[1],(P.x-x)*u[0]+(P.y-y)*u[1]]; }
+function placeOnPalm(s){ const n=palmN(s), u=palmU(s), [x,y]=palmP(s), h=halfT(), vx=n[0]*h+u[0]*P.off; P.x=x+vx; P.y=y+n[1]*h+u[1]*P.off; P.yaw=s*HAND_YAW; P.z=-vx*Math.sin(P.yaw); P.th=thFor(s,hands[s].rho); }
+function move(dt){ const sp=Math.hypot(P.vx,P.vy), n=Math.max(1,Math.ceil(sp*dt/.13)); for(let i=0;i<n;i++){ const q=dt/n; P.vy-=C.GRAV*q; P.x+=P.vx*q; P.y+=P.vy*q; } P.th+=P.om*dt; }
+function beginFall(r,o){ P.mode='fall'; P.fallSide=P.to=r; P.vx=-r*1.4; P.vy=o>0?2.2:-1; P.om=r*1.5; hands[r].curlT=.02; P.chain=0; if(P.last) P.last.w='Drop'; ui.word(t(o>0?'wHi':'wLo'),r*1.05,1.3,'#ffd76b',28,false,t(o>0?'sOut':'sIn')); }
+
+// ===== [SEC:SCORE] =====
+function calc(){ const air=C.AIR_W*(1-Math.pow(1-airLeft(),1.5)), shape=C.SHAPE_W*shapeBad(), loss=C.LOSS_W*(C.MEAT_G-P.mass)/C.MEAT_G*100+C.CRACK_W*P.crack; return {air,shape,loss,bonus:P.bonus,juice:clamp(100-air-shape-loss+P.bonus,0,200)}; }
+// 称号：0番は「爆発した時」だけ。1番からは肉汁%の境目で決まる。RANK_KEY はシェア用カードの置き場所の名前
+const RANKS=[-1,0,30,50,70,85,100,120,140], RANK_KEY=['bomb','bonedry','dry','home','bento','yoshoku','fountain','drink','sea'];
+const rankOf=r=>{ let i=1; if(r.bang) return 0; RANKS.forEach((q,k)=>{ if(k&&r.juice>=q) i=k; }); return i; };
+
+// ===== [SEC:BAKE] =====  焼く → 皿へ → 割る → 結果（時間はゲーム内の秒で進む）
+let bakeT=0, bakeEv=[], bakeRes=null, skipping=false, cutK=0, juiceK=0, B={}, halves=null, cap=null, puddle=null, knife=null;
+const BROWN=new THREE.Color('#9a5a30'); const clipA=new THREE.Plane(), clipB=new THREE.Plane();
+{ halves=[new THREE.Mesh(meatGeo,makeMeatMat(meatU,[clipA])),new THREE.Mesh(meatGeo,makeMeatMat(meatU,[clipB]))]; for(const h of halves){ h.visible=false; h.castShadow=h.receiveShadow=true; h.frustumCulled=false; scene.add(h); }
+  const g=new THREE.BufferGeometry(), N=72, K=[0,.45,.78,.9,1]; g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(K.length*N*3),3)); g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(K.length*N*2),2)); g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(K.length*N*3),3)); const ix=[]; for(let r=0;r<K.length-1;r++)for(let i=0;i<N;i++){ const a=r*N+i,b=r*N+(i+1)%N,c=a+N,d=b+N; ix.push(a,c,b,b,c,d); } g.setIndex(ix); g.userData={N,K};
+  const grain=bw=>(c,w)=>{ let q=7; const R=()=>(q=(q*16807)%2147483647)/2147483647; c.fillStyle=bw?'#555':'#8a5138'; c.fillRect(0,0,w,w); c.lineCap='round'; for(let i=0;i<1500;i++){ const x=R()*w,y=R()*w,a=R()*6.28,l=10+R()*22,m=a+(R()-.5)*1.6,r=9+R()*8,k=R(), path=()=>{ c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x+Math.cos(a)*l,y+Math.sin(a)*l,x+Math.cos(a)*l+Math.cos(m)*l,y+Math.sin(a)*l+Math.sin(m)*l); c.stroke(); }; c.lineWidth=r+4; c.strokeStyle=bw?'#222':'#7a4029'; path(); c.lineWidth=r; c.strokeStyle=bw?(k>.5?'#8a8a8a':'#777'):['#b27a58','#a86d4c','#bd8763','#a0664a','#c79270'][k*5|0]; path(); c.lineWidth=r*.34; c.strokeStyle=bw?'#d8d8d8':'#e2b694'; c.globalAlpha=.55; path(); c.globalAlpha=1; } if(!bw) for(let i=0;i<60;i++){ c.fillStyle='#f5e6c4'; c.globalAlpha=.8; c.beginPath(); c.ellipse(R()*w,R()*w,5+R()*6,3+R()*3,R()*6,0,7); c.fill(); } c.globalAlpha=1; };
+  const ct=new THREE.CanvasTexture(cnv(512,512,grain(false))), cb=new THREE.CanvasTexture(cnv(512,512,grain(true))); ct.colorSpace=THREE.SRGBColorSpace; for(const q of [ct,cb]){ q.wrapS=q.wrapT=THREE.RepeatWrapping; q.anisotropy=4; }
+  cap=new THREE.Mesh(g,new THREE.MeshPhysicalMaterial({map:ct,bumpMap:cb,bumpScale:2.2,vertexColors:true,roughness:.5,clearcoat:.6,clearcoatRoughness:.12,side:THREE.DoubleSide})); cap.visible=false; cap.receiveShadow=true; cap.frustumCulled=false; halves[0].add(cap);
+  const pg=new THREE.CircleGeometry(1,64), pp=pg.attributes.position; for(let i=1;i<pp.count;i++){ const x=pp.getX(i),y=pp.getY(i),a=Math.atan2(y,x),k=1+.09*Math.sin(a*3+1)+.06*Math.sin(a*5+2); pp.setXY(i,x*k,y*k); } puddle=new THREE.Mesh(pg,new THREE.MeshPhysicalMaterial({map:(()=>{ const x=new THREE.CanvasTexture(cnv(512,512,(c,w)=>{ const g=c.createRadialGradient(w/2,w/2,w*.1,w/2,w/2,w*.5); g.addColorStop(0,'#d08a2c'); g.addColorStop(.8,'#c2761c'); g.addColorStop(1,'#a8600f'); c.fillStyle=g; c.fillRect(0,0,w,w); for(let i=0;i<85;i++){ const r=4+Math.random()**2*24,a=Math.random()*6.28,d=Math.sqrt(Math.random())*w*.45,x=w/2+Math.cos(a)*d,y=w/2+Math.sin(a)*d; c.beginPath(); c.arc(x,y,r,0,7); c.fillStyle='#f3bd5a66'; c.fill(); c.lineWidth=2; c.strokeStyle='#ffe2a0aa'; c.stroke(); } })); x.colorSpace=THREE.SRGBColorSpace; return x; })(),roughness:.05,clearcoat:1,transparent:true,opacity:.86,polygonOffset:true,polygonOffsetFactor:-2})); puddle.rotation.x=-Math.PI/2; puddle.visible=false; puddle.receiveShadow=true; scene.add(puddle);
+  knife=new THREE.Group(); const sh=new THREE.Shape(); sh.moveTo(0,0); sh.lineTo(1.7,0); sh.quadraticCurveTo(2.1,.1,2.15,.42); sh.lineTo(0,.42); knife.add(mesh(new THREE.ExtrudeGeometry(sh,{depth:.025,bevelEnabled:false}),new THREE.MeshStandardMaterial({color:'#e9eef0',metalness:.9,roughness:.18}),-1.05,0,-.012)); const kh=mesh(new THREE.BoxGeometry(1,.26,.12),new THREE.MeshStandardMaterial({color:'#3b2418',roughness:.5}),-1.55,.28,0); knife.add(kh); knife.visible=false; scene.add(knife); }
+
+const blister=mesh(new THREE.SphereGeometry(1,28,20),new THREE.MeshPhysicalMaterial({color:'#f0b9a4',roughness:.18,clearcoat:1,clearcoatRoughness:.1,transparent:true,opacity:.86})); blister.visible=false; scene.add(blister);
+function startBake(){
+  phase='bake'; skipping=false; F.id=null; fingerUp(); botPlan=null; bakeRes=calc(); bakeRes.juice=Math.round(bakeRes.juice); bakeRes.mass=Math.round(P.mass); bakeRes.air01=airLeft(); bakeRes.hits=hits; bakeRes.hard=P.lHard; bakeRes.miss=P.lCatch; bakeRes.fever=P.fevN>0; bakeRes.bang=bakeRes.air01>.5; score=bakeRes.juice; ui.time(); sfx.end(); ui.big('wEnd','','#ffffff'); SNAP.want='raw'; $('edge').classList.remove('on');
+  bakeT=0; cutK=0; juiceK=0; P.mode='bake'; P.sqV=0; P.off=0; B={x0:P.x,y0:P.y,z0:P.z,th0:P.th,st:'toPan',shown:0}; hands[-1].curlT=hands[1].curlT=.05;
+  P.flip=Math.round(P.th/Math.PI)&1; B.th1=Math.round(P.th/Math.PI)*Math.PI; flames.visible=true; $('pow').hidden=$('hint').hidden=$('hud').hidden=true; $('skip').hidden=plays<2;
+  const left=bub.filter(q=>q.hp>0), big=bakeRes.air01>.5; B.big=big; const ev=[]; const at=(s,f)=>ev.push({s,f});
+  at(.5,()=>{ B.st='pan'; P.sqV=9; P.rip=.05; P.ripT=0; sfx.sizzle(true); shake=.05; ui.word(t('wSizzle'),0,.2,'#fff',44,true); for(let i=0;i<14;i++) oil(); });
+  if(big){ at(.95,()=>{ B.blow=.0001; ui.word(t('wPuff'),0,.3,'#ffd76b',40,true); });
+    at(2.25,()=>{ B.blow=0; P.inflate=0; P.wreck=1; P.rough=1; for(const q of left){ q.swell=0; q.hp=rnd()<.6?-.3:0; } shake=.5; flash(1); sfx.bang(1.3); ui.word(t('wBang'),0,.5,'#ff8a6b',58,true); B.snap=bakeT+.15; for(let i=0;i<110;i++){ const a=vr()*6.28,v=3+vr()*9; spawn(crumbs,PAN.x+Math.cos(a)*.5,PAN.y+.5,PAN.z+Math.sin(a)*.5,Math.cos(a)*v,4+vr()*13,Math.sin(a)*v+2,.8+vr()*1.9); } for(let i=0;i<18;i++) puff(PAN.x+(vr()-.5)*1.5,PAN.y+.6,PAN.z+(vr()-.5)*1.5,(vr()-.5)*7,2+vr()*5,(vr()-.5)*7,1.1+vr(),.7,.9); }); }
+  else { const gap=Math.min(.24,1.25/Math.max(1,left.length)); left.forEach((q,i)=>{ const s0=.9+i*gap; at(s0,()=>{ q.sw=true; }); at(s0+.24,()=>{ q.sw=false; const k=.4+.5*q.hp/q.hp0, [wx,wy]=dirW(q.d), X=P.x+wx*.65,Y=P.y+Math.abs(wy)*.3+.1,Z=P.z+q.d[2]*.65; q.swell=0; q.hp=-.28*k-.08; shake=Math.max(shake,.07+.1*k); flash(.22*k); sfx.bang(.35+.35*k); ui.word(t('wPop'),clamp(X,-.8,.8),.35+vr()*.5,'#ff8a6b',28+20*k,true); for(let j=0;j<7+k*8;j++){ const a=vr()*6.28; spawn(drops,X,Y,Z,wx*4+Math.cos(a)*3,4+vr()*7,q.d[2]*4+Math.sin(a)*3,1+vr(),1.2); } for(let j=0;j<4;j++) puff(X,Y,Z,(vr()-.5)*4,2+vr()*3,(vr()-.5)*4,.6,.45,.8); P.sqV=8*k; P.skew=clamp(P.skew+(vr()-.5)*.12*k,-.5,.5); }); }); }
+  at(2.55,()=>{ blister.visible=false; B.st='toPlate'; B.t0=bakeT; B.x0=P.x; B.y0=P.y; B.z0=P.z; B.th0=P.th; B.cam=bakeT; bowl.visible=false; plate.visible=true; });
+  at(3.0,()=>{ B.st='plate'; P.sqV=7; P.rip=.04; P.ripT=0; sfx.sizzleOff(); flames.visible=false; nz('lowpass',500,150,1,.6,.1); knife.visible=true; B.kn=bakeT; });
+  at(3.3,()=>{ beginCut(); if(!bakeRes.bang) B.snap=bakeT+.7; });
+  at(4.25,()=>{ B.res=bakeT; showResult(); });
+  bakeEv=ev.sort((a,b)=>a.s-b.s);
+}
+function oil(){ const a=vr()*6.28,r=.5+vr()*.5; spawn(drops,PAN.x+Math.cos(a)*r,PAN.y+.06,PAN.z+Math.sin(a)*r,(vr()-.5)*2,2+vr()*3.5,(vr()-.5)*2,.35+vr()*.35,.6); }
+function beginCut(){ B.st='cut'; B.cut=bakeT; sfx.knife(); sfx.gush(Math.min(1.2,bakeRes.juice/100)); patty.visible=false; P.sq=0; P.rip=0; updateMeatMesh(); const k=Math.min(1,bakeRes.juice/100); meatU.wet.value=k;
+  const {N,K}=cap.geometry.userData, p=cap.geometry.attributes.position.array, u=cap.geometry.attributes.uv.array, c=cap.geometry.attributes.color.array, D=shapeDims(), o=[0,0,0], cin=new THREE.Color().lerpColors(new THREE.Color('#b9ada2'),new THREE.Color('#ffdcc0'),k), rim=new THREE.Color('#5a2c14'), t1=new THREE.Color(); cap.material.roughness=lerp(.9,.12,k); cap.material.clearcoat=k;
+  for(let i=0;i<N;i++){ const a=i/N*Math.PI*2, x=Math.cos(a), y=Math.sin(a); let bp=0; for(const q of bub){ if(q.hp<0){ const cc=x*q.d[0]+y*q.d[1]; if(cc>BUB_C){ const w=(cc-BUB_C)/(1-BUB_C); bp+=q.hp*.5*w*w*(3-2*w); } } } shapePoint(x,y,0,lumpAt(x,y,0)+noise3(x*8,y*8,0)*.12,bp,D,o); K.forEach((kk,r)=>{ const j=(r*N+i); p[j*3]=o[0]*kk*.995; p[j*3+1]=o[1]*kk*.995; p[j*3+2]=.004; u[j*2]=o[0]*kk*.9; u[j*2+1]=o[1]*kk*.9; t1.copy(cin).lerp(rim,r===4?.95:r===3?.45:0); c.set([t1.r,t1.g,t1.b],j*3); }); }
+  for(const q of ['position','uv','color']) cap.geometry.attributes[q].needsUpdate=true; cap.geometry.computeVertexNormals(); cap.visible=true; halves[0].visible=halves[1].visible=true; puddle.visible=true; puddle.scale.setScalar(.01); }
+function tickBake(dt0){
+  if(!B.ad&&GAME_STATE==='play'&&bakeT>C.AD_CALM){ B.ad=true; try{ window.dispatchEvent(new Event('nk-ad-pre')); }catch{} }
+  if(B.snap&&bakeT>=B.snap){ B.snap=0; SNAP.want='main'; }
+  const dt=dt0*(skipping&&bakeT<3.3?3:1); bakeT+=dt; while(bakeEv.length&&bakeEv[0].s<=bakeT) bakeEv.shift().f();
+  for(const sd of [-1,1]){ const H=hands[sd]; H.x+=(sd*2.6-H.x)*(1-Math.exp(-6*dt)); H.y=lerp(H.y,-1.1,1-Math.exp(-5*dt)); H.rho+=(C.RHO_WALL-H.rho)*(1-Math.exp(-10*dt)); H.push*=Math.exp(-20*dt); H.curl+=(H.curlT-H.curl)*(1-Math.exp(-20*dt)); }
+  P.ex*=Math.exp(-45*dt); P.ey*=Math.exp(-45*dt); P.yaw*=Math.exp(-9*dt);
+  P.sqV+=(-P.sq*2000-P.sqV*26)*dt; P.sq=clamp(P.sq+P.sqV*dt,-.22,.5); P.ripT+=dt; const h=()=>halfT();
+  const arc=(k,tx,ty,tz,up)=>{ const e=smooth(k); P.x=lerp(B.x0,tx,e); P.y=lerp(B.y0,ty,e)+Math.sin(Math.min(1,k)*Math.PI)*up; P.z=lerp(B.z0,tz,e); };
+  if(B.st==='toPan'){ const k=clamp(bakeT/.5,0,1); arc(k,PAN.x,PAN.y+h(),PAN.z,1.1); P.th=lerp(B.th0,B.th1,smooth(k)); P.skew=P.skew; }
+  else if(B.st==='pan'){ P.x=PAN.x; P.z=PAN.z; P.th=B.th1; meatU.ck.value=clamp((bakeT-.55)/1.5,0,1); crumbMat.color.set('#cf7466').lerp(new THREE.Color('#6b3a22'),meatU.ck.value);
+    if(B.blow){ B.blow=Math.min(1,(bakeT-.95)/1.3); P.inflate=smooth(B.blow)*clamp(.45+bakeRes.air01*.6,0,1)+Math.sin(bakeT*60)*.012*B.blow; }
+    blister.visible=false; for(const q of bub) if(q.sw){ q.swell=Math.min(1,q.swell+dt/.22); const D=shapeDims(), o=[0,0,0]; shapePoint(q.d[0],q.d[1],q.d[2],0,0,D,o); const r=(.05+.24*q.swell*(.6+.4*q.hp/q.hp0))*(1+.05*Math.sin(bakeT*70)), c=Math.cos(P.th), sn=Math.sin(P.th), X=o[0]*c-o[1]*sn, Y=Math.max(o[0]*sn+o[1]*c,r*.75-halfT()); blister.visible=true; blister.position.set(P.x+X*.97,P.y+Y*.97,P.z+o[2]*.97); blister.scale.setScalar(r); blister.material.color.set('#f0b9a4').lerp(BROWN,meatU.ck.value*.75); }
+    P.y=PAN.y+h()+(B.blow?0:Math.abs(Math.sin(bakeT*31))*.008); if(vr()<dt*40) oil(); if(vr()<dt*22) puff(PAN.x+(vr()-.5)*1.4,PAN.y+.3,PAN.z+(vr()-.5)*1.2,(vr()-.5)*.8,1.6+vr()*1.6,0,.7+vr()*.5,.9,.3); }
+  else if(B.st==='toPlate'){ const k=clamp((bakeT-B.t0)/.42,0,1); arc(k,PLATE.x,PLATE.y+.01+h(),PLATE.z+.1,1.5); P.th=B.th1; }
+  else if(B.st==='plate'||B.st==='cut'){ P.x=PLATE.x; P.z=PLATE.z+.1; P.y=PLATE.y+.01+h(); P.th=B.th1; }
+  if(knife.visible){ const k=bakeT-B.kn; if(k<.3){ knife.position.set(P.x+.3,lerp(P.y+2.2,PLATE.y+.06,smooth(k/.3)),P.z); knife.rotation.z=.12; } else { const u=(k-.3)/.25; knife.position.y=PLATE.y+.06+u*u*4; knife.position.x=P.x+.3+u*3; if(u>1) knife.visible=false; } }
+  if(B.st==='cut'){ const q=bakeT-B.cut, jj=bakeRes.juice/100, j=Math.min(1,jj); cutK=smooth(q/.42); juiceK=smooth(q/1.1)*(j+Math.max(0,jj-1)*.9); puddle.position.set(PLATE.x-.12*cutK,PLATE.y+.012,PLATE.z+.3); puddle.scale.setScalar(.01+juiceK*1.12); puddle.scale.y=.01+juiceK*.84;
+    if(q<1.25){ const rate=j*j*190*(1+Math.max(0,jj-1)*2.2); for(let i=0;i<rate*dt||vr()<rate*dt-i;i++){ if(i>6) break; const a=vr()*3.14, r=Math.sqrt(vr()); const {R}=dims(); spawn(drops,P.x-.4*cutK+Math.cos(a)*r*R*.9,P.y+(vr()-.3)*.3,P.z+.03,(vr()-.5)*1.4,(j>.8?2.5+vr()*6*j:vr()*2),1.2+vr()*2.2*j,.55+vr()*.95,1.2); } if(j<.3&&vr()<dt*16) puff(P.x+(vr()-.5),P.y+.2,P.z+.2,(vr()-.5),1,.8,.6,.7,.35); }
+    else if(vr()<dt*(2+14*j)) puff(P.x+(vr()-.5)*1.1,P.y+.35,P.z,(vr()-.5)*.4,.9+vr()*.7,0,.6+vr()*.4,1.2,.22);
+    const m=Math.round(bakeRes.juice*smooth((q-.15)/.8)); if(m!==B.shown){ B.shown=m; ui.num(m); if(m%4===0) sfx.tick(m/100); } if(q>.1&&$('res').style.display!=='flex'){ $('res').style.display='flex'; $('skip').hidden=true; } $('num').classList.toggle('over',m>=100); }
+}
+
+// ===== [SEC:UI] =====
+const CALM=matchMedia('(prefers-reduced-motion: reduce)').matches;   // 「視差効果を減らす」の人には、ゆれと光を弱く
+let shake=0, flashK=0, kick=0; const flash=k=>{ flashK=Math.max(flashK,CALM?k*.25:k); };
+const pv=new THREE.Vector3(), pulse=e=>{ e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); };
+const ui={
+  put(w,sub,sx,sy,c,size,big){ if(GAME_STATE==='title'||document.hidden) return; const fx=$('fx'); if(fx.childElementCount>7) fx.firstChild.remove(); const e=document.createElement('div'); e.className=big?'pop big':'pop'; e.textContent=w; if(sub){ const m=document.createElement('small'); m.textContent=sub; e.appendChild(m); } e.style.cssText=`color:${c};font-size:${size}px;--r:${CALM?0:(vr()-.5)*(big?5:13)}deg`; e.addEventListener('animationend',()=>e.remove()); fx.appendChild(e); const W=stage.clientWidth,H=stage.clientHeight; if(e.offsetWidth>W-16) e.style.fontSize=size*(W-16)/e.offsetWidth+'px'; const a=e.offsetWidth/2+8; e.style.left=clamp(sx,a,W-a)+'px'; e.style.top=clamp(sy,(H<480?88:206)+e.offsetHeight/2,H-(H<480?60:130))+'px'; },
+  word(w,x,y,c,size,px,sub){ const W=stage.clientWidth,H=stage.clientHeight; if(px) return ui.put(w,sub,W/2+x*W*.3,H*(.5-y*.22),c,size); pv.set(x,y,0).project(camera); ui.put(w,sub,(pv.x*.5+.5)*W,(-pv.y*.5+.5)*H,c,size); },
+  big(k,k2,c,v){ P.bigT=.85; $('fx').textContent=''; ui.put(t(k),k2?t(k2,v):'',stage.clientWidth/2,stage.clientHeight*.36,c,44,true); },
+  mark(S){ const m=$('mk'); m.style.left=clamp(S/1.3,0,1)*100+'%'; m.style.opacity=1; if(m.animate) m.animate([{transform:'scaleY(1.8)'},{transform:'scaleY(1)'}],{duration:180}); },
+  stat(pops){ const l=clamp(limitNow()/1.3,0,1)*100, w=C.OK_WIDTH/1.3*100, n=bub.filter(q=>q.hp>0).length, zero=airLeft()<=0;
+    $('ok').style.left=l-w+'%'; $('ok').style.width=w+'%'; $('ng').style.left=l+'%'; $('ng').style.width=100-l+'%'; $('pow').classList.toggle('fever',P.fever); $('labL').textContent=t(P.fever?'gFever':'gL'); $('edge').classList.toggle('on',P.fever&&GAME_STATE==='play'&&phase==='knead');
+    $('airBox').classList.toggle('over',zero); $('airL').textContent=t(zero?'hBonus':'hAir'); const q=zero?'+'+P.bonus+'%':String(n); if($('airN').textContent!==q){ $('airN').textContent=q; if(pops||zero) pulse($('airN')); } },
+  time(){ if(P.fever){ $('bar').style.setProperty('--fv',clamp(P.fev/C.FEVER_TIME,0,1)*100+'%'); $('pow').classList.toggle('warn',P.fev<C.FEVER_WARN); } const r=Math.max(0,C.TIME-kneadTime); $('tm').textContent=r.toFixed(1); $('tm').classList.toggle('hot',r<5); },
+  num(v){ $('jv').textContent=v; },
+  // 結果の文（言葉を切りかえた時も、ここだけ呼べばよい）
+  texts(){ showMute(); ui.stat(0); $('vsQ').textContent=t('vsQ',{n:VS}); $('vs').hidden=!VS; $('tbest').hidden=best===null; $('tbest').textContent=t('best',{n:best}); $('shSend').textContent=t(canSend()?'sendImg':'saveImg');
+    if(GAME_STATE!=='result'||!bakeRes) return; const r=bakeRes, j=r.juice, i=rankOf(r), set=(id,v,plus)=>{ const n=Math.round(v), e=$(id); e.lastElementChild.textContent=n?(plus?'+':'−')+n+'%':'0%'; e.className=n?(plus?'plus':'bad'):''; };
+    $('rank').textContent=t('r'+i); set('c1',r.air); set('c2',r.loss); set('c3',r.shape); set('c4',r.bonus,true);
+    $('next').textContent=(r.isBest?t('newBest'):'')+(!i?t('nextBang'):i<RANKS.length-1?t('next',{n:RANKS[i+1]-j,r:t('r'+(i+1))}):t('top')); $('next').classList.toggle('win',!!r.isBest);
+    $('adv').textContent=VS?(j>VS?t('vsWin',{n:VS}):t('vsLose',{n:VS,x:Math.max(1,VS-j)})):t(Math.max(r.air,r.loss,r.shape)<2.5?(r.fever?'aTop':'aFever'):r.air>=r.loss&&r.air>=r.shape?'aAir':r.loss>=r.shape&&r.hard>=r.miss?'aLoss':'aShape'); },
+  showResult(){ const r=bakeRes; r.isBest=best!==null&&r.juice>best; if(best===null||r.juice>best){ best=r.juice; STORE.set('pechi_best',best); } setScreen('result'); ui.num(r.juice); ui.texts(); $('rank').style.visibility='visible'; $('card').style.visibility='visible'; $('hud').hidden=$('skip').hidden=true; sfx.fin(r.juice/100); makeCard(); },
+  screen(){ const pl=GAME_STATE==='play'; $('title').hidden=GAME_STATE!=='title'; $('hud').hidden=$('pow').hidden=$('hint').hidden=!pl; $('skip').hidden=true; $('res').style.display='none'; $('card').style.visibility=$('rank').style.visibility='hidden'; $('num').classList.remove('over'); ui.num(0); $('mk').style.opacity=0; $('fx').textContent=''; $('sheet').hidden=true; $('edge').classList.remove('on'); ui.texts(); },
+};
+const showResult=()=>ui.showResult();
+function onLangChange(){ ui.texts(); if(GAME_STATE==='result') makeCard(); }
+$('start').addEventListener('click',()=>{ audioOn(); restartGame(); }); $('retry').addEventListener('click',()=>{ audioOn(); restartGame(); });
+
+// ===== [SEC:SHARE] =====  自分のハンバーグの写真を撮って、1枚の画像にする
+const SNAP={want:'',raw:null,main:null,no:0,file:null,url:''};
+const SHOT={ cut:{p:[.16,-.05,2.75],l:[.16,-2.2,.02],f:45}, bang:{p:[0,1.75,.55],l:[0,-1.66,-3.75],f:41} };
+function takeSnap(kind){ const raw=kind==='raw', q=raw?1:clamp(pr/1.5,.45,1), w=Math.round(raw?300:1080*q), h=Math.round(raw?300:1350*q), c=document.createElement('canvas'); c.width=w; c.height=h;
+  if(raw){ camera.position.set(P.x*.5,P.y+2.1,P.z+2.15); camera.lookAt(P.x,P.y,P.z); camera.fov=33; } else { const k=SHOT[bakeRes?.bang?'bang':'cut']; camera.position.fromArray(k.p); camera.lookAt(va.fromArray(k.l)); camera.fov=k.f; }
+  camera.aspect=w/h; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); renderer.setPixelRatio(1); renderer.setSize(w,h,false); drawStar(); star.visible=false; renderer.toneMappingExposure=1; renderer.render(scene,camera); c.getContext('2d').drawImage(renderer.domElement,0,0,w,h); SNAP[raw?'raw':'main']=c; resize(); slowN=0; }
+const shareUrl=()=>{ const j=bakeRes.juice; return CONFIG.SHARE_URL+`r/${RANK_KEY[rankOf(bakeRes)]}${LANG==='ja'?'':'-'+LANG}/`+(j>0?'?vs='+j:''); };
+const postText=()=>t(bakeRes.bang?'postBang':'post',{n:bakeRes.juice,r:t('r'+rankOf(bakeRes))});
+const canSend=()=>{ try{ return !!navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.jpg',{type:'image/jpeg'})]}); }catch{ return false; } };
+function drawCard(W,H){ const c=document.createElement('canvas'), g=c.getContext('2d'), r=bakeRes, css=getComputedStyle(document.documentElement), fam=css.getPropertyValue('--d'), wt=[...document.fonts].some(q=>q.status==='loaded'&&fam.includes(q.family.replace(/["']/g,'')))?400:900, body=css.getPropertyValue('--f'); c.width=W; c.height=H; g.fillStyle='#5f9a8a'; g.fillRect(0,0,W,H); if(SNAP.main) g.drawImage(SNAP.main,0,0,W,H); g.lineJoin='round'; g.textBaseline='alphabetic';
+  const txt=(s0,x,y,size,max,o={})=>{ const f=z=>`${o.w||wt} ${z}px ${o.body?body:fam}`; g.font=f(size); const m=g.measureText(s0).width; if(m>max) size*=max/m; g.font=f(size); g.textAlign=o.al||'center'; if(o.ol){ g.lineWidth=o.ol; g.strokeStyle='#3a1f16'; g.strokeText(s0,x,y); } g.fillStyle=o.c||'#3a1f16'; g.fillText(s0,x,y); return g.measureText(s0).width; };
+  const box=(x,y,w,h,q)=>{ g.beginPath(); g.roundRect(x,y,w,h,q); g.fill(); g.stroke(); };
+  txt(t('title'),W/2,128,92,W-90,{ol:22,c:'#fff'});
+  g.strokeStyle='#3a1f16'; g.lineWidth=9; g.fillStyle='#3a1f16'; box(40,958,W-80,352,46); g.fillStyle='#fff8ea'; box(40,946,W-80,352,46);
+  const n=String(r.juice), nx=txt(n,92,1158,164,520,{al:'left',ol:16,c:r.juice>=100?'#ffcf3f':'#d0311c'}); txt('%',92+nx+12,1158,92,140,{al:'left',ol:13,c:r.juice>=100?'#ffcf3f':'#d0311c'}); txt(t('juice'),96,1003,42,300,{al:'left'});
+  txt(t('r'+rankOf(r)),92,1229,62,W-184,{al:'left'}); txt(t('cardInfo',{g:r.mass,h:r.hits}),94,1276,30,520,{al:'left',body:1,w:700}); txt('nkworks-games.com',W-92,1276,30,400,{al:'right',body:1,w:700,c:'#8a6a50'});
+  if(SNAP.raw){ const x=W-196, y=986, q=124; g.save(); g.beginPath(); g.arc(x,y,q,0,7); g.clip(); g.drawImage(SNAP.raw,x-q,y-q,q*2,q*2); g.restore(); g.beginPath(); g.arc(x,y,q,0,7); g.lineWidth=12; g.strokeStyle='#3a1f16'; g.stroke(); g.lineWidth=5; g.strokeStyle='#fff8ea'; g.stroke(); txt(t('cardRaw'),x,y+q+8,38,230,{ol:12,c:'#fff'}); }
+  return c; }
+async function makeCard(){ const no=++SNAP.no; SNAP.file=null; $('shThumb').hidden=true; const all=Object.values(I18N[LANG]).join(''); try{ await Promise.race([document.fonts.load(`40px ${getComputedStyle(document.documentElement).getPropertyValue('--d').split(',')[0]}`,all),new Promise(q=>setTimeout(q,1500))]); }catch{} if(no!==SNAP.no||GAME_STATE!=='result') return;
+  const c=drawCard(1080,1350); c.toBlob(b=>{ if(!b||no!==SNAP.no) return; SNAP.file=new File([b],'pechipechi.jpg',{type:'image/jpeg'}); if(SNAP.url) URL.revokeObjectURL(SNAP.url); SNAP.url=URL.createObjectURL(b); $('shImg').src=$('shThumb').src=SNAP.url; $('shThumb').hidden=false; },'image/jpeg',.9); }
+$('share').addEventListener('click',()=>{ if(GAME_STATE!=='result') return; $('shX').href='https://x.com/intent/post?text='+encodeURIComponent(postText()+'\n')+'&url='+encodeURIComponent(shareUrl()); $('shX').hidden=CONFIG.PORTAL; $('sheet').hidden=false; });
+$('shClose').addEventListener('click',()=>{ $('sheet').hidden=true; }); $('sheet').addEventListener('click',e=>{ if(e.target===$('sheet')) $('sheet').hidden=true; });
+$('shSend').addEventListener('click',async()=>{ const f=SNAP.file; if(!f) return; if(canSend()){ try{ await navigator.share({files:[f],text:postText()+'\n'+shareUrl()}); return; }catch(e){ if(e.name==='AbortError') return; } } const a=document.createElement('a'); a.href=SNAP.url; a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); });
+
+// ===== [SEC:RESTART] =====
+function resetWorld(seed){ rngS=(seed??(Math.random()*1e9))|0; sfx.sizzleOff(); resetMeat(); clearParts(); phase='knead'; elapsed=0; kneadTime=0; timerOn=false; score=0; hits=0; shake=0; flashK=0; kick=0; SNAP.want=''; SNAP.raw=SNAP.main=null; SNAP.no++; bakeT=0; bakeEv=[]; bakeRes=null; skipping=false; cutK=juiceK=0; B={}; acc=0;
+  F.down=false; F.x=-C.REST; F.v=0; F.age=1; F.off=0; F.smp=[]; F.id=null; strokeReset(F.x); botPlan=null; botAim=null; botFix=.15; for(const s of [-1,1]) Object.assign(hands[s],{x:s*C.REST,tx:s*C.REST,y:0,yT:0,push:0,pushV:0,rho:s<0?C.RHO_PLATE:C.RHO_WALL,curl:.2,curlT:s<0?.26:.08});
+  patty.visible=true; halves[0].visible=halves[1].visible=false; cap.visible=false; puddle.visible=false; knife.visible=false; blister.visible=false; flames.visible=false; bowl.visible=true; plate.visible=false; meatU.ck.value=0; meatU.wet.value=0; crumbMat.color.set('#cf7466'); placeOnPalm(-1); ui.stat(0); ui.time(); }
+let gameNo=0; function restartGame(seed){ gameNo++; plays++; demo=false; silent=false; PAUSED=false; resetWorld(seed); inputs=0; setScreen('play'); ui.screen(); }
+
+// ===== [SEC:LOOP] =====
+let acc=0, last=performance.now(), manual=false;
+function tick(dt){
+  if(GAME_STATE==='title'){ tickBot(dt); demoThink(); tickKnead(dt); score=0; }
+  else if(GAME_STATE==='play'){ elapsed+=dt; if(phase==='knead'){ tickBot(dt); tickKnead(dt); } else tickBake(dt); }
+  else tickBake(dt);
+  tickParts(dt); shake*=Math.exp(-11*dt); flashK*=Math.exp(-9*dt); kick*=Math.exp(-13*dt);
+}
+const goodS=()=>P.fever&&P.fev>.3?1.05:P.fever?.72:limitNow()-.1;   // お手本の投げる強さ：飛び散る手前。ねばりMAXになったら全力
+function demoThink(){ if(P.mode==='hold'&&!botPlan&&P.holdT>.16){ if(airLeft()<.12){ resetWorld(7); return; } planThrow(goodS(),0,0); } else if(P.mode==='fly'&&!botPlan&&P.flyT>.04&&Math.abs(F.x-P.landX)>.05) planTo(clamp(P.landX,-1.75,1.75),.09); }
+function update(frameDt){ if(PAUSED||document.hidden) return; acc+=Math.min(frameDt,C.MAX_FRAME); while(acc>=C.FIXED){ tick(C.FIXED); acc-=C.FIXED; } }
+// カメラ：こねる時 → フライパン → 皿
+const CAM={ knead:{p:[0,3.35,3.75],l:[0,-.1,-.35],w:C.HALF_W}, pan:{p:[0,1.05,-1.05],l:[0,-1.3,-3.85],w:1.5}, plate:{p:[0,-.1,2.2],l:[0,-1.82,-.3],w:1.42}, res:{p:[.1,.35,2.6],l:[.1,-1.93,.1],w:1.5} };
+const cp=new THREE.Vector3(), cl=new THREE.Vector3(), va=new THREE.Vector3(), vb=new THREE.Vector3(); let camW=C.HALF_W;
+function setCam(a,b,k){ cp.fromArray(a.p).lerp(va.fromArray(b.p),k); cl.fromArray(a.l).lerp(vb.fromArray(b.l),k); camW=lerp(a.w,b.w,k); }
+let vw=0,vh=0,pr=Math.min(2,window.devicePixelRatio||1), slowN=0, fastSeen=0;
+function resize(){ const w=stage.clientWidth,h=stage.clientHeight; if(!w||!h) return; vw=w; vh=h; renderer.setPixelRatio(pr); renderer.setSize(w,h,false); }
+function render(){
+  if(stage.clientWidth!==vw||stage.clientHeight!==vh) resize();
+  let snap=SNAP.want; SNAP.want=''; if(snap&&(GAME_STATE==='title'||phase!=='bake'||snap==='raw'&&bakeT>.2)) snap='';
+  if(phase==='bake'){ if(B.res) setCam(CAM.plate,CAM.res,smooth((bakeT-B.res)/.5)); else if(B.cam) setCam(CAM.pan,CAM.plate,smooth((bakeT-B.cam)/.6)); else setCam(CAM.knead,CAM.pan,smooth(bakeT/.6)); } else setCam(CAM.knead,CAM.knead,0);
+  const sh=CALM?0:shake, kx=CALM?0:kick+(phase==='knead'?P.x*.035:0); camera.position.copy(cp).add(va.set((vr()-.5)*sh+kx,(vr()-.5)*sh,0)); camera.lookAt(cl); camera.aspect=vw/vh; camera.fov=clamp(2*Math.atan(camW/cp.distanceTo(cl)/camera.aspect)*180/Math.PI,20,86); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  for(const s of [-1,1]){ poseHand(s); hands[s].root.visible=!(phase==='bake'&&bakeT>.7); }
+  if(patty.visible){ const jit=P.stopT>0&&!CALM?Math.sin(P.stopT*520)*.022*P.stopT/P.stopD:0; patty.position.set(P.x+P.ex+jit,P.y+P.ey+jit*.5,P.z); patty.rotation.set(0,P.yaw,P.th,'YXZ'); updateMeatMesh(); }
+  if(B.st==='cut'){ const q=P.th; // 奥の半分は断面をこちらへ、手前の半分は横へたおす
+    halves[0].position.set(P.x-cutK*.4,P.y+cutK*.05,P.z-cutK*.12); halves[0].rotation.set(-cutK*.34,0,q,'XYZ'); halves[0].updateMatrixWorld(); va.set(0,0,-1).transformDirection(halves[0].matrixWorld); clipA.setFromNormalAndCoplanarPoint(va,halves[0].position);
+    halves[1].position.set(P.x+cutK*.76,P.y,P.z+cutK*.34); halves[1].rotation.set(0,-cutK*1.12,0); halves[1].rotateZ(q); halves[1].updateMatrixWorld(); vb.set(0,0,1).transformDirection(halves[1].matrixWorld); clipB.setFromNormalAndCoplanarPoint(vb,halves[1].position); }
+  if(flames.visible) flames.children.forEach((f,i)=>{ f.scale.y=.8+.5*Math.sin(bakeT*34+i*2.1); });
+  drawParts(); if(snap){ const keep=[camera.position.clone(),camera.quaternion.clone(),camera.fov]; takeSnap(snap); camera.position.copy(keep[0]); camera.quaternion.copy(keep[1]); camera.fov=keep[2]; camera.aspect=vw/vh; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); } drawStar(); renderer.toneMappingExposure=.96+flashK*1.6; renderer.render(scene,camera);
+  if(GAME_STATE==='play'&&phase==='knead') ui.time();
+  const fg=$('fing'); if(GAME_STATE==='title'&&!VS){ fg.style.display='block'; fg.style.left=50+F.x/C.HALF_W/C.FINGER_GAIN*50+'%'; } else if(GAME_STATE==='play'&&phase==='knead'&&!timerOn&&!F.down){ const k=(performance.now()/1000)%1.5; fg.style.display='block'; fg.style.left=lerp(24,76,smooth((k-.35)/.22))+'%'; } else fg.style.display='none';
+}
+function frame(now){ const d=(now-last)/1000; last=now; if(!manual) update(d);
+  if(!document.hidden&&d<1){ slowN=d>.15?slowN+4:d>.034?slowN+1:Math.max(0,slowN-.5); if(slowN>12&&pr>.6){ pr=Math.max(.6,pr*.7); slowN=0; resize(); } }
+  render(); soundTick(); requestAnimationFrame(frame); }
+let sndKey=''; function soundTick(){ const k=[!!AC,PAUSED,document.hidden,muted,silent,GAME_STATE].join(); if(k!==sndKey){ sndKey=k; syncAudio(); } }
+document.addEventListener('visibilitychange',()=>{ soundTick(); if(document.hidden&&F.id!==null){ F.id=null; fingerUp(); } });
+
+// ===== [SEC:TEST] =====
+window.__TEST__={
+  keys:[], ui:{start:'#start',retry:'#retry',touch:true}, stages:1, P, F, hands, bub, CONFIG, calc, limitNow, goodS, airLeft, planThrow, planTo, fingerDown, fingerMove, fingerUp, shapeDims, meatGeo, camera, THREE,
+  get bot(){ return botPlan; }, get res(){ return bakeRes; }, get timeLeft(){ return C.TIME-kneadTime; },
+  autoplay(){ if(GAME_STATE!=='play'||phase!=='knead'||botPlan) return; if(P.mode==='hold') planThrow(goodS()); else if(P.mode==='fly'&&Math.abs(F.x-P.landX)>.04) planTo(clamp(P.landX,-1.75,1.75),.08); },
+  randomInput(r){ if(GAME_STATE!=='play'||phase!=='knead') return; inputs++; const a=(r*7919)%1, b=(r*104729)%1; if(b<.12){ botPlan=null; fingerUp(); return; } planTo(lerp(-1.8,1.8,r),lerp(.06,.5,a)); },
+  reset(seed){ manual=true; restartGame(seed); },
+  finish(){ timerOn=true; kneadTime=Math.max(kneadTime,C.TIME-.2); },
+  step(sec,frameDt){ for(let s=0;s<sec-1e-9;s+=frameDt) update(frameDt); render(); },
+  run(sec,frameDt){ for(let s=0;s<sec-1e-9;s+=frameDt) update(frameDt); },   // 絵を描かずに進める（難しさの計算用）
+  state(){ return {screen:GAME_STATE,time:elapsed,score,inputs,over:GAME_STATE==='result',phase,mode:P.mode,x:+P.x.toFixed(2),y:+P.y.toFixed(2),mass:+P.mass.toFixed(1),air:+airLeft().toFixed(2),hits,left:+(C.TIME-kneadTime).toFixed(2)}; },
+  check(){ const v=[], num=[P.x,P.y,P.z,P.vx,P.vy,P.th,P.sq,P.mass,P.rough,P.skew,P.elong,hands[1].x,hands[-1].x,hands[1].y,hands[-1].y,hands[1].rho,hands[-1].rho,P.yaw,P.ex,F.x,F.v]; if(num.some(q=>!Number.isFinite(q))) v.push('NaN/Infinity: '+num.map(q=>+q).join(','));
+    if(Math.abs(P.x)>3.4||P.y>4.5) v.push(`meat out of area x=${P.x.toFixed(2)} y=${P.y.toFixed(2)}`); const h=halfT(); if(P.y-h<COUNTER_Y-.02) v.push('meat into counter '+(P.y-h).toFixed(3)); if(Math.hypot(P.vx,P.vy)>24*1.5) v.push('meat too fast');
+    if(phase==='knead'){ for(const s of [-1,1]){ const H=hands[s], [d,o]=toPalm(s); if(P.mode==='hold'&&s===P.side&&Math.abs(d-h)>.02) v.push(`gap/overlap hand-meat ${(d-h).toFixed(3)}`); if((P.mode==='fall'&&P.y>-.95||P.mode==='fly')&&d<h-.05&&Math.abs(o)<1.1) v.push(`meat into hand (${P.mode}) d=${d.toFixed(2)} h=${h.toFixed(2)} o=${o.toFixed(2)}`); if(P.mode==='hold'&&s!==P.side&&d<h-.05&&Math.abs(o)<1.1) v.push(`held meat into other hand d=${d.toFixed(2)}`);
+        const ax=s*H.x; if(ax<C.INNER-.35||ax>C.OUTER+.35) v.push('hand out of range '+H.x.toFixed(2)); if(H.rho<.2||H.rho>1.6) v.push('wrist angle '+H.rho.toFixed(2)); } if(hands[1].x-hands[-1].x<.96) v.push('hands overlap '+(hands[1].x-hands[-1].x).toFixed(2));
+      if(patty.visible){ const p=meatGeo.attributes.position.array, dn=P.flip?1:-1; let mx=-9; for(let i=1;i<p.length;i+=3) mx=Math.max(mx,p[i]*dn); if(P.mode!=='hold'&&Math.abs(mx-h)>h*.1+.01) v.push(`thickness look ${mx.toFixed(3)} vs hit ${h.toFixed(3)}`); if(P.mode==='hold'&&mx<h*.9-.01) v.push('caught face floats'); } }
+    else if(B.st==='pan'&&P.y-h<PAN.y-.01) v.push('meat into pan'); else if((B.st==='plate'||B.st==='cut')&&P.y-h<PLATE.y-.01) v.push('meat into plate');
+    if(P.bonus>0&&!P.emptied) v.push('bonus while air left'); if(P.fever&&P.stick<1) v.push('fever without full stick'); if(P.fever&&!(P.fev>0&&P.fev<=C.FEVER_TIME)) v.push('fever does not end '+P.fev); if(!P.fever&&phase==='knead'&&P.stick>=1) v.push('full stick without fever'); if(P.mass<39||P.mass>C.MEAT_G+.01) v.push('bad mass '+P.mass); const a=airLeft(); if(a<0||a>1.0001) v.push('bad air'); if(score<0||score>200) v.push('bad score '+score); if(this._g===gameNo&&kneadTime<this._k) v.push('time left increased'); this._k=kneadTime; this._g=gameNo; if(GAME_STATE==='play'&&!P.mode) v.push('no meat'); if(P.mode==='fly'&&P.flyT<.05&&F.dir===-P.side&&F.pk>C.V_MIN*1.8&&P.S<.15) v.push(`fast swipe became weak throw pk=${F.pk.toFixed(1)} S=${P.S.toFixed(2)}`); return v; },
+  ready:true,
+};
+resetWorld(7); nkwInitUI(); ui.screen(); resize(); $('start').dataset.i18n='start'; $('start').textContent=t('start'); $('start').style.fontSize=''; $('start').disabled=false; window.__READY=true; requestAnimationFrame(frame);
+</script>
+<script src="/assets/nk-ads.js" data-published="2027-01-01" defer></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "747b6a03970a41c9aae7804501eb411a"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
