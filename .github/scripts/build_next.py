@@ -16,7 +16,7 @@ TOP = 0.095                       # 上から何割を切り落とすか（ホ�
 PIC = {
     'kotoba-nenrei': ('result', 0.07), 'myouji': ('title', 0.08), 'profile-kakimasu': ('write', 0.2), 'toki-matching': ('title', 0.04),
     'unmei-no-machi': ('title', 0.04), 'sasarete-tamaruka': ('rush', 0), 'kita-docchi': ('ask', 0.08), 'omachi-kudasai': ('blue', 0.08),
-    'kokumindo': ('end', 0.05),
+    'kokumindo': ('end', 0.05), 'juren-hyakusho': ('cut', 0.06),
 }
 
 
